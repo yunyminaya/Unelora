@@ -9,43 +9,16 @@ import {
 } from "react";
 import { cn } from "@/lib/cn";
 import { avatarMarks, type AvatarKind } from "@/lib/avatar-marks";
-import { CHROME_EYES, CHROME_GRADIENT, VELA_COLORS, type VelaColor, type VelaMotion, type VelaState } from "@/lib/mascot";
-import { CursorAvatar, type CursorAvatarHandle } from "./CursorAvatar";
-import { ACTIVE_STATES } from "./mascot-motion";
+import { type VelaColor, type VelaMotion, type VelaState } from "@/lib/mascot";
+import { RobotMark, nearestRobotColor, type RobotMarkHandle } from "./RobotMark";
 import { MOTION_FACE, useBeatState } from "./mascot-beat";
-import { avatarCropRadius, botAvatarProfile, clampAvatarFocus, clampAvatarZoom, mascotBodyColorSchema, mascotFaceInk, mascotMaterialSchema, type BotAvatarCrop, type MascotFaceColor, type MascotMaterial } from "../../shared/bot-avatar";
-import { MASCOT_BODIES, botMascotBody } from "../../shared/mascot-bodies";
-import { isCarvedBody, type BotBodyId } from "../../shared/bot-body";
-import { engineBody } from "../../shared/object-bodies";
+import { avatarCropRadius, botAvatarProfile, clampAvatarFocus, clampAvatarZoom, mascotBodyColorSchema, mascotFaceInk, type BotAvatarCrop, type MascotFaceColor, type MascotMaterial } from "../../shared/bot-avatar";
+import type { BotBodyId } from "../../shared/bot-body";
 import { useFestivalDress, wornBody } from "@/lib/festival-dress";
 import { t } from "@/lib/i18n";
-import { CarvedAvatar, vivid } from "./CarvedAvatar";
-import { ObjectAvatar } from "./ObjectAvatar";
-import { steelBodyImage } from "@/lib/steel-body";
 
 export const EYE_SCALE = 1.12;
 export const MOUTH_WEIGHT = 11;
-
-const POINTER_GAZE = { forward: 1, authored: 0.25 };
-
-function mix(hex: string, toward: string, t: number): string {
-  const a = Number.parseInt(hex.slice(1), 16);
-  const b = Number.parseInt(toward.slice(1), 16);
-  const channel = (shift: number) => {
-    const va = (a >> shift) & 0xff;
-    const vb = (b >> shift) & 0xff;
-    return Math.round(va + (vb - va) * t);
-  };
-  return `#${[channel(16), channel(8), channel(0)]
-    .map((part) => part.toString(16).padStart(2, "0"))
-    .join("")}`;
-}
-
-const gradientFor = (color: VelaColor, custom?: string): [string, string, string] => {
-  if (!custom && color === "chrome") return CHROME_GRADIENT;
-  const fill = custom ?? VELA_COLORS[color] ?? VELA_COLORS.green;
-  return [mix(fill, "#ffffff", 0.55), fill, mix(fill, "#000000", 0.42)];
-};
 
 /** A bot's own body colour when it picked one, else undefined. */
 const customFill = (value: unknown): string | undefined => mascotBodyColorSchema.safeParse(value).data;
@@ -62,7 +35,7 @@ export function roomAvatarGradient(color: VelaColor): [string, string, string] {
   return gradient;
 }
 
-export type VelaAvatarHandle = CursorAvatarHandle;
+export type VelaAvatarHandle = RobotMarkHandle;
 
 export type VelaAvatarProps = {
   color: VelaColor;
@@ -95,87 +68,17 @@ export type VelaAvatarProps = {
   kind?: AvatarKind;
 };
 
-function VelaAvatarComponent(props: VelaAvatarProps, ref: React.Ref<VelaAvatarHandle>) {
-  const { bodyId, color, size, state, motion, motionKey, gaze, trackPointer, animated, label, kind } = props;
-  if (isCarvedBody(bodyId)) {
-    return (
-      <CarvedAvatar
-        ref={ref}
-        body={bodyId}
-        color={color}
-        faceColor={props.faceColor}
-        size={size}
-        state={state}
-        motion={motion}
-        motionKey={motionKey}
-        gaze={gaze}
-        trackPointer={trackPointer}
-        animated={animated}
-        label={label}
-        kind={kind}
-      />
-    );
-  }
-  const definition = engineBody(bodyId);
-  if (definition) {
-    return (
-      <ObjectAvatar
-        definition={definition}
-        fill={customFill(props.bodyColor) ?? vivid(VELA_COLORS[color] ?? VELA_COLORS.green)}
-        material={mascotMaterialSchema.safeParse(props.material).data}
-        faceColor={props.faceColor}
-        size={size}
-        state={state}
-        trackPointer={trackPointer}
-        animated={animated}
-        label={label}
-        kind={kind}
-      />
-    );
-  }
-  return <GradientAvatar ref={ref} {...props} />;
-}
-
-function GradientAvatarComponent(
-  {
-    color,
-    state = "idle",
-    expression,
-    size = 44,
-    label,
-    motion = "none",
-    motionKey = 0,
-    turn,
-    gaze,
-    glance,
-    spring,
-    eyeScale,
-    showMouth,
-    mouthStroke,
-    forward = true,
-    lookAround,
-    trackPointer = true,
-    animated,
-    bodyId,
-    gradient,
-    faceColor,
-    bodyColor,
-    kind,
-  }: VelaAvatarProps,
+function VelaAvatarComponent(
+  { color, state = "idle", size, label, motion = "none", motionKey = 0, animated, faceColor, bodyColor, kind }: VelaAvatarProps,
   ref: React.Ref<VelaAvatarHandle>,
 ) {
-  const silhouette = MASCOT_BODIES[botMascotBody(bodyId)];
-  const custom = customFill(bodyColor);
-  const chrome = color === "chrome" && !custom;
-  const paint = custom ? gradientFor(color, custom) : gradient ?? gradientFor(color);
-  const faceInk = mascotFaceInk(faceColor);
-  const inner = useRef<CursorAvatarHandle>(null);
+  const inner = useRef<VelaAvatarHandle>(null);
   useImperativeHandle(ref, () => ({
     blink: () => inner.current?.blink(),
     spin: (durationMs?: number) => inner.current?.spin(durationMs),
     setExpression: (index: number) => inner.current?.setExpression(index),
   }));
-
+  const custom = customFill(bodyColor);
   const motionState = useBeatState(motion, motionKey, animated);
   useEffect(() => {
     if (motion === "none" || animated === false) return;
@@ -183,39 +86,19 @@ function GradientAvatarComponent(
     if (beat?.blink) inner.current?.blink();
     if (beat?.spin) inner.current?.spin(beat.spin);
   }, [motion, motionKey, animated]);
-
-  const live = animated ?? (ACTIVE_STATES.has(state) || motionState !== null);
   return (
-    <span
-      {...avatarMarks(kind, "mascot")}
-      className="inline-flex shrink-0"
-    >
-      <CursorAvatar
-        ref={inner}
-        state={motionState ?? state}
-        expression={expression}
-        size={size}
-        silhouette={silhouette}
-        gradient={paint}
-        picture={chrome && !faceInk ? steelBodyImage(silhouette.id, size, globalThis.devicePixelRatio ?? 1) : null}
-        eyeColor={faceInk ?? (chrome ? CHROME_EYES : undefined)}
-        title={label ?? null}
-        lookAround={lookAround ?? (forward ? 0 : 1)}
-        gaze={gaze}
-        glance={glance}
-        turn={turn}
-        spring={spring}
-        eyeScale={eyeScale}
-        showMouth={showMouth}
-        mouthStroke={mouthStroke}
-        resting={!live}
-        pointerGaze={trackPointer ? (forward ? POINTER_GAZE.forward : POINTER_GAZE.authored) : 0}
-      />
-    </span>
+    <RobotMark
+      ref={inner}
+      color={custom ? nearestRobotColor(custom) : color}
+      eyeColor={mascotFaceInk(faceColor)}
+      size={size}
+      state={motionState ?? state}
+      animated={animated ?? (motionState !== null || undefined)}
+      label={label}
+      kind={kind}
+    />
   );
 }
-
-const GradientAvatar = forwardRef(GradientAvatarComponent);
 
 export const VelaAvatar = memo(forwardRef(VelaAvatarComponent));
 

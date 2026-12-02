@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { CarvedAvatar, REST_POSE, carvedFills, carvedGeometry } from "./CarvedAvatar";
-import { VelaAvatar } from "./Avatar";
 import { CARVED_BODIES, CARVED_BODY_IDS } from "../../shared/carved-bodies";
 import { VELA_COLORS } from "@/lib/mascot";
 
@@ -20,12 +19,6 @@ describe("CarvedAvatar", () => {
       expect(markup.match(/<path /g)?.length, id).toBe(body.parts.length + 1 + (body.eyes.mouth ? 1 : 0));
       expect(markup.includes("<ellipse"), id).toBe(body.eyes.mouth);
     }
-  });
-
-  it.each(["pumpkin", "laddu"] as const)("is what VelaAvatar wears for the %s body", (bodyId) => {
-    const markup = renderToStaticMarkup(createElement(VelaAvatar, { color: "orange", bodyId, animated: false }));
-    expect(markup).toContain(`data-carved-body="${bodyId}"`);
-    expect(markup).not.toContain("linearGradient");
   });
 
   it("fills flat with the bot's colour, pale for the ghost, bone for the skull", () => {

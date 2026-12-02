@@ -10,7 +10,6 @@ import {
   type BotAvatarProps,
   type VelaAvatarProps,
 } from "./Avatar";
-import { MASCOT_BODIES } from "../../shared/mascot-bodies";
 
 const render = (props: Partial<VelaAvatarProps>) =>
   renderToStaticMarkup(createElement(VelaAvatar, { color: "green", animated: false, ...props }));
@@ -21,57 +20,16 @@ const renderBot = (bot: Partial<BotAvatarProps["bot"]>) =>
   );
 
 describe("VelaAvatar body", () => {
-  it("wears the cursor when no body is given", () => {
-    expect(render({})).toContain(MASCOT_BODIES.cursor.fit);
-  });
-
-  it("draws every shape but the cursor with the Open Bot Avatar engine", () => {
-    expect(render({ bodyId: "star" })).toContain('data-object-body="star"');
-    expect(render({ bodyId: "circle" })).toContain('data-object-body="circle"');
-    expect(render({})).not.toContain("data-object-body");
-  });
-
-  it("paints the cursor in a gradient of its custom colour", () => {
-    const stops = (markup: string) => [...markup.matchAll(/stop-color="([^"]+)"/g)].map((m) => m[1]);
-    expect(stops(render({ bodyColor: "#123456" }))).toContain("#123456");
-    expect(stops(render({ bodyColor: "not a colour" }))).not.toContain("not a colour");
-  });
-
-  it("falls back to the cursor for an unknown body", () => {
-    // SAFETY: "hexagram" is deliberately not a MascotBodyId, to exercise the runtime fallback for persisted or streamed
-    // data.
-    expect(render({ bodyId: "hexagram" as VelaAvatarProps["bodyId"] })).toContain(
-      MASCOT_BODIES.cursor.fit,
-    );
-  });
-
-  it("paints the cursor with the per-bot gradient, never a flat black fill", () => {
-    const markup = render({});
-    expect(markup).not.toContain('fill="#000000"');
-    expect(markup).not.toContain("{{GRADIENT}}");
-    expect(markup).toContain("url(#");
+  it.each([undefined, "star", "circle", "pumpkin", "obj-ghost"] as const)("draws the Unelora robot whatever body is saved (%s)", (bodyId) => {
+    const markup = render({ bodyId });
+    expect(markup).toContain("data-robot");
   });
 });
 
 describe("mascot facial feature colors", () => {
-  it.each(["white", "black"] as const)("uses %s for both eyes and mouth on every body type", (mascotFaceColor) => {
+  it.each(["white", "black"] as const)("uses %s for the eyes", (mascotFaceColor) => {
     const ink = mascotFaceColor === "white" ? "#ffffff" : "#000000";
-    for (const mascotBody of ["cursor", "pumpkin", "vampire"] as const) {
-      for (const color of ["green", "chrome"] as const) {
-        const markup = renderBot({ color, mascotBody, mascotFaceColor });
-        expect(markup).toContain(`fill="${ink}"`);
-        expect(markup).toContain(`stroke="${ink}"`);
-        expect(markup).not.toContain('visibility="hidden"');
-      }
-    }
-  });
-
-  it("cuts the features out of the body when no colour is set", () => {
-    expect(renderBot({ color: "chrome", mascotFaceColor: null })).toContain('stroke="#1E2833"');
-    for (const markup of [renderBot({ mascotBody: "ghost" }), renderBot({})]) {
-      expect(markup).toContain("<mask");
-      expect(markup).not.toMatch(/stroke="#(?:ffffff|0d0a10)"/);
-    }
+    expect(renderBot({ color: "blue", mascotFaceColor })).toContain(`stroke="${ink}"`);
   });
 
   it("does not paint features over an uploaded image", () => {

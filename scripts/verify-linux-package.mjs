@@ -473,7 +473,7 @@ const fields = execFileSync(
 for (const expected of [
   "Package: unelora",
   "Architecture: amd64",
-  "Maintainer: Ana Soni",
+  "Maintainer: Yuny Minaya",
   "Section: utils",
   "Priority: optional",
 ]) {
