@@ -109,3 +109,27 @@ jobs:
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: ${{ !cancelled() }}
         with: { name: mac, path: "release/Unelora-*\nrelease/latest*.yml", retention-days: 14 }
+  borrador:
+    if: github.ref == 'refs/heads/unelora-instaladores'
+    needs: [pruebas, linux, windows, mac]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with: { path: partes }
+      - name: Crear el borrador de la versión
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          yml=$(ls partes/linux/latest-linux.yml); v=$(sed -n 's/^version: //p' "$yml")
+          if [ "$(gh release view "v$v" --json isDraft -q .isDraft 2>/dev/null || true)" = false ]; then echo "v$v ya está publicada"; exit 0; fi
+          mkdir salida; mv "partes/windows/Unelora-$v-x64.zip" "salida/Unelora-$v-windows-x64.zip"
+          mv -n partes/*/* salida/; cd salida
+          for par in arm64.dmg:Unelora.dmg x64.dmg:Unelora-intel.dmg setup.exe:Unelora-setup.exe x86_64.AppImage:Unelora.AppImage amd64.deb:Unelora-amd64.deb x86_64.rpm:Unelora-x86_64.rpm; do ln "Unelora-$v-${par%%:*}" "${par##*:}"; done
+          for f in latest.yml latest-mac.yml latest-linux.yml; do test -s "$f"; done
+          sha256sum Unelora* > SHA256SUMS.txt
+          gh release create "v$v" --draft --target "$GITHUB_SHA" --title "Unelora $v" --notes "Instaladores de Unelora $v. Todavía sin certificado de pago de Apple ni de Microsoft: el sistema mostrará un aviso la primera vez. Comprueba las huellas con SHA256SUMS.txt." ./*
