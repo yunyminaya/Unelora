@@ -4,9 +4,9 @@ description: Choose the right desktop or isolated environment for a task.
 icon: Monitor
 ---
 
-A bot can work without a computer, use the computer running MausBot, or work inside an isolated desktop.
+A bot can work without a computer, use the computer running Unelora, or work inside an isolated desktop.
 
-<ProductScreenshot name="docs-computer-panel" alt="MausBot computer panel offering cloud, local VM, host computer, and off modes" caption="Computer placement is explicit per bot and can be changed without changing its model." />
+<ProductScreenshot name="docs-computer-panel" alt="Unelora computer panel offering cloud, local VM, host computer, and off modes" caption="Computer placement is explicit per bot and can be changed without changing its model." />
 
 | Backend | Isolation | Best for |
 |---|---|---|
@@ -43,11 +43,11 @@ In **Simple mode** there is no picker. A chat given its own place in Advanced mo
 
 ## Preview and takeover
 
-The Screen panel can show live frames while an agent works. Supported cloud desktops also provide an interactive viewer. MausBot opens that viewer in the app when possible, with a browser fallback for external join flows.
+The Screen panel can show live frames while an agent works. Supported cloud desktops also provide an interactive viewer. Unelora opens that viewer in the app when possible, with a browser fallback for external join flows.
 
 When a bot needs you to sign in to a website, it asks with a **Sign in needed** card instead of asking for a password in chat. **Open** goes to the computer or browser the bot is working in, with **Take control**; **Done** hands it back and resumes the bot. See [Website sign-in](/docs/security/permissions-and-secrets#website-sign-in).
 
-In the built-in browser (and in My Chrome) a bot can also sign in with a login you saved, from the card's **Save a login** or **Settings → Vault**, or with one from a connected 1Password vault: it calls `fill_login` on the site's login page, and MausBot types the username, password and any one-time code into the page itself and submits the form, only on that login's own site. The bot never sees the password. See [Saved logins](/docs/security/permissions-and-secrets#saved-logins), including what a screenshot can still show.
+In the built-in browser (and in My Chrome) a bot can also sign in with a login you saved, from the card's **Save a login** or **Settings → Vault**, or with one from a connected 1Password vault: it calls `fill_login` on the site's login page, and Unelora types the username, password and any one-time code into the page itself and submits the form, only on that login's own site. The bot never sees the password. See [Saved logins](/docs/security/permissions-and-secrets#saved-logins), including what a screenshot can still show.
 
 <Callout type="warn" title="Preview is not permission">
   Starting a screen preview does not grant the bot control. Local input requires a separate opt-in and remains subject to the computer-use safety boundary.
@@ -59,7 +59,7 @@ In the built-in browser (and in My Chrome) a bot can also sign in with a login y
 
 - **Same network**: a phone on the same Wi-Fi.
 - **Private network**: anything that reaches this computer over Tailscale. It is drawn as a group of its own, with Tailscale's state.
-- **Through MausBot**: a phone using the relay.
+- **Through Unelora**: a phone using the relay.
 - **MausBot Cloud**: the Cloud, or devices signed in to it.
 - **Internet**: a server of your own at a public address.
 - **Signed in**: a browser or device paired with a code.
@@ -84,7 +84,7 @@ Each device shows whether it is online, when it was last seen, or the one thing 
 
 ### Private network (Tailscale)
 
-MausBot only asks Tailscale about this computer when you press **Set up** or **Check again**. After that, it checks again each time you come back to the window. Each state has one next step:
+Unelora only asks Tailscale about this computer when you press **Set up** or **Check again**. After that, it checks again each time you come back to the window. Each state has one next step:
 
 | Map says | Next step |
 |---|---|
@@ -95,4 +95,4 @@ MausBot only asks Tailscale about this computer when you press **Set up** or **C
 | Needs MagicDNS | Turn on MagicDNS in Tailscale, then **Check again** |
 | On | **Add a computer** |
 
-MausBot never installs Tailscale, signs you in, or changes your tailnet.
+Unelora never installs Tailscale, signs you in, or changes your tailnet.
