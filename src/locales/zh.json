@@ -859,7 +859,7 @@
   "connect.otherComputerDevices": "针对另一台运行 {app} 应用的电脑：在那台电脑上打开「设置 → 设备 → 专用网络 → 你的其他电脑」。",
   "connect.signedInLede": "它已登录你的账号。粘贴它的链接，或输入它的地址和配对码。",
   "connect.address": "链接或地址",
-  "connect.addressPlaceholder": "https://vela.example.com 或 192.168.1.20:8799",
+  "connect.addressPlaceholder": "https://unelora.example.com 或 192.168.1.20:8799",
   "connect.code": "配对码",
   "connect.codeFromServer": "来自服务器的配对码",
   "connect.noCode": "没有配对码？在服务器上运行：",

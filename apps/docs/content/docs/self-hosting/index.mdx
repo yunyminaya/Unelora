@@ -13,7 +13,7 @@ If you only want to use a remote Docker desktop while Unelora and its agents sta
 On a fresh Ubuntu 22.04 or 24.04 server (x86-64) with a domain name pointing at it, the installer checks the server, installs Unelora with Docker under `/opt/unelora` and ends with HTTPS on your domain:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/yunyminaya/Unelora/main/deploy/install.sh | sudo sh -s -- --domain vela.example.com
+curl -fsSL https://raw.githubusercontent.com/yunyminaya/Unelora/main/deploy/install.sh | sudo sh -s -- --domain unelora.example.com
 ```
 
 Add `--check` to only check the server; it changes nothing. Run the command again to update or repair, and `--uninstall` to stop the server while keeping your data. [Deploy on a VPS](/docs/self-hosting/deploy-vps#quick-start-one-command-on-your-own-domain) lists every check, the files it writes and how the first admin signs in.
@@ -28,8 +28,8 @@ Add `--check` to only check the server; it changes nothing. Run the command agai
 
 | You have | Run |
 |---|---|
-| HTTPS in front already (cloudflared, Caddy, nginx) | `unelora serve --public-url https://vela.example.com` |
-| A domain name, ports 80 and 443 open | `unelora serve --domain vela.example.com` |
+| HTTPS in front already (cloudflared, Caddy, nginx) | `unelora serve --public-url https://unelora.example.com` |
+| A domain name, ports 80 and 443 open | `unelora serve --domain unelora.example.com` |
 | Tailscale | `unelora serve --tailscale` |
 | Only this network | `unelora serve --lan` |
 | Nothing at all | `unelora account login`, then `unelora serve --tunnel` |

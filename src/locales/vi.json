@@ -5111,7 +5111,7 @@
   "connect.lede": "Dán liên kết mà máy chủ đã hiển thị, hoặc nhập địa chỉ và mã ghép nối của nó. Các bot của nó vẫn ở trên máy chủ.",
   "connect.signedInLede": "Máy chủ này đã đăng nhập vào tài khoản của bạn. Dán liên kết của nó, hoặc nhập địa chỉ và một mã ghép nối.",
   "connect.address": "Liên kết hoặc địa chỉ",
-  "connect.addressPlaceholder": "https://vela.example.com hoặc 192.168.1.20:8799",
+  "connect.addressPlaceholder": "https://unelora.example.com hoặc 192.168.1.20:8799",
   "connect.code": "Mã ghép nối",
   "connect.noCode": "Chưa có mã? Trên máy chủ, hãy chạy:",
   "connect.addAddress": "Giờ hãy thêm địa chỉ của máy chủ, ví dụ {example}.",

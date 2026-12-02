@@ -271,11 +271,11 @@ describe.skipIf(!posix)("deploy/podman/install.sh", () => {
       const docker = join(box.root, "opt", "unelora");
       mkdirSync(docker, { recursive: true });
       writeFileSync(join(docker, file), "services: {}\n");
-      writeFileSync(join(docker, ".env"), "DOMAIN=vela.example.com\n");
+      writeFileSync(join(docker, ".env"), "DOMAIN=unelora.example.com\n");
       const refused = box.run(["--dir", docker]);
       expect(refused.status).toBe(1);
       expect(refused.stderr).toContain(`${docker} holds a Docker install (compose.yaml or docker-compose.yml). Nothing was changed.`);
-      expect(readFileSync(join(docker, ".env"), "utf8")).toBe("DOMAIN=vela.example.com\n");
+      expect(readFileSync(join(docker, ".env"), "utf8")).toBe("DOMAIN=unelora.example.com\n");
       expect(box.unit()).toBeNull();
     }
   });

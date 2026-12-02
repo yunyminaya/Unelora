@@ -89,7 +89,7 @@ describe("MCP server form", () => {
 
   it("sends a typed redirect URI, and an emptied one only when the app named its own", () => {
     const blank = { clientId: "corp-app", clientSecret: "", scopes: "", redirectUri: "", forgetSecret: false };
-    const uri = "https://vela.example/mcp-oauth/callback";
+    const uri = "https://unelora.example/mcp-oauth/callback";
     expect(parseMcpOAuthClient({ ...blank, redirectUri: ` ${uri} ` })).toEqual({ clientId: "corp-app", redirectUri: uri });
     expect(parseMcpOAuthClient(blank, { clientSecretConfigured: false })).toEqual({ clientId: "corp-app" });
     expect(parseMcpOAuthClient(blank, { clientSecretConfigured: false, redirectUriDefault: true })).toEqual({ clientId: "corp-app" });

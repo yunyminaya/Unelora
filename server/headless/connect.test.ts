@@ -84,7 +84,7 @@ describe("connect", () => {
 
   it("needs a code for a workspace elsewhere, and never writes a token to the terminal", async () => {
     const remote = capture();
-    expect(await runHeadless(["connect", "https://vela.example.com", "--out", join(dir, "t")], { io: remote.io, env: {} })).toBe(2);
+    expect(await runHeadless(["connect", "https://unelora.example.com", "--out", join(dir, "t")], { io: remote.io, env: {} })).toBe(2);
     expect(remote.err[0]).toBe("error: a workspace elsewhere needs a pairing code");
     expect(remote.err.join("\n")).toContain("npx unelora pair");
     expect(() => writeTokenFile("-", "x", false)).toThrow("never to the terminal");

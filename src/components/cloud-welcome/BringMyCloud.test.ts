@@ -7,7 +7,7 @@ import { WelcomeBring } from "./WelcomeBring";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const TEAM = { id: "team-acme", name: "Acme", ready: true };
-const ATLAS = { id: "atlas", name: "Atlas" }, BEACON = { id: "beacon", name: "Beacon" }, VELA = { id: "vela", name: "Unelora", stays: "default" as const };
+const ATLAS = { id: "atlas", name: "Atlas" }, BEACON = { id: "beacon", name: "Beacon" }, AGENT = { id: "vela", name: "Unelora", stays: "default" as const };
 const movingAtlas = { bot: { id: "atlas", name: "Atlas" }, team: { id: "team-acme", name: "Acme" }, phase: "moving" as const };
 
 let host: HTMLElement, root: Root;
@@ -23,7 +23,7 @@ const draw = async () => { await act(async () => { root.render(createElement(Bri
 const moveButton = (id: string) => host.querySelector<HTMLButtonElement>(`[data-bring-move="${id}"]`);
 
 it("lists My Cloud's bots with one Move each, and says why Unelora stays", async () => {
-  page([VELA, ATLAS, BEACON]);
+  page([AGENT, ATLAS, BEACON]);
   await draw();
   expect(host.textContent).toContain("Move a bot here from My Cloud");
   expect(moveButton("atlas")).not.toBeNull();
@@ -34,7 +34,7 @@ it("lists My Cloud's bots with one Move each, and says why Unelora stays", async
 });
 
 it("shows nothing with no bot to bring, on an older app, or in a browser", async () => {
-  page([VELA]);
+  page([AGENT]);
   await draw();
   expect(host.innerHTML).toBe("");
   page([ATLAS], { teamBringMove: undefined });

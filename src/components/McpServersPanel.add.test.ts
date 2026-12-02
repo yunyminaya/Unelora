@@ -363,7 +363,7 @@ describe("Adding an MCP server on a Team Cloud", () => {
     onTestFinished(() => setAdvancedMode(false));
     fixture.servers = [{
       name: "mail", type: "http", url: "https://mail.example.com/mcp", headerKeys: [], enabled: true,
-      oauth: { clientId: "fixture-client-id", scopes: [], clientSecretConfigured: false, redirectUri: "https://vela.example/mcp-oauth/callback", redirectUriDefault: false },
+      oauth: { clientId: "fixture-client-id", scopes: [], clientSecretConfigured: false, redirectUri: "https://unelora.example/mcp-oauth/callback", redirectUriDefault: false },
     }];
     await act(async () => host.querySelector<HTMLButtonElement>("[aria-label='Refresh MCP servers']")!.click());
     await settle();
@@ -371,10 +371,10 @@ describe("Adding an MCP server on a Team Cloud", () => {
     await settle();
     const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
     await click("Copy");
-    expect(writeText).toHaveBeenCalledWith("https://vela.example/mcp-oauth/callback");
+    expect(writeText).toHaveBeenCalledWith("https://unelora.example/mcp-oauth/callback");
 
-    const field = "input[placeholder='https://vela.example/mcp-oauth/callback']";
-    expect(host.querySelector<HTMLInputElement>(field)!.value).toBe("https://vela.example/mcp-oauth/callback");
+    const field = "input[placeholder='https://unelora.example/mcp-oauth/callback']";
+    expect(host.querySelector<HTMLInputElement>(field)!.value).toBe("https://unelora.example/mcp-oauth/callback");
     await type(field, "https://new.example/mcp-oauth/callback");
     await click("Save");
     expect(calls("PUT", "/api/mcp/servers/mail")[0]!.body).toMatchObject({

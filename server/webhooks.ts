@@ -268,7 +268,7 @@ function cleanInput(input: WebhookTriggerInput): CleanWebhookInput {
   const botId = input.botId.trim();
   const runOn = input.runOn ?? "vela";
   if (!name) fail(400, "Give the webhook a name");
-  if (!botId) fail(400, "Choose a VELA");
+  if (!botId) fail(400, "Choose an agent");
   if (runOn !== "vela" && runOn !== "cloud") fail(400, "Choose where this webhook runs");
   const eventTypes = Array.from(new Set(
     (input.eventTypes ?? [])
@@ -465,7 +465,7 @@ export class WebhookManager {
   create(input: JsonValue): CreatedWebhook {
     this.assertWritable();
     const clean = cleanInput(parseTriggerInput(input));
-    if (this.options.botState(clean.botId) === "missing") fail(400, "That VELA no longer exists");
+    if (this.options.botState(clean.botId) === "missing") fail(400, "That agent no longer exists");
     if (clean.groupId) this.assertRoomMember(clean.botId, clean.groupId);
     const now = this.now();
     const secret = newSecret();
@@ -531,7 +531,7 @@ export class WebhookManager {
       maxPendingRuns: patch.maxPendingRuns === undefined ? trigger.maxPendingRuns : patch.maxPendingRuns,
       sameConversation: patch.sameConversation ?? trigger.sameConversation,
     });
-    if (this.options.botState(clean.botId) === "missing") fail(400, "That VELA no longer exists");
+    if (this.options.botState(clean.botId) === "missing") fail(400, "That agent no longer exists");
     if (clean.groupId) this.assertRoomMember(clean.botId, clean.groupId);
     if (patch.preferredThreadId && (clean.groupId || !this.options.canChooseEventThread?.(clean.botId, patch.preferredThreadId))) fail(400, "Choose an available conversation belonging to this bot");
     if (clean.botId !== trigger.botId || clean.groupId) {
@@ -630,7 +630,7 @@ export class WebhookManager {
     this.deliveries = this.deliveries.filter((delivery) => !endpoints.some((prefix) => delivery.key.startsWith(prefix)));
     for (const trigger of gone) {
       this.rate.delete(trigger.endpointId);
-      this.options.cancelQueued?.(trigger.id, "The assigned VELA was deleted");
+      this.options.cancelQueued?.(trigger.id, "The assigned agent was deleted");
     }
     this.save();
     for (const trigger of gone) this.options.emit?.({ kind: "webhook.deleted", webhookId: trigger.id });
@@ -706,7 +706,7 @@ export class WebhookManager {
    *  An ignored or duplicate event comes back as its finished receipt. */
   private admit(trigger: StoredWebhookTrigger, event: WebhookEvent, byPerson: boolean, now: number): { deliveryId: string } | { receipt: WebhookReceiveResult } {
     if (!trigger.enabled && !byPerson) fail(409, "This webhook is paused");
-    if (this.options.botState(trigger.botId) === "missing") fail(410, "The assigned VELA no longer exists");
+    if (this.options.botState(trigger.botId) === "missing") fail(410, "The assigned agent no longer exists");
 
     const ignore = (reason: string) => {
       const deliveryId = String(event.deliveryId ?? "").trim().slice(0, 200) || randomUUID();
@@ -903,7 +903,7 @@ export class WebhookManager {
       outcome: "captured",
       statusCode: 202,
       deliveryId,
-      reason: "Test event captured; enable the webhook to start VELA tasks",
+      reason: "Test event captured; enable the webhook to start agent tasks",
     });
     this.save();
     this.emit(trigger);

@@ -23,8 +23,8 @@ For server feature switches, defaults and configuration-file instructions, see
 
 | You have | Run | Link it prints |
 |---|---|---|
-| HTTPS in front already (cloudflared, Caddy, nginx) | `npx unelora serve --public-url https://vela.example.com` | `https://vela.example.com/pair#code=…` |
-| A domain name, and ports 80 and 443 open | `npx unelora serve --domain vela.example.com` | `https://vela.example.com/pair#code=…` |
+| HTTPS in front already (cloudflared, Caddy, nginx) | `npx unelora serve --public-url https://unelora.example.com` | `https://unelora.example.com/pair#code=…` |
+| A domain name, and ports 80 and 443 open | `npx unelora serve --domain unelora.example.com` | `https://unelora.example.com/pair#code=…` |
 | Tailscale on the server and your devices | `npx unelora serve --tailscale` | `https://<machine>.<tailnet>.ts.net/pair#code=…` |
 | Only this network (home or office) | `npx unelora serve --lan` | `http://192.168.1.20:8799/pair#code=…` |
 | Nothing at all | `npx unelora account login`, then `npx unelora serve --tunnel` | `https://c-….unelora.com/pair#code=…` |
@@ -43,7 +43,7 @@ On any machine with Node 24 or newer:
 
 ```sh
 npx unelora setup                                        # once: AI access and a default model
-npx unelora serve --public-url https://vela.example.com  # or --domain, --tailscale, --lan, --tunnel
+npx unelora serve --public-url https://unelora.example.com  # or --domain, --tailscale, --lan, --tunnel
 ```
 
 In a terminal, `serve` checks the address and prints one pairing block:
@@ -51,10 +51,10 @@ In a terminal, `serve` checks the address and prints one pairing block:
 ```
 Unelora 0.1.147 · server "hetzner-1"
 data: /home/vela/.unelora
-Reach    https://vela.example.com   ✓ answers as this server (11:04)
+Reach    https://unelora.example.com   ✓ answers as this server (11:04)
 
 Pairing code   7KQ2-M9XD-H4TP   works once, until 11:14 · everything
-Link           https://vela.example.com/pair#code=7KQ2-M9XD-H4TP
+Link           https://unelora.example.com/pair#code=7KQ2-M9XD-H4TP
 
   Desktop app   ＋ → Connect to another computer, paste the link
   Phone         scan with your camera or the Unelora app
@@ -73,7 +73,7 @@ Each way in has its own Reach line:
 
 Paste the link into Unelora: **＋ → Connect to another computer**. The sheet names the
 server it found ("✓ hetzner-1 · Unelora 0.1.147 · HTTPS"), and **Connect to
-hetzner-1** finishes. You can also type the address (`vela.example.com`,
+hetzner-1** finishes. You can also type the address (`unelora.example.com`,
 `192.168.1.20:8799`) and the pairing code in their own fields.
 
 `serve` with no way in mints no code. It lists the ways in instead. Every
@@ -89,12 +89,12 @@ and don't buffer the event stream ([details](#putting-a-proxy-in-front)).
 Then:
 
 ```sh
-npx unelora serve --public-url https://vela.example.com
+npx unelora serve --public-url https://unelora.example.com
 ```
 
-Setting `OMB_PUBLIC_URL=https://vela.example.com` in the environment works the
+Setting `OMB_PUBLIC_URL=https://unelora.example.com` in the environment works the
 same way. If the Reach line says
-`✗ https://vela.example.com doesn't reach this server`, the tunnel points
+`✗ https://unelora.example.com doesn't reach this server`, the tunnel points
 somewhere else. Fix that, then run `npx unelora account status` to check again.
 
 ### Docker on your computer or home network
@@ -125,7 +125,7 @@ server, installs Unelora under `/opt/unelora` and ends with HTTPS on your
 domain:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/yunyminaya/Unelora/main/deploy/install.sh | sudo sh -s -- --domain vela.example.com
+curl -fsSL https://raw.githubusercontent.com/yunyminaya/Unelora/main/deploy/install.sh | sudo sh -s -- --domain unelora.example.com
 cd /opt/unelora && sudo docker compose exec omb unelora pair   # Link https://<DOMAIN>/pair#code=…
 ```
 
@@ -140,7 +140,7 @@ kept in `/opt/unelora/.env`). Save the licence in a file first, so it does
 not end up in your shell history; the installer says whether it was accepted:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/yunyminaya/Unelora/main/deploy/install.sh | sudo OMB_LICENSE_KEY="$(cat licence.txt)" sh -s -- --domain vela.example.com
+curl -fsSL https://raw.githubusercontent.com/yunyminaya/Unelora/main/deploy/install.sh | sudo OMB_LICENSE_KEY="$(cat licence.txt)" sh -s -- --domain unelora.example.com
 ```
 
 Or put it in later, with no restart: the server also reads `license.key` in
@@ -171,7 +171,7 @@ Caddy gets the certificate. See [Docker (with HTTPS on your own domain)](#docker
 ### Keep it running (a service)
 
 ```sh
-npx unelora service install --public-url https://vela.example.com   # the same way-in options as serve
+npx unelora service install --public-url https://unelora.example.com   # the same way-in options as serve
 ```
 
 This writes a systemd unit (Linux) or a launchd agent (macOS) with the same
@@ -301,7 +301,7 @@ Debian 13 and Fedora), SELinux hosts and ARM64 have not been tried.
 | "http://… is on the open internet and isn't encrypted…" | A plain http link to a public address. | Use its https address, or put HTTPS in front: `--public-url` behind cloudflared or Caddy, `--domain`, or `--tailscale`. |
 | "This points at this computer (127.0.0.1), not at the server." | A link to `127.0.0.1` or `localhost`, which is the computer you're on. | Use the address other devices reach the server at: run `unelora pair` on the server, or choose a way in. |
 | "Can't reach 192.168.1.20:8799. Check the server is running and reachable from this computer." | Nothing answers there. | Start it with a way in (`serve --lan` for this network), and check a firewall allows the port. |
-| "vela.example.com doesn't exist yet." / "…certificate isn't valid yet." | DNS or the certificate isn't ready. | Wait for the DNS record, or give a new server a minute. |
+| "unelora.example.com doesn't exist yet." / "…certificate isn't valid yet." | DNS or the certificate isn't ready. | Wait for the DNS record, or give a new server a minute. |
 | "That address answers, but it isn't a Unelora server." | Something else answers there, often a proxy pointing at the wrong port. | Point it at `http://127.0.0.1:8799`. |
 | "That's a sign-in code from an email…" / "That code is for the phone app…" / "That's a script key…" | The wrong kind of code. | On the server, run `unelora pair` for a 12-character pairing code. |
 | "Too many wrong codes. Try again at 11:19." | Five wrong codes in five minutes from one address. | Wait until then, or make a new code. |
@@ -779,7 +779,7 @@ OMB_DATA_DIR="$HOME/.unelora" OMB_PORT=8799 \
 For something durable, let the CLI write the service for you:
 
 ```sh
-npx unelora service install --domain vela.example.com   # or --public-url, --tunnel, --tailscale, --lan
+npx unelora service install --domain unelora.example.com   # or --public-url, --tunnel, --tailscale, --lan
 ```
 
 It renders a systemd unit (Linux) or a launchd agent (macOS) that runs the
@@ -928,7 +928,7 @@ loads. `npx unelora devices` lists the paired devices and
 `devices revoke ID` signs one out.
 
 From the **desktop app**, choose **＋ → Connect to another computer** and paste the
-link. You can also type the address (`vela.example.com`,
+link. You can also type the address (`unelora.example.com`,
 `192.168.1.20:8799`, a `*.ts.net` name) and the pairing code in its own
 field. The sheet looks the address up and names what it found, for example
 "✓ hetzner-1 · Unelora 0.1.147 · HTTPS". A bare address tries https first,
@@ -1457,9 +1457,9 @@ Owners can read the same over the API:
 
 ```sh
 curl -H "Authorization: Bearer $TOKEN" \
-  "https://vela.example.com/api/usage?from=2026-09-01&to=2026-09-30&groupBy=user"
+  "https://unelora.example.com/api/usage?from=2026-09-01&to=2026-09-30&groupBy=user"
 curl -H "Authorization: Bearer $TOKEN" -o usage.csv \
-  "https://vela.example.com/api/usage.csv?from=2026-09-01&to=2026-09-30"
+  "https://unelora.example.com/api/usage.csv?from=2026-09-01&to=2026-09-30"
 ```
 
 Dates are inclusive, UTC, at most a year apart; without them you get the
@@ -1588,9 +1588,9 @@ than the window. An older server's `decisions.ndjson` and `.1` are still read
 and age out the same way. Admins can read it back:
 
 ```sh
-curl -H "Authorization: Bearer $TOKEN" "https://vela.example.com/api/decisions?limit=200"
+curl -H "Authorization: Bearer $TOKEN" "https://unelora.example.com/api/decisions?limit=200"
 curl -H "Authorization: Bearer $TOKEN" -o decisions.csv \
-  "https://vela.example.com/api/decisions.csv?from=2026-09-01&to=2026-09-30"
+  "https://unelora.example.com/api/decisions.csv?from=2026-09-01&to=2026-09-30"
 ```
 
 The CSV has one line per decision (time, decision, source, bot, tool,
@@ -1684,9 +1684,9 @@ them as CSV. The same over the API:
 
 ```sh
 curl -H "Authorization: Bearer $TOKEN" \
-  "https://vela.example.com/api/admin-activity?from=2026-09-01&to=2026-09-30&what=visibility"
+  "https://unelora.example.com/api/admin-activity?from=2026-09-01&to=2026-09-30&what=visibility"
 curl -H "Authorization: Bearer $TOKEN" -o activity.csv \
-  "https://vela.example.com/api/admin-activity.csv?who=ada@company.com"
+  "https://unelora.example.com/api/admin-activity.csv?who=ada@company.com"
 ```
 
 `what` is `all` (admin changes and answered cards, the default), `approvals`,

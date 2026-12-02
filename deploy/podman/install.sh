@@ -91,9 +91,9 @@ parse() {
   esac
   case "$PUBLIC_URL" in
     "" | https://*) ;;
-    *) fail "--public-url takes the https:// address people open, like https://vela.example.com." ;;
+    *) fail "--public-url takes the https:// address people open, like https://unelora.example.com." ;;
   esac
-  case "$PUBLIC_URL" in *[!A-Za-z0-9:/._-]*) fail "--public-url takes a plain address, like https://vela.example.com." ;; esac
+  case "$PUBLIC_URL" in *[!A-Za-z0-9:/._-]*) fail "--public-url takes a plain address, like https://unelora.example.com." ;; esac
   UNIT="$UNIT_DIR/$NAME.container"
 }
 

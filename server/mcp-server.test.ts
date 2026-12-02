@@ -713,10 +713,10 @@ describe("connection security and discovery", () => {
   it("accepts loopback HTTP and HTTPS origins, but rejects unsafe URL shapes", () => {
     expect(validateBaseUrl("http://127.0.0.1:8799/")).toBe("http://127.0.0.1:8799");
     expect(validateBaseUrl("http://[::1]:8799")).toBe("http://[::1]:8799");
-    expect(validateBaseUrl("https://vela.example.com")).toBe("https://vela.example.com");
-    expect(() => validateBaseUrl("ftp://vela.example.com")).toThrow("http:// or https://");
-    expect(() => validateBaseUrl("https://vela.example.com/api")).toThrow("origin without a path");
-    expect(() => validateBaseUrl("https://user:pass@vela.example.com")).toThrow("must not contain credentials");
+    expect(validateBaseUrl("https://unelora.example.com")).toBe("https://unelora.example.com");
+    expect(() => validateBaseUrl("ftp://unelora.example.com")).toThrow("http:// or https://");
+    expect(() => validateBaseUrl("https://unelora.example.com/api")).toThrow("origin without a path");
+    expect(() => validateBaseUrl("https://user:pass@unelora.example.com")).toThrow("must not contain credentials");
     expect(() => validateBaseUrl("http://0.0.0.0:8799")).toThrow("open internet");
     expect(() => validateBaseUrl("http://203.0.113.9:8799")).toThrow("put HTTPS in front");
     expect(validateBaseUrl("http://192.168.1.20:8799")).toBe("http://192.168.1.20:8799");
@@ -739,7 +739,7 @@ describe("connection security and discovery", () => {
       expect(new Headers(options.headers).get("Authorization")).toBe("Bearer proxy-token");
       return { ...jsonResponse({}), json: vi.fn(async () => { throw new Error("not json"); }) };
     }) as any;
-    await expect(request("/api/health", {}, "https://vela.example.com")).rejects.toThrow("non-JSON response");
+    await expect(request("/api/health", {}, "https://unelora.example.com")).rejects.toThrow("non-JSON response");
   });
 
   it("explains how to authorize packaged write refusals", async () => {

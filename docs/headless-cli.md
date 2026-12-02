@@ -22,7 +22,7 @@ files it links, and writes everything to `./rehearsal`.
 
 ```sh
 unelora login                     # the Unelora app on this computer
-unelora login https://vela.example.com   # a Cloud or a server elsewhere
+unelora login https://unelora.example.com   # a Cloud or a server elsewhere
 ```
 
 `login` asks the server, and the person allows it with one click. On this
@@ -74,12 +74,12 @@ serve` treats a command on its own computer as its owner, and needs no
 sign-in. For scripts and CI, a token in a file works anywhere:
 
 ```sh
-unelora connect https://vela.example.com --code 7KQ2-M9XD-H4TP --out ~/.unelora-token
-unelora doctor --url https://vela.example.com --token-file ~/.unelora-token
+unelora connect https://unelora.example.com --code 7KQ2-M9XD-H4TP --out ~/.unelora-token
+unelora doctor --url https://unelora.example.com --token-file ~/.unelora-token
 ```
 
 `connect` also takes the whole link the server printed
-(`https://vela.example.com/pair#code=…`), so `--code` can be left out then.
+(`https://unelora.example.com/pair#code=…`), so `--code` can be left out then.
 Make the pairing code in the app's Settings → Devices, or on a server
 with `unelora pair` (add `--client --ttl 24h` for a chat-only code that
 stays open up to a day; a code works once). On a server you started with

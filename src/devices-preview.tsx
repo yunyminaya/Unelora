@@ -82,7 +82,7 @@ const environments: Array<{ id: string; kind: "local" | "remote"; name: string; 
   { id: "local", kind: "local" as const, name: "This computer" },
   { id: "home", kind: "remote" as const, name: "Ada’s Cloud", origin: "https://ada.cloudhost.unelora.com", home: true, color: "violet" },
   { id: "mini", kind: "remote" as const, name: long ? "Studio Mac mini in the back office (rendering and nightly builds)" : "Studio Mac mini", origin: "http://studio-mini.tail4c2e.ts.net:8799" },
-  { id: "vps", kind: "remote" as const, name: "Hetzner box", origin: "https://vela.example.com" },
+  { id: "vps", kind: "remote" as const, name: "Hetzner box", origin: "https://unelora.example.com" },
   ...(ten ? [{ id: "lan", kind: "remote" as const, name: "Office NUC", origin: "http://192.168.1.40:8799" }] : []),
 ] : [{ id: "local", kind: "local" as const, name: "This computer" }];
 const statuses = full ? [
@@ -135,7 +135,7 @@ const ogb = {
       add: async (how: string, address?: string) => {
         if (how !== "link") return;
         if (!connectOk) return { outcome: "problem", problem: "unreachable", host: hostOf(address ?? "") };
-        environments.push({ id: "new-server", kind: "remote", name: "Garage NUC", origin: address ?? "https://vela.example.org" });
+        environments.push({ id: "new-server", kind: "remote", name: "Garage NUC", origin: address ?? "https://unelora.example.org" });
         return { outcome: "connected" };
       },
       probe: async (address: string, code?: string) => {

@@ -45,7 +45,7 @@ function install(options: { stable?: Image; running?: Image; updater?: "real" | 
   for (const dir of [bin, deploy, join(data, ".unelora"), join(state, "request"), join(state, "status")]) mkdirSync(dir, { recursive: true });
   writeFileSync(join(data, ".unelora", "bots.json"), '[{"name":"Mira"}]');
   writeFileSync(join(deploy, "docker-compose.yml"), "services: {}\n");
-  writeFileSync(join(deploy, ".env"), "DOMAIN=vela.example.test\n");
+  writeFileSync(join(deploy, ".env"), "DOMAIN=unelora.example.test\n");
   const argv = join(root, "update-sh-argv");
   // A stand-in that says what a plain run would take, and notes every real run's arguments.
   const recorder = `[ "\${3:-}" = --print-target ] && { echo "${NEW.refs[0]} 0.1.151"; exit 0; }\nprintf '%s\\n' "$#:$*:\${OMB_UPDATE_BY_RUNNER:-}" >> "${argv}"\n`;
@@ -317,7 +317,7 @@ describe.skipIf(!posix)("deploy/update-runner.sh", { timeout: hostTimeout(60_000
 
   it("lets a person's own run use links in the install's folder, as before", () => {
     const box = install();
-    writeFileSync(join(box.root, "env-real"), "DOMAIN=vela.example.test\n");
+    writeFileSync(join(box.root, "env-real"), "DOMAIN=unelora.example.test\n");
     rmSync(join(box.deploy, ".env"));
     symlinkSync(join(box.root, "env-real"), join(box.deploy, ".env"));
     const done = box.personRun();

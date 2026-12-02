@@ -2,11 +2,11 @@
 # Unelora on a server of your own: checks the server, then installs the Unelora server with HTTPS on your domain.
 # Running it again repairs or updates the install and never touches your data.
 #
-#   curl -fsSL https://raw.githubusercontent.com/yunyminaya/Unelora/main/deploy/install.sh | sudo sh -s -- --domain vela.example.com
-#   ... | sudo sh -s -- --check --domain vela.example.com    only checks the server; changes nothing
+#   curl -fsSL https://raw.githubusercontent.com/yunyminaya/Unelora/main/deploy/install.sh | sudo sh -s -- --domain unelora.example.com
+#   ... | sudo sh -s -- --check --domain unelora.example.com    only checks the server; changes nothing
 #   ... | sudo sh -s -- --uninstall                          stops the server; keeps your data
-#   ... | sudo sh -s -- --domain vela.example.com <code>     also connects the server to Unelora with a one-time code
-#   ... | sudo OMB_LICENSE_KEY="$(cat licence.txt)" sh -s -- --domain vela.example.com   also gives it its licence (kept in .env)
+#   ... | sudo sh -s -- --domain unelora.example.com <code>     also connects the server to Unelora with a one-time code
+#   ... | sudo OMB_LICENSE_KEY="$(cat licence.txt)" sh -s -- --domain unelora.example.com   also gives it its licence (kept in .env)
 #
 # A licence can also be put in later: the server reads license.key in its data folder (and OMB_LICENSE_KEY), checks the
 # file once a minute and takes a newer licence without a restart. From a file, so the licence stays out of your history:
@@ -22,6 +22,7 @@ settings() {
   INSTALL_DIR="${OMB_INSTALL_DIR:-/opt/unelora}"
   IMAGE_REPO=yunyminaya/unelora-server
   RELEASES_URL=https://api.github.com/repos/yunyminaya/Unelora/releases/latest
+  LATEST_URL=https://github.com/yunyminaya/Unelora/releases/latest
   ADMIN_URL="${NELA_ADMIN_URL:-https://cloud.unelora.com}"
   SCRIPT_URL=https://raw.githubusercontent.com/yunyminaya/Unelora/main/deploy/install.sh
   # Where the files this installer places come from: this repository at the tag of the version it installs, and at
@@ -78,8 +79,8 @@ command_line() { # what to run again, as the person ran it
 }
 
 usage() {
-  say "Usage: $(command_line '--domain vela.example.com')"
-  say "       $(command_line '--check --domain vela.example.com')   only checks this server; changes nothing"
+  say "Usage: $(command_line '--domain unelora.example.com')"
+  say "       $(command_line '--check --domain unelora.example.com')   only checks this server; changes nothing"
   say "       $(command_line '--uninstall')                        stops the server; keeps your data"
   say ""
   say "  --domain NAME      the name people will open, already pointing at this server"
@@ -123,9 +124,9 @@ parse() {
   DOMAIN=$(printf '%s' "$DOMAIN" | tr '[:upper:]' '[:lower:]')
   case "$DOMAIN" in
     "") ;;
-    *[!a-z0-9.-]* | .* | *. | -* | *..*) fail "$DOMAIN is not a domain name. Give the name alone, like vela.example.com, without https:// or a path." ;;
+    *[!a-z0-9.-]* | .* | *. | -* | *..*) fail "$DOMAIN is not a domain name. Give the name alone, like unelora.example.com, without https:// or a path." ;;
     *.*) ;;
-    *) fail "$DOMAIN is not a full domain name. Give a name like vela.example.com." ;;
+    *) fail "$DOMAIN is not a full domain name. Give a name like unelora.example.com." ;;
   esac
   case "$EMAIL" in
     "") ;;
@@ -540,7 +541,13 @@ newest_release() {
       return 0
     fi
   fi
-  curl -fsS --max-time 15 "$RELEASES_URL" 2>/dev/null | release_tag
+  gh_tag=$(curl -fsS --max-time 15 "$RELEASES_URL" 2>/dev/null | release_tag)
+  if [ -n "$gh_tag" ]; then
+    printf '%s\n' "$gh_tag"
+    return 0
+  fi
+  # GitHub limits api.github.com reads per address; its release page redirects to the newest tag without that limit.
+  curl -sS --max-time 15 -o /dev/null -w '%{redirect_url}' "$LATEST_URL" 2>/dev/null | sed -n 's#.*/releases/tag/\(v[0-9][0-9.]*\)$#\1#p'
 }
 
 # The stable channel when it is published, else the newest release. Never `latest`, which follows every commit.
@@ -1107,9 +1114,9 @@ finish() {
 }
 
 run_install() {
-  need_root "--domain ${DOMAIN:-vela.example.com}"
+  need_root "--domain ${DOMAIN:-unelora.example.com}"
   if [ -z "$DOMAIN" ]; then DOMAIN=$(env_value DOMAIN); fi
-  [ -n "$DOMAIN" ] || fail "Say which name people will open, like this: $(command_line '--domain vela.example.com')"
+  [ -n "$DOMAIN" ] || fail "Say which name people will open, like this: $(command_line '--domain unelora.example.com')"
   preflight
   if [ "$FAILED" != 0 ]; then
     report_docker_missing

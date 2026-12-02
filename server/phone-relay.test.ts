@@ -371,9 +371,9 @@ describe("phones through Unelora Relay on a server", () => {
   it("names the server's public HTTPS address for a phone without the encrypted connection", async () => {
     const server = await startServer();
     await connected(server);
-    const link = new URL(server.phoneRelay.invite(server.sessions.openPairing().credential, "VPS", "https://vela.example.com")!);
-    expect(link.searchParams.get("address")).toBe("vela.example.com:443");
-    expect(JSON.parse(fromB64u(link.searchParams.get("endpoints")!)!.toString("utf8"))).toEqual([{ url: "https://vela.example.com", kind: "hosted", priority: 0 }]);
+    const link = new URL(server.phoneRelay.invite(server.sessions.openPairing().credential, "VPS", "https://unelora.example.com")!);
+    expect(link.searchParams.get("address")).toBe("unelora.example.com:443");
+    expect(JSON.parse(fromB64u(link.searchParams.get("endpoints")!)!.toString("utf8"))).toEqual([{ url: "https://unelora.example.com", kind: "hosted", priority: 0 }]);
     expect(new URL(server.phoneRelay.invite(server.sessions.openPairing().credential, "VPS", "http://localhost:8080")!).searchParams.get("address")).toBe("relay-only.invalid:443");
   });
 

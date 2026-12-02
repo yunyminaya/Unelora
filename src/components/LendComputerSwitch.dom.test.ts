@@ -122,15 +122,15 @@ it("this app's own page: the panel shows nothing, while a server's row has the s
 });
 
 it("the add form: off by default, and its switch tells main what to do once that server is paired", async () => {
-  await show(createElement(AddFormLendSwitch, { address: "https://vela.example.com" }));
+  await show(createElement(AddFormLendSwitch, { address: "https://unelora.example.com" }));
   expect(host.textContent).toContain("Let its bots use this computer");
   expect(host.textContent).toContain("Only for a server that’s yours alone.");
   expect(toggle()?.getAttribute("aria-checked")).toBe("false");
-  expect(lendComputer.wish).toHaveBeenLastCalledWith("https://vela.example.com", false);
+  expect(lendComputer.wish).toHaveBeenLastCalledWith("https://unelora.example.com", false);
   await click(toggle());
-  expect(lendComputer.wish).toHaveBeenLastCalledWith("https://vela.example.com", true);
+  expect(lendComputer.wish).toHaveBeenLastCalledWith("https://unelora.example.com", true);
   await act(async () => root!.unmount()); root = null;
   Object.assign(window, { ogb: { lendComputer: { ...lendComputer, wish: undefined } } });
-  await show(createElement(AddFormLendSwitch, { address: "https://vela.example.com" }));
+  await show(createElement(AddFormLendSwitch, { address: "https://unelora.example.com" }));
   expect(host.textContent, "a server's own page has no add form switch").toBe("");
 });

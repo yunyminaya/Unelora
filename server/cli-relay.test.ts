@@ -17,7 +17,7 @@ describe("unelora serve --relay", () => {
   it("is off unless asked for, joins any way in but --tunnel, and never a local start", () => {
     expect(parseArgs(["serve"], {})).not.toHaveProperty("relay");
     expect(parseArgs(["serve", "--relay"], {})).toMatchObject({ command: "serve", relay: true, tunnel: false });
-    expect(parseArgs(["serve", "--relay", "--domain", "vela.example.com"], {})).toMatchObject({ relay: true, domain: "vela.example.com" });
+    expect(parseArgs(["serve", "--relay", "--domain", "unelora.example.com"], {})).toMatchObject({ relay: true, domain: "unelora.example.com" });
     expect(parseArgs(["serve", "--tailscale", "--relay"], {})).toMatchObject({ relay: true, tailscale: true });
     expect(parseArgs(["service", "install", "--relay"], {})).toMatchObject({ command: "service", relay: true });
     expect(parseArgs(["serve", "--relay", "--tunnel"], {})).toEqual({ error: "choose one of --relay (phones through Unelora Relay) and --tunnel (a public address)" });
@@ -32,7 +32,7 @@ describe("unelora serve --relay", () => {
     expect(block).toContain("Paired phones: 1 of 20. Remove one: unelora devices revoke ID");
     expect(relayPairingBlock(body, false, "unelora")).toBeNull();
     expect(relayPairingBlock({ ...body, relay: undefined }, true, "unelora")).toBeNull();
-    expect(relayPairingBlock({ ...body, inviteUrl: "unelora://pair?address=https%3A%2F%2Fvela.example.com&token=omb_pair_x" }, true, "unelora")).toBeNull();
+    expect(relayPairingBlock({ ...body, inviteUrl: "unelora://pair?address=https%3A%2F%2Funelora.example.com&token=omb_pair_x" }, true, "unelora")).toBeNull();
   });
 
   it("says why a phone cannot pair yet, in the person's terms", () => {
@@ -103,7 +103,7 @@ describe("unelora serve --relay", () => {
     expect(applyStartupPreferences(start(["start", "--relay"]), undefined)).toMatchObject({ relay: true });
     expect(applyStartupPreferences(start(["start"]), { access: "tunnel" })).toMatchObject({ tunnel: true });
     expect(serviceServeArgs({ port: 8799, dataDir: "/d", relay: true })).toEqual(["--port", "8799", "--data-dir", "/d", "--relay"]);
-    expect(serviceServeArgs({ port: 8799, dataDir: "/d", domain: "vela.example.com", relay: true })).toEqual(["--port", "8799", "--data-dir", "/d", "--domain", "vela.example.com", "--relay"]);
+    expect(serviceServeArgs({ port: 8799, dataDir: "/d", domain: "unelora.example.com", relay: true })).toEqual(["--port", "8799", "--data-dir", "/d", "--domain", "unelora.example.com", "--relay"]);
     expect(serviceServeArgs({ port: 8799, dataDir: "/d" })).toEqual(["--port", "8799", "--data-dir", "/d"]);
   });
 });

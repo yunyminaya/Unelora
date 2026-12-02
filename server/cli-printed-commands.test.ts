@@ -7,8 +7,8 @@ import { noRouteLines, reachLines } from "./cli-reach.ts";
 import { HEADLESS_VERB_NAMES, routeCli, usage } from "./cli-usage.ts";
 
 const PLACEHOLDERS: Record<string, string> = {
-  "https://…": "https://vela.example.com", "<id>": "a1", ID: "a1", NAME: "kitchen", FILE: "team.yaml", EMAIL: "you@example.com",
-  HOST: "vela.example.com", DIR: "/tmp/omb", N: "8800", CODE: "ABCD-EFGH-JKLM", BOT: "Chief", URL: "https://vela.example.com", "…": "",
+  "https://…": "https://host.example.com", "<id>": "a1", ID: "a1", NAME: "kitchen", FILE: "team.yaml", EMAIL: "you@example.com",
+  HOST: "host.example.com", DIR: "/tmp/omb", N: "8800", CODE: "ABCD-EFGH-JKLM", BOT: "Chief", URL: "https://host.example.com", "…": "",
 };
 
 /** Each `unelora …` a line prints, up to the end of the command (two spaces, a quote, a comma or the line's end). */
@@ -34,10 +34,10 @@ function accepted(words: string[]): string | null {
 describe("printed commands", () => {
   const now = Date.parse("2026-11-07T10:00:00");
   const outputs = [
-    pairingBlock({ code: "ABCD-EFGH-JKLM", expiresAt: now + 600_000, chatOnly: false, link: "https://vela.example.com/pair#code=ABCD-EFGH-JKLM", prefix: "unelora", now }),
+    pairingBlock({ code: "ABCD-EFGH-JKLM", expiresAt: now + 600_000, chatOnly: false, link: "https://host.example.com/pair#code=ABCD-EFGH-JKLM", prefix: "unelora", now }),
     pairingBlock({ code: "ABCD-EFGH-JKLM", expiresAt: now + 600_000, chatOnly: false, link: null, localLink: "http://127.0.0.1:8799/pair#code=X", prefix: "unelora", now }),
     noRouteLines(8799, "unelora").join("\n"),
-    reachLines("public-url", "https://vela.example.com", 8799, "unelora", { ok: false, kind: "unreachable", reason: "connection refused" }).join("\n"),
+    reachLines("public-url", "https://host.example.com", 8799, "unelora", { ok: false, kind: "unreachable", reason: "connection refused" }).join("\n"),
     browserSignInLines("http://127.0.0.1:8799/pair#code=X", "X", now),
     formatSessions([{ id: "a1", label: "phone", scopes: ["client"], lastSeenAt: now, expiresAt: now }], now),
   ];
@@ -58,7 +58,7 @@ describe("printed commands", () => {
       if (!command || HEADLESS_VERB_NAMES.has(command) || command === "fleet" || command === "sentinel") continue;
       for (const [flag] of line.matchAll(/--[a-z][a-z-]*/g)) {
         const bare = accepted([command, flag]);
-        const valued = accepted([command, flag, flag === "--public-url" ? "https://vela.example.com" : flag === "--port" ? "8800" : flag === "--ttl" ? "24h" : flag === "--phone" ? "ios" : "x"]);
+        const valued = accepted([command, flag, flag === "--public-url" ? "https://host.example.com" : flag === "--port" ? "8800" : flag === "--ttl" ? "24h" : flag === "--phone" ? "ios" : "x"]);
         const unknown = (error: string | null) => error !== null && error.includes("unknown argument");
         expect([command, flag, unknown(bare) && unknown(valued)]).toEqual([command, flag, false]);
         checked.push(`${command} ${flag}`);

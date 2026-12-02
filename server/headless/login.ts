@@ -33,7 +33,7 @@ async function call(origin: string, path: string, init: RequestInit = {}, signal
   return { status: response.status, body: await response.json().catch(() => ({})) as Rec };
 }
 
-/** `vela.example.com` is https, `localhost:8799` http: the address a person types, as an origin. */
+/** `unelora.example.com` is https, `localhost:8799` http: the address a person types, as an origin. */
 function typedOrigin(typed: string): string {
   const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(typed) ? typed : `${/^(?:localhost|127\.|\[::1\])/i.test(typed) ? "http" : "https"}://${typed}`;
   return withScheme.replace(/\/+$/, "");
@@ -56,7 +56,7 @@ async function serverToSignInTo(ctx: VerbContext): Promise<string> {
     return await mcp.probeBaseUrls(DISCOVERY_PORTS.map((port) => `http://127.0.0.1:${port}`));
   } catch {
     throw new HeadlessError("Unelora is not running on this computer", EXIT.unreachable,
-      "open the Unelora app, or name a server: unelora login https://vela.example.com (an Unelora account for --tunnel is unelora account login)");
+      "open the Unelora app, or name a server: unelora login https://unelora.example.com (an Unelora account for --tunnel is unelora account login)");
   }
 }
 

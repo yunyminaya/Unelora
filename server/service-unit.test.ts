@@ -8,7 +8,7 @@ import {
 const spec: ServiceSpec = {
   node: "/usr/bin/node",
   script: "/usr/lib/node_modules/unelora/cli.js",
-  serveArgs: ["--port", "8799", "--data-dir", "/home/vela/.unelora", "--domain", "vela.example.com", "--no-pair"],
+  serveArgs: ["--port", "8799", "--data-dir", "/home/vela/.unelora", "--domain", "unelora.example.com", "--no-pair"],
   dataDir: "/home/vela/.unelora",
   user: "vela",
   home: "/home/vela",
@@ -27,7 +27,7 @@ describe("service units", () => {
     expect(unit).toContain("Description=Unelora (agentada)");
     expect(unit).toContain("User=vela");
     expect(unit).toContain("Environment=OMB_DATA_DIR=/home/vela/.unelora");
-    expect(unit).toContain("ExecStart=/usr/bin/node /usr/lib/node_modules/unelora/cli.js serve --port 8799 --data-dir /home/vela/.unelora --domain vela.example.com --no-pair");
+    expect(unit).toContain("ExecStart=/usr/bin/node /usr/lib/node_modules/unelora/cli.js serve --port 8799 --data-dir /home/vela/.unelora --domain unelora.example.com --no-pair");
     expect(unit).toContain("Restart=always");
     expect(unit).toContain("AmbientCapabilities=CAP_NET_BIND_SERVICE");
     expect(unit).toContain("WantedBy=multi-user.target");
@@ -41,7 +41,7 @@ describe("service units", () => {
     expect(plist).toContain("<string>com.unelora.serve</string>");
     expect(plist).toContain("<string>/usr/bin/node</string>");
     expect(plist).toContain("<string>serve</string>");
-    expect(plist).toContain("<string>vela.example.com</string>");
+    expect(plist).toContain("<string>unelora.example.com</string>");
     expect(plist).toContain("<key>KeepAlive</key>");
     expect(plist).toContain("/Users/vela/.unelora/logs/service.log");
     // ~/.local/bin is where the Claude Code native installer puts `claude` (and where `codex` and `tailscale` wrappers live)

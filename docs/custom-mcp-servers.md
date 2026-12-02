@@ -226,7 +226,7 @@ When you sign in from a browser on another computer, a return to
 If the provider lets the app register an https address instead, set
 **Redirect URI** in the app's entry in `config.json` to this server's public
 https address at `/mcp-oauth/callback` (for example
-`https://vela.example/mcp-oauth/callback`) — the same address the editor
+`https://unelora.example/mcp-oauth/callback`) — the same address the editor
 shows once it is set. The sign-in then returns straight to that page and
 says **Signed in**, with nothing to paste; a browser on this computer uses
 the same address. Only that exact address is accepted, over https, with no

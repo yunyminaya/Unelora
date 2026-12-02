@@ -843,7 +843,7 @@
   "connect.otherComputerDevices": "สำหรับคอมพิวเตอร์เครื่องอื่นที่ใช้แอป {app}: เปิดการตั้งค่า → อุปกรณ์ → เครือข่ายส่วนตัว → คอมพิวเตอร์เครื่องอื่นของคุณ บนเครื่องนั้น",
   "connect.signedInLede": "ลงชื่อเข้าใช้บัญชีของคุณแล้ว วางลิงก์หรือพิมพ์ที่อยู่และรหัสจับคู่",
   "connect.address": "ลิงก์หรือที่อยู่",
-  "connect.addressPlaceholder": "https://vela.example.com หรือ 192.168.1.20:8799",
+  "connect.addressPlaceholder": "https://unelora.example.com หรือ 192.168.1.20:8799",
   "connect.code": "รหัสจับคู่",
   "connect.codeFromServer": "รหัสจากเซิร์ฟเวอร์",
   "connect.noCode": "ไม่มีรหัสใช่ไหม บนเซิร์ฟเวอร์ให้เรียกใช้คำสั่ง:",

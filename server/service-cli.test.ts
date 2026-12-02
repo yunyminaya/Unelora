@@ -21,20 +21,20 @@ describe("unelora service", () => {
   it("repeats the serve options the person gave, --public-url and --lan included", () => {
     expect(serviceServeArgs({ port: 8799, dataDir: "/d", domain: "a.example.com", tunnel: true, label: "x" })).toEqual(["--port", "8799", "--data-dir", "/d", "--domain", "a.example.com", "--label", "x"]);
     expect(serviceServeArgs({ port: 1, dataDir: "/d", tailscale: true })).toEqual(["--port", "1", "--data-dir", "/d", "--tailscale"]);
-    expect(serviceServeArgs({ port: 1, dataDir: "/d", publicUrl: "https://vela.example.com", lan: true })).toEqual(["--port", "1", "--data-dir", "/d", "--public-url", "https://vela.example.com", "--lan"]);
+    expect(serviceServeArgs({ port: 1, dataDir: "/d", publicUrl: "https://unelora.example.com", lan: true })).toEqual(["--port", "1", "--data-dir", "/d", "--public-url", "https://unelora.example.com", "--lan"]);
   });
 
   it("writes the unit next to the data and prints how to install it; under npx, runs a copy kept beside the data", () => {
-    const code = runServiceCommand({ action: "install", dataDir: dir, port: 8799, domain: "vela.example.com", script: "/usr/lib/node_modules/unelora/cli.js", node: "/usr/bin/node", platform: "linux", home: "/home/vela", user: "vela" }, io);
+    const code = runServiceCommand({ action: "install", dataDir: dir, port: 8799, domain: "unelora.example.com", script: "/usr/lib/node_modules/unelora/cli.js", node: "/usr/bin/node", platform: "linux", home: "/home/vela", user: "vela" }, io);
     expect(code).toBe(0);
     const unit = readFileSync(join(dir, "unelora.service"), "utf8");
-    expect(unit).toContain("--domain vela.example.com");
+    expect(unit).toContain("--domain unelora.example.com");
     expect(unit).toContain("AmbientCapabilities=CAP_NET_BIND_SERVICE");
     expect(out.join("\n")).toContain("sudo systemctl enable --now unelora");
     expect(out.join("\n")).toContain("no setcap is needed");
 
     out.length = 0;
-    const npx = { action: "install" as const, dataDir: join(dir, "x"), port: 8799, publicUrl: "https://vela.example.com", script: "/home/vela/.npm/_npx/deadbeef/node_modules/unelora/dist-server/unelora.js", node: "/usr/bin/node", platform: "linux" as const, home: "/home/vela", user: "vela" };
+    const npx = { action: "install" as const, dataDir: join(dir, "x"), port: 8799, publicUrl: "https://unelora.example.com", script: "/home/vela/.npm/_npx/deadbeef/node_modules/unelora/dist-server/unelora.js", node: "/usr/bin/node", platform: "linux" as const, home: "/home/vela", user: "vela" };
     const installs: string[] = [];
     expect(runServiceCommand({ ...npx, installCopy: (prefix) => { installs.push(prefix); return false; } }, io)).toBe(1);
     expect(err.join("\n")).toContain(`npm install --prefix ${join(dir, "x", "app", "latest")} unelora@latest`);
@@ -43,7 +43,7 @@ describe("unelora service", () => {
     const pinned = readFileSync(join(dir, "x", "unelora.service"), "utf8");
     const script = join(dir, "x", "app", "latest", "node_modules", "unelora", "dist-server", "unelora.js");
     expect(pinned).toContain(`ExecStart=/usr/bin/node ${/[\s"\\]/.test(script) ? `"${script.replace(/[\\"]/g, "\\$&")}"` : script} serve`);
-    expect(pinned).toContain("--public-url https://vela.example.com");
+    expect(pinned).toContain("--public-url https://unelora.example.com");
     expect(pinned).not.toContain("--no-pair");
     expect(pinned).toContain('Environment="OMB_CLI_PREFIX=npx unelora"');
     expect(installs).toEqual([join(dir, "x", "app", "latest"), join(dir, "x", "app", "latest")]);

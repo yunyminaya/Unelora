@@ -9,12 +9,12 @@ import { PASS } from "./routes/table.ts";
 import type { BotRecord } from "./store.ts";
 
 const NOW = 1_000_000_000;
-const VELA = { id: "vela", name: "Unelora", defaultBot: {} } as BotRecord;
+const AGENT = { id: "vela", name: "Unelora", defaultBot: {} } as BotRecord;
 const ALL_KINDS = ["approval", "question", "done", "routine-failed", "routine-deferred", "turn-failed", "incident", "sign-in", "delegation-settled", "mention", "spend", "brief", "wait"] satisfies NotifyKind[];
 const entry = (id: string, kind: string, extra: Partial<NotificationLogEntry> = {}): NotificationLogEntry =>
   ({ id, kind, botId: "pip", botName: "Pip", threadId: `t-${id}`, title: `Title ${id}`, body: `Body ${id}`, at: NOW - 5 * 60_000, read: false, ...extra }) as NotificationLogEntry;
 
-function setup(entries: NotificationLogEntry[], bots: BotRecord[] = [VELA], team = false) {
+function setup(entries: NotificationLogEntry[], bots: BotRecord[] = [AGENT], team = false) {
   const rows = entries.map((row) => ({ ...row }));
   const announceRead = vi.fn();
   const host: NotificationsHost = {
@@ -93,7 +93,7 @@ describe("who may", () => {
     const chief = { id: "chief", name: "Chief", chiefOfStaff: true } as BotRecord;
     const team = { id: "ada", name: "Unelora", defaultBot: { person: "ada@example.com" } } as BotRecord;
     readTeamRolesWith(() => "admin");
-    const { host, rows } = setup([entry("a", "done")], [VELA, pip, chief, team]);
+    const { host, rows } = setup([entry("a", "done")], [AGENT, pip, chief, team]);
     for (const id of ["pip", "chief", "missing"]) {
       expect(listUnread(host, id)).toEqual({ ok: false, error: "Only Unelora reads notifications in chat." });
       expect(markRead(host, id, ["a"])).toMatchObject({ ok: false });
@@ -104,7 +104,7 @@ describe("who may", () => {
   });
 
   it("refuses on any shared workspace, even for a Unelora with no person", () => {
-    const { host, rows } = setup([entry("a", "done")], [VELA], true);
+    const { host, rows } = setup([entry("a", "done")], [AGENT], true);
     expect(listUnread(host, "vela")).toMatchObject({ ok: false, error: expect.stringContaining("read in the app") });
     expect(markRead(host, "vela", ["a"])).toMatchObject({ ok: false });
     expect(rows[0]!.read).toBe(false);
@@ -124,7 +124,7 @@ describe("who may", () => {
 
 describe("the internal route", () => {
   async function call(botId: string, method: string, path: string, body?: unknown) {
-    const { host, rows } = setup([entry("a", "done"), entry("b", "question")], [VELA, { id: "pip", name: "Pip" } as BotRecord]);
+    const { host, rows } = setup([entry("a", "done"), entry("b", "question")], [AGENT, { id: "pip", name: "Pip" } as BotRecord]);
     const json = vi.fn();
     const outcome = await createNelaNotificationRoutes(host)({ method, path, res: {} as never, json, botId, readBody: async () => body });
     const [, status, payload] = json.mock.calls[0] ?? [];

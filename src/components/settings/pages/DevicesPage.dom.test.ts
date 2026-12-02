@@ -55,7 +55,7 @@ function install(tailscaleProblem?: CompanionState["tailscaleProblem"]) {
   saved = [
     { id: "local", kind: "local", name: "This computer" },
     { id: "home", kind: "remote", name: "Ada’s Cloud", origin: "https://ada.cloudhost.unelora.com", home: true },
-    { id: "vps", kind: "remote", name: "Hetzner box", origin: "https://vela.example.com" },
+    { id: "vps", kind: "remote", name: "Hetzner box", origin: "https://unelora.example.com" },
   ];
   environments = {
     state: vi.fn(async () => ({ localOrigin: "http://127.0.0.1:8799", remote: false, packaged: true, activeId: "local", environments: [...saved] })),
@@ -732,14 +732,14 @@ describe("Add a device, in the page", () => {
     expect(why.compareDocumentPosition($("[data-server-command]")!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect($("[data-add-panel] [data-place-add=own-server]")).not.toBeNull();
     expect(layers()).toBe(0);
-    await type("[data-own-server-link]", "https://vela.example.org/pair#code=7KQ2-M9XD-H4TP");
+    await type("[data-own-server-link]", "https://unelora.example.org/pair#code=7KQ2-M9XD-H4TP");
     await wait(500);
     expect($("[data-connect-found]")?.textContent).toContain("Garage NUC");
     expect($("[data-lend-add]")?.getAttribute("data-lend-add")).toBe("off");
     await click("[data-lend-add] [role=switch]");
-    expect(lendWish).toHaveBeenLastCalledWith("https://vela.example.org/pair#code=7KQ2-M9XD-H4TP", true);
+    expect(lendWish).toHaveBeenLastCalledWith("https://unelora.example.org/pair#code=7KQ2-M9XD-H4TP", true);
     await click("[data-own-server-connect]");
-    expect(workspaces.add).toHaveBeenCalledWith("link", "https://vela.example.org/pair#code=7KQ2-M9XD-H4TP", "");
+    expect(workspaces.add).toHaveBeenCalledWith("link", "https://unelora.example.org/pair#code=7KQ2-M9XD-H4TP", "");
     expect($("[data-add-connected='place:nuc']")?.textContent).toContain("Garage NUC is connected");
   });
 
@@ -1194,8 +1194,8 @@ describe("the inline server form's one error", () => {
   const openForm = async () => { await render(); await click("[data-add-device]"); await click("[data-add-kind=server]"); };
   it("puts an address problem under the address, with no code field until the server is found", async () => {
     await openForm();
-    workspaces.probe.mockImplementation(async () => ({ outcome: "problem", problem: "unreachable", host: "vela.example.org" }));
-    await type("[data-own-server-link]", "https://vela.example.org");
+    workspaces.probe.mockImplementation(async () => ({ outcome: "problem", problem: "unreachable", host: "unelora.example.org" }));
+    await type("[data-own-server-link]", "https://unelora.example.org");
     await wait(500);
     const problem = $("[data-connect-problem]")!;
     expect(problem.getAttribute("data-connect-problem")).toBe("address");
@@ -1211,9 +1211,9 @@ describe("the inline server form's one error", () => {
   it("asks for the code once the server is found, and puts a code problem under the code", async () => {
     await openForm();
     workspaces.probe.mockImplementation(async (_address: string, code: string) => (code
-      ? { outcome: "problem", problem: "oldCode", host: "vela.example.org" }
+      ? { outcome: "problem", problem: "oldCode", host: "unelora.example.org" }
       : { outcome: "found", label: "Garage NUC", version: "0.1.180", transport: "https" }));
-    await type("[data-own-server-link]", "https://vela.example.org");
+    await type("[data-own-server-link]", "https://unelora.example.org");
     await wait(500);
     expect($("[data-own-server-code]")).not.toBeNull();
     await type("[data-own-server-code]", "123456");

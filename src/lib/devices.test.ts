@@ -33,7 +33,7 @@ describe("the device list", () => {
         { id: "local", kind: "local", name: "This computer" },
         { id: "home", kind: "remote", name: "My Cloud", origin: "https://ada.cloudhost.unelora.com", home: true },
         { id: "mini", kind: "remote", name: "Studio", origin: "http://studio-mini.tail1234.ts.net:8799" },
-        { id: "vps", kind: "remote", name: "Hetzner box", origin: "https://vela.example.com" },
+        { id: "vps", kind: "remote", name: "Hetzner box", origin: "https://unelora.example.com" },
         { id: "lan", kind: "remote", name: "Old PC", origin: "http://192.168.1.40:8799" },
       ]),
       statuses: [status("mini", { behind: true, version: "0.1.170", install: "global" }), status("vps", { state: "cantReach" }), status("lan", { state: "signedOut" })],

@@ -869,7 +869,7 @@
   "connect.otherComputerDevices": "Per un altro computer con l’app {app}: su quel computer, apri Impostazioni → Dispositivi → Rete privata → I tuoi altri computer.",
   "connect.signedInLede": "Ha già effettuato l'accesso con il tuo account. Incolla il suo link, oppure scrivi il suo indirizzo e un codice di abbinamento.",
   "connect.address": "Link o indirizzo",
-  "connect.addressPlaceholder": "https://vela.example.com o 192.168.1.20:8799",
+  "connect.addressPlaceholder": "https://unelora.example.com o 192.168.1.20:8799",
   "connect.code": "Codice di abbinamento",
   "connect.codeFromServer": "Codice dal server",
   "connect.noCode": "Nessun codice? Sul server, esegui:",

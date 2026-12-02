@@ -333,10 +333,10 @@ describe("a url server's sign-in app", () => {
   });
 
   it("keeps a configured redirect uri through an edit that leaves it out, only for the same client id", () => {
-    const configured = { ...saved, oauth: { clientId: "corp-app", redirectUri: "https://vela.example/mcp-oauth/callback" } };
+    const configured = { ...saved, oauth: { clientId: "corp-app", redirectUri: "https://unelora.example/mcp-oauth/callback" } };
     expect(parseMcpServerMutation("docs", { url, oauth: { clientId: "corp-app", scopes: ["offline_access"] } }, configured)).toEqual({
       ok: true,
-      server: { type: "http", url, headers: {}, oauth: { clientId: "corp-app", scopes: ["offline_access"], redirectUri: "https://vela.example/mcp-oauth/callback" }, enabled: true },
+      server: { type: "http", url, headers: {}, oauth: { clientId: "corp-app", scopes: ["offline_access"], redirectUri: "https://unelora.example/mcp-oauth/callback" }, enabled: true },
     });
     expect(parseMcpServerMutation("docs", { url, oauth: { clientId: "other-app" } }, configured)).toEqual({
       ok: true,
@@ -345,7 +345,7 @@ describe("a url server's sign-in app", () => {
   });
 
   it("returns a cleared redirect uri to the default loopback address", () => {
-    const configured = { ...saved, oauth: { clientId: "corp-app", redirectUri: "https://vela.example/mcp-oauth/callback" } };
+    const configured = { ...saved, oauth: { clientId: "corp-app", redirectUri: "https://unelora.example/mcp-oauth/callback" } };
     expect(parseMcpServerMutation("docs", { url, oauth: { clientId: "corp-app", redirectUri: "" } }, configured)).toEqual({
       ok: true,
       server: { type: "http", url, headers: {}, oauth: { clientId: "corp-app" }, enabled: true },
