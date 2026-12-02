@@ -26,7 +26,9 @@ Necesitas Node.js 24 o superior y pnpm 10.
 git clone https://github.com/yunyminaya/Unelora.git
 cd Unelora
 pnpm install
-pnpm dev
+pnpm dev:server    # servidor local
+pnpm dev           # en otra terminal: la app
+pnpm dev:desktop   # en una tercera: ventana de escritorio
 ```
 
 ## Licencia
