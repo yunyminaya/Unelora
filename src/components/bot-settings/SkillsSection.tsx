@@ -31,7 +31,7 @@ export interface ManagedSkill {
   canUseOnAllBots?: boolean;
   /** An imported skill that is on but not in this bot's list: the bot finds it when a task needs it. */
   listed?: boolean;
-  /** An imported copy whose source folder is gone: removing it clears OpenMausBot's copy for every bot. */
+  /** An imported copy whose source folder is gone: removing it clears Unelora's copy for every bot. */
   sourceGone?: boolean;
 }
 

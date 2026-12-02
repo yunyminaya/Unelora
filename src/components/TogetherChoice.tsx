@@ -6,7 +6,7 @@ import { Switch } from "./SettingsPrimitives";
 /** The choice the notice of "This computer and My Cloud together" offers, wherever it is shown (the corner notice, What's
  * new's slide): its first switch turns the joining off at once (back to two separate lists); its second is "Let your Clouds'
  * bots run commands on this computer", as lending says it now, never turned on for them, and turned on only after the same
- * question the OpenMausBot icon's menu asks. Either switch ends the notice for good. `id` keeps its labels apart from any
+ * question the Unelora icon's menu asks. Either switch ends the notice for good. `id` keeps its labels apart from any
  * other copy's. */
 export function TogetherChoice({ id = "together-notice" }: { id?: string }) {
   const together = usePlacesTogether();

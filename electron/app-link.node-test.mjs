@@ -10,14 +10,14 @@ const ID = "la_AbCdEfGhIjKlMnOp";
 test("one parser for a saved app's link: the store's id shape, an optional slash, `?window=1` the only query", () => {
   assert.deepEqual(parseAppLink(appLink(ID)), { id: ID, window: false });
   assert.deepEqual(parseAppLink(launcherLink(ID)), { id: ID, window: true });
-  assert.deepEqual(parseAppLink(` OpenMausBot://APP/${ID}/ `), { id: ID, window: false });
+  assert.deepEqual(parseAppLink(` Unelora://APP/${ID}/ `), { id: ID, window: false });
   assert.deepEqual(parseAppLink(`openmausbot://app/${ID}/?window=1`), { id: ID, window: true });
   for (const link of ["openmausbot://app/notes", "openmausbot://app/la_short", `openmausbot://app/${ID}x`, `openmausbot://app/${ID}?window=0`,
     `openmausbot://app/${ID}?window=1&x=2`, `openmausbot://app/${ID}#window=1`, `openmausbot://app/../${ID}`, `openmausbot://thread/${ID}`,
     `https://example.com/app/${ID}`, `openmausbot://app/${ID}`.padEnd(300, "/"), 7, null]) assert.equal(parseAppLink(link), null, String(link));
   assert.throws(() => appLink("../x"));
   assert.equal(validAppId(ID), true);
-  assert.deepEqual(appLinkFromCommandLine(["/Applications/OpenMausBot.app", "--flag", launcherLink(ID)]), { id: ID, window: true });
+  assert.deepEqual(appLinkFromCommandLine(["/Applications/Unelora.app", "--flag", launcherLink(ID)]), { id: ID, window: true });
   assert.equal(appLinkFromCommandLine(["exe"]), null);
 });
 

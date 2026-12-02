@@ -12,7 +12,7 @@ const NOTES = `## What's new in 0.1.175
 
 ### Bots and AIs
 - **Pi bots no longer read your own \`~/.pi\` instructions.** They share only your login.
-- Faster settings saves (#6801) by @someone in https://github.com/milind-soni/OpenMausBot/pull/6801
+- Faster settings saves (#6801) by @someone in https://github.com/yunyminaya/Unelora/pull/6801
 - Thanks to @someone and @other for the fixes.
 
 ### Fixes

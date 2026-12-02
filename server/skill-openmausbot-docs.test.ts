@@ -10,7 +10,7 @@ describe("openmausbot-docs skill guide", () => {
 
   it("mounts when the person asks about the app's own settings, and stays out of ordinary work", () => {
     for (const text of [
-      "Where does OpenMausBot keep its bots?",
+      "Where does Unelora keep its bots?",
       "how do I change the approval level for one bot",
       "Open MausBot 的配置文件在哪",
       "where are my bot's routines stored",

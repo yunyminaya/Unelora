@@ -46,7 +46,7 @@ describe("an engine set up to use a proxy", () => {
 });
 
 describe("Claude's --mcp-config", () => {
-  it("gets OpenMausBot's own proxies by URL with their capability, settings, tool limit and alwaysLoad; nothing else changes", () => {
+  it("gets Unelora's own proxies by URL with their capability, settings, tool limit and alwaysLoad; nothing else changes", () => {
     const servers: Record<string, unknown> = { agents: { ...agents, alwaysLoad: true }, browser, ogb, phone, mine: { command: "npx", args: ["my-server"] } };
     expect(claudeOwnMcpOverHttp(servers, true)).toBe(true);
     expect(servers.agents).toEqual({ type: "http", url: `${HARNESS}/api/internal/mcp-http/agents`, alwaysLoad: true,
@@ -129,10 +129,10 @@ describe("an ACP engine", () => {
     expect(acpSessionMcpServers(servers, "advertised", { agentCapabilities: {} }, () => false)).toBe(servers);
     expect(acpSessionMcpServers(servers, "stdio", { agentCapabilities: {} }, () => true)).toBe(servers);
     // A Windows install mounts them as the app's own executable with backslashed script paths.
-    const unpacked = "C:\\Users\\A B\\AppData\\Local\\Programs\\OpenMausBot\\resources\\app.asar.unpacked\\dist-server";
+    const unpacked = "C:\\Users\\A B\\AppData\\Local\\Programs\\Unelora\\resources\\app.asar.unpacked\\dist-server";
     const windows: AcpMcpServer[] = [
-      { name: "agents", command: "C:\\Users\\A B\\AppData\\Local\\Programs\\OpenMausBot\\OpenMausBot.exe", args: [`${unpacked}\\agents-proxy.js`], env: pairs({ ...agents.env, ELECTRON_RUN_AS_NODE: "1" }) },
-      { name: "data", command: "C:\\Users\\A B\\AppData\\Local\\Programs\\OpenMausBot\\OpenMausBot.exe", args: [`${unpacked}\\harness-mcp-proxy.js`, "data"], env: pairs({ OMB_HARNESS_URL: HARNESS, OMB_MCP_TOKEN_DATA: "data-capability", ELECTRON_RUN_AS_NODE: "1" }) },
+      { name: "agents", command: "C:\\Users\\A B\\AppData\\Local\\Programs\\Unelora\\Unelora.exe", args: [`${unpacked}\\agents-proxy.js`], env: pairs({ ...agents.env, ELECTRON_RUN_AS_NODE: "1" }) },
+      { name: "data", command: "C:\\Users\\A B\\AppData\\Local\\Programs\\Unelora\\Unelora.exe", args: [`${unpacked}\\harness-mcp-proxy.js`, "data"], env: pairs({ OMB_HARNESS_URL: HARNESS, OMB_MCP_TOKEN_DATA: "data-capability", ELECTRON_RUN_AS_NODE: "1" }) },
     ];
     expect(acpSessionMcpServers(windows, "advertised", { agentCapabilities: {} }, () => true).map((server) => "type" in server ? server.url : server.command))
       .toEqual([`${HARNESS}/api/internal/mcp-http/agents`, `${HARNESS}/api/internal/mcp-http/data`]);

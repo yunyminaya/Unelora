@@ -1,5 +1,5 @@
 // Work that reaches a computer over the link from its Cloud follows the grant the person already made for their Clouds on
-// this computer: "Let Clouds run commands on this computer" (the OpenMausBot icon's menu, off until they confirm it).
+// this computer: "Let Clouds run commands on this computer" (the Unelora icon's menu, off until they confirm it).
 // While it is off, such work runs with no shell, no computer use, no reads outside the bot's working folders and no
 // writes outside its working folder; nothing asks the person, and the bot is told why in one line. While it is on, the work
 // runs at the bot's own level, as before. Work the person starts here, a Cloud's own work and work going to the Cloud
@@ -19,9 +19,9 @@ import { outsideRouteRefused } from "../host/outside-fence.ts";
 import { LINK_PREFIX } from "./protocol.ts";
 
 /** What the bot is told, and how a refusal ends. */
-export const LINK_COMMANDS_OFF = "Running commands on this computer is off for work from My Cloud, so this work runs here without a shell, computer use, or writes outside this work's own folder. If it needs them, say so plainly: the person can turn on \"Let Clouds run commands on this computer\" from the OpenMausBot icon.";
+export const LINK_COMMANDS_OFF = "Running commands on this computer is off for work from My Cloud, so this work runs here without a shell, computer use, or writes outside this work's own folder. If it needs them, say so plainly: the person can turn on \"Let Clouds run commands on this computer\" from the Unelora icon.";
 /** Said back to the sender when this bot's engine cannot be kept from running commands. */
-export const LINK_ENGINE_REFUSAL = "This bot's AI can't work on this computer without running commands, and running commands on this computer is off for work from My Cloud, so this was not started. The person can turn on \"Let Clouds run commands on this computer\" from the OpenMausBot icon, or give this bot an AI that can work without them.";
+export const LINK_ENGINE_REFUSAL = "This bot's AI can't work on this computer without running commands, and running commands on this computer is off for work from My Cloud, so this was not started. The person can turn on \"Let Clouds run commands on this computer\" from the Unelora icon, or give this bot an AI that can work without them.";
 /** An action such work asked for that it may not take. */
 export const LINK_ACTION_DENIED = "Not allowed for work from My Cloud while running commands on this computer is off.";
 /** Told to a Codex bot as well: it reads files only through its shell. */

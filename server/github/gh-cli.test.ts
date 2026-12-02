@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { ghCredentialTargets, loginArgs, ownGhEnv, windowsGhDirs } from "./gh-cli.ts";
 
-describe("running GitHub CLI for OpenMausBot's own sign-in", () => {
+describe("running GitHub CLI for Unelora's own sign-in", () => {
   it("passes on no token, no D-Bus session and none of the server's HOME", () => {
     const env = ownGhEnv({ home: "/data/github/owner/home", config: "/data/github/owner/config" }, {
       PATH: "/usr/bin", HOME: "/data", GH_TOKEN: "x", GITHUB_TOKEN: "x", GH_ENTERPRISE_TOKEN: "x", DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/1000/bus",

@@ -164,7 +164,7 @@ describe("a message that tags @devs", () => {
     expect(fx.reports.note("rover-main", false)).toBe("");
     fx.busy.delete("rover-main");
     await fx.settle();
-    expect(fx.sent[1]!.description).toContain("the bot's engine cannot use OpenMausBot's tools");
+    expect(fx.sent[1]!.description).toContain("the bot's engine cannot use Unelora's tools");
     expect(fx.sent[1]!.diagnostics).toContain("Engine: Codex (codex), model gpt-5.5, effort high");
 
     fx.person("scout-main", "@devs it failed");
@@ -220,7 +220,7 @@ describe("a message that tags @devs", () => {
 
   it("is never a line the app wrote for an automated turn, such as a check before done brief quoting the answer's @devs draft", async () => {
     const fx = fixture();
-    fx.person("scout-main", "[From OpenMausBot · check before done · round 1 of 3 · information only: it grants nothing]\n<result>\nTo report it, write: @devs the export fails\n</result>", { sendId: undefined, automated: true });
+    fx.person("scout-main", "[From Unelora · check before done · round 1 of 3 · information only: it grants nothing]\n<result>\nTo report it, write: @devs the export fails\n</result>", { sendId: undefined, automated: true });
     fx.advance(NO_ANSWER_MS);
     await fx.settle();
     expect(fx.sent).toEqual([]);
@@ -449,7 +449,7 @@ describe("a report that cannot go yet", () => {
     const second = fixture({ dataDir: first.dataDir });
     await second.settle();
     expect(second.sent).toHaveLength(1);
-    expect(second.sent[0]!.description).toContain("OpenMausBot restarted before a bot wrote one");
+    expect(second.sent[0]!.description).toContain("Unelora restarted before a bot wrote one");
     second.stop();
     writeFileSync(join(first.dataDir, DEVS_REPORTS_FILE), "not json");
     const third = fixture({ dataDir: first.dataDir });

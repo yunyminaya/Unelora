@@ -31,7 +31,7 @@ export const TOOL_CACHE_DIR = "cache";
 /** The mark the server leaves in a cache folder it made (https://bford.info/cachedir/): backup tools skip a tagged folder,
  * and the cache cap (server/cache-sweep) works only in a folder with exactly this text. */
 export const CACHE_TAG_FILE = "CACHEDIR.TAG";
-export const CACHE_TAG = "Signature: 8a477f597d28d172789f06886806bc55\n# Made by OpenMausBot for its bots' tool caches (OMB_CACHE_ROOT). Everything here is downloaded again when missing.\n";
+export const CACHE_TAG = "Signature: 8a477f597d28d172789f06886806bc55\n# Made by Unelora for its bots' tool caches (OMB_CACHE_ROOT). Everything here is downloaded again when missing.\n";
 
 export interface ToolCache {
   /** The tool's own variable. */

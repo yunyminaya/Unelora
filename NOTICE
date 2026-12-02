@@ -135,3 +135,7 @@ Open Bot Avatar 0.3.0, with the changes its vendored README lists,
 https://github.com/DominikScholz/open-bot-avatar, Copyright (c) 2026 Dominik
 Scholz, used under the MIT License
 (packages/phone-protocol/src/open-bot-avatar/LICENSE).
+
+Unelora is a modified, independently branded distribution of OpenMausBot.
+Its name, icons, package identifiers and update feed were changed, and the
+enterprise/ directory is not included.

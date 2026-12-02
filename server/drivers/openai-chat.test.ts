@@ -1202,7 +1202,7 @@ describe("createOpenAIChatRuntime transient retries", () => {
 });
 
 describe("createOpenAIChatRuntime output-limit continuation", () => {
-  const LENGTH_CONTINUATION = "[OpenMausBot: your reply was cut at the output limit. Continue exactly where you stopped.]";
+  const LENGTH_CONTINUATION = "[Unelora: your reply was cut at the output limit. Continue exactly where you stopped.]";
   const stream = (delta: Record<string, unknown>, finishReason: string) =>
     `data: ${JSON.stringify({ choices: [{ index: 0, delta }] })}\n\n`
     + `data: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: finishReason }], usage: { prompt_tokens: 10, completion_tokens: 4 } })}\n\n`;

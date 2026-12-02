@@ -46,7 +46,7 @@ async function admin(method: "GET" | "POST", path: string, body = "") {
 const askToSleep = () => admin("POST", "/api/cloud/power/sleep", JSON.stringify({ v: 1 }));
 
 async function pair() {
-  const body = JSON.stringify({ label: "OpenMausBot app (Team Cloud)", ttlSeconds: 300, team: TEAM, member: OWNER });
+  const body = JSON.stringify({ label: "Unelora app (Team Cloud)", ttlSeconds: 300, team: TEAM, member: OWNER });
   const timestamp = String(Math.floor(Date.now() / 1000)), nonce = randomBytes(16).toString("base64url");
   const minted = await fetch(`${base}/api/cloud/pairing`, { method: "POST", body, headers: { ...EDGE, "content-type": "application/json",
     "x-omb-cloud-timestamp": timestamp, "x-omb-cloud-nonce": nonce, "x-omb-cloud-signature": `v1=${cloudPairingSignature(secret, timestamp, nonce, body)}` } });

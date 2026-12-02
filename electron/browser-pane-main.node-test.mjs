@@ -72,7 +72,7 @@ function fakeElectron(hints = null) {
   const fromPartition = (name) => {
     if (!sessions.has(name)) {
       sessions.set(name, Object.assign(new EventEmitter(), {
-        agent: "Mozilla/5.0 (Macintosh) AppleWebKit/537.36 (KHTML, like Gecko) OpenMausBot/0.1.175 Chrome/146.0.7680.0 Electron/43.7.9 Safari/537.36",
+        agent: "Mozilla/5.0 (Macintosh) AppleWebKit/537.36 (KHTML, like Gecko) Unelora/0.1.175 Chrome/146.0.7680.0 Electron/43.7.9 Safari/537.36",
         erased: 0,
         getUserAgent() { return this.agent; },
         setUserAgent(agent) { this.agent = agent; },

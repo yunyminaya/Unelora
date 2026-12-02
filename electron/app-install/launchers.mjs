@@ -2,8 +2,8 @@
 // Windows shortcut. Every one names the app's id, which is how the installer recognises a launcher as its own.
 import { launcherLink, launcherBundleId, validAppId, validBundleId, windowsAppUserModelId, HOST_BUNDLE_ID } from "./names.mjs";
 
-export const MAC_ID_KEY = "OpenMausBotLocalApp";
-export const LINUX_ID_KEY = "X-OpenMausBot-LocalApp";
+export const MAC_ID_KEY = "UneloraLocalApp";
+export const LINUX_ID_KEY = "X-Unelora-LocalApp";
 export const MAC_EXECUTABLE = "launcher";
 export const MAC_ICON = "AppIcon";
 

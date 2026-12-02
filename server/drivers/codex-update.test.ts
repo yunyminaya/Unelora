@@ -66,8 +66,8 @@ it("updates the app's own npm copy in the app's folder, not npm's global copy th
 });
 
 it("quotes the app's folder and package for the shell that runs the copied command", () => {
-  expect(codexAppCopyUpdateCommand("0.172.0", "C:\\Users\\O'Neil\\AppData\\Roaming\\OpenMausBot\\tools\\npm", "win32")).toBe(
-    "npm install -g --prefix 'C:\\Users\\O''Neil\\AppData\\Roaming\\OpenMausBot\\tools\\npm' --loglevel=error --include=optional '--allow-scripts=@openai/codex' '@openai/codex@0.172.0'",
+  expect(codexAppCopyUpdateCommand("0.172.0", "C:\\Users\\O'Neil\\AppData\\Roaming\\Unelora\\tools\\npm", "win32")).toBe(
+    "npm install -g --prefix 'C:\\Users\\O''Neil\\AppData\\Roaming\\Unelora\\tools\\npm' --loglevel=error --include=optional '--allow-scripts=@openai/codex' '@openai/codex@0.172.0'",
   );
   expect(codexAppCopyUpdateCommand("0.172.0", "/home/o'neil/My Data/tools/npm", "linux")).toBe(
     "npm install -g --prefix '/home/o'\\''neil/My Data/tools/npm' --loglevel=error --include=optional '--allow-scripts=@openai/codex' '@openai/codex@0.172.0'",

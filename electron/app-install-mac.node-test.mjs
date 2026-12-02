@@ -17,7 +17,7 @@ test("macOS: a real bundle built in a temporary home is structurally valid", { s
   assert.ok(root.startsWith(fs.realpathSync(os.tmpdir())), root);
   const home = path.join(root, "home");
   const installer = createAppInstaller({
-    platform: "darwin", path, home, userData: path.join(root, "user-data"), fs: fs.promises, run, hostBundleId: "com.openmausbot.app", enabled: true,
+    platform: "darwin", path, home, userData: path.join(root, "user-data"), fs: fs.promises, run, hostBundleId: "com.unelora.app", enabled: true,
   });
   const result = await installer.installApp({ id: "la_realtest00000000", name: "Real Test" });
   assert.equal(result.ok, true);
@@ -47,7 +47,7 @@ test("macOS: a real Desktop copy built in a temporary home is structurally valid
   const desktop = path.join(home, "Desktop");
   fs.mkdirSync(desktop, { recursive: true });
   const installer = createAppInstaller({
-    platform: "darwin", path, home, userData: path.join(root, "user-data"), desktop, fs: fs.promises, run, hostBundleId: "com.openmausbot.app", enabled: true,
+    platform: "darwin", path, home, userData: path.join(root, "user-data"), desktop, fs: fs.promises, run, hostBundleId: "com.unelora.app", enabled: true,
   });
   const id = "la_desktoptest00000";
   assert.equal((await installer.installApp({ id, name: "Desk Test" })).ok, true);

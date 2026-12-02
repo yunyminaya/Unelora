@@ -15,8 +15,8 @@ export interface BrandStatus {
   notice?: string;
 }
 
-export const DEFAULT_BRAND: Brand = { name: "OpenMausBot" };
-/** The product's name wherever a person reads it. OpenMausBot names only the open-source project and its repository. */
+export const DEFAULT_BRAND: Brand = { name: "Unelora" };
+/** The product's name wherever a person reads it. Unelora names only the open-source project and its repository. */
 export const PRODUCT_NAME = "MausBot";
 
 let current: BrandStatus = { brand: DEFAULT_BRAND, source: "default", file: "" };

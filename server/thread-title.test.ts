@@ -114,15 +114,15 @@ describe("threadTitlePrompt", () => {
   });
 
   it.each<[ThreadTitleSource, string]>([
-    ["first-message", "为什么 OpenMausBot 返回 HTTP 403？"],
-    ["call", "为什么 OpenMausBot 返回 HTTP 403？"],
+    ["first-message", "为什么 Unelora 返回 HTTP 403？"],
+    ["call", "为什么 Unelora 返回 HTTP 403？"],
     ["conversation", titleConversationExcerpt([
-      message("user", "为什么 OpenMausBot 返回 HTTP 403？"),
+      message("user", "为什么 Unelora 返回 HTTP 403？"),
       message("bot", "权限不足时接口返回 403。"),
     ])],
   ])("asks for the title in the same language as the user's request, from %s", (source, text) => {
     const prompt = threadTitlePrompt(text, source);
-    expect(prompt).toContain("为什么 OpenMausBot 返回 HTTP 403？");
+    expect(prompt).toContain("为什么 Unelora 返回 HTTP 403？");
     const instruction = prompt.split("\n")[1]!;
     expect(instruction).toContain("same language as the user's request");
     expect(instruction).toContain("at most 48 characters");
@@ -185,7 +185,7 @@ describe("titleFromMessage", () => {
   });
 });
 
-describe("titleFromMessage and OpenMausBot's sender note", () => {
+describe("titleFromMessage and Unelora's sender note", () => {
   it("names a delivered line by its words, not by the note that opens it", () => {
     expect(titleFromMessage(`${fromNote(botWho("Sales"), "assignment", AUTHORITY.behalf)}\n\nFind last month's unpaid invoices`)).toBe("Find last month's unpaid invoices");
     expect(titleFromMessage(`${fromNoteWith(routineWho("Daily brief"), "run", AUTHORITY.behalf, "no one is present")}\nSummarise the inbox`)).toBe("Summarise the inbox");

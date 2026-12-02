@@ -31,7 +31,7 @@ const digest = (value: string) => createHash("sha256").update(value).digest("hex
 export interface CodexInstructionReceipt {
   instructions: string;
   volatile?: string;
-  /** Characters of OpenMausBot developer blocks this native thread's history carries. */
+  /** Characters of Unelora developer blocks this native thread's history carries. */
   injected?: number;
 }
 
@@ -72,7 +72,7 @@ export function codexDeveloperInstructions(config: unknown, botInstructions: str
   // Native rules go last, keeping their precedence over the bot's.
   const trailing = [sandboxNote, configured].filter((part): part is string => Boolean(part)).join("\n\n");
   return trailing
-    ? `${botInstructions || "No OpenMausBot bot-specific instructions remain."}\n\n${trailing}`
+    ? `${botInstructions || "No Unelora bot-specific instructions remain."}\n\n${trailing}`
     : botInstructions;
 }
 
@@ -99,8 +99,8 @@ export async function syncCodexInstructions(
   }
   const injected = previous?.injected ?? 0;
   const hadVolatile = typeof previous?.volatile === "string" && previous.volatile !== digest("");
-  const replacement = "The following replaces the previous developer instruction block supplied by OpenMausBot, including its native configured rules and bot-specific instructions. Other Codex instructions and permissions still apply.\n\n"
-    + (instructions || "No OpenMausBot bot-specific instructions remain.");
+  const replacement = "The following replaces the previous developer instruction block supplied by Unelora, including its native configured rules and bot-specific instructions. Other Codex instructions and permissions still apply.\n\n"
+    + (instructions || "No Unelora bot-specific instructions remain.");
   if (canReset && resumed && previous?.instructions !== fingerprint && injected + replacement.length > CODEX_INJECTED_CHAR_LIMIT) {
     // Superseded blocks stay in the thread until codex compacts, so another injection would only push the
     // provider's system prompt past its cap; the driver's fresh-session recovery is the only cleanup. Only a changed

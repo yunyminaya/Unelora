@@ -46,7 +46,7 @@ createInterface({ input: process.stdin }).on("line", (line) => {
 });
 `;
 
-/** OpenMausBot's own agents server runs as a local process. */
+/** Unelora's own agents server runs as a local process. */
 function agentsServer() {
   const directory = mkdtempSync(join(tmpdir(), "omb-prefix-"));
   cleanups.push(() => removeTempDir(directory));

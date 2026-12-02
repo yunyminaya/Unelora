@@ -33,7 +33,7 @@ describe("extractMcpImages", () => {
 describe("isOwnScreenTool", () => {
   const own = ownScreenMounts(["computer", "browser", "agents", "omarchy-bridge", "data"]);
 
-  it("names OpenMausBot's own computer and browser tools, and the lent computer's", () => {
+  it("names Unelora's own computer and browser tools, and the lent computer's", () => {
     expect(isOwnScreenTool("computer", "screenshot", own)).toBe(true);
     expect(isOwnScreenTool("browser", "agent_browser_screenshot", own)).toBe(true);
     expect(isOwnScreenTool("agents", "shared_computer", own)).toBe(true);
@@ -53,7 +53,7 @@ describe("isOwnScreenTool", () => {
     expect(isOwnScreenToolName(undefined, own)).toBe(false);
   });
 
-  it("leaves a same-named server OpenMausBot did not mount this turn out (native config or project folder)", () => {
+  it("leaves a same-named server Unelora did not mount this turn out (native config or project folder)", () => {
     expect(ownScreenMounts(["omarchy-bridge", "data", "computer"])).toEqual(new Set(["computer"]));
     expect(isOwnScreenTool("computer", "screenshot", new Set())).toBe(false);
     expect(isOwnScreenToolName("mcp__browser__agent_browser_screenshot", new Set(["computer"]))).toBe(false);

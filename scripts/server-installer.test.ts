@@ -17,7 +17,7 @@ const TOKEN = "t0ken-of-the-registry";
 const CODE = "ABCD-1234-EFGH";
 const BOX_PASSED = '{"box":"bwrap","total":31,"passed":31,"failed":[],"results":[{"id":"config-hidden","ok":true},{"id":"messages-db-hidden","ok":true}]}';
 const BOX_FAILED = '{"box":"bwrap","total":31,"passed":30,"failed":["config-hidden"],"results":[{"id":"config-hidden","ok":false}]}';
-const FILES = "https://raw.githubusercontent.com/milind-soni/OpenMausBot";
+const FILES = "https://raw.githubusercontent.com/yunyminaya/Unelora";
 const SOURCE = `${FILES}/v0.1.151`;
 const REAL_TOOLS = ["sed", "awk", "grep", "cat", "head", "tail", "tr", "sort", "cut", "mkdir", "mktemp", "chmod", "chown", "mv", "rm", "dirname", "sh", "stat", "install", "find"];
 
@@ -286,7 +286,7 @@ describe.skipIf(!posix)("deploy/install.sh", () => {
 
   it("installs only as root, and only once every check passes", () => {
     const user = run(["--domain", "maus.example.com"], { env: { FAKE_UID: "1000" } });
-    expect(user.stderr).toContain("Please run this as root: put sudo before sh, like this: curl -fsSL https://raw.githubusercontent.com/milind-soni/OpenMausBot/main/deploy/install.sh | sudo sh -s -- --domain maus.example.com");
+    expect(user.stderr).toContain("Please run this as root: put sudo before sh, like this: curl -fsSL https://raw.githubusercontent.com/yunyminaya/Unelora/main/deploy/install.sh | sudo sh -s -- --domain maus.example.com");
     expect(user.calls).toEqual([]);
     const small = run(["--domain", "maus.example.com"], { env: { FAKE_CPUS: "1" } });
     expect(small.status).toBe(1);
@@ -361,8 +361,8 @@ describe.skipIf(!posix)("deploy/install.sh", () => {
   it("reads the newest release without a token, and sends one only when a test run's OMB_INSTALL_GITHUB_TOKEN gives it, never on a command line", () => {
     const stdin = (dir: string) => (existsSync(join(dir, "calls.log.stdin")) ? readFileSync(join(dir, "calls.log.stdin"), "utf8") : "");
     const lookups = (result: { calls: string[] }) => result.calls.filter((call) => call.includes("releases/latest"));
-    const PLAIN = "curl -fsS --max-time 15 https://api.github.com/repos/milind-soni/OpenMausBot/releases/latest";
-    const WITH_TOKEN = "curl -K - -fsS --max-time 15 https://api.github.com/repos/milind-soni/OpenMausBot/releases/latest";
+    const PLAIN = "curl -fsS --max-time 15 https://api.github.com/repos/yunyminaya/Unelora/releases/latest";
+    const WITH_TOKEN = "curl -K - -fsS --max-time 15 https://api.github.com/repos/yunyminaya/Unelora/releases/latest";
     const plain = run(["--check", "--domain", "maus.example.com"]);
     expect(plain.stdout).toContain("  ok    version: v0.1.151, the newest release");
     expect(lookups(plain)).toEqual([PLAIN]);
@@ -385,7 +385,7 @@ describe.skipIf(!posix)("deploy/install.sh", () => {
   it.each(['abc"def', "abc def", "abc\ndef", "abc\\def", "abc-def"])("never puts a token with anything but letters, digits and _ into curl's config (%j)", (bad) => {
     const result = run(["--check", "--domain", "maus.example.com"], { env: { OMB_INSTALL_GITHUB_TOKEN: bad } });
     expect(result.stdout).toContain("  ok    version: v0.1.151, the newest release");
-    expect(result.calls.filter((call) => call.includes("releases/latest"))).toEqual(["curl -fsS --max-time 15 https://api.github.com/repos/milind-soni/OpenMausBot/releases/latest"]);
+    expect(result.calls.filter((call) => call.includes("releases/latest"))).toEqual(["curl -fsS --max-time 15 https://api.github.com/repos/yunyminaya/Unelora/releases/latest"]);
     expect(existsSync(join(result.dir, "calls.log.stdin")) ? readFileSync(join(result.dir, "calls.log.stdin"), "utf8") : "").not.toContain(bad);
   });
 
@@ -447,9 +447,9 @@ describe.skipIf(!posix)("deploy/install.sh", () => {
   it("says in one line whether the server took the licence, from its own notice, never echoing the licence", () => {
     const licence = "omb1.eyJ2IjoxfQ.c2lnbmF0dXJlLW9ubHktZm9yLXRlc3Rz";
     const refused = run(["--domain", "maus.example.com"], { env: { OMB_LICENSE_KEY: licence,
-      FAKE_EDITION: '{"edition":"oss","features":[],"notice":"enterprise layer disabled: OMB_LICENSE_KEY signature does not match any OpenMausBot signing key"}' } });
+      FAKE_EDITION: '{"edition":"oss","features":[],"notice":"enterprise layer disabled: OMB_LICENSE_KEY signature does not match any Unelora signing key"}' } });
     expect(refused.status).toBe(0);
-    expect(refused.stdout).toContain("  note  The licence was not accepted: enterprise layer disabled: OMB_LICENSE_KEY signature does not match any OpenMausBot signing key\n");
+    expect(refused.stdout).toContain("  note  The licence was not accepted: enterprise layer disabled: OMB_LICENSE_KEY signature does not match any Unelora signing key\n");
     expect(refused.all).not.toContain(licence);
     const accepted = run(["--domain", "maus.example.com"], { env: { OMB_LICENSE_KEY: licence, FAKE_EDITION: '{"edition":"enterprise","customer":"Acme","features":["admin"]}' } });
     expect(accepted.stdout).toContain("  ok    The licence was accepted.\n");

@@ -20,7 +20,7 @@ export const MAX_REASONING_DETAIL_CHARS = 4_000_000;
 
 export class ChatProtocolError extends Error {}
 
-export const CUT_REPLY_NOTE = "[OpenMausBot: your reply was cut at the output limit. Continue exactly where you stopped.]";
+export const CUT_REPLY_NOTE = "[Unelora: your reply was cut at the output limit. Continue exactly where you stopped.]";
 /** Continuations per turn, shared by every reply the turn produces, so one turn cannot bill forever. */
 const MAX_LENGTH_CONTINUATIONS = 8;
 

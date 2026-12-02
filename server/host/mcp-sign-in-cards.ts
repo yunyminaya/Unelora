@@ -57,7 +57,7 @@ const NO_CARD: Reply = { status: 404, body: { error: "no such connection request
  * replaced, set aside, or refused before the browser opened. */
 const ENDED: Partial<Record<McpSignInPhase, ServerLineKey>> = { expired: "server.mcp.signIn.expired", failed: "server.mcp.signIn.failed" };
 
-const failedText = (slug: string, reason: string): string => `OpenMausBot MCP sign-in for ${slug}: ${reason} Nothing was signed in.`;
+const failedText = (slug: string, reason: string): string => `Unelora MCP sign-in for ${slug}: ${reason} Nothing was signed in.`;
 
 export const isMcpSignInCard = (message: Message | undefined): message is McpCard =>
   message?.kind === "connector" && message.connector?.source === "mcp";
@@ -79,11 +79,11 @@ export function isCardOwnerLive(store: Pick<CardStore, "messagesFor">, owner: st
 
 /** What the bot hears when the person signs in: the turn it resumes mounts the server with the new sign-in if it is on. */
 const signedInText = (name: string, on: boolean) => (on
-  ? `OpenMausBot MCP sign-in: the person signed in to ${name}. Its tools are yours from this turn. Continue the task that paused for this sign-in. Do not ask them to sign in again.`
-  : `OpenMausBot MCP sign-in: the person signed in to ${name}, but it is off, so its tools aren't yours yet. Call mcp_server with action enable, then continue the task that paused for this sign-in. Do not ask them to sign in again.`);
+  ? `Unelora MCP sign-in: the person signed in to ${name}. Its tools are yours from this turn. Continue the task that paused for this sign-in. Do not ask them to sign in again.`
+  : `Unelora MCP sign-in: the person signed in to ${name}, but it is off, so its tools aren't yours yet. Call mcp_server with action enable, then continue the task that paused for this sign-in. Do not ask them to sign in again.`);
 const signedInUnreachableText = (name: string, reason: string) =>
-  `OpenMausBot MCP sign-in: the person signed in to ${name}, but its tools aren't yours: ${reason} Continue the task that paused for this sign-in without them. Do not ask them to sign in again.`;
-const notSignedInText = (name: string) => `OpenMausBot MCP sign-in for ${name}: The person didn't sign in. The server stays on but signed out.`;
+  `Unelora MCP sign-in: the person signed in to ${name}, but its tools aren't yours: ${reason} Continue the task that paused for this sign-in without them. Do not ask them to sign in again.`;
+const notSignedInText = (name: string) => `Unelora MCP sign-in for ${name}: The person didn't sign in. The server stays on but signed out.`;
 
 export function createMcpSignInCards(deps: McpSignInCardDeps) {
   const { store } = deps;

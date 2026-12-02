@@ -559,7 +559,7 @@ describe("what Responses can answer", () => {
     expect(continuation.path).toContain("/responses");
     expect(continuation.body.input.at(-1)).toEqual({
       role: "user",
-      content: "[OpenMausBot: your reply was cut at the output limit. Continue exactly where you stopped.]",
+      content: "[Unelora: your reply was cut at the output limit. Continue exactly where you stopped.]",
     });
     expect(textOf(seen, "assistant_text")).toBe("Half and half.");
   });

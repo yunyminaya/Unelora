@@ -33,7 +33,7 @@ const WINDOWS_HELPER = path.join(__dirname, "resources", "speech-helper-windows.
 const WINDOWS_ONECORE_HELPER = path.join(__dirname, "resources", "speech-helper-windows-onecore.ps1");
 // A signed app bundle must never be rewritten: lazy compilation would break its seal.
 const BUNDLE = app.isPackaged
-  ? path.join(process.resourcesPath, "OpenMausBot Speech.app")
+  ? path.join(process.resourcesPath, "Unelora Speech.app")
   : speechHelperBundle;
 const BIN = app.isPackaged
   ? path.join(BUNDLE, "Contents", "MacOS", "speech-helper")

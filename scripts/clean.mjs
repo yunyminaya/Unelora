@@ -8,7 +8,7 @@ const generatedPaths = [
   "dist-server",
   "release",
   "electron/resources/speech-helper",
-  "electron/resources/OpenMausBot Speech.app",
+  "electron/resources/Unelora Speech.app",
 ];
 
 await Promise.all(

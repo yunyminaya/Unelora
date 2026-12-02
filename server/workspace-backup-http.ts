@@ -139,7 +139,7 @@ export function createWorkspaceBackupRoutes(options: {
         check(req, auth);
         const bytes = statSync(result.path).size, expiresAt = Date.now() + EXPIRES_MS;
         artifacts.set(result.id, { owner: owner(auth), kind: "download", path: result.path, summary: result.summary, expires: expiresAt, keepUntilExpiry });
-        return { id: result.id, filename: `OpenMausBot-${result.summary.createdAt.slice(0, 10)}.ombbackup`, bytes, summary: result.summary, expiresAt };
+        return { id: result.id, filename: `Unelora-${result.summary.createdAt.slice(0, 10)}.ombbackup`, bytes, summary: result.summary, expiresAt };
       } catch (error) {
         removeWorkspaceBackupJob(options.dataDir, result.id);
         throw error;
@@ -174,7 +174,7 @@ export function createWorkspaceBackupRoutes(options: {
       if (method === "POST" && path === `${PREFIX}/client-state`) {
         const body = z.object({ restoreId: z.string().uuid() }).parse(await options.readBody(req));
         check(req, auth);
-        if (!options.restored.restored || body.restoreId !== options.restored.id) throw failure("This restore has not completed. Restart OpenMausBot first.", 409);
+        if (!options.restored.restored || body.restoreId !== options.restored.id) throw failure("This restore has not completed. Restart Unelora first.", 409);
         json(res, 200, { clientState: options.restored.clientState ?? {} });
         return true;
       }
@@ -219,7 +219,7 @@ export function createWorkspaceBackupRoutes(options: {
         res.writeHead(200, {
           "content-type": "application/octet-stream",
           "content-length": statSync(file).size,
-          "content-disposition": `attachment; filename="OpenMausBot-${artifact.summary!.createdAt.slice(0, 10)}.ombbackup"`,
+          "content-disposition": `attachment; filename="Unelora-${artifact.summary!.createdAt.slice(0, 10)}.ombbackup"`,
           "x-content-type-options": "nosniff",
         });
         await pipeline(createReadStream(file), res);

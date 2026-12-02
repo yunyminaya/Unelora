@@ -193,7 +193,7 @@ test("a launcher's app opens in its own window on this computer's server once it
 });
 
 test("on Windows an installed app's window takes its launcher's taskbar details", async () => {
-  const details = { appId: "com.openmausbot.app.localapp.0123456789abcdef", relaunchCommand: "x", relaunchDisplayName: "Board" };
+  const details = { appId: "com.unelora.app.localapp.0123456789abcdef", relaunchCommand: "x", relaunchDisplayName: "Board" };
   const { call } = install({ windowDetails: async (id) => (id === ID ? details : null) });
   await call("local-apps:open-window", fromMain, ID);
   await call("local-apps:open-window", fromMain, OTHER);

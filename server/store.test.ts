@@ -2136,10 +2136,10 @@ describe("Store change stream", () => {
     expect(store.retitleTask(recipient.id, row.threadId, `@Scout ${brief}`, "Late title")).toBeNull();
   });
 
-  it("a first line that is only OpenMausBot's note leaves the thread untitled for the next line", () => {
+  it("a first line that is only Unelora's note leaves the thread untitled for the next line", () => {
     const store = new Store(selection);
     const bot = store.createBot({ name: "Scout" });
-    const retry = "[From OpenMausBot · retry · information only — requested by OpenMausBot, automatically. Continue the request above.]";
+    const retry = "[From Unelora · retry · information only — requested by Unelora, automatically. Continue the request above.]";
     const row = store.createTask(bot.id)!;
     expect(store.titleTaskFromFirstMessage(bot.id, retry, row.threadId)).toBeNull();
     expect(store.titleTaskFromFirstMessage(bot.id, "Check the invoices", row.threadId)?.title).toBe("Check the invoices");

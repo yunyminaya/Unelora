@@ -1,4 +1,4 @@
-// The native Antigravity CLI's session budget over OpenMausBot's own tools. The golden pins the tool names and schemas,
+// The native Antigravity CLI's session budget over Unelora's own tools. The golden pins the tool names and schemas,
 // descriptions left out, that a default Chief of Staff's session with agents, browser and data shows that CLI; the
 // budget itself is held by the tests, so rewording a description needs no new golden.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -149,7 +149,7 @@ describe("sharing out a session's budget", () => {
     expect(over).toMatchObject({ fits: false, shares: [10_000] });
   });
 
-  it("sets OpenMausBot's own servers' shares in OMB_TOOL_SCHEMA_PROFILE, any earlier profile replaced, and leaves the person's servers alone", () => {
+  it("sets Unelora's own servers' shares in OMB_TOOL_SCHEMA_PROFILE, any earlier profile replaced, and leaves the person's servers alone", () => {
     const servers = [agentsServer({ ...CHIEF, [TOOL_SCHEMA_PROFILE_ENV]: "gemini" }), harnessServer("browser"), harnessServer("data"), notes];
     const shared = withSessionToolShares(servers, ANTIGRAVITY_CLI_TOOL_BUDGET);
     expect(shared[3]).toBe(notes);
@@ -183,7 +183,7 @@ describe("which sessions share a budget", () => {
     const sent = acpSessionMcpServers(servers, "advertised", nativeCli, takesUrls, antigravityCliToolBudget);
     const header = (server: AcpMcpServer, name: string) => ("headers" in server ? server.headers.find((entry) => entry.name === name)?.value : undefined);
     const agentsSettings = JSON.parse(Buffer.from(header(sent[0]!, AGENTS_ENV_HEADER)!, "base64url").toString("utf8")) as Record<string, string>;
-    // The person's server, not relayed by OpenMausBot, is counted at a reserve and sent as it is.
+    // The person's server, not relayed by Unelora, is counted at a reserve and sent as it is.
     const expected = sessionToolShares([agentsList(CHIEF), catalog(BROWSER_TOOLS), catalog(DATA_TOOLS), UNKNOWN_LIST_RESERVE], ANTIGRAVITY_CLI_TOOL_BUDGET).shares;
     expect(toolListShare(agentsSettings[TOOL_SCHEMA_PROFILE_ENV])).toBe(expected[0]);
     expect([header(sent[1]!, TOOL_SHARE_HEADER), header(sent[2]!, TOOL_SHARE_HEADER)].map(toolListShare)).toEqual(expected.slice(1, 3));
@@ -218,7 +218,7 @@ describe("on Antigravity, beside the Gemini engines' schema profile", () => {
     expect((built[3] as { args: string[] }).args[0]).toBe(SPAWNED_PROXIES.mcpGate);
   });
 
-  it("the native CLI: one trim of OpenMausBot's own servers, the session's shares in place of gemini, and the person's gate given the rest", () => {
+  it("the native CLI: one trim of Unelora's own servers, the session's shares in place of gemini, and the person's gate given the rest", () => {
     const logged: string[] = [];
     const sent = acpSessionMcpServers(built, "advertised", nativeCli, () => true, antigravityCliToolBudget);
     // The gate has no record yet: it is set aside what the own lists leave at their shortest.

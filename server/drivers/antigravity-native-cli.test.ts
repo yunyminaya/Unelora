@@ -489,7 +489,7 @@ describe.skipIf(WINDOWS)("a native CLI set as the engine's own path", () => {
     { name: "Antigravity ACP Server", own: "url" },
     { name: "antigravity-acp", own: "stdio" },
     { name: "Google Antigravity", own: "stdio" },
-  ])("gives the native CLI OpenMausBot's own servers by URL in session/new, where its ~5 s MCP preload cannot miss them ($name: $own)", async ({ name, own }) => {
+  ])("gives the native CLI Unelora's own servers by URL in session/new, where its ~5 s MCP preload cannot miss them ($name: $own)", async ({ name, own }) => {
     const fake = cli();
     const instance = await create(`antigravity-cli-mcp-${own}-${name.length}`, fake.executable, { FAKE_ACP_MODES: "default,plan", FAKE_ACP_DUMP: fake.dump, FAKE_ACP_AGENT_NAME: name });
     const recorder = recordEvents(instance.adapter);

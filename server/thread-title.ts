@@ -6,7 +6,7 @@ import { toolResultPrefix } from "./tool-results.ts";
 export const UNTITLED_TASK = "New task";
 
 const PASTE_WRAPPER_LINE = /^\s*<\/?pasted-text(?:\s+index="\d+")?\s*>\s*$/i;
-/** OpenMausBot's own note that opens a delivered line ([From <who> · <what> · <authority>], provenance-label.ts). */
+/** Unelora's own note that opens a delivered line ([From <who> · <what> · <authority>], provenance-label.ts). */
 const LEADING_FROM_NOTE = new RegExp(`^\\[From [^\\]\\n]* · [^\\]\\n]* · (?:${Object.values(AUTHORITY).join("|")})(?: — [^\\]\\n]*)?\\]`, "u");
 
 /** A line is named by what it says, not by the note saying who sent it; a line that is only a note gives UNTITLED_TASK. */

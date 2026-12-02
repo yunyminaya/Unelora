@@ -19,7 +19,7 @@ function fakeLayer(): string {
   const dir = temp("omb-license-layer-");
   mkdirSync(join(dir, "server"));
   writeFileSync(join(dir, "server", "index.js"), `export function register({ licenseKey, graceDays }) {
-    if (!licenseKey.startsWith("lic:")) throw new Error("OMB_LICENSE_KEY signature does not match any OpenMausBot signing key");
+    if (!licenseKey.startsWith("lic:")) throw new Error("OMB_LICENSE_KEY signature does not match any Unelora signing key");
     const claims = JSON.parse(licenseKey.slice(4));
     if (claims.expiresAt && Date.now() >= Date.parse(claims.expiresAt) + graceDays * 86400000) throw new Error("OMB_LICENSE_KEY expired on " + claims.expiresAt);
     return claims;
@@ -77,7 +77,7 @@ describe("where the licence is read from", () => {
       expect(status.customer).toBe("From env");
       expect(warn).toHaveBeenCalledTimes(1);
       expect(String(warn.mock.calls[0][0])).toBe(
-        `the licence in ${keyFile()} was refused: OMB_LICENSE_KEY signature does not match any OpenMausBot signing key; using OMB_LICENSE_KEY instead`,
+        `the licence in ${keyFile()} was refused: OMB_LICENSE_KEY signature does not match any Unelora signing key; using OMB_LICENSE_KEY instead`,
       );
     } finally {
       warn.mockRestore();
@@ -88,7 +88,7 @@ describe("where the licence is read from", () => {
     writeFileSync(keyFile(), "omb1.forged.key");
     const status = await loadEnterpriseLayer({ dir: layer, dataDir: data, licenseKey: undefined });
     expect(status.edition).toBe("oss");
-    expect(status.notice).toBe(`enterprise layer disabled: the licence in ${keyFile()} was refused: OMB_LICENSE_KEY signature does not match any OpenMausBot signing key`);
+    expect(status.notice).toBe(`enterprise layer disabled: the licence in ${keyFile()} was refused: OMB_LICENSE_KEY signature does not match any Unelora signing key`);
     expect(licenseState()).toMatchObject({ valid: false, source: null, plan: null, notice: status.notice });
   });
 
@@ -290,7 +290,7 @@ describe("reading the licence again while the server runs", () => {
     expect(entitled("budgets")).toBe(true);
     expect(log).toHaveBeenCalledTimes(1);
     expect(log.mock.calls[0][0]).toBe(
-      `the licence in ${keyFile()} was refused: OMB_LICENSE_KEY signature does not match any OpenMausBot signing key; using license.last-good instead`,
+      `the licence in ${keyFile()} was refused: OMB_LICENSE_KEY signature does not match any Unelora signing key; using license.last-good instead`,
     );
     rmSync(keyFile());
     rmSync(lastGood());

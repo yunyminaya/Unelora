@@ -1,0 +1,109 @@
+name: Instaladores Unelora
+on:
+  workflow_dispatch:
+  push:
+    branches: [unelora-instaladores]
+permissions:
+  contents: read
+concurrency:
+  group: instaladores-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  OMB_SKIP_HOOKS: "1"
+jobs:
+  pruebas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@ff378ebe6b225b0680b81c1ad4498ae0d1d3a5e3
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - if: matrix.parte == 1
+        run: pnpm typecheck && pnpm lint && pnpm i18n:check && pnpm check:contrast && pnpm test:electron
+      - if: matrix.parte
+        run: pnpm exec vitest run --shard=${{ matrix.parte }}/8
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@ff378ebe6b225b0680b81c1ad4498ae0d1d3a5e3
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with: { node-version: 24, cache: pnpm }
+      - run: sudo apt-get update && sudo apt-get install -y at-spi2-core cpio dbus-x11 desktop-file-utils libxi6 libxkbcommon0 openbox rpm squashfs-tools x11-utils xdotool xvfb
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm clean && pnpm build:cua:linux && pnpm package:linux
+      - run: node scripts/verify-linux-package.mjs
+      - run: |
+          sudo chmod 0755 /opt
+          sudo --preserve-env=CI,RUNNER_TEMP node scripts/smoke-deb-upgrade.mjs release/*.deb
+          sudo chown root:root release/linux-unpacked/chrome-sandbox
+          sudo chmod 4755 release/linux-unpacked/chrome-sandbox
+      - run: node scripts/smoke-browser-bundle.mjs --resources /opt/Unelora/resources
+      - run: pnpm smoke:linux-package
+        env: { OMB_SMOKE_INSTALLED_DEB: "1" }
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: ${{ !cancelled() }}
+        with: { name: linux, path: "release/Unelora-*\nrelease/latest*.yml", retention-days: 14 }
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@ff378ebe6b225b0680b81c1ad4498ae0d1d3a5e3
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm package:win
+      - run: node scripts/smoke-browser-bundle.mjs --resources "${{ github.workspace }}/release/win-unpacked/resources"
+      - run: node scripts/smoke-packaged-server.mjs --browser-bundle "${{ github.workspace }}/release/win-unpacked/resources/browser-engine"
+      - name: Instalar y abrir
+        shell: pwsh
+        run: |
+          $s = (Get-ChildItem release/Unelora-*-setup.exe).FullName
+          Start-Process $s -ArgumentList '/S' -Wait
+          $exe = "$env:LOCALAPPDATA\Programs\Unelora\Unelora.exe"
+          if (!(Test-Path $exe)) { Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Depth 2 | Select FullName; throw "no instalado" }
+          $p = Start-Process $exe -PassThru; Start-Sleep 30
+          if (!(Get-Process Unelora -ErrorAction SilentlyContinue)) { throw "la app se cerro" }
+          (Get-Process Unelora | Where-Object MainWindowTitle | Select-Object Name, MainWindowTitle)
+          Get-Process Unelora | Stop-Process -Force
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: ${{ !cancelled() }}
+        with: { name: windows, path: "release/Unelora-*\nrelease/latest*.yml", retention-days: 14 }
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@ff378ebe6b225b0680b81c1ad4498ae0d1d3a5e3
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Empaquetar con firma ad hoc
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: "false" }
+        run: |
+          pnpm package:prepare && pnpm build:speech && pnpm build:cua
+          pnpm exec electron-builder --mac --publish never -c.mac.identity=- -c.mac.hardenedRuntime=false -c.dmg.sign=false
+      - name: Montar, comprobar firma y abrir
+        run: |
+          hdiutil attach -nobrowse -mountpoint /tmp/u "$(ls release/Unelora-*-arm64.dmg)"
+          cp -R /tmp/u/Unelora.app /tmp/Unelora.app
+          codesign --verify --deep --strict --verbose=2 /tmp/Unelora.app
+          /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' /tmp/Unelora.app/Contents/Info.plist
+          /tmp/Unelora.app/Contents/MacOS/Unelora > /tmp/app.log 2>&1 & pid=$!
+          sleep 30; kill -0 $pid || { tail -50 /tmp/app.log; exit 1; }
+          tail -20 /tmp/app.log; kill $pid
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: ${{ !cancelled() }}
+        with: { name: mac, path: "release/Unelora-*\nrelease/latest*.yml", retention-days: 14 }

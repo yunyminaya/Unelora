@@ -466,7 +466,7 @@ export function switchImportedSkillBackOn(botId: string, name: string): void {
   writeChoices(botId, { ...choices, off: choices.off.filter((other) => other !== name) });
 }
 
-/** Takes an imported skill out of one bot's Skills settings and its turn: every other bot, OpenMausBot's copy and the
+/** Takes an imported skill out of one bot's Skills settings and its turn: every other bot, Unelora's copy and the
  * folder it came from keep it. Bringing the same copy in again leaves it out until it is switched on for this bot. */
 export function removeImportedSkillForBot(botId: string, name: string): { removed: true } | { error: string } {
   if (!isSkillName(name)) return { error: `invalid skill name "${name}"` };
@@ -474,7 +474,7 @@ export function removeImportedSkillForBot(botId: string, name: string): { remove
   return { removed: true };
 }
 
-/** Deletes OpenMausBot's copy and index entry, only once the folder it was brought in from no longer holds a SKILL.md:
+/** Deletes Unelora's copy and index entry, only once the folder it was brought in from no longer holds a SKILL.md:
  * every bot loses the skill, and the files on disk are never touched. */
 export function purgeImportedSkill(name: string): { removed: true } | { error: string } {
   if (!isSkillName(name)) return { error: `invalid skill name "${name}"` };
@@ -531,7 +531,7 @@ export function nativeSkillFolders(
 
 /** The folders codex-cli (0.163.0–0.167.0) loads user and admin skills from, in its own order: $CODEX_HOME/skills (a
  * ChatGPT-plan instance links the person's into its own home), ~/.agents/skills and /etc/codex/skills. It also reads
- * `.agents/skills` from the turn's folder up to the repository root, where OpenMausBot links a bot's granted skills. */
+ * `.agents/skills` from the turn's folder up to the repository root, where Unelora links a bot's granted skills. */
 export function codexSkillRoots(home: string, codexHome: string | undefined): string[] {
   const own = codexHome && isAbsolute(codexHome) ? codexHome : join(home, ".codex");
   return [join(own, "skills"), join(home, ".agents", "skills"), ...(process.platform === "win32" ? [] : ["/etc/codex/skills"])];

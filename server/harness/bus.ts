@@ -13,10 +13,10 @@ import { ProgressGate } from "./progress-gate.ts";
 import { TextItems } from "./text-items.ts";
 
 const INCOMPLETE_LOG_MESSAGE =
-  "Canonical event history is incomplete: OpenMausBot could not write one or more events to disk. Live updates will continue.";
+  "Canonical event history is incomplete: Unelora could not write one or more events to disk. Live updates will continue.";
 
 const DROPPED_EVENT_MESSAGE =
-  "Canonical event history is incomplete: OpenMausBot dropped events because the event log queue was full; no disk write was attempted for them. Live updates will continue.";
+  "Canonical event history is incomplete: Unelora dropped events because the event log queue was full; no disk write was attempted for them. Live updates will continue.";
 
 const DELTA_MERGE_MS = 50;
 

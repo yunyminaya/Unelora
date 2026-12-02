@@ -12,7 +12,7 @@
 // Security: the link joins only servers the same person signs in to as owner (server/routes/bot-link.ts), and work that
 // crosses it counts as the person's own, as it does between two bots of one place. Work the Cloud hands a computer, and
 // any turn there that what the Cloud wrote started (a far room member's answer that names a bot), follows the person's
-// grant to their Clouds on that computer (server/bot-link/far-side.ts; turning this link on grants it, the OpenMausBot
+// grant to their Clouds on that computer (server/bot-link/far-side.ts; turning this link on grants it, the Unelora
 // icon takes it back). While "Let Clouds run commands on this computer" is off, such a turn runs in its thread's own
 // scratch folder with no shell, computer use, browser, phones, own MCP servers, Data tools or reads outside that folder;
 // connected apps and Email only read; it writes no memory, schedules nothing, changes no setting, answers nothing for the

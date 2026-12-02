@@ -184,11 +184,11 @@ it("closes the server's request when the device leaves before the reply", async 
   await pending;
 });
 
-it("says so when OpenMausBot is not running, for requests and live sockets", async () => {
+it("says so when Unelora is not running, for requests and live sockets", async () => {
   const { origin } = await rig(await closedPort());
   const res = await send(await origin.connect(DEVICE), null, "GET", "/api/bots", { authorization: "Bearer omb_sess_abc" });
   expect(res.status).toBe(502);
-  expect(JSON.parse(res.body)).toEqual({ error: "OpenMausBot is not running on this computer" });
+  expect(JSON.parse(res.body)).toEqual({ error: "Unelora is not running on this computer" });
   const stream = await origin.connect(DEVICE);
   const ws = new WebSocket("ws://desktop.invalid/api/events", { headers: { authorization: "Bearer omb_sess_abc" }, createConnection: () => stream as never });
   ws.once("error", () => {});

@@ -40,13 +40,13 @@ export function extractMcpImages(value: unknown): McpImageContent[] {
 
 const OWN_SCREEN_SERVERS: ReadonlySet<string> = new Set(["computer", "browser", "agents"]);
 
-/** The servers among a turn's mounts that OpenMausBot gave its own computer and browser tools. */
+/** The servers among a turn's mounts that Unelora gave its own computer and browser tools. */
 export function ownScreenMounts(mounted: Iterable<string>): Set<string> {
   return new Set([...mounted].filter((name) => OWN_SCREEN_SERVERS.has(name)));
 }
 
 /**
- * OpenMausBot's own computer and browser tools, mounted by OpenMausBot for this turn (`own`). The bot reads their
+ * Unelora's own computer and browser tools, mounted by Unelora for this turn (`own`). The bot reads their
  * screenshots; the chat gets none of them (the bot sends one with attach_file when asked). A same-named server from
  * the engine's own config or the project folder keeps its images.
  */

@@ -316,7 +316,7 @@ describe("fitting one tool schema to Gemini's per-tool limit", () => {
   });
 });
 
-describe("OpenMausBot's own tools", () => {
+describe("Unelora's own tools", () => {
   const catalogs: Array<[string, ReadonlyArray<{ name: string; inputSchema: unknown }>]> = [
     ["agents (full)", fullAgents.tools], ["agents (bridged)", bridgedAgents.tools], ["browser", BROWSER_TOOLS],
     ["data", DATA_TOOLS], ["cloud computer", CLOUD_COMPUTER_TOOLS],

@@ -326,7 +326,7 @@ async function computerChange(client: HeadlessClient, botId: string, action: "pr
     method: "POST", headers: { "content-type": "application/json" }, body: "{}", stream: true,
   });
   const text = await response.text();
-  if (!response.ok) throw Object.assign(new Error(`OpenMausBot API error (${response.status}): ${text}`), { status: response.status });
+  if (!response.ok) throw Object.assign(new Error(`Unelora API error (${response.status}): ${text}`), { status: response.status });
   try {
     return JSON.parse(text) as Rec;
   } catch {

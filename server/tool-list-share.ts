@@ -1,4 +1,4 @@
-// A relayed MCP server's part of a session's tool budget, for the servers OpenMausBot relays but does not serve:
+// A relayed MCP server's part of a session's tool budget, for the servers Unelora relays but does not serve:
 // connected apps and the person's own servers. The session gives each relay its share in bytes and a file to record
 // the list it relays; the relay fits what it lists into the share, and the record sizes the share the next session
 // gives it.

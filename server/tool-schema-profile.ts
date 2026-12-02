@@ -24,7 +24,7 @@ const PROFILES: Record<ToolSchemaProfileId, ToolSchemaProfile> = {
   // Kimi Code inlines every local $ref first (normalizeKimiToolSchema in MoonshotAI/kimi-code packages/kosong).
   moonshot: { id: "moonshot", provider: "Kimi", maxSchemaBytes: 12_000, maxDepth: 30, measureInlined: true },
   // The Antigravity and Gemini CLIs hand the model every MCP tool eagerly and drop the largest ones, largest first, once
-  // the turn's whole tool JSON passes a character budget (about 64K, measured in milind-soni/OpenMausBot#7341): the
+  // the turn's whole tool JSON passes a character budget (about 64K, measured in yunyminaya/Unelora#7341): the
   // agents list alone is about 76K, so its largest tools go missing without any refusal. The budget leaves headroom under
   // it for the person's own MCP servers; the server still validates every call against its own full schema.
   gemini: { id: "gemini", provider: "Gemini", maxSchemaBytes: 2_000, maxDepth: 20, measureInlined: false, maxListBytes: 56_000 },
