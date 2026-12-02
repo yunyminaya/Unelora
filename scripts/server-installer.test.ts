@@ -711,6 +711,19 @@ describe.skipIf(!posix)("deploy/install.sh", () => {
     for (const mark of ["COMPOSE", "CADDY"]) expect(heredoc(updater, mark), mark).toBe(heredoc(script, mark));
   });
 
+  it("turns the free voice on only when asked, and once", () => {
+    const plain = run(["--domain", "unelora.example.com"]);
+    expect(readFileSync(join(plain.install, ".env"), "utf8")).not.toMatch(/VOICE|COMPOSE_PROFILES/);
+    const asked = run(["--voice", "--domain", "unelora.example.com"]);
+    const env = readFileSync(join(asked.install, ".env"), "utf8");
+    expect(env).toContain("COMPOSE_PROFILES=voice\n");
+    expect(env).toContain("OMB_VOICE_SERVER=http://voice:8880\n");
+    const voice = (text: string) => /^ {2}voice:\n(?: {4}.*\n)+/m.exec(text)?.[0];
+    const written = voice(readFileSync(join(asked.install, "compose.yaml"), "utf8"));
+    expect(written).toBe(voice(readFileSync(join(ROOT, "deploy", "docker-compose.yml"), "utf8")));
+    expect(written).not.toContain("ports:");
+  });
+
   it("writes the Caddyfile and the server's settings the manual Compose setup uses", () => {
     const caddyfile = readFileSync(join(ROOT, "deploy", "Caddyfile"), "utf8");
     const result = run(["--domain", "unelora.example.com"]);

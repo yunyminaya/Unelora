@@ -11,6 +11,7 @@ import * as systemVoices from "./system-voices.ts";
 
 import * as cartesia from "./cartesia.ts";
 import { voiceProviders, type VoiceProvider } from "./config.ts";
+import { withServerVoice } from "./server-voice.ts";
 export type { VoiceProvider } from "./config.ts";
 
 export class NoVoiceConfigured extends Error {
@@ -34,20 +35,22 @@ const deepseekVoice = (cfg: AppConfig, voiceId?: string) => (deepseek.isDeepSeek
 
 /**
  * Resolves the active voice synthesis provider from configuration.
- * @param cfg The application configuration.
+ * @param config The application configuration.
  * @returns The resolved VoiceProvider name.
  */
-export function voiceProvider(cfg: AppConfig): VoiceProvider {
+export function voiceProvider(config: AppConfig): VoiceProvider {
+  const cfg = withServerVoice(config);
   const provider = cfg.tts?.provider;
   return provider && voiceProviders.includes(provider) ? provider : "elevenlabs";
 }
 
 /**
  * Determines whether the credentials or requirements for the active voice provider are met.
- * @param cfg The application configuration.
+ * @param config The application configuration.
  * @returns True if provider requirements are configured.
  */
-export function providerConfigured(cfg: AppConfig): boolean {
+export function providerConfigured(config: AppConfig): boolean {
+  const cfg = withServerVoice(config);
   const provider = voiceProvider(cfg);
   if (provider === "gemini") return Boolean(cfg.tts?.geminiKey);
   if (provider === "cartesia") return Boolean(cfg.tts?.cartesiaKey);
@@ -62,10 +65,11 @@ export function providerConfigured(cfg: AppConfig): boolean {
 
 /**
  * Determines whether the active voice provider is fully configured with a valid voice selection.
- * @param cfg The application configuration.
+ * @param config The application configuration.
  * @returns True if provider has both key and configured voice.
  */
-export function voiceConfigured(cfg: AppConfig): boolean {
+export function voiceConfigured(config: AppConfig): boolean {
+  const cfg = withServerVoice(config);
   const provider = voiceProvider(cfg);
   if (provider === "gemini") return Boolean(cfg.tts?.geminiKey && gemini.isSupportedVoice(cfg.tts?.voice));
   if (provider === "cartesia") return Boolean(cfg.tts?.cartesiaKey && cfg.tts?.voice);
@@ -82,11 +86,12 @@ export function voiceConfigured(cfg: AppConfig): boolean {
 
 /**
  * Checks whether voice synthesis is ready to execute with an optional override voice.
- * @param cfg The application configuration.
+ * @param config The application configuration.
  * @param voiceId Optional override voice ID.
  * @returns True if ready to synthesize speech.
  */
-export function voiceReady(cfg: AppConfig, voiceId?: string): boolean {
+export function voiceReady(config: AppConfig, voiceId?: string): boolean {
+  const cfg = withServerVoice(config);
   const provider = voiceProvider(cfg);
   if (provider === "gemini") return Boolean(cfg.tts?.geminiKey && gemini.isSupportedVoice(voiceId || cfg.tts?.voice));
   if (provider === "cartesia") return Boolean(cfg.tts?.cartesiaKey && (voiceId || cfg.tts?.voice));
@@ -103,10 +108,11 @@ export function voiceReady(cfg: AppConfig, voiceId?: string): boolean {
 
 /**
  * Returns a redacted voice configuration descriptor for status and UI display. Never includes the key.
- * @param cfg The application configuration.
+ * @param config The application configuration.
  * @returns An object describing the current voice configuration status.
  */
-export function describeVoice(cfg: AppConfig) {
+export function describeVoice(config: AppConfig) {
+  const cfg = withServerVoice(config);
   const provider = voiceProvider(cfg);
   const included = provider === "elevenlabs" && elevenLabs(cfg)?.included === true;
   return {
@@ -143,16 +149,17 @@ export function verifyKey(provider: "elevenlabs" | "fish" | "gemini" | "cartesia
 
 /**
  * Lists voices available for the configured TTS provider.
- * @param cfg The application configuration.
+ * @param config The application configuration.
  * @param run Optional system runner for native system voices.
  * @param search Optional fish voice search filter.
  * @returns Array of available Voice descriptors.
  */
 export async function listVoices(
-  cfg: AppConfig,
+  config: AppConfig,
   run?: systemVoices.Runner,
   search?: fish.VoiceSearch,
 ): Promise<elevenlabs.Voice[]> {
+  const cfg = withServerVoice(config);
   const provider = voiceProvider(cfg);
   if (provider === "cartesia") return cfg.tts?.cartesiaKey ? cartesia.listVoices(cfg.tts.cartesiaKey, search) : [];
   if (provider === "gemini") return cfg.tts?.geminiKey ? gemini.listVoices() : [];
@@ -189,14 +196,15 @@ export async function addSharedVoice(cfg: AppConfig, publicOwnerId: string, voic
 
 /**
  * Synthesizes text to speech using the currently configured provider.
- * @param cfg The application configuration.
+ * @param config The application configuration.
  * @param text The plain text to synthesize into spoken audio.
  * @param voiceId Optional override voice ID.
  * @param run Optional runner for system voices.
  * @param signal Cancels network speech requests when the listener stops playback.
  * @returns Synthesized audio buffer or stream promise.
  */
-export function speak(cfg: AppConfig, text: string, voiceId?: string, run?: systemVoices.Runner, signal?: AbortSignal) {
+export function speak(config: AppConfig, text: string, voiceId?: string, run?: systemVoices.Runner, signal?: AbortSignal) {
+  const cfg = withServerVoice(config);
   const provider = voiceProvider(cfg);
   if (provider === "cartesia") {
     const key = cfg.tts?.cartesiaKey;

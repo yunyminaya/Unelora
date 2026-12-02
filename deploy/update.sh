@@ -451,11 +451,21 @@ services:
       OMB_PHONE_RELAY:
       # The licence, when .env sets it. A license.key in the data folder is read first, and again while the server runs.
       OMB_LICENSE_KEY:
+      # The free voice below (profile `voice`), when .env turns it on.
+      OMB_VOICE_SERVER:
+      OMB_VOICE:
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8799/api/health | grep -q unelora"]
       interval: 30s
       timeout: 5s
       retries: 3
+
+  # A natural voice with no key and no account. No port is published: only the server reaches it.
+  voice:
+    image: ghcr.io/remsky/kokoro-fastapi-cpu:v0.10.0
+    profiles: [voice]
+    restart: unless-stopped
+    mem_limit: 3g
 
   caddy:
     image: caddy:2

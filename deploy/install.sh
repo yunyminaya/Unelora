@@ -49,6 +49,7 @@ settings() {
   MODE=install
   DOMAIN=""
   EMAIL=""
+  VOICE=""
   CODE=""
   LICENSE_KEY="${OMB_LICENSE_KEY:-}"
   INSTALL_DOCKER="${OMB_INSTALL_DOCKER:-}"
@@ -85,6 +86,7 @@ usage() {
   say ""
   say "  --domain NAME      the name people will open, already pointing at this server"
   say "  --email ADDRESS    the first admin's email, so they can sign in with an emailed code"
+  say "  --voice            also run a free natural voice on this server (needs about 2 GB more memory)"
   say "  --install-docker   install Docker with Docker's official script when it is missing, without asking"
   say "  --dir PATH         where the install lives (default /opt/unelora)"
   say "  --no-sandbox       do not prepare this server for the bots' sandbox (only for a server you alone sign in to)"
@@ -99,6 +101,7 @@ parse() {
       --check) MODE=check ;;
       --uninstall) MODE=uninstall ;;
       --install-docker) INSTALL_DOCKER=1 ;;
+      --voice) VOICE=yes ;;
       --no-sandbox) SANDBOX=no ;;
       --domain | --email | --dir)
         [ $# -ge 2 ] || fail "$1 needs a value. $(usage)"
@@ -704,11 +707,21 @@ services:
       OMB_PHONE_RELAY:
       # The licence, when .env sets it. A license.key in the data folder is read first, and again while the server runs.
       OMB_LICENSE_KEY:
+      # The free voice below (profile `voice`), when .env turns it on.
+      OMB_VOICE_SERVER:
+      OMB_VOICE:
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8799/api/health | grep -q unelora"]
       interval: 30s
       timeout: 5s
       retries: 3
+
+  # A natural voice with no key and no account. No port is published: only the server reaches it.
+  voice:
+    image: ghcr.io/remsky/kokoro-fastapi-cpu:v0.10.0
+    profiles: [voice]
+    restart: unless-stopped
+    mem_limit: 3g
 
   caddy:
     image: caddy:2
@@ -794,6 +807,14 @@ ENV
   set_env DOMAIN "$DOMAIN"
   set_env OMB_IMAGE "$IMAGE"
   if [ -n "$LICENSE_KEY" ]; then set_env OMB_LICENSE_KEY "$LICENSE_KEY"; fi
+  if [ "$VOICE" = yes ]; then
+    profiles=$(env_value COMPOSE_PROFILES)
+    case ",$profiles," in
+      *,voice,*) ;;
+      *) set_env COMPOSE_PROFILES "${profiles:+$profiles,}voice" ;;
+    esac
+    set_env OMB_VOICE_SERVER http://voice:8880
+  fi
   if [ -n "$EMAIL" ]; then
     current=$(env_value OMB_SIGNIN_EMAILS)
     case ",$(printf '%s' "$current" | tr -d ' ')," in

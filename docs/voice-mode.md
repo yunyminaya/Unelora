@@ -121,3 +121,11 @@ hand real work to specialists with `coordinate_bots` — no new machinery requir
   microphone session or a stale `currentCall` behind.
 - Synthesis requests are abortable from the renderer and individual utterances
   are capped server-side to bound accidental hosted-voice spend.
+
+## A free voice on your own server
+
+A self-hosted server can speak with a natural voice, with no key and no account. Install it with
+`--voice`, or add `COMPOSE_PROFILES=voice` and `OMB_VOICE_SERVER=http://voice:8880` to its `.env` and start it again.
+It runs [Kokoro](https://github.com/remsky/Kokoro-FastAPI) beside the server, publishes no port and needs about 2 GB of
+memory. `OMB_VOICE` picks the voice: `ef_dora` (the default) and `em_alex` speak Spanish, `af_heart` English. A voice
+service you choose in Settings is used instead.

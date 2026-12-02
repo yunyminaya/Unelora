@@ -29,6 +29,35 @@ jobs:
         run: pnpm typecheck && pnpm lint && pnpm i18n:check && pnpm check:contrast && pnpm test:electron
       - if: matrix.parte
         run: pnpm exec vitest run --shard=${{ matrix.parte }}/8
+  voz:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@ff378ebe6b225b0680b81c1ad4498ae0d1d3a5e3
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Hablar en español con la voz gratuita
+        env: { OMB_VOICE_SERVER: "http://127.0.0.1:8880" }
+        run: |
+          set -euo pipefail
+          image=$(sed -n 's/^ *image: \(.*kokoro.*\)$/\1/p' deploy/docker-compose.yml)
+          docker run -d --name voz --memory 3g -p 127.0.0.1:8880:8880 "$image"
+          for i in $(seq 1 90); do curl -sf http://127.0.0.1:8880/health && break; sleep 2; done
+          node --experimental-strip-types --input-type=module -e '
+            import { writeFileSync } from "node:fs";
+            const tts = await import("./server/tts/index.ts");
+            const voices = (await tts.listVoices({})).map((v) => v.id);
+            for (const v of ["ef_dora", "em_alex", "af_heart"]) if (!voices.includes(v)) throw new Error("falta la voz " + v);
+            const a = await tts.speak({}, "Hola, soy tu agente de Unelora. ¿Qué hacemos hoy?");
+            console.log(a.mime, a.bytes.length);
+            if (a.bytes.length < 40000) throw new Error("audio demasiado corto");
+            writeFileSync("voz.wav", a.bytes);'
+          file voz.wav; docker stats --no-stream voz
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with: { name: muestra-voz, path: voz.wav, retention-days: 14 }
   linux:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -111,14 +140,14 @@ jobs:
         with: { name: mac, path: "release/Unelora-*\nrelease/latest*.yml", retention-days: 14 }
   borrador:
     if: github.ref == 'refs/heads/unelora-instaladores'
-    needs: [pruebas, linux, windows, mac]
+    needs: [pruebas, voz, linux, windows, mac]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
-        with: { path: partes }
+        with: { path: partes, pattern: "{linux,windows,mac}" }
       - name: Crear el borrador de la versión
         env:
           GH_TOKEN: ${{ github.token }}
