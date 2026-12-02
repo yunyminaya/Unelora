@@ -254,7 +254,7 @@ See [Run Unelora from scripts and CI](docs/headless-cli.md).
 
 ## Quick start
 
-**Installers:** Mac (`Unelora.dmg`), Windows (`Unelora-setup.exe`) and Linux (`.deb`, `.rpm`, `Unelora.AppImage`) builds are in testing. They appear at [www.unelora.com](https://www.unelora.com/#descargas) as each one passes. Until then, run Unelora from source.
+**Installers:** Mac (`Unelora.dmg`), Windows (`Unelora-setup.exe`) and Linux (`.deb`, `.rpm`, `Unelora.AppImage`) builds are in preparation. They appear at [www.unelora.com](https://www.unelora.com/#descargas) as each one passes. Until then, run Unelora from source.
 
 See the [Ubuntu Desktop guide](docs/linux-desktop.md) for installation, capabilities, and troubleshooting.
 Any desktop build can also open the bots of another Windows, macOS, or Ubuntu computer over Tailscale; see [open one computer's bots from another computer](docs/desktop-companion.md).
@@ -368,7 +368,7 @@ dedicated receiver through a hosted relay or a tool such as Tailscale Funnel.
 ## Status
 
 Early but real — the loop works end to end: message → agent → streamed reply → tools → approvals →
-computer use. Builds for macOS, Windows, and Ubuntu 24.04 x64 are in testing; Ubuntu is a beta with the
+computer use. Builds for macOS, Windows, and Ubuntu 24.04 x64 are in preparation; Ubuntu is a beta with the
 capability limits above. Unelora accounts, Unelora Cloud and hosted connected apps need services that are not running yet. Rough edges to expect: hosted/mobile connectivity is still being built, and webhook
 triggers currently use the local receiver rather than an always-on hosted relay.
 Hosted voice needs an ElevenLabs, Fish Audio, or xAI key; built-in Mac and local Chatterbox voices need no cloud key. Take-turns calls and the composer mic listen on-device on macOS and through Fish Audio speech-to-text on Windows and Linux (the same Fish Audio key as voices). See [`docs/voice-mode.md`](docs/voice-mode.md) for the design and the known gaps.
