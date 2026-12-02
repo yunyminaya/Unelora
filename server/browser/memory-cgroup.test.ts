@@ -48,7 +48,7 @@ describe("the bots' browsers' kernel memory limit", () => {
     for (const bad of [undefined, "", "/tmp/omb", "/sys/fs/cgroup/../etc", "/sys/fs/cgroup/omb browsers", "/sys/fs/cgroup/omb/$(id)", "/sys/fs/cgroup/omb'x"]) expect(browserCgroupDir(bad)).toBeNull();
   });
 
-  it("is set up under the supervisor's cgroup: server and browsers leaves, the limit, and maus may move its own processes between them", () => {
+  it("is set up under the supervisor's cgroup: server and browsers leaves, the limit, and vela may move its own processes between them", () => {
     // The machine's root cgroup (no cgroup.type), with processes in it: the memory controller may be turned on for children.
     const t = tree({ "/sys/fs/cgroup/cgroup.controllers": "cpuset cpu io memory pids", "/sys/fs/cgroup/cgroup.subtree_control": "", "/sys/fs/cgroup/cgroup.procs": "1\n412\n" });
     const setup = setUpBrowserCgroup({ base: "/sys/fs/cgroup", limitBytes: 1126 * MB, ids: { uid: 1000, gid: 1000 }, fs: t.fs });
@@ -125,7 +125,7 @@ describe("the bots' browsers' kernel memory limit", () => {
   });
 
   it("has Chrome join the group before anything else in its launcher, and only where one is given", () => {
-    const settings = { chrome: "/opt/openmausbot-browser/chrome", userAgent: "UA", screen: { width: 1920, height: 1080 } };
+    const settings = { chrome: "/opt/unelora-browser/chrome", userAgent: "UA", screen: { width: 1920, height: 1080 } };
     const lines = launcherScript({ ...settings, memoryGroup: "/sys/fs/cgroup/omb/browsers" }, "linux").split("\n");
     expect(lines.slice(0, 2)).toEqual(["#!/bin/sh", "{ echo $$ > '/sys/fs/cgroup/omb/browsers/cgroup.procs'; } 2>/dev/null"]);
     expect(launcherScript(settings, "linux")).not.toContain("cgroup");

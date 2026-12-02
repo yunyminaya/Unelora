@@ -33,7 +33,7 @@ async function task(botId: string, title: string, amount: number) {
   const { task } = await api<{ task: { threadId: string } }>("POST", `/api/bots/${botId}/tasks`, { title, cwd });
   const { token } = await api<{ token: string }>("POST", "/api/testing/internal-capability", {
     botId, threadId: task.threadId, kind: "data",
-  }, { "x-openmausbot-test-capability": key });
+  }, { "x-unelora-test-capability": key });
   return {
     cwd,
     load: async (source: string, name: string) => {

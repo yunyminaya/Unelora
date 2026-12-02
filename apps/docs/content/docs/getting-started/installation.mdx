@@ -6,22 +6,22 @@ icon: Download
 
 ## Existing upstream builds
 
-Unelora has not published its own installers yet. The links below download the original OpenMausBot upstream builds; they are not Unelora-branded releases and their update channel remains upstream. Choose a package only if you intend to install that original build.
+Unelora has not published its own installers yet. The links below download the original Unelora upstream builds; they are not Unelora-branded releases and their update channel remains upstream. Choose a package only if you intend to install that original build.
 
 | Platform | Recommended package | Notes |
 |---|---|---|
-| macOS Apple silicon | [Download `.dmg`](https://github.com/milind-soni/OpenMausBot/releases/latest/download/OpenMausBot.dmg) | Signed and notarized. Drag to Applications. |
-| macOS Intel | [Download `.dmg`](https://github.com/milind-soni/OpenMausBot/releases/latest/download/OpenMausBot-intel.dmg) | Signed and notarized. |
-| Windows x64 | [Download installer](https://github.com/milind-soni/OpenMausBot/releases/latest/download/OpenMausBot-setup.exe) | Per-user installer; Windows signing is not yet available. |
-| Ubuntu 24.04 x64 | [Download `.deb`](https://github.com/milind-soni/OpenMausBot/releases/latest/download/OpenMausBot-amd64.deb) · [AppImage](https://github.com/milind-soni/OpenMausBot/releases/latest/download/OpenMausBot.AppImage) | The `.deb` is recommended; the AppImage is portable. |
-| Fedora x64 | [Download `.rpm`](https://github.com/milind-soni/OpenMausBot/releases/latest/download/OpenMausBot-x86_64.rpm) | Community-supported; install with `sudo dnf install ./OpenMausBot-x86_64.rpm`. |
+| macOS Apple silicon | [Download `.dmg`](https://github.com/yunyminaya/Unelora/releases/latest/download/Unelora.dmg) | Signed and notarized. Drag to Applications. |
+| macOS Intel | [Download `.dmg`](https://github.com/yunyminaya/Unelora/releases/latest/download/Unelora-intel.dmg) | Signed and notarized. |
+| Windows x64 | [Download installer](https://github.com/yunyminaya/Unelora/releases/latest/download/Unelora-setup.exe) | Per-user installer; Windows signing is not yet available. |
+| Ubuntu 24.04 x64 | [Download `.deb`](https://github.com/yunyminaya/Unelora/releases/latest/download/Unelora-amd64.deb) · [AppImage](https://github.com/yunyminaya/Unelora/releases/latest/download/Unelora.AppImage) | The `.deb` is recommended; the AppImage is portable. |
+| Fedora x64 | [Download `.rpm`](https://github.com/yunyminaya/Unelora/releases/latest/download/Unelora-x86_64.rpm) | Community-supported; install with `sudo dnf install ./Unelora-x86_64.rpm`. |
 
 <Callout type="warn" title="Windows SmartScreen">
-  The Windows installer is not code-signed yet. Windows may show “Unknown publisher.” Verify that you downloaded it from the upstream OpenMausBot releases repository before choosing **More info → Run anyway**.
+  The Windows installer is not code-signed yet. Windows may show “Unknown publisher.” Verify that you downloaded it from the upstream Unelora releases repository before choosing **More info → Run anyway**.
 </Callout>
 
 <Callout title="Windows install folder">
-  By default the Windows app installs to `%LOCALAPPDATA%\Programs\OpenMausBot`, and every update goes back to the folder the installer recorded. Keep it where the installer put it: a copy moved by hand (for example from C: to D:) is left behind, and the next update lands in the recorded folder again.
+  By default the Windows app installs to `%LOCALAPPDATA%\Programs\Unelora`, and every update goes back to the folder the installer recorded. Keep it where the installer put it: a copy moved by hand (for example from C: to D:) is left behind, and the next update lands in the recorded folder again.
 </Callout>
 
 ## Install an agent CLI
@@ -37,7 +37,7 @@ See [Agent engines](../providers/index.mdx) for the complete list and explicit p
 
 ## Using Unelora at work
 
-If your company uses OpenMaus Admin, you can sign in with your organization to use the AI models it provides, alongside your own. It is optional. See [Use Unelora at work](./organisation.mdx).
+If your company uses Unelora Admin, you can sign in with your organization to use the AI models it provides, alongside your own. It is optional. See [Use Unelora at work](./organisation.mdx).
 
 ## Build from source
 
@@ -60,4 +60,4 @@ pnpm dev:desktop
 
 ## Where data lives
 
-Unelora stores its application data under `~/.openmausbot`. Workspaces you add are in `~/.openmausbot-profiles/`; once this computer's bots have moved to My Cloud, This Mac's (or This PC's) is there too, as `default`, and `~/.openmausbot` keeps the copy from before the move. On a server, see [Data and backups](/docs/self-hosting/data-and-backups) for the Docker and installer folders. Electron window and browser data use the normal per-platform application data directory.
+Unelora stores its application data under `~/.unelora`. Workspaces you add are in `~/.unelora-profiles/`; once this computer's bots have moved to My Cloud, This Mac's (or This PC's) is there too, as `default`, and `~/.unelora` keeps the copy from before the move. On a server, see [Data and backups](/docs/self-hosting/data-and-backups) for the Docker and installer folders. Electron window and browser data use the normal per-platform application data directory.

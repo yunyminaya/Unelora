@@ -622,7 +622,7 @@ it("R8 does not wake a bot that already spoke for an @everyone from another bot"
   expect(f.turns().map((record: any) => record.planKey)).toEqual(["C0", "M1"]);
 }), hostTimeout(90_000));
 
-const goalDone = (detail: string) => `<openmaus-goal>${JSON.stringify({ status: "completed", detail })}</openmaus-goal>`;
+const goalDone = (detail: string) => `<unelora-goal>${JSON.stringify({ status: "completed", detail })}</unelora-goal>`;
 const sendGoal = (f: any, bot: { id: string; threadId: string }, text: string) =>
   f.api("POST", `/api/bots/${bot.id}/messages`, { text, mode: "goal", threadId: bot.threadId });
 

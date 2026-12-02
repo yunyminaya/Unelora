@@ -573,7 +573,7 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
           const joined = !questionAllowed || tools.definitions.length ? await joinLateChatTools(tools, [ASK_USER_TOOL_DEFINITION]) : undefined;
           for (const message of joined ?? []) emit({ ...base(turn.threadId, turnId), type: "runtime.notice", message: safeText(message) });
           native("out", { ...object(options.nativeLog.outgoing(turn, messages, model, tools.definitions)), ...conversations.repeated(conversationKey(turn), messages, tools.definitions),
-            ...(process.env.OPENMAUS_LOG_CHAT_REQUESTS === "1" ? { messages, tools: tools.definitions } : {}) });
+            ...(process.env.UNELORA_LOG_CHAT_REQUESTS === "1" ? { messages, tools: tools.definitions } : {}) });
           let attempt = 0;
           let resends = 0;
           let completion: Completion, prefix = "", willContinue = false;

@@ -227,7 +227,7 @@ rewind, a compaction, another model, new bot instructions, an app restart.
 
 Every request's native log line says how much of the previous request it
 repeats, as `repeats: { messages, of, tools }`. Start the app with
-`OPENMAUS_LOG_CHAT_REQUESTS=1` to log each request's full messages and tools
+`UNELORA_LOG_CHAT_REQUESTS=1` to log each request's full messages and tools
 too (secrets redacted, images left out), to see where two requests differ.
 
 ```sh

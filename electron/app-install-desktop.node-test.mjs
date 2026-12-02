@@ -90,15 +90,15 @@ test("macOS: Uninstall and the cleanup of gone apps take the Desktop item too, a
   await installer.installApp({ id: L("gone"), name: "Gone" });
   await installer.installApp({ id: L("bye"), name: "Bye" });
   for (const id of [L("keep"), L("gone"), L("bye")]) await installer.addToDesktop(id);
-  await fs.mkdir(`${desktop}/.mausbot-0123456789abcdef.staging/Contents`, { recursive: true });
-  await fs.mkdir(`${desktop}/.mausbot-mine.staging`, { recursive: true });
+  await fs.mkdir(`${desktop}/.nela-0123456789abcdef.staging/Contents`, { recursive: true });
+  await fs.mkdir(`${desktop}/.nela-mine.staging`, { recursive: true });
 
   assert.deepEqual(await installer.uninstallApp(L("bye")), { ok: true, removed: true });
   assert.equal(fs.entries.has(`${desktop}/Bye.app`), false);
   assert.equal(fs.entries.has(`${dir}/Bye.app`), false);
 
   assert.deepEqual(await installer.cleanup([L("keep")]), [L("gone")]);
-  assert.deepEqual((await fs.readdir(desktop)).sort(), [".mausbot-mine.staging", "Keep.app"]);
+  assert.deepEqual((await fs.readdir(desktop)).sort(), [".nela-mine.staging", "Keep.app"]);
 });
 
 test("macOS: installing, listing, uninstalling and cleanup never look at the Desktop of someone who never added an item", async () => {
@@ -240,7 +240,7 @@ test("Linux: an executable copy of the desktop entry in the XDG Desktop folder",
   assert.equal((await installer.addToDesktop(L("notes"))).app.desktop, true);
   assert.deepEqual(runs, [["xdg-user-dir", "DESKTOP"]]);
   const item = "/home/u/Schreibtisch/Notes.desktop";
-  assert.equal(fs.text(item), fs.text(`${dir}/mausbot-app-${L("notes")}.desktop`));
+  assert.equal(fs.text(item), fs.text(`${dir}/nela-app-${L("notes")}.desktop`));
   assert.equal(fs.entries.get(item).mode, 0o755);
   assert.match(fs.text(item), /^X-Unelora-LocalApp=la_notes00000000000$/m);
 
@@ -258,11 +258,11 @@ test("Linux: an executable copy of the desktop entry in the XDG Desktop folder",
   assert.equal(fs.entries.has(item), false);
   assert.match(fs.text("/home/u/Schreibtisch/Journal.desktop"), /^Name=Journal$/m);
 
-  const moved = createAppInstaller({ ...options, executable: "/opt/Unelora/openmausbot" });
+  const moved = createAppInstaller({ ...options, executable: "/opt/Unelora/unelora" });
   await moved.refreshTargets();
-  assert.match(fs.text("/home/u/Schreibtisch/Journal.desktop"), /^Exec="\/opt\/Unelora\/openmausbot" /m);
+  assert.match(fs.text("/home/u/Schreibtisch/Journal.desktop"), /^Exec="\/opt\/Unelora\/unelora" /m);
   assert.equal(fs.entries.get("/home/u/Schreibtisch/Journal.desktop").mode, 0o755);
-  assert.equal(fs.entries.get(`${dir}/mausbot-app-${L("notes")}.desktop`).mode, 0o644);
+  assert.equal(fs.entries.get(`${dir}/nela-app-${L("notes")}.desktop`).mode, 0o644);
 
   await fs.writeFile("/home/u/Schreibtisch/Journal.desktop", desktopEntry({ id: L("theirs"), name: "Journal", executable: "/x" }));
   assert.deepEqual(await createAppInstaller(options).uninstallApp(L("notes")), { ok: true, removed: true, left: ["/home/u/Schreibtisch/Journal.desktop"] });
@@ -282,7 +282,7 @@ test("Linux: ~/Desktop when xdg-user-dir is missing or names the home folder; no
   await installer.installApp({ id: L("notes"), name: "Notes" });
   assert.deepEqual(await installer.addToDesktop(L("notes")), { ok: false, reason: "no-desktop" });
   assert.equal(fs.entries.has("/home/u/Desktop"), false);
-  assert.ok(fs.entries.has(`${dir}/mausbot-app-${L("notes")}.desktop`));
+  assert.ok(fs.entries.has(`${dir}/nela-app-${L("notes")}.desktop`));
 });
 
 test("Desktop items stay inside the Desktop folder whatever the app's name", async () => {

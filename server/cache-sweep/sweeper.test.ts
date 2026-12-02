@@ -24,7 +24,7 @@ const scratch = (prefix = "omb-cache-sweep-") => { const dir = mkdtempSync(join(
 
 function fixture() {
   const root = scratch();
-  const home = join(root, "home"), dataDir = join(home, ".openmausbot");
+  const home = join(root, "home"), dataDir = join(home, ".unelora");
   mkdirSync(dataDir, { recursive: true });
   const tools = toolCacheRoot(home);
   mkdirSync(join(tools, "pip"), { recursive: true });
@@ -74,7 +74,7 @@ describe("what may ever be removed", () => {
   });
 
   it("the tools' roots only while their folders are in use (the switch and a live box); the app's own always", () => {
-    const input = { home: "/data", dataDir: "/data/.openmausbot", audienceHomes: ["/data/.openmausbot/engine-homes/member-a"] };
+    const input = { home: "/data", dataDir: "/data/.unelora", audienceHomes: ["/data/.unelora/engine-homes/member-a"] };
     expect(expectedRoots({ ...input, tools: false }).map((root) => root.group)).toEqual(["app"]);
     expect(expectedRoots({ ...input, tools: true }).filter((root) => root.group === "tools")).toHaveLength(2);
   });
@@ -170,7 +170,7 @@ describe("which roots a live process uses (/proc)", () => {
     }
     return dir;
   }
-  const personal = "/data/cache", member = "/data/.openmausbot/engine-homes/member-a/cache";
+  const personal = "/data/cache", member = "/data/.unelora/engine-homes/member-a/cache";
 
   it.skipIf(process.platform === "win32")("a process whose working folder, program, open file, mapped file or environment names a path in a root uses it", async () => {
     const cases: Array<[string, Parameters<typeof proc>[0][string]]> = [

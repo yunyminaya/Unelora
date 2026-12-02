@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { analyticsSilenced, createLaunchAnalytics, launchAnalyticsAllowed } from "./launch-analytics.mjs";
+process.env.UNELORA_POSTHOG_KEY = "phc_test";
 
 const ON = { packaged: true, env: {} };
 

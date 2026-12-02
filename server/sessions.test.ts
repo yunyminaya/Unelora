@@ -266,9 +266,9 @@ describe("pairing codes", () => {
 
   it("takes the code or the credential out of a pasted link", () => {
     const a = registry.openPairing();
-    expect(registry.exchange({ code: `https://maus.example.com/pair#code=${formatPairingCode(a.code)}`, label: "", source: "s" }).ok).toBe(true);
+    expect(registry.exchange({ code: `https://vela.example.com/pair#code=${formatPairingCode(a.code)}`, label: "", source: "s" }).ok).toBe(true);
     const b = registry.openPairing();
-    expect(registry.exchange({ code: `openmausbot://pair?address=https%3A%2F%2Fmaus.example.com&token=${b.credential}`, label: "", source: "s" }).ok).toBe(true);
+    expect(registry.exchange({ code: `unelora://pair?address=https%3A%2F%2Fvela.example.com&token=${b.credential}`, label: "", source: "s" }).ok).toBe(true);
   });
 
   it("answers a lost-response retry with the same session for a minute, keyed on the client's attempt id", () => {
@@ -295,10 +295,10 @@ describe("pairing codes", () => {
   });
 
   it("names the device from the client, else the code's label, else the user agent", () => {
-    const a = registry.openPairing({ label: "Milind's MacBook" });
+    const a = registry.openPairing({ label: "Ana's MacBook" });
     const named = registry.exchange({ code: a.code, label: "", source: "s1", fallbackLabel: "Safari on Mac" });
     if (!named.ok) throw new Error(named.error);
-    expect(named.session.label).toBe("Milind's MacBook");
+    expect(named.session.label).toBe("Ana's MacBook");
     const b = registry.openPairing();
     const ua = registry.exchange({ code: b.code, label: "  ", source: "s2", fallbackLabel: "Safari on Mac" });
     if (!ua.ok) throw new Error(ua.error);

@@ -154,7 +154,7 @@ export function createAppTriggerHost(deps: AppTriggerHostDeps) {
           ...(typeof body.preferredThreadId === "string" || body.preferredThreadId === null ? { preferredThreadId: body.preferredThreadId } : {}),
           ...(typeof body.name === "string" ? { name: body.name } : {}),
           ...(typeof body.prompt === "string" ? { prompt: body.prompt } : {}),
-          ...(body.runOn === "maus" || body.runOn === "cloud" ? { runOn: body.runOn } : {}),
+          ...(body.runOn === "vela" || body.runOn === "cloud" ? { runOn: body.runOn } : {}),
           ...(body.filter === null || (body.filter && typeof body.filter === "object") ? { filter: body.filter as never } : {}),
           ...(body.config && typeof body.config === "object" ? { config: body.config as Record<string, unknown> } : {}),
           ...(typeof body.enabled === "boolean" ? { enabled: body.enabled } : {}),

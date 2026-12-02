@@ -103,21 +103,21 @@ async function fixture(options: { threadVisible?: ChatAppRouteDeps["threadVisibl
 
 const READ = { connector: "gmail", tool: "GMAIL_FETCH_EMAILS", arguments: { max_results: 2 }, engaged: false };
 
-describe("mausbot.connectors on the rpc route", () => {
+describe("nela.connectors on the rpc route", () => {
   it("answers a declared read with the viewer's own connection, and lists the declared tools", async () => {
     const { show, rpc, fake, rows } = await fixture();
     const id = show({ uses: ["gmail:GMAIL_FETCH_EMAILS", "gmail:GMAIL_TRASH_MESSAGE"] });
-    expect(await rpc(id, "mausbot/connectors/call", READ, undefined, undefined, "ada")).toEqual({ status: 200, body: { result: { messages: [{ id: "ada-1" }] } } });
-    expect(await rpc(id, "mausbot/connectors/call", READ)).toEqual({ status: 200, body: { result: { messages: [{ id: "home-1" }] } } });
+    expect(await rpc(id, "nela/connectors/call", READ, undefined, undefined, "ada")).toEqual({ status: 200, body: { result: { messages: [{ id: "ada-1" }] } } });
+    expect(await rpc(id, "nela/connectors/call", READ)).toEqual({ status: 200, body: { result: { messages: [{ id: "home-1" }] } } });
     // The person and the account come from the request and the server, never from what the page sent.
-    expect(await rpc(id, "mausbot/connectors/call", { ...READ, person: "bob", account: "ca_bob", arguments: { max_results: 2 } }, undefined, undefined, "ada")).toMatchObject({ status: 200 });
+    expect(await rpc(id, "nela/connectors/call", { ...READ, person: "bob", account: "ca_bob", arguments: { max_results: 2 } }, undefined, undefined, "ada")).toMatchObject({ status: 200 });
     expect(fake.calls().map((one) => [one.who, (one.frame.params as any).arguments.tools])).toEqual([
       ["ada", [{ tool_slug: "GMAIL_FETCH_EMAILS", arguments: { max_results: 2 } }]],
       ["home", [{ tool_slug: "GMAIL_FETCH_EMAILS", arguments: { max_results: 2 } }]],
       ["ada", [{ tool_slug: "GMAIL_FETCH_EMAILS", arguments: { max_results: 2 } }]],
     ]);
     expect(rows.map((row) => [row.summary, row.decision])).toEqual([[`page ${id}: ran (gmail)`, "auto-approved"], [`page ${id}: ran (gmail)`, "auto-approved"], [`page ${id}: ran (gmail)`, "auto-approved"]]);
-    expect(await rpc(id, "mausbot/connectors/list", {}, undefined, undefined, "nobody")).toEqual({ status: 200, body: {
+    expect(await rpc(id, "nela/connectors/list", {}, undefined, undefined, "nobody")).toEqual({ status: 200, body: {
       connectors: [{ connector: "gmail", label: "Gmail", connected: false, tools: ["GMAIL_FETCH_EMAILS", "GMAIL_TRASH_MESSAGE"] }],
     } });
   });
@@ -125,15 +125,15 @@ describe("mausbot.connectors on the rpc route", () => {
   it("refuses a tool the page did not declare, a page that declared none, and a change without Full access or a click", async () => {
     const { show, rpc, fake } = await fixture();
     const plain = show({ uses: ["data"] });
-    expect(await rpc(plain, "mausbot/connectors/call", READ)).toEqual({ status: 409, body: { error: { code: -32000, message: 'This page declared no connector tools: show it with uses naming each tool, e.g. ["gmail:GMAIL_FETCH_EMAILS"].' } } });
+    expect(await rpc(plain, "nela/connectors/call", READ)).toEqual({ status: 409, body: { error: { code: -32000, message: 'This page declared no connector tools: show it with uses naming each tool, e.g. ["gmail:GMAIL_FETCH_EMAILS"].' } } });
     const id = show({ uses: ["gmail:GMAIL_TRASH_MESSAGE"] });
-    expect((await rpc(id, "mausbot/connectors/call", READ)).body.error.message).toBe('This page did not declare GMAIL_FETCH_EMAILS: list "gmail:GMAIL_FETCH_EMAILS" in show_html uses to call it.');
+    expect((await rpc(id, "nela/connectors/call", READ)).body.error.message).toBe('This page did not declare GMAIL_FETCH_EMAILS: list "gmail:GMAIL_FETCH_EMAILS" in show_html uses to call it.');
     const trash = { connector: "gmail", tool: "GMAIL_TRASH_MESSAGE", arguments: { id: "m1" }, engaged: true };
-    expect(await rpc(id, "mausbot/connectors/call", trash)).toMatchObject({ status: 403, body: { error: { message: expect.stringContaining("Scout asks before it changes anything") } } });
+    expect(await rpc(id, "nela/connectors/call", trash)).toMatchObject({ status: 403, body: { error: { message: expect.stringContaining("Scout asks before it changes anything") } } });
     const full = await fixture({ full: true });
     const page = full.show({ uses: ["gmail:GMAIL_TRASH_MESSAGE"] });
-    expect(await full.rpc(page, "mausbot/connectors/call", { ...trash, engaged: false })).toMatchObject({ status: 403, body: { error: { message: "This changes something in Gmail, so it runs only right after the person clicks in this page." } } });
-    expect((await full.rpc(page, "mausbot/connectors/call", trash)).status).toBe(200);
+    expect(await full.rpc(page, "nela/connectors/call", { ...trash, engaged: false })).toMatchObject({ status: 403, body: { error: { message: "This changes something in Gmail, so it runs only right after the person clicks in this page." } } });
+    expect((await full.rpc(page, "nela/connectors/call", trash)).status).toBe(200);
     expect(fake.calls()).toEqual([]);
   });
 
@@ -142,10 +142,10 @@ describe("mausbot.connectors on the rpc route", () => {
     const id = show({ uses: ["gmail:GMAIL_FETCH_EMAILS"] });
     show({ tool: "update_html", app_id: id, html: "<p>Mail 2</p>" });
     expect(chatApps.declaredConnectors(bot.threadId, id)).toEqual([{ connector: "gmail", tools: ["GMAIL_FETCH_EMAILS"] }]);
-    expect((await rpc(id, "mausbot/connectors/call", READ)).status).toBe(200);
+    expect((await rpc(id, "nela/connectors/call", READ)).status).toBe(200);
     show({ tool: "update_html", app_id: id, html: "<p>Mail 3</p>", uses: ["state"] });
     expect(chatApps.declaredConnectors(bot.threadId, id)).toEqual([]);
-    expect((await rpc(id, "mausbot/connectors/call", READ)).status).toBe(409);
+    expect((await rpc(id, "nela/connectors/call", READ)).status).toBe(409);
     const doc = chatApps.appDocument(bot.threadId, id);
     expect(doc?.can.connectors).toBeUndefined();
     show({ tool: "update_html", app_id: id, html: "<p>Mail 4</p>", uses: ["gmail:GMAIL_FETCH_EMAILS"] });
@@ -160,20 +160,20 @@ describe("mausbot.connectors on the rpc route", () => {
     });
     const id = show({ uses: ["gmail:GMAIL_FETCH_EMAILS"] });
     const home = bot.threadId;
-    expect((await rpc(id, "mausbot/connectors/call", READ, other, other.threadId)).status).toBe(404);
-    expect((await rpc(id, "mausbot/connectors/call", READ, other, home)).status).toBe(404);
+    expect((await rpc(id, "nela/connectors/call", READ, other, other.threadId)).status).toBe(404);
+    expect((await rpc(id, "nela/connectors/call", READ, other, home)).status).toBe(404);
     const second = store.createTask(bot.id)!;
-    expect((await rpc(id, "mausbot/connectors/call", READ, bot, second.threadId)).status).toBe(404);
+    expect((await rpc(id, "nela/connectors/call", READ, bot, second.threadId)).status).toBe(404);
     const room = store.createGroup("Launch", [bot.id, other.id]);
     const inRoom = show({ uses: ["gmail:GMAIL_FETCH_EMAILS"] }, bot, room.threadId);
-    expect(await rpc(inRoom, "mausbot/connectors/call", READ, bot, room.threadId)).toEqual({ status: 409, body: { error: { code: -32000, message: "In a room, a page cannot call connected apps." } } });
-    expect(await rpc(id, "mausbot/connectors/call", READ, bot, home, "outsider")).toEqual({ status: 404, body: { error: "no such conversation" } });
-    expect(await rpc(id, "mausbot/connectors/list", {}, bot, home, "outsider")).toEqual({ status: 404, body: { error: "no such conversation" } });
-    expect(await rpc(id, "mausbot/connectors/list", {}, bot, home, "reader")).toEqual({ status: 403, body: { error: { code: -32000, message: "Only someone who can chat with Scout can use this page's connected apps." } } });
-    expect((await rpc(id, "mausbot/connectors/call", READ, bot, home, "guest")).status).toBe(403);
+    expect(await rpc(inRoom, "nela/connectors/call", READ, bot, room.threadId)).toEqual({ status: 409, body: { error: { code: -32000, message: "In a room, a page cannot call connected apps." } } });
+    expect(await rpc(id, "nela/connectors/call", READ, bot, home, "outsider")).toEqual({ status: 404, body: { error: "no such conversation" } });
+    expect(await rpc(id, "nela/connectors/list", {}, bot, home, "outsider")).toEqual({ status: 404, body: { error: "no such conversation" } });
+    expect(await rpc(id, "nela/connectors/list", {}, bot, home, "reader")).toEqual({ status: 403, body: { error: { code: -32000, message: "Only someone who can chat with Scout can use this page's connected apps." } } });
+    expect((await rpc(id, "nela/connectors/call", READ, bot, home, "guest")).status).toBe(403);
     expect(fake.sent).toEqual([]);
     const confined = await fixture({ confined: () => true });
-    expect(await confined.rpc(confined.show({ uses: ["gmail:GMAIL_FETCH_EMAILS"] }), "mausbot/connectors/call", READ))
+    expect(await confined.rpc(confined.show({ uses: ["gmail:GMAIL_FETCH_EMAILS"] }), "nela/connectors/call", READ))
       .toEqual({ status: 403, body: { error: { code: -32000, message: "In this conversation, pages cannot use connected apps." } } });
     expect(confined.fake.sent).toEqual([]);
   });

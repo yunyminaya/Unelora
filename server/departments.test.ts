@@ -123,7 +123,7 @@ describe("per-department people & coordination helpers", () => {
     const desLead = fakeBot({ id: "des-chief", name: "Design Chief", section: "Design", chiefOfStaff: true });
     const desBot = fakeBot({ id: "des-bot", name: "Designer Bot", section: "Design" });
     const salesBot = fakeBot({ id: "sales-bot", name: "Sales Bot", section: "Sales" });
-    const personal = fakeBot({ id: "personal", name: "My MausBot", section: "Engineering", defaultBot: { person: "maya@acme.com", at: Date.now() } as BotRecord["defaultBot"] });
+    const personal = fakeBot({ id: "personal", name: "My Nela", section: "Engineering", defaultBot: { person: "maya@acme.com", at: Date.now() } as BotRecord["defaultBot"] });
 
     // Off by default
     expect(canCoordinateAcrossDepartments(engLead, desLead, readDepartmentCoordination())).toBe(false);

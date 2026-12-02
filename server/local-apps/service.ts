@@ -7,7 +7,7 @@ import type { AppDocs } from "../app-docs.ts";
 import { appRow } from "../chat-apps.ts";
 import { createPageFiles, PAGE_FILES_PREFIX, type PageFilesViewer } from "../page-files.ts";
 import type { Message, StoreChange } from "../store.ts";
-import type { MausColor } from "../../shared/wire.ts";
+import type { VelaColor } from "../../shared/wire.ts";
 import { rememberRemovedStarter, seedStarterApps, type StarterSource } from "./starters.ts";
 import { LocalAppsStore, type LocalAppRecord, type LocalAppVersion } from "./store.ts";
 
@@ -16,7 +16,7 @@ import { LocalAppsStore, type LocalAppRecord, type LocalAppVersion } from "./sto
 export const LOCAL_APP_FILES_PREFIX = "/api/local-app-files/";
 
 export interface LocalAppsChat {
-  bot?(id: string): { name: string; color: MausColor } | null | undefined;
+  bot?(id: string): { name: string; color: VelaColor } | null | undefined;
   messagesFor(threadId: string): Message[];
   botByThread(threadId: string): { id: string } | null;
   groupByThread(threadId: string): unknown;

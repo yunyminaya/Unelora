@@ -2,7 +2,7 @@ import { useRef } from "react";
 
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
-import { MAUS_COLORS } from "@/lib/mascot";
+import { VELA_COLORS } from "@/lib/mascot";
 import type { Bot } from "@/state/store";
 import type { AvatarPatch } from "./avatar-editing";
 
@@ -48,7 +48,7 @@ export function MascotBodyColorSwatch({ bot, disabled, onPatch, className, selec
         tabIndex={-1}
         aria-hidden="true"
         className="sr-only"
-        value={custom ?? MAUS_COLORS[bot.color].toLowerCase()}
+        value={custom ?? VELA_COLORS[bot.color].toLowerCase()}
         onChange={(event) => onPatch({ mascotBodyColor: event.target.value.toLowerCase() })}
       />
     </>

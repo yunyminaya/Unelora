@@ -261,7 +261,7 @@ export function createBrowserHost(deps: BrowserHostDeps) {
    * with that refusal when the same call reaches the router. */
   const refusedOpens = new Map<string, { call: string; refusal: string }>();
   const callKey = (params: unknown) => JSON.stringify([(params as { name?: unknown } | null)?.name ?? null, (params as { arguments?: unknown } | null)?.arguments ?? null]);
-  // A tool call that would open Reddit from MausBot Cloud is refused before it reaches the browser. My Chrome is the
+  // A tool call that would open Reddit from Nela Cloud is refused before it reaches the browser. My Chrome is the
   // person's own, outside the egress gate too; on My Cloud a call that can't reach it now says why instead.
   const browserRuntime = new RuntimeRouter(agentBrowserRuntime, chromeEngine, {
     refusal: (session, spec, params) => (cloudBrowser?.attached(session) ? localSchemeRefusal(params) ?? browserEgress.callRefusal(params)
@@ -318,7 +318,7 @@ export function createBrowserHost(deps: BrowserHostDeps) {
   const computerOps = providerOps(() => cfg);
   const cloudBrowser = deps.cloudBrowser && CLOUD_HOME && !DESKTOP_MANAGED ? createCloudBrowser({
     dataDir: DATA_DIR,
-    // Only through MausBot Cloud's relay, which keeps the sandbox outside the plan under its own limits: never on a person's own key.
+    // Only through Nela Cloud's relay, which keeps the sandbox outside the plan under its own limits: never on a person's own key.
     ops: () => (boatAccount(cfg)?.included === true ? computerOps : null),
     used: (owner, windowMs) => deps.cloudBrowser?.used(owner, windowMs),
     // The engine's own client of the session goes too: the next call, in the home, starts one under the home's settings.
@@ -383,7 +383,7 @@ export function createBrowserHost(deps: BrowserHostDeps) {
   const device = deps.device && lentDevice(deps.device, (session) => turnResources.holder(`browser:${session}`), mayLend);
   const egressHost = DESKTOP_MANAGED ? "desktop" : CLOUD_HOME ? "cloud" : "server";
   // Self-hosted servers only: the owner's switch for this server's own sites and its local network. A shared company
-  // workspace's network is the operator's, so its stored switch and allow-list are ignored, like MausBot Cloud's.
+  // workspace's network is the operator's, so its stored switch and allow-list are ignored, like Nela Cloud's.
   const hostedServer = egressHost === "server" && Boolean(deps.HOSTED_WORKSPACE);
   const sitesSwitch = egressHost === "server" && !hostedServer;
   browserEgress.configure({ host: egressHost, config: () => (hostedServer ? undefined : cfg.browserEngine?.egress), ...(device ? { device } : {}) });
@@ -816,7 +816,7 @@ export function createBrowserHost(deps: BrowserHostDeps) {
   deps.engineMemory?.useBrowsers(engineBrowsers);
   /** A deleted bot's or profile's browser on the new engine, whatever the flag says now. */
   function eraseChromeBrowser(request: { type: string; botId?: string; partitionId?: string }): Promise<boolean> {
-    if (request.type === "openmausbot:browser-bot-deleted" && request.botId) return chromeEngine.erase({ kind: "bot", id: request.botId, partitionId: "" });
+    if (request.type === "unelora:browser-bot-deleted" && request.botId) return chromeEngine.erase({ kind: "bot", id: request.botId, partitionId: "" });
     if (request.partitionId) return chromeEngine.erase({ kind: "profile", id: request.partitionId, partitionId: request.partitionId });
     return Promise.resolve(true);
   }
@@ -842,8 +842,8 @@ export function createBrowserHost(deps: BrowserHostDeps) {
   async function eraseOneBrowser(request: BrowserCleanupWireRequest): Promise<boolean> {
     // A deleted bot's profile in the Cloud's browser sandbox goes too, and its open session there ends without writing its
     // sign-ins back to the home, whose copy is erased below.
-    if (request.type === "openmausbot:browser-bot-deleted" && request.botId) await cloudBrowser?.erase(request.botId).catch(() => undefined);
-    const session = request.type === "openmausbot:browser-bot-deleted" && request.botId ? browserSessionId(request.botId, "")
+    if (request.type === "unelora:browser-bot-deleted" && request.botId) await cloudBrowser?.erase(request.botId).catch(() => undefined);
+    const session = request.type === "unelora:browser-bot-deleted" && request.botId ? browserSessionId(request.botId, "")
       : request.partitionId ? browserSessionId("", request.partitionId) : null;
     const engine = cleanupEngine();
     const erased = async (name: string) => {
@@ -865,9 +865,9 @@ export function createBrowserHost(deps: BrowserHostDeps) {
     const suffix = audienceBrowserSuffix(audience);
     if (!suffix || !audiences.variants().includes(suffix)) return true;
     const requests: BrowserCleanupWireRequest[] = [
-      ...store.bots.map((bot) => ({ type: "openmausbot:browser-bot-deleted" as const, requestId: "team-member-left", botId: bot.id + suffix })),
+      ...store.bots.map((bot) => ({ type: "unelora:browser-bot-deleted" as const, requestId: "team-member-left", botId: bot.id + suffix })),
       ...(cfg.browserProfiles ?? []).filter((profile) => !usesMyChrome(profile.id)).map((profile) => ({
-        type: "openmausbot:browser-profile-deleted" as const, requestId: "team-member-left", partitionId: browserProfilePartitionId(profile) + suffix })),
+        type: "unelora:browser-profile-deleted" as const, requestId: "team-member-left", partitionId: browserProfilePartitionId(profile) + suffix })),
     ];
     return (await Promise.all(requests.map((request) => eraseOneBrowser(request)))).every(Boolean);
   }

@@ -7,7 +7,7 @@ describe("the area a page crash came from", () => {
     const stack = "\n    at Xt (http://127.0.0.1:8799/assets/SettingsModal-Bq3x_9aZ.js:3:1204)\n    at div\n    at Ve (http://127.0.0.1:8799/assets/App-BM6OOWwA.js:12:345)";
     expect(crashArea(stack)).toBe("SettingsModal");
     expect(crashArea("\n    at div\n    at Suspense\n    at Ve (http://127.0.0.1:8799/assets/App-BM6OOWwA.js:12:345)")).toBe("App");
-    expect(crashArea("\n    at Ve (https://tenant.mausbot.cloud/assets/index-AbCdEf12.js:1:2)")).toBe("index");
+    expect(crashArea("\n    at Ve (https://tenant.cloudhost.unelora.com/assets/index-AbCdEf12.js:1:2)")).toBe("index");
   });
 
   it("names a source module in development", () => {

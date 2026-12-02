@@ -217,7 +217,7 @@ function openChild(botId: string, target: VpsTarget): Child {
     pending.set(id, { resolve, reject });
     proc.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id, method, params })}\n`);
   });
-  const ready = rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "openmausbot-vps-computer", version: "1" } })
+  const ready = rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "unelora-vps-computer", version: "1" } })
     .then(() => {
       handshakeDone = true;
       try { proc.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })}\n`); } catch {}

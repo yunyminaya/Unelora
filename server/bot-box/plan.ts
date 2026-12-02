@@ -212,7 +212,7 @@ export const CPU_LIST_FILES = ["/sys/devices/system/cpu/possible", "/sys/devices
  * installed Google Chrome. /opt and /var/lib are not bound whole: on a self-hosted host they hold other
  * services' files a bot must not read. What an install needs beyond the browser is the server's own code, which
  * `codeRoots` already carries. */
-export const BROWSER_ROOTS = ["/opt/openmausbot-browser", "/opt/google/chrome"] as const;
+export const BROWSER_ROOTS = ["/opt/unelora-browser", "/opt/google/chrome"] as const;
 
 /** Folders the box always has its own copy of, so no setting may put the host's back. */
 const PRIVATE_INSIDE = ["/tmp", "/var/tmp", "/run", "/dev", "/proc"];

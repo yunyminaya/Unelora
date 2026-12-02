@@ -14,8 +14,8 @@ import type { BoatSignInPersistence } from "./boat-sign-in.ts";
 
 export const BOAT_SIGN_IN_FILE = "boat-sign-in.json";
 export const BOAT_SIGN_IN_ENV = "OMB_BOAT_SIGN_IN";
-const REQUEST = "openmausbot:boat-sign-in-store";
-const RESULT = "openmausbot:boat-sign-in-store-result";
+const REQUEST = "unelora:boat-sign-in-store";
+const RESULT = "unelora:boat-sign-in-store-result";
 const ANSWER_TIMEOUT_MS = 20_000;
 
 export interface BoatSignInStoreRequest {

@@ -320,7 +320,7 @@ describe("the Chrome launcher", () => {
   it.skipIf(process.platform === "win32")("downloads no second Chrome on the server image: both drivers run the Chrome the image names", async () => {
     const root = mkdtempSync(join(tmpdir(), "omb-launcher-"));
     folders.push(root);
-    const imageChrome = join(root, "opt", "openmausbot-browser", "chrome");
+    const imageChrome = join(root, "opt", "unelora-browser", "chrome");
     mkdirSync(dirname(imageChrome), { recursive: true });
     writeFileSync(imageChrome, "#!/bin/sh\n", { mode: 0o755 });
     const dataDir = join(root, "data");

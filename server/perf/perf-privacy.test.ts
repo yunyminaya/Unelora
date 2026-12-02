@@ -137,7 +137,7 @@ describe("the storage report carries no names from the disk", () => {
   it("rides the signed health report as `storage` and the owner's route with no seeded secret, though every file and folder is named after one", async () => {
     const home = mkdtempSync(join(tmpdir(), "perf-storage-"));
     dirs.push(home);
-    const data = join(home, ".openmausbot");
+    const data = join(home, ".unelora");
     const named = (secret: string) => secret.replace(/[/\\:?]/g, "_");
     for (const secret of SECRETS) {
       for (const parent of [home, data, join(data, "workspaces", "bot_ok"), join(data, "workspaces", named(secret)), join(data, "browser", "profiles", named(secret))]) {

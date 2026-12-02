@@ -17,7 +17,7 @@ const STALE_MS = 24 * 60 * 60_000;
 export type InstallKind = "desktop" | "managed" | "docker" | "podman" | "podman-service" | "npm" | "git" | "unknown";
 
 /** Where deploy/podman/install.sh puts the install unless told otherwise. */
-export const PODMAN_SERVICE_DIR = "~/.local/share/openmausbot";
+export const PODMAN_SERVICE_DIR = "~/.local/share/unelora";
 
 /** The install's folder on the host, as the unit gives it in OMB_PODMAN_SERVICE (`~/…` or an absolute path). */
 export function podmanServiceDir(env: NodeJS.ProcessEnv = process.env): string {
@@ -43,7 +43,7 @@ export function updateCommand(install: InstallKind, target?: { version: string; 
     case "docker": return { command: `git pull && ./update.sh${version}`, restart: false };
     case "podman-service": return { command: `${podmanServiceDir(env)}/update.sh${version}`, restart: false };
     case "podman": return { command: "git pull && cd deploy/podman && PODMAN_COMPOSE_PROVIDER=podman-compose podman compose --env-file .env -f compose.yaml up -d --build", restart: false };
-    case "npm": return { command: `npm install -g openmausbot@${target?.version ?? "latest"}`, restart: true };
+    case "npm": return { command: `npm install -g unelora@${target?.version ?? "latest"}`, restart: true };
     case "git": return { command: "git pull && pnpm install", restart: true };
     default: return undefined;
   }
@@ -132,7 +132,7 @@ export function createUpdateChecker(options: {
     ...updateCommand(options.install),
   });
   const ask = (url: string) => fetchJson(url, {
-    headers: { accept: "application/vnd.github+json", "user-agent": "openmausbot-update-check" },
+    headers: { accept: "application/vnd.github+json", "user-agent": "unelora-update-check" },
     signal: AbortSignal.timeout(8_000),
   });
 

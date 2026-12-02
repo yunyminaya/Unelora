@@ -72,11 +72,11 @@ async function fixture(options: { dataOff?: boolean; paused?: () => boolean; thr
   return { store, bot, other, chatApps, show, rpc };
 }
 
-describe("mausbot.data.query on the rpc route", () => {
+describe("nela.data.query on the rpc route", () => {
   it("answers a page that declared data with its bot's rows, as objects with numbers", async () => {
     const { show, rpc } = await fixture();
     const id = show({ uses: ["data"] });
-    const answer = await rpc(id, "mausbot/data/query", { sql: "SELECT region, sum(amount) AS total, count(*) AS n FROM sales WHERE id <= ? GROUP BY 1 ORDER BY 1", params: [4] });
+    const answer = await rpc(id, "nela/data/query", { sql: "SELECT region, sum(amount) AS total, count(*) AS n FROM sales WHERE id <= ? GROUP BY 1 ORDER BY 1", params: [4] });
     expect(answer).toEqual({ status: 200, body: {
       columns: [{ name: "region", type: "VARCHAR" }, { name: "total", type: "HUGEINT" }, { name: "n", type: "BIGINT" }],
       rows: [{ region: "north", total: 60, n: 2 }, { region: "south", total: 40, n: 2 }],
@@ -92,7 +92,7 @@ describe("mausbot.data.query on the rpc route", () => {
       `ATTACH '${join(root, "x.duckdb")}' AS x`, `COPY sales TO '${join(root, "out.csv")}'`, "INSTALL httpfs", "LOAD httpfs", "SELECT 1; DELETE FROM sales",
       "SELECT * FROM read_csv('/etc/hosts')",
     ]) {
-      const answer = await rpc(id, "mausbot/data/query", { sql });
+      const answer = await rpc(id, "nela/data/query", { sql });
       expect(answer.status, sql).toBe(409);
       expect(answer.body.error.message, sql).toContain("A page runs one SELECT on its bot's own tables and views.");
     }
@@ -104,10 +104,10 @@ describe("mausbot.data.query on the rpc route", () => {
   it("truncates at the row and byte caps", async () => {
     const { show, rpc } = await fixture();
     const id = show({ uses: ["data"] });
-    const many = await rpc(id, "mausbot/data/query", { sql: `SELECT range AS n FROM range(${APP_LIMITS.pageQueryRows + 10})` });
+    const many = await rpc(id, "nela/data/query", { sql: `SELECT range AS n FROM range(${APP_LIMITS.pageQueryRows + 10})` });
     expect(many.body.rows).toHaveLength(APP_LIMITS.pageQueryRows);
     expect(many.body.truncated).toBe(true);
-    const wide = await rpc(id, "mausbot/data/query", { sql: "SELECT repeat('x', 1500) AS s FROM range(1000)" });
+    const wide = await rpc(id, "nela/data/query", { sql: "SELECT repeat('x', 1500) AS s FROM range(1000)" });
     expect(wide.body.truncated).toBe(true);
     expect(Buffer.byteLength(JSON.stringify(wide.body.rows))).toBeLessThanOrEqual(APP_LIMITS.pageQueryBytes);
     expect(wide.body.rows.length).toBeGreaterThan(0);
@@ -116,27 +116,27 @@ describe("mausbot.data.query on the rpc route", () => {
   it("is refused to a page that did not declare it, an MCP app, another bot or conversation, a room, and a bot with Data off", async () => {
     const { store, bot, other, show, rpc } = await fixture();
     const plain = show({});
-    expect(await rpc(plain, "mausbot/data/query", { sql: "SELECT 1" })).toEqual({ status: 409, body: { error: { code: -32000, message: 'This page did not declare "data": show it with uses: ["data"] to read its bot\'s data.' } } });
+    expect(await rpc(plain, "nela/data/query", { sql: "SELECT 1" })).toEqual({ status: 409, body: { error: { code: -32000, message: 'This page did not declare "data": show it with uses: ["data"] to read its bot\'s data.' } } });
     const id = show({ uses: ["data"] });
-    expect((await rpc(id, "mausbot/data/query", { sql: "SELECT 1" }, other, other.threadId)).status).toBe(404);
-    expect((await rpc(id, "mausbot/data/query", { sql: "SELECT 1" }, other, bot.threadId)).status).toBe(404);
+    expect((await rpc(id, "nela/data/query", { sql: "SELECT 1" }, other, other.threadId)).status).toBe(404);
+    expect((await rpc(id, "nela/data/query", { sql: "SELECT 1" }, other, bot.threadId)).status).toBe(404);
     const second = store.createTask(bot.id)!;
-    expect((await rpc(id, "mausbot/data/query", { sql: "SELECT 1" }, bot, second.threadId)).status).toBe(404);
+    expect((await rpc(id, "nela/data/query", { sql: "SELECT 1" }, bot, second.threadId)).status).toBe(404);
     // Another bot's page reads its own database, never this bot's.
     const theirs = show({ uses: ["data"] }, other, other.threadId);
-    expect((await rpc(theirs, "mausbot/data/query", { sql: "SELECT count(*) FROM sales" }, other, other.threadId)).status).toBe(409);
+    expect((await rpc(theirs, "nela/data/query", { sql: "SELECT count(*) FROM sales" }, other, other.threadId)).status).toBe(409);
     const room = store.createGroup("Launch", [bot.id, other.id]);
     const inRoom = show({ uses: ["data"] }, bot, room.threadId);
-    for (const method of ["mausbot/data/query", "mausbot/state/keys"]) {
+    for (const method of ["nela/data/query", "nela/state/keys"]) {
       expect(await rpc(inRoom, method, { sql: "SELECT 1" }, bot, room.threadId))
         .toEqual({ status: 409, body: { error: { code: -32000, message: "In a room, a page cannot read its bot's data or keep state." } } });
     }
     let paused = true;
     const waiting = await fixture({ paused: () => paused });
-    expect((await waiting.rpc(waiting.show({ uses: ["data"] }), "mausbot/data/query", { sql: "SELECT 1" })).status).toBe(503);
+    expect((await waiting.rpc(waiting.show({ uses: ["data"] }), "nela/data/query", { sql: "SELECT 1" })).status).toBe(503);
     paused = false;
     const off = await fixture({ dataOff: true });
-    expect((await off.rpc(off.show({ uses: ["data"] }), "mausbot/data/query", { sql: "SELECT 1" })).body.error.message).toContain("Data is switched off");
+    expect((await off.rpc(off.show({ uses: ["data"] }), "nela/data/query", { sql: "SELECT 1" })).body.error.message).toContain("Data is switched off");
   });
 
   it("is refused to a person who cannot see the conversation, for data and state alike; the owner still reads it", async () => {
@@ -144,56 +144,56 @@ describe("mausbot.data.query on the rpc route", () => {
     const { show, rpc, bot } = await fixture({ threadVisible: visible });
     const id = show({ uses: ["data", "state"] });
     const calls: Array<[string, Record<string, unknown>]> = [
-      ["mausbot/data/query", { sql: "SELECT count(*) AS n FROM sales" }], ["mausbot/state/get", { key: "a" }],
-      ["mausbot/state/set", { key: "a", value: 1 }], ["mausbot/state/keys", {}],
+      ["nela/data/query", { sql: "SELECT count(*) AS n FROM sales" }], ["nela/state/get", { key: "a" }],
+      ["nela/state/set", { key: "a", value: 1 }], ["nela/state/keys", {}],
     ];
     for (const [method, params] of calls) {
       expect(await rpc(id, method, params, bot, bot.threadId, "outsider"), method).toEqual({ status: 404, body: { error: "no such conversation" } });
     }
-    expect((await rpc(id, "mausbot/state/keys")).body).toEqual({ keys: [] });
-    expect((await rpc(id, "mausbot/data/query", { sql: "SELECT count(*) AS n FROM sales" })).body.rows).toEqual([{ n: 300 }]);
-    expect((await rpc(id, "mausbot/state/get", { key: "a" }, bot, bot.threadId, "member")).status).toBe(200);
+    expect((await rpc(id, "nela/state/keys")).body).toEqual({ keys: [] });
+    expect((await rpc(id, "nela/data/query", { sql: "SELECT count(*) AS n FROM sales" })).body.rows).toEqual([{ n: 300 }]);
+    expect((await rpc(id, "nela/state/get", { key: "a" }, bot, bot.threadId, "member")).status).toBe(200);
   });
 
   it("holds a page to the rpc rate", async () => {
     const { show, rpc } = await fixture();
     const id = show({ uses: ["state"] });
-    for (let i = 0; i < APP_LIMITS.rpcPerMinute; i++) expect((await rpc(id, "mausbot/state/keys")).status).toBe(200);
-    expect((await rpc(id, "mausbot/state/keys")).status).toBe(429);
+    for (let i = 0; i < APP_LIMITS.rpcPerMinute; i++) expect((await rpc(id, "nela/state/keys")).status).toBe(200);
+    expect((await rpc(id, "nela/state/keys")).status).toBe(429);
   });
 });
 
-describe("mausbot.state on the rpc route", () => {
+describe("nela.state on the rpc route", () => {
   it("keeps values for the page, across its versions, until it stops declaring state", async () => {
     const { show, rpc, chatApps, bot } = await fixture();
     const id = show({ uses: ["state"] });
-    expect(await rpc(id, "mausbot/state/get", { key: "filter" })).toEqual({ status: 200, body: {} });
-    expect(await rpc(id, "mausbot/state/set", { key: "filter", value: { region: "north" } })).toEqual({ status: 200, body: {} });
-    expect(await rpc(id, "mausbot/state/get", { key: "filter" })).toEqual({ status: 200, body: { value: { region: "north" } } });
-    expect(await rpc(id, "mausbot/state/keys")).toEqual({ status: 200, body: { keys: ["filter"] } });
+    expect(await rpc(id, "nela/state/get", { key: "filter" })).toEqual({ status: 200, body: {} });
+    expect(await rpc(id, "nela/state/set", { key: "filter", value: { region: "north" } })).toEqual({ status: 200, body: {} });
+    expect(await rpc(id, "nela/state/get", { key: "filter" })).toEqual({ status: 200, body: { value: { region: "north" } } });
+    expect(await rpc(id, "nela/state/keys")).toEqual({ status: 200, body: { keys: ["filter"] } });
     // A new version without `uses` keeps what the page declared, and its state.
     const replaced = chatApps.createAppCard({ bot, threadId: bot.threadId, input: { tool: "update_html", app_id: id, html: "<p>Dash 2</p>" } });
     expect(replaced).toMatchObject({ ok: true, messageId: id });
     expect(chatApps.declaredUses(bot.threadId, id)).toEqual(["state"]);
-    expect((await rpc(id, "mausbot/state/get", { key: "filter" })).body).toEqual({ value: { region: "north" } });
+    expect((await rpc(id, "nela/state/get", { key: "filter" })).body).toEqual({ value: { region: "north" } });
     // Setting without a value removes the key.
-    expect((await rpc(id, "mausbot/state/set", { key: "filter" })).status).toBe(200);
-    expect((await rpc(id, "mausbot/state/keys")).body).toEqual({ keys: [] });
+    expect((await rpc(id, "nela/state/set", { key: "filter" })).status).toBe(200);
+    expect((await rpc(id, "nela/state/keys")).body).toEqual({ keys: [] });
     chatApps.createAppCard({ bot, threadId: bot.threadId, input: { tool: "update_html", app_id: id, html: "<p>Dash 3</p>", uses: [] } });
-    expect((await rpc(id, "mausbot/state/keys")).status).toBe(409);
+    expect((await rpc(id, "nela/state/keys")).status).toBe(409);
   });
 
   it("holds the caps and waits while the workspace is paused", async () => {
     let paused = false;
     const { show, rpc } = await fixture({ paused: () => paused });
     const id = show({ uses: ["state"] });
-    expect((await rpc(id, "mausbot/state/set", { key: "k".repeat(APP_LIMITS.pageStateKeyChars + 1), value: 1 })).status).toBe(400);
-    expect((await rpc(id, "mausbot/state/set", { key: "big", value: "x".repeat(APP_LIMITS.pageStateValueBytes) })).status).toBe(413);
+    expect((await rpc(id, "nela/state/set", { key: "k".repeat(APP_LIMITS.pageStateKeyChars + 1), value: 1 })).status).toBe(400);
+    expect((await rpc(id, "nela/state/set", { key: "big", value: "x".repeat(APP_LIMITS.pageStateValueBytes) })).status).toBe(413);
     paused = true;
-    expect((await rpc(id, "mausbot/state/set", { key: "a", value: 1 })).status).toBe(503);
-    expect((await rpc(id, "mausbot/state/get", { key: "a" })).status).toBe(200);
+    expect((await rpc(id, "nela/state/set", { key: "a", value: 1 })).status).toBe(503);
+    expect((await rpc(id, "nela/state/get", { key: "a" })).status).toBe(200);
     paused = false;
-    expect((await rpc(id, "mausbot/state/set", { key: "a", value: 1 })).status).toBe(200);
+    expect((await rpc(id, "nela/state/set", { key: "a", value: 1 })).status).toBe(200);
   });
 });
 
@@ -221,7 +221,7 @@ describe("AppStates", () => {
     const { store, bot, show, rpc, chatApps } = await fixture();
     const second = store.createTask(bot.id)!;
     const id = show({ uses: ["state"] }, bot, second.threadId);
-    expect((await rpc(id, "mausbot/state/set", { key: "a", value: 1 }, bot, second.threadId)).status).toBe(200);
+    expect((await rpc(id, "nela/state/set", { key: "a", value: 1 }, bot, second.threadId)).status).toBe(200);
     chatApps.sweep();
     expect(chatApps.states.keys(second.threadId, id)).toEqual({ ok: true, value: ["a"] });
     store.deleteTask(bot.id, second.threadId);

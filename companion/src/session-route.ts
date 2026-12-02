@@ -41,7 +41,7 @@ export function webSessionHeaders(req: IncomingMessage, deviceId: string, upgrad
   const out: Record<string, string | string[]> = {};
   const hop = hopByHop(req.headers);
   for (const [name, value] of Object.entries(req.headers)) {
-    if (value === undefined || hop.has(name) || DROPPED.has(name) || name.startsWith("x-openmausbot-")) continue;
+    if (value === undefined || hop.has(name) || DROPPED.has(name) || name.startsWith("x-unelora-")) continue;
     out[name] = value;
   }
   out.host = HOST;

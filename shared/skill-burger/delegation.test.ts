@@ -62,7 +62,7 @@ describe("a delegation run", () => {
     const draft = draftWorkflow(run, { teammate })!;
     expect(workflowSchema.safeParse(draft.workflow).success).toBe(true);
     const [send, review] = draft.workflow.steps;
-    expect(draft.workflow.args).toEqual({ site: { default: "https://mausbot.com", label: "site" } });
+    expect(draft.workflow.args).toEqual({ site: { default: "https://unelora.com", label: "site" } });
     expect(send).toMatchObject({ kind: "delegate", label: "Ask Kiwi, Rio and Miso", review: { rounds: 1 } });
     if (send?.kind !== "delegate") throw new Error("not a delegate step");
     expect(send.tasks.map((task) => task.bot)).toEqual([
@@ -100,8 +100,8 @@ describe("a delegation run", () => {
 
 describe("values from the ask", () => {
   it("names each typed value by its kind", () => {
-    expect(askValues("QA-test https://mausbot.com and email ana@example.com the report.csv from ~/out/x by 2026-12-01, titled \"Weekly QA\"")).toEqual(expect.arrayContaining([
-      { value: "https://mausbot.com", name: "site" }, { value: "ana@example.com", name: "email" }, { value: "report.csv", name: "file" },
+    expect(askValues("QA-test https://unelora.com and email ana@example.com the report.csv from ~/out/x by 2026-12-01, titled \"Weekly QA\"")).toEqual(expect.arrayContaining([
+      { value: "https://unelora.com", name: "site" }, { value: "ana@example.com", name: "email" }, { value: "report.csv", name: "file" },
       { value: "~/out/x", name: "path" }, { value: "2026-12-01", name: "date" }, { value: "Weekly QA", name: "text" },
     ]));
     expect(askValues("open https://python.org/downloads/ now")).toEqual([{ value: "https://python.org/downloads/", name: "url" }]);

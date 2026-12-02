@@ -110,7 +110,7 @@ async function control(method, urlPath, body, { timeoutMs = 4_000 } = {}) {
   const options = {
     method,
     signal: AbortSignal.timeout(timeoutMs),
-    headers: { "x-openmausbot-control-token": controlToken },
+    headers: { "x-unelora-control-token": controlToken },
   };
   if (body !== undefined) {
     options.body = JSON.stringify(body);
@@ -252,7 +252,7 @@ async function start({ resourcesPath, harnessPort, mutationToken, hostedUrl = nu
   child.once("spawn", () => {
     // Never expose this capability in argv, environment, logs or the renderer.
     try {
-      child.postMessage({ type: "openmausbot:companion-mutation-token", token: mutationToken, controlToken });
+      child.postMessage({ type: "unelora:companion-mutation-token", token: mutationToken, controlToken });
       const e2e = e2eHooks.initialMessage();
       if (e2e) child.postMessage(e2e);
     } catch {
@@ -261,11 +261,11 @@ async function start({ resourcesPath, harnessPort, mutationToken, hostedUrl = nu
     }
   });
   child.on("message", (message) => {
-    if (message?.type === "openmausbot:companion-e2e-token-rejected") e2eHooks.tokenRejected();
-    if (message?.type === "openmausbot:companion-provider-key" && Number.isSafeInteger(message.id)) {
+    if (message?.type === "unelora:companion-e2e-token-rejected") e2eHooks.tokenRejected();
+    if (message?.type === "unelora:companion-provider-key" && Number.isSafeInteger(message.id)) {
       void providerKeySaver(message.patch).then((reply) => {
         try {
-          child.postMessage({ type: "openmausbot:companion-provider-key-result", id: message.id, status: reply.status, body: reply.body });
+          child.postMessage({ type: "unelora:companion-provider-key-result", id: message.id, status: reply.status, body: reply.body });
         } catch {
         }
       });

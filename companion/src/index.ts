@@ -53,12 +53,12 @@ let providerKeySaveId = 0;
 parentPort?.on("message", ({ data }) => {
   if (!data || typeof data !== "object") return;
   const message = data as Record<string, unknown>;
-  if (message.type === "openmausbot:companion-provider-key-result" && typeof message.status === "number") {
+  if (message.type === "unelora:companion-provider-key-result" && typeof message.status === "number") {
     return void providerKeySaves.get(message.id as number)?.({ status: message.status, body: message.body });
   }
-  if (message.type === "openmausbot:companion-e2e") return void configureE2E(message);
-  if (message.type === "openmausbot:companion-e2e-redial") return void relay?.redial();
-  if (message.type !== "openmausbot:companion-mutation-token") return;
+  if (message.type === "unelora:companion-e2e") return void configureE2E(message);
+  if (message.type === "unelora:companion-e2e-redial") return void relay?.redial();
+  if (message.type !== "unelora:companion-mutation-token") return;
   if (typeof message.token === "string" && /^[A-Za-z0-9_-]{43}$/.test(message.token)) {
     mutationToken = message.token;
   }
@@ -79,7 +79,7 @@ const saveProviderKey = (port: NonNullable<typeof parentPort>) => (patch: unknow
     };
     const timer = setTimeout(() => done({ status: 504, body: { error: "The computer took too long to save the key. Try again." } }), 60_000);
     providerKeySaves.set(id, done);
-    port.postMessage({ type: "openmausbot:companion-provider-key", id, patch });
+    port.postMessage({ type: "unelora:companion-provider-key", id, patch });
   });
 
 /** A typo'd port must not become port 0. */
@@ -92,7 +92,7 @@ const HARNESS_PORT = num(process.env.OMB_PORT, 8799);
 const WEBHOOK_PORT = num(process.env.OMB_WEBHOOK_PORT, HARNESS_PORT + 1);
 const COMPANION_PORT = num(process.env.OMB_COMPANION_PORT, 8810);
 const CONTROL_PORT = num(process.env.OMB_CONTROL_PORT, 8811);
-const SERVICE_TYPE = "_openmausbot._tcp";
+const SERVICE_TYPE = "_unelora._tcp";
 let hostedUrl = hostedCompanionUrl(process.env.OMB_COMPANION_HOSTED_URL);
 const extraUrls = extraCompanionUrls(process.env.OMB_COMPANION_EXTRA_URL);
 directRoutesFromEnv(process.env);
@@ -232,7 +232,7 @@ function applyRelay(config: RelayConfig | null): void {
       const session = e2e.accept(transport, TRANSPORT_RELAY, "relay", (context) => e2eOrigin.connect(context));
       return session && { receive: (data, binary) => session.receive(data, binary), transportClosed: (code) => session.transportClosed(code) };
     },
-    tokenRejected: () => parentPort?.postMessage({ type: "openmausbot:companion-e2e-token-rejected" }),
+    tokenRejected: () => parentPort?.postMessage({ type: "unelora:companion-e2e-token-rejected" }),
     statusChanged: (status, node) => console.log(`e2e: relay ${status}${node ? ` via ${node}` : ""}`),
     baseUrl: relayBaseUrl,
   });

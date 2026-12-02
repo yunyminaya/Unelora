@@ -29,7 +29,7 @@ const freePort = () => new Promise<number>((resolve, reject) => {
 });
 
 const root = mkdtempSync(join(tmpdir(), "omb-team-board-"));
-const dataDir = join(root, ".openmausbot");
+const dataDir = join(root, ".unelora");
 mkdirSync(dataDir, { recursive: true });
 const port = await freePort();
 const secret = randomBytes(32).toString("base64url");

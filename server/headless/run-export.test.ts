@@ -64,7 +64,7 @@ async function run(programmatic = false) {
   const argv = ["run", "--bot", "lead", "--task", "t1", "Write the report", "--export", out, "--json"];
   const stdout: string[] = [];
   const io: HeadlessIo = { out: (text) => stdout.push(text), err: () => undefined, readStdin: async () => "" };
-  const options = { env: { OPENMAUSBOT_URL: origin }, io };
+  const options = { env: { UNELORA_URL: origin }, io };
   if (programmatic) return { result: await runHeadlessCommand(argv, options), out };
   const code = await runHeadless(argv, options);
   return { code, result: JSON.parse(stdout.join("\n")), out };
@@ -93,7 +93,7 @@ it.each([false, true])("refuses a file as the export folder before sending a job
   writeFileSync(out, "earlier report");
   const stdout: string[] = [];
   const code = await runHeadless(["run", "--bot", "lead", "--task", "t1", "Write the report", "--export", out, ...(force ? ["--force"] : []), "--json"], {
-    env: { OPENMAUSBOT_URL: origin },
+    env: { UNELORA_URL: origin },
     io: { out: (text) => stdout.push(text), err: () => undefined, readStdin: async () => "" },
   });
   expect(code).toBe(2);

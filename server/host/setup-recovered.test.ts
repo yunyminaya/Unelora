@@ -99,7 +99,7 @@ describe("a bot whose setup failed once", () => {
   it("reads a conversation carried in from elsewhere (no engine yet) as on the engine it is set to", () => {
     const { store, bot, failed, later, recovery, markFailed, startLater, activity, at } = setup();
     at(1);
-    store.markTaskDispatched(bot.id, failed.threadId, "__openmaus_external_context__:4f1c");
+    store.markTaskDispatched(bot.id, failed.threadId, "__unelora_external_context__:4f1c");
     markFailed();
     startLater();
     store.markTaskDispatched(bot.id, later.threadId, "claude");

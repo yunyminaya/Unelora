@@ -9,7 +9,7 @@ import {
 } from "react";
 import { cn } from "@/lib/cn";
 import { avatarMarks, type AvatarKind } from "@/lib/avatar-marks";
-import { CHROME_EYES, CHROME_GRADIENT, MAUS_COLORS, type MausColor, type MausMotion, type MausState } from "@/lib/mascot";
+import { CHROME_EYES, CHROME_GRADIENT, VELA_COLORS, type VelaColor, type VelaMotion, type VelaState } from "@/lib/mascot";
 import { CursorAvatar, type CursorAvatarHandle } from "./CursorAvatar";
 import { ACTIVE_STATES } from "./mascot-motion";
 import { MOTION_FACE, useBeatState } from "./mascot-beat";
@@ -41,19 +41,19 @@ function mix(hex: string, toward: string, t: number): string {
     .join("")}`;
 }
 
-const gradientFor = (color: MausColor, custom?: string): [string, string, string] => {
+const gradientFor = (color: VelaColor, custom?: string): [string, string, string] => {
   if (!custom && color === "chrome") return CHROME_GRADIENT;
-  const fill = custom ?? MAUS_COLORS[color] ?? MAUS_COLORS.green;
+  const fill = custom ?? VELA_COLORS[color] ?? VELA_COLORS.green;
   return [mix(fill, "#ffffff", 0.55), fill, mix(fill, "#000000", 0.42)];
 };
 
 /** A bot's own body colour when it picked one, else undefined. */
 const customFill = (value: unknown): string | undefined => mascotBodyColorSchema.safeParse(value).data;
 
-const roomGradients = new Map<MausColor, [string, string, string]>();
+const roomGradients = new Map<VelaColor, [string, string, string]>();
 
 /** One array per colour, so a memoised mascot drawn with it does not draw again. */
-export function roomAvatarGradient(color: MausColor): [string, string, string] {
+export function roomAvatarGradient(color: VelaColor): [string, string, string] {
   let gradient = roomGradients.get(color);
   if (!gradient) {
     const fill = `var(--identity-${color})`;
@@ -62,15 +62,15 @@ export function roomAvatarGradient(color: MausColor): [string, string, string] {
   return gradient;
 }
 
-export type MausAvatarHandle = CursorAvatarHandle;
+export type VelaAvatarHandle = CursorAvatarHandle;
 
-export type MausAvatarProps = {
-  color: MausColor;
-  state?: MausState;
+export type VelaAvatarProps = {
+  color: VelaColor;
+  state?: VelaState;
   expression?: number;
   size?: number;
   label?: string;
-  motion?: MausMotion;
+  motion?: VelaMotion;
   motionKey?: number;
   turn?: number;
   gaze?: { x?: number; y?: number };
@@ -95,7 +95,7 @@ export type MausAvatarProps = {
   kind?: AvatarKind;
 };
 
-function MausAvatarComponent(props: MausAvatarProps, ref: React.Ref<MausAvatarHandle>) {
+function VelaAvatarComponent(props: VelaAvatarProps, ref: React.Ref<VelaAvatarHandle>) {
   const { bodyId, color, size, state, motion, motionKey, gaze, trackPointer, animated, label, kind } = props;
   if (isCarvedBody(bodyId)) {
     return (
@@ -121,7 +121,7 @@ function MausAvatarComponent(props: MausAvatarProps, ref: React.Ref<MausAvatarHa
     return (
       <ObjectAvatar
         definition={definition}
-        fill={customFill(props.bodyColor) ?? vivid(MAUS_COLORS[color] ?? MAUS_COLORS.green)}
+        fill={customFill(props.bodyColor) ?? vivid(VELA_COLORS[color] ?? VELA_COLORS.green)}
         material={mascotMaterialSchema.safeParse(props.material).data}
         faceColor={props.faceColor}
         size={size}
@@ -161,8 +161,8 @@ function GradientAvatarComponent(
     faceColor,
     bodyColor,
     kind,
-  }: MausAvatarProps,
-  ref: React.Ref<MausAvatarHandle>,
+  }: VelaAvatarProps,
+  ref: React.Ref<VelaAvatarHandle>,
 ) {
   const silhouette = MASCOT_BODIES[botMascotBody(bodyId)];
   const custom = customFill(bodyColor);
@@ -217,13 +217,13 @@ function GradientAvatarComponent(
 
 const GradientAvatar = forwardRef(GradientAvatarComponent);
 
-export const MausAvatar = memo(forwardRef(MausAvatarComponent));
+export const VelaAvatar = memo(forwardRef(VelaAvatarComponent));
 
-export type BotAvatarProps = Omit<MausAvatarProps, "color" | "gradient"> & {
+export type BotAvatarProps = Omit<VelaAvatarProps, "color" | "gradient"> & {
   readable?: boolean;
   bot: {
     name?: string;
-    color: MausColor;
+    color: VelaColor;
     avatarUrl?: string | null;
     avatarCrop?: BotAvatarCrop;
     avatarZoom?: number;
@@ -266,7 +266,7 @@ export function BotAvatar({ bot, size = 44, label, readable = false, ...mascotPr
 
   if (outcome !== "flatImage") {
     return (
-      <MausAvatar
+      <VelaAvatar
         bodyId={wornBody(bot.mascotBody, bot.color, festival)}
         {...mascotProps}
         color={bot.color}

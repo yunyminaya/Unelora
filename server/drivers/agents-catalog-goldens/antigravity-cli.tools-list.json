@@ -1394,7 +1394,7 @@
           "run_on": {
             "type": "string",
             "enum": [
-              "maus",
+              "vela",
               "box"
             ]
           },

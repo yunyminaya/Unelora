@@ -4,14 +4,14 @@ import { createHash } from "node:crypto";
 
 export { launcherLink, validAppId } from "../app-link.mjs";
 
-export const FOLDER_NAME = "MausBot Apps";
+export const FOLDER_NAME = "Nela Apps";
 export const HOST_BUNDLE_ID = "com.unelora.app";
 
 const BUNDLE_ID = /^[A-Za-z0-9][A-Za-z0-9.-]{0,154}$/;
 
 export const validBundleId = (id) => typeof id === "string" && BUNDLE_ID.test(id) && !id.includes("..");
 
-export const appKey = (id) => createHash("sha256").update(`openmausbot-local-app\n${id}`).digest("hex").slice(0, 16);
+export const appKey = (id) => createHash("sha256").update(`unelora-local-app\n${id}`).digest("hex").slice(0, 16);
 
 export const launcherBundleId = (id, host = HOST_BUNDLE_ID) => `${validBundleId(host) ? host : HOST_BUNDLE_ID}.localapp.${appKey(id)}`;
 

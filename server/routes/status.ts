@@ -37,7 +37,7 @@ export interface StatusRouteDeps {
   threadShown?(auth: RequestAuth): (threadId: string) => boolean;
   /** On a Team Cloud: the decision and admin rows as this reader may see them (host/private-records.ts). */
   records?: Pick<PrivateRecords, "decisionRow" | "adminActionShown">;
-  /** Whether bots run in the bot box: the MausBot connector reads it on a server its owner runs, on or off and nothing more. */
+  /** Whether bots run in the bot box: the Nela connector reads it on a server its owner runs, on or off and nothing more. */
   boxOn?(): boolean;
   /** Canonical-log events dropped because its queue was full since this server started. */
   eventLogDrops?(): EventLogDrops;
@@ -58,7 +58,7 @@ export function createStatusRoutes(deps: StatusRouteDeps): RouteHandler {
     if (method === "GET" && path === "/api/health") {
       // The data checks of this version's first start (server/doctor/start.ts): counts and check names only.
       const doctor = doctorSummary();
-      return json(res, 200, { app: "openmausbot", ...(version ? { version } : {}), pid: process.pid, static: Boolean(STATIC_DIR), capabilities: {
+      return json(res, 200, { app: "unelora", ...(version ? { version } : {}), pid: process.pid, static: Boolean(STATIC_DIR), capabilities: {
         guardedMessages: 1, guardedRequests: 1, guardedFullAccess: 1, guardedOnBehalfOf: 1,
         ...(sharedWorkspaceFullAccessEnabled() ? { sharedWorkspaceFullAccess: 1 } : {}),
       }, ...(deps.boxOn ? { box: deps.boxOn() ? "on" : "off" } : {}), ...(deps.eventLogDrops ? { eventLogDrops: deps.eventLogDrops() } : {}), ...(doctor ? { doctor } : {}) });
@@ -92,7 +92,7 @@ export function createStatusRoutes(deps: StatusRouteDeps): RouteHandler {
     if (fleetRoute) {
       if (!entitled("admin")) return json(res, 403, { error: "Workspaces need an enterprise licence with the admin feature." });
       const socket = fleetSocketPath();
-      if (!fleetAvailable(socket)) return json(res, 404, { error: "No fleet agent on this server. Run `openmausbot fleet init --domain … --operator <this user>` as root." });
+      if (!fleetAvailable(socket)) return json(res, 404, { error: "No fleet agent on this server. Run `unelora fleet init --domain … --operator <this user>` as root." });
       const [, resource, slug, sub] = fleetRoute;
       let forward: { method: string; path: string; body?: unknown } | null = null;
       if (method === "GET" && !resource) forward = { method: "GET", path: "/workspaces" };

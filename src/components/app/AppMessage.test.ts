@@ -187,7 +187,7 @@ describe("a bot's page", () => {
     expect(button("About this app")!.getAttribute("aria-expanded")).toBe("true");
   });
 
-  it("puts mausbot.send in the person's message box as a draft, only while they use it, and sends nothing itself", async () => {
+  it("puts nela.send in the person's message box as a draft, only while they use it, and sends nothing itself", async () => {
     const composer = document.createElement("div");
     composer.dataset.tour = "composer";
     composer.appendChild(document.createElement("textarea"));
@@ -268,7 +268,7 @@ describe("a bot's page", () => {
         window.dispatchEvent(new Event("blur"));
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
-      await sendFromWide({ jsonrpc: "2.0", method: "mausbot/notifications/selection", params: { text: "Cups of coffee", left: 10, bottom: 20 } });
+      await sendFromWide({ jsonrpc: "2.0", method: "nela/notifications/selection", params: { text: "Cups of coffee", left: 10, bottom: 20 } });
       const citeBtn = document.body.querySelector<HTMLButtonElement>('button[aria-label="Cite selected text"]')!;
       expect(citeBtn).toBeTruthy();
       expect(citeBtn.className).toContain("z-[60]");
@@ -296,7 +296,7 @@ describe("a bot's page", () => {
     await mount(row(mcpPayload()), true, "g1");
     await handshake();
     await engage();
-    await fromView({ jsonrpc: "2.0", method: "mausbot/notifications/selection", params: { text: "Excalidraw", left: 10, bottom: 20 } });
+    await fromView({ jsonrpc: "2.0", method: "nela/notifications/selection", params: { text: "Excalidraw", left: 10, bottom: 20 } });
     expect(document.body.querySelector('button[aria-label="Cite selected text"]')).toBeNull();
   });
 

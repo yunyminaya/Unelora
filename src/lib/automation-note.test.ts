@@ -20,7 +20,7 @@ function followUpLine(label: string, followUp: string, retried?: "restarted" | "
     enqueue: (input) => { queued = input.prompt ?? ""; return { id: "run" }; },
   });
   host.followUp!({ id: "wait-1", botId: "bot", threadId: "thread", label, followUp } as never);
-  const first = composeExecutionPrompt({ id: "wait:wait-1", name: label, trigger: "webhook", runOn: "maus" }, queued, undefined);
+  const first = composeExecutionPrompt({ id: "wait:wait-1", name: label, trigger: "webhook", runOn: "vela" }, queued, undefined);
   return startPrompt({ retried }, queued, first, () => said);
 }
 

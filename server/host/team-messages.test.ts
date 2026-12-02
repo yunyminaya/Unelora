@@ -112,11 +112,11 @@ describe("message_person", () => {
     expect(f.team.inbox.home(key(CARL.email)), "nobody who left gets an inbox").toBeNull();
   });
 
-  it("uses the person's own MausBot when they crowned no Chief", () => {
+  it("uses the person's own Nela when they crowned no Chief", () => {
     const f = fixture({ noChiefFor: [BEN.email] });
-    f.bots.push({ id: "bens-mausbot", name: "MausBot", color: "silver", threadId: "mm-main", defaultBot: { person: BEN.email }, tasks: [{ threadId: "mm-main", title: "MausBot" }] });
+    f.bots.push({ id: "bens-nela", name: "Nela", color: "silver", threadId: "mm-main", defaultBot: { person: BEN.email }, tasks: [{ threadId: "mm-main", title: "Nela" }] });
     f.team.pass("scout", "cleo-private", "Ben", "Ping");
-    expect(f.inboxOf(BEN).bot.id).toBe("bens-mausbot");
+    expect(f.inboxOf(BEN).bot.id).toBe("bens-nela");
   });
 
   it("does not exist off a team", async () => {
@@ -143,7 +143,7 @@ describe("message_person naming a bot", () => {
   const POSTED = "It is in their Inbox and they were notified. Their answer comes back here, and you carry on from it.";
   const REVIEWER = "6f1c2d3e-4b5a-4c7d-8e9f-0a1b2c3d4e5f";
   /** A place of one person with a bot whose id is a real one, so only its name or id can match it. */
-  const solo = (named: NonNullable<Parameters<typeof fixture>[0]>["named"] = { personNames: () => ["Milind Soni"] }) => {
+  const solo = (named: NonNullable<Parameters<typeof fixture>[0]>["named"] = { personNames: () => ["Ana Soni"] }) => {
     const f = fixture({ team: false, place: true, named });
     f.bots.push({ id: REVIEWER, name: "Reviewer 2", color: "teal", threadId: "rev-main", tasks: [{ threadId: "rev-main", title: "Reviewer 2" }] });
     return f;
@@ -235,7 +235,7 @@ describe("@Ben", () => {
     expect(f.notified.map((one) => [one.forPerson, one.title, one.threadId])).toEqual([
       [key(BEN.email), "Cleo mentioned you in Scout", inbox.threadId], [key(ADA.email), "Cleo mentioned you in Scout", "scout-main"],
     ]);
-    expect(f.team.inbox.home(key(ADA.email)), "Ada has no Chief and no MausBot, so her tag reaches her where it was written").toBeNull();
+    expect(f.team.inbox.home(key(ADA.email)), "Ada has no Chief and no Nela, so her tag reaches her where it was written").toBeNull();
     expect(f.team.needsYou(session(BEN.email))).toHaveLength(1);
     f.team.seen(session(BEN.email), inbox.threadId);
     expect(f.team.needsYou(session(BEN.email))).toEqual([]);
@@ -297,7 +297,7 @@ describe("Ben's assistant", () => {
 
   it("answers a free/busy question itself, says so where it was asked and in his inbox, and notifies him once", async () => {
     const { f, generate, busy } = assistant('{"answer": "Ben is busy on Thursday 14:00–15:00 and free after."}');
-    f.bots.push({ id: "bens-mausbot", name: "MausBot", color: "silver", threadId: "mm-main", defaultBot: { person: BEN.email }, visibility: { people: [BEN.email] }, tasks: [{ threadId: "mm-main", title: "MausBot" }] });
+    f.bots.push({ id: "bens-nela", name: "Nela", color: "silver", threadId: "mm-main", defaultBot: { person: BEN.email }, visibility: { people: [BEN.email] }, tasks: [{ threadId: "mm-main", title: "Nela" }] });
     f.said("cleo-private", "Ask Ben if he's free Thursday at 2. My bonus is private.", CLEO);
     f.team.pass("scout", "cleo-private", "Ben", "Are you free on Thursday at 2pm?");
     await vi.waitFor(() => expect(f.notified).toHaveLength(1));

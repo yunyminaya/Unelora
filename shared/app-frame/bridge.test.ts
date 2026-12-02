@@ -93,7 +93,7 @@ describe("handshake", () => {
     const answer = await h.request("ui/initialize", { appInfo: { name: "x", version: "1" }, appCapabilities: {}, protocolVersion: "2025-06-18" });
     expect(answer?.result).toEqual({
       protocolVersion: "2026-01-26",
-      hostInfo: { name: "mausbot", version: "0.1.108" },
+      hostInfo: { name: "nela", version: "0.1.108" },
       hostCapabilities: {
         openLinks: {}, logging: {}, updateModelContext: { text: {}, structuredContent: {} }, message: { text: {} },
         serverTools: {}, serverResources: {},
@@ -463,43 +463,43 @@ describe("a bot page's data and state", () => {
   it("refuses what the page did not declare, naming the missing declaration", async () => {
     const h = harness(declared({ state: true }));
     await h.connect();
-    const query = await h.request("mausbot/data/query", { sql: "SELECT 1" });
+    const query = await h.request("nela/data/query", { sql: "SELECT 1" });
     expect(query?.error).toEqual({ code: RPC_HOST_REFUSED, message: 'This page did not declare "data": show it with uses: ["data"] to read its bot\'s data.' });
     expect(h.calls.rpc).toEqual([]);
     const other = harness(declared({ data: true }));
     await other.connect();
-    expect((await other.request("mausbot/state/set", { key: "k", value: 1 }))?.error?.message).toContain('did not declare "state"');
+    expect((await other.request("nela/state/set", { key: "k", value: 1 }))?.error?.message).toContain('did not declare "state"');
     expect(other.calls.rpc).toEqual([]);
   });
 
   it("forwards declared calls with no click first, and hands back the host's answer", async () => {
     const h = harness(declared({ data: true, state: true }));
     h.setEngaged(false);
-    h.answerRpc(async (method) => (method === "mausbot/data/query" ? { columns: [], rows: [{ n: 1 }], truncated: false } : {}));
+    h.answerRpc(async (method) => (method === "nela/data/query" ? { columns: [], rows: [{ n: 1 }], truncated: false } : {}));
     await h.connect();
-    expect((await h.request("mausbot/data/query", { sql: "SELECT 1 AS n", params: [1] }))?.result).toEqual({ columns: [], rows: [{ n: 1 }], truncated: false });
-    expect((await h.request("mausbot/state/set", { key: "filter", value: { region: "north" } }))?.result).toEqual({});
-    expect((await h.request("mausbot/state/keys"))?.result).toEqual({});
-    expect(h.calls.rpc.map((call) => call.method)).toEqual(["mausbot/data/query", "mausbot/state/set", "mausbot/state/keys"]);
+    expect((await h.request("nela/data/query", { sql: "SELECT 1 AS n", params: [1] }))?.result).toEqual({ columns: [], rows: [{ n: 1 }], truncated: false });
+    expect((await h.request("nela/state/set", { key: "filter", value: { region: "north" } }))?.result).toEqual({});
+    expect((await h.request("nela/state/keys"))?.result).toEqual({});
+    expect(h.calls.rpc.map((call) => call.method)).toEqual(["nela/data/query", "nela/state/set", "nela/state/keys"]);
   });
 
   it("checks the params before the host is asked", async () => {
     const h = harness(declared({ data: true, state: true }));
     await h.connect();
-    expect((await h.request("mausbot/data/query", {}))?.error?.code).toBe(RPC_INVALID_PARAMS);
-    expect((await h.request("mausbot/data/query", { sql: "SELECT 1", params: "1" }))?.error?.code).toBe(RPC_INVALID_PARAMS);
-    expect((await h.request("mausbot/state/get", { key: "" }))?.error?.code).toBe(RPC_INVALID_PARAMS);
-    expect((await h.request("mausbot/state/get", { key: "k".repeat(201) }))?.error?.code).toBe(RPC_INVALID_PARAMS);
+    expect((await h.request("nela/data/query", {}))?.error?.code).toBe(RPC_INVALID_PARAMS);
+    expect((await h.request("nela/data/query", { sql: "SELECT 1", params: "1" }))?.error?.code).toBe(RPC_INVALID_PARAMS);
+    expect((await h.request("nela/state/get", { key: "" }))?.error?.code).toBe(RPC_INVALID_PARAMS);
+    expect((await h.request("nela/state/get", { key: "k".repeat(201) }))?.error?.code).toBe(RPC_INVALID_PARAMS);
     expect(h.calls.rpc).toEqual([]);
   });
 
   it("gives a room's page and an MCP app none of it", async () => {
     const room = harness(declared({ data: false, state: false }, { room: true }));
     await room.connect();
-    expect((await room.request("mausbot/data/query", { sql: "SELECT 1" }))?.error?.message).toBe("In a room, a page cannot read its bot's data or keep state.");
+    expect((await room.request("nela/data/query", { sql: "SELECT 1" }))?.error?.message).toBe("In a room, a page cannot read its bot's data or keep state.");
     const mcp = harness(mcpDoc({ can: { ...mcpDoc().can, data: true, state: true } }));
     await mcp.connect();
-    expect((await mcp.request("mausbot/state/keys"))?.error?.code).toBe(RPC_METHOD_NOT_FOUND);
+    expect((await mcp.request("nela/state/keys"))?.error?.code).toBe(RPC_METHOD_NOT_FOUND);
     expect(room.calls.rpc).toEqual([]);
     expect(mcp.calls.rpc).toEqual([]);
   });
@@ -508,10 +508,10 @@ describe("a bot page's data and state", () => {
     const h = harness(declared({ data: true }));
     await h.connect();
     const [[windowMs, max]] = APP_FRAME_LIMITS.rates.rpc;
-    for (let i = 0; i < max!; i++) expect((await h.request("mausbot/data/query", { sql: "SELECT 1" }))?.error).toBeUndefined();
-    expect((await h.request("mausbot/data/query", { sql: "SELECT 1" }))?.error?.message).toBe("Too many calls from this page. Wait a moment.");
+    for (let i = 0; i < max!; i++) expect((await h.request("nela/data/query", { sql: "SELECT 1" }))?.error).toBeUndefined();
+    expect((await h.request("nela/data/query", { sql: "SELECT 1" }))?.error?.message).toBe("Too many calls from this page. Wait a moment.");
     await h.advance(windowMs!);
-    expect((await h.request("mausbot/data/query", { sql: "SELECT 1" }))?.error).toBeUndefined();
+    expect((await h.request("nela/data/query", { sql: "SELECT 1" }))?.error).toBeUndefined();
   });
 });
 
@@ -523,17 +523,17 @@ describe("a bot page's connector tools", () => {
   it("refuses a page that declared no connector tools, and a tool it did not declare, before the host is asked", async () => {
     const none = harness(botDoc());
     await none.connect();
-    expect((await none.request("mausbot/connectors/call", { name: "gmail", tool: "GMAIL_FETCH_EMAILS" }))?.error).toEqual({
+    expect((await none.request("nela/connectors/call", { name: "gmail", tool: "GMAIL_FETCH_EMAILS" }))?.error).toEqual({
       code: RPC_HOST_REFUSED, message: 'This page declared no connector tools: show it with uses naming each tool, e.g. ["gmail:GMAIL_FETCH_EMAILS"].',
     });
-    expect((await none.request("mausbot/connectors/list"))?.error?.code).toBe(RPC_HOST_REFUSED);
+    expect((await none.request("nela/connectors/list"))?.error?.code).toBe(RPC_HOST_REFUSED);
     const h = harness(declared());
     await h.connect();
-    expect((await h.request("mausbot/connectors/call", { name: "gmail", tool: "GMAIL_DELETE_MESSAGE" }))?.error).toEqual({
+    expect((await h.request("nela/connectors/call", { name: "gmail", tool: "GMAIL_DELETE_MESSAGE" }))?.error).toEqual({
       code: RPC_HOST_REFUSED, message: 'This page did not declare GMAIL_DELETE_MESSAGE: list "gmail:GMAIL_DELETE_MESSAGE" in show_html uses to call it.',
     });
-    expect((await h.request("mausbot/connectors/call", { name: "outlook", tool: "OUTLOOK_LIST_MESSAGES" }))?.error?.code).toBe(RPC_HOST_REFUSED);
-    expect((await h.request("mausbot/connectors/call", { name: "notes", tool: "write" }))?.error?.message).toContain('"mcp:notes:write"');
+    expect((await h.request("nela/connectors/call", { name: "outlook", tool: "OUTLOOK_LIST_MESSAGES" }))?.error?.code).toBe(RPC_HOST_REFUSED);
+    expect((await h.request("nela/connectors/call", { name: "notes", tool: "write" }))?.error?.message).toContain('"mcp:notes:write"');
     expect(none.calls.rpc).toEqual([]);
     expect(h.calls.rpc).toEqual([]);
   });
@@ -543,15 +543,15 @@ describe("a bot page's connector tools", () => {
     h.answerRpc(async () => ({ result: { messages: [] } }));
     await h.connect();
     h.setEngaged(false);
-    expect((await h.request("mausbot/connectors/call", { name: "gmail", tool: "GMAIL_FETCH_EMAILS", arguments: { max_results: 5 }, engaged: true, account: "acct_1" }))?.result)
+    expect((await h.request("nela/connectors/call", { name: "gmail", tool: "GMAIL_FETCH_EMAILS", arguments: { max_results: 5 }, engaged: true, account: "acct_1" }))?.result)
       .toEqual({ result: { messages: [] } });
     h.setEngaged(true);
-    await h.request("mausbot/connectors/call", { name: "gmail", tool: "GMAIL_SEND_EMAIL", arguments: { to: "a@example.com" } });
-    await h.request("mausbot/connectors/call", { name: "notes", tool: "search" });
+    await h.request("nela/connectors/call", { name: "gmail", tool: "GMAIL_SEND_EMAIL", arguments: { to: "a@example.com" } });
+    await h.request("nela/connectors/call", { name: "notes", tool: "search" });
     expect(h.calls.rpc).toEqual([
-      { method: "mausbot/connectors/call", params: { connector: "gmail", tool: "GMAIL_FETCH_EMAILS", arguments: { max_results: 5 }, engaged: false } },
-      { method: "mausbot/connectors/call", params: { connector: "gmail", tool: "GMAIL_SEND_EMAIL", arguments: { to: "a@example.com" }, engaged: true } },
-      { method: "mausbot/connectors/call", params: { server: "notes", tool: "search", arguments: {}, engaged: true } },
+      { method: "nela/connectors/call", params: { connector: "gmail", tool: "GMAIL_FETCH_EMAILS", arguments: { max_results: 5 }, engaged: false } },
+      { method: "nela/connectors/call", params: { connector: "gmail", tool: "GMAIL_SEND_EMAIL", arguments: { to: "a@example.com" }, engaged: true } },
+      { method: "nela/connectors/call", params: { server: "notes", tool: "search", arguments: {}, engaged: true } },
     ]);
   });
 
@@ -559,20 +559,20 @@ describe("a bot page's connector tools", () => {
     const h = harness(declared());
     h.answerRpc(async () => ({ connectors: [] }));
     await h.connect();
-    expect((await h.request("mausbot/connectors/list", { anything: 1 }))?.result).toEqual({ connectors: [] });
-    expect((await h.request("mausbot/connectors/call", { name: "gmail" }))?.error?.code).toBe(RPC_INVALID_PARAMS);
-    expect((await h.request("mausbot/connectors/call", { name: "gmail", tool: "GMAIL_FETCH_EMAILS", arguments: [1] }))?.error?.code).toBe(RPC_INVALID_PARAMS);
-    expect((await h.request("mausbot/connectors/call", { name: "gmail", tool: "GMAIL_FETCH_EMAILS", arguments: { q: "x".repeat(70_000) } }))?.error?.code).toBe(RPC_INVALID_PARAMS);
-    expect(h.calls.rpc).toEqual([{ method: "mausbot/connectors/list", params: {} }]);
+    expect((await h.request("nela/connectors/list", { anything: 1 }))?.result).toEqual({ connectors: [] });
+    expect((await h.request("nela/connectors/call", { name: "gmail" }))?.error?.code).toBe(RPC_INVALID_PARAMS);
+    expect((await h.request("nela/connectors/call", { name: "gmail", tool: "GMAIL_FETCH_EMAILS", arguments: [1] }))?.error?.code).toBe(RPC_INVALID_PARAMS);
+    expect((await h.request("nela/connectors/call", { name: "gmail", tool: "GMAIL_FETCH_EMAILS", arguments: { q: "x".repeat(70_000) } }))?.error?.code).toBe(RPC_INVALID_PARAMS);
+    expect(h.calls.rpc).toEqual([{ method: "nela/connectors/list", params: {} }]);
   });
 
   it("gives a room's page and an MCP app none of it", async () => {
     const room = harness({ ...botDoc(), room: true });
     await room.connect();
-    expect((await room.request("mausbot/connectors/call", { name: "gmail", tool: "GMAIL_FETCH_EMAILS" }))?.error?.message).toBe("In a room, a page cannot call connected apps.");
+    expect((await room.request("nela/connectors/call", { name: "gmail", tool: "GMAIL_FETCH_EMAILS" }))?.error?.message).toBe("In a room, a page cannot call connected apps.");
     const mcp = harness(mcpDoc({ can: { ...mcpDoc().can, connectors: [gmail] } }));
     await mcp.connect();
-    expect((await mcp.request("mausbot/connectors/list"))?.error?.code).toBe(RPC_METHOD_NOT_FOUND);
+    expect((await mcp.request("nela/connectors/list"))?.error?.code).toBe(RPC_METHOD_NOT_FOUND);
     expect(room.calls.rpc).toEqual([]);
     expect(mcp.calls.rpc).toEqual([]);
   });

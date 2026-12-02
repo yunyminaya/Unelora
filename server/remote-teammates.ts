@@ -112,7 +112,7 @@ export function remoteAddress(address: string, botId?: string): { base: string; 
   try {
     url = new URL(address);
   } catch {
-    throw new RemoteTeammateError("that is not a server address; give it like https://maus.example.com", 400);
+    throw new RemoteTeammateError("that is not a server address; give it like https://vela.example.com", 400);
   }
   // A blob: URL's origin is the https one inside it, so the origin check alone would take it.
   if (url.protocol !== "https:" && url.protocol !== "http:") throw new RemoteTeammateError("the address must start with https:// (or http:// on a private network)", 400);

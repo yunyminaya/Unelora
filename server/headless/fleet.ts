@@ -1,5 +1,5 @@
 // status, bots get|delete|pause|resume|stop, stop, threads and computers. Each change is the request the app makes, so
-// the server's own refusals stand: the MausBot bot is never deleted, and a busy bot or conversation answers "busy".
+// the server's own refusals stand: the Nela bot is never deleted, and a busy bot or conversation answers "busy".
 import { EXIT, flag, HeadlessError, usageError } from "./args.ts";
 import { explain, type HeadlessClient } from "./client.ts";
 import type { VerbContext, VerbOutcome } from "./context.ts";
@@ -25,7 +25,7 @@ export function findBot(bots: readonly Rec[], wanted: string): Rec {
   if (named.length > 1) {
     throw usageError(`"${wanted}" names ${named.length} bots: ${named.map((bot) => `${bot.name} (id ${bot.id})`).join("; ")}`, "use the id");
   }
-  throw new HeadlessError(`no bot named "${wanted}"`, EXIT.notFound, "openmausbot status lists them");
+  throw new HeadlessError(`no bot named "${wanted}"`, EXIT.notFound, "unelora status lists them");
 }
 
 export type Selection = { kind: "names"; bots: Rec[] } | { kind: "team"; team: string; bots: Rec[] } | { kind: "all"; bots: Rec[] };
@@ -37,7 +37,7 @@ export function selectBots(bots: readonly Rec[], ctx: Pick<VerbContext, "flags" 
   const ways = [positionals.length > 0, team !== undefined, all].filter(Boolean).length;
   if (ways !== 1) {
     throw usageError(ways ? "pick bots one way: names or ids, --team NAME, or --all" : "name the bots",
-      `openmausbot ${ctx.verb} NAME…, --team NAME or --all`);
+      `unelora ${ctx.verb} NAME…, --team NAME or --all`);
   }
   if (all) return { kind: "all", bots: [...bots] };
   if (team !== undefined) {
@@ -85,7 +85,7 @@ async function pausedBots(client: HeadlessClient): Promise<Set<string> | null> {
 }
 
 async function serverLabel(client: HeadlessClient): Promise<string> {
-  const environment = await client.json<Rec>("/.well-known/openmausbot/environment").catch(() => ({} as Rec));
+  const environment = await client.json<Rec>("/.well-known/unelora/environment").catch(() => ({} as Rec));
   return `${environment.label ? `"${environment.label}" ` : ""}(${client.baseUrl})`;
 }
 
@@ -93,7 +93,7 @@ export async function statusVerb(ctx: VerbContext): Promise<VerbOutcome> {
   const client = await ctx.client();
   const [bots, held, environment, session] = await Promise.all([
     readBots(client), pausedBots(client),
-    client.json<Rec>("/.well-known/openmausbot/environment").catch(() => ({} as Rec)),
+    client.json<Rec>("/.well-known/unelora/environment").catch(() => ({} as Rec)),
     client.json<Rec>("/api/auth/session").catch(() => null),
   ]);
   const rows = bots.map((bot) => ({ id: bot.id, name: bot.name, team: bot.section ?? null, state: botState(bot, held), computer: botComputer(bot),
@@ -109,7 +109,7 @@ export async function statusVerb(ctx: VerbContext): Promise<VerbOutcome> {
       pausedKnown: held !== null, counts, bots: rows },
     exitCode: EXIT.done,
     human: [
-      `${environment.label ?? "MausBot"}${environment.version ? ` · MausBot ${environment.version}` : ""} · ${client.baseUrl} · ${who}`,
+      `${environment.label ?? "Nela"}${environment.version ? ` · Nela ${environment.version}` : ""} · ${client.baseUrl} · ${who}`,
       "",
       ...(rows.length
         ? table([["BOT", "STATE", "COMPUTER", "TEAM", "ID"], ...rows.map((row) => [row.name, row.state, row.computer, row.team ?? "—", shortId(row.id)])])
@@ -151,7 +151,7 @@ async function confirmPlan(ctx: VerbContext, client: HeadlessClient, plan: { doi
     return { result: { ok: true, dryRun: true, server: client.baseUrl, ...plan.result }, exitCode: EXIT.done, human: [`Would ${header.charAt(0).toLowerCase()}${header.slice(1)}`, ...plan.lines, "Nothing was changed (--dry-run)."] };
   }
   if (!client.explicit) {
-    throw usageError("this deletes or stops things, so name the server it is for", "sign in with openmausbot login, or pass --url or --port");
+    throw usageError("this deletes or stops things, so name the server it is for", "sign in with unelora login, or pass --url or --port");
   }
   if (ctx.flags.yes === true) return null;
   if (!ctx.interactive) throw usageError(`this would ${plan.doing.charAt(0).toLowerCase()}${plan.doing.slice(1)} on ${where}: add --yes to go ahead`, "or --dry-run to only see the list");
@@ -166,7 +166,7 @@ const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ?
 async function deleteBots(ctx: VerbContext, client: HeadlessClient, selection: Selection): Promise<VerbOutcome> {
   const kept = selection.bots.filter((bot) => bot.defaultBot);
   const targets = selection.bots.filter((bot) => !bot.defaultBot);
-  const keptLines = kept.map((bot) => `  (${bot.name} is kept: the MausBot bot is never deleted)`);
+  const keptLines = kept.map((bot) => `  (${bot.name} is kept: the Nela bot is never deleted)`);
   if (!targets.length) throw new HeadlessError(`${kept.map((bot) => bot.name).join(", ")} is never deleted`, EXIT.conflict, "it can be hidden in Settings → General instead");
   const stop = await confirmPlan(ctx, client, { doing: `Delete ${plural(targets.length, "bot")}`, note: "with their conversations and files", lines: [...targets.map(botLine), ...keptLines],
     result: { action: "delete", bots: targets.map((bot) => ({ id: bot.id, name: bot.name, team: bot.section ?? null })) } });
@@ -194,7 +194,7 @@ async function pauseBots(ctx: VerbContext, client: HeadlessClient, selection: Se
     result: { ok: true, action: verb, requests: bodies, stopped },
     exitCode: EXIT.done,
     human: paused
-      ? [`Paused ${what}${stopped ? `, and stopped ${plural(stopped, "conversation")} that ${stopped === 1 ? "was" : "were"} working` : ""}. A pause lasts across restarts: openmausbot bots resume ${selection.kind === "all" ? "--all" : selection.kind === "team" ? `--team "${selection.team}"` : "NAME"} undoes it.`]
+      ? [`Paused ${what}${stopped ? `, and stopped ${plural(stopped, "conversation")} that ${stopped === 1 ? "was" : "were"} working` : ""}. A pause lasts across restarts: unelora bots resume ${selection.kind === "all" ? "--all" : selection.kind === "team" ? `--team "${selection.team}"` : "NAME"} undoes it.`]
       : [`Resumed ${what}. A bot or team paused on its own stays paused.`],
   };
 }
@@ -224,7 +224,7 @@ export async function botsVerb(ctx: VerbContext): Promise<VerbOutcome> {
   const bots = await readBots(client);
   if (ctx.verb === "bots get") {
     const wanted = ctx.positionals[0]?.trim();
-    if (!wanted) throw usageError("name a bot", "openmausbot bots get NAME");
+    if (!wanted) throw usageError("name a bot", "unelora bots get NAME");
     const bot = findBot(bots, wanted);
     const held = await pausedBots(client);
     const tasks: Rec[] = bot.tasks ?? [];
@@ -275,7 +275,7 @@ async function deleteThreads(ctx: VerbContext, client: HeadlessClient, bot: Rec,
     exitCode: refused.length === 0 ? EXIT.done : busy ? EXIT.conflict : EXIT.notFound,
     human: [
       `Deleted ${plural(deleted.length, "conversation")} of ${bot.name}.`,
-      ...(refused.length ? [`Kept ${refused.length}: ${busy ? `${busy} working now (stop it first: openmausbot stop "${bot.name}")` : ""}${refused.length - busy ? `${busy ? "; " : ""}${refused.length - busy} not found` : ""}.`] : []),
+      ...(refused.length ? [`Kept ${refused.length}: ${busy ? `${busy} working now (stop it first: unelora stop "${bot.name}")` : ""}${refused.length - busy ? `${busy ? "; " : ""}${refused.length - busy} not found` : ""}.`] : []),
     ],
   };
 }
@@ -283,7 +283,7 @@ async function deleteThreads(ctx: VerbContext, client: HeadlessClient, bot: Rec,
 export async function threadsVerb(ctx: VerbContext): Promise<VerbOutcome> {
   const [wanted, ...threadIds] = ctx.positionals.map((value) => value.trim());
   const byId = ctx.verb !== "threads list" && ctx.verb !== "threads clear";
-  if (!wanted) throw usageError("name a bot", `openmausbot ${ctx.verb} BOT${byId ? " THREAD…" : ""}`);
+  if (!wanted) throw usageError("name a bot", `unelora ${ctx.verb} BOT${byId ? " THREAD…" : ""}`);
   const client = await ctx.client();
   const bot = findBot(await readBots(client), wanted);
   const tasks: Rec[] = bot.tasks ?? [];
@@ -302,10 +302,10 @@ export async function threadsVerb(ctx: VerbContext): Promise<VerbOutcome> {
     return deleteThreads(ctx, client, bot, tasks, true);
   }
   const action = ctx.verb.slice("threads ".length);
-  if (!threadIds.length) throw usageError(`name the conversations to ${action}`, "openmausbot threads list BOT shows their ids");
+  if (!threadIds.length) throw usageError(`name the conversations to ${action}`, "unelora threads list BOT shows their ids");
   const picked = [...new Map(threadIds.map((id) => {
     const task = tasks.find((candidate) => candidate.threadId === id);
-    if (!task) throw new HeadlessError(`${bot.name} has no conversation ${id}`, EXIT.notFound, `openmausbot threads list "${bot.name}" shows them`);
+    if (!task) throw new HeadlessError(`${bot.name} has no conversation ${id}`, EXIT.notFound, `unelora threads list "${bot.name}" shows them`);
     return [id, task] as const;
   })).values()];
   if (ctx.verb === "threads delete") return deleteThreads(ctx, client, bot, picked, false);
@@ -350,7 +350,7 @@ export async function computersVerb(ctx: VerbContext): Promise<VerbOutcome> {
     };
   }
   const wanted = ctx.positionals[0]?.trim();
-  if (!wanted) throw usageError("name a bot", `openmausbot ${ctx.verb} BOT`);
+  if (!wanted) throw usageError("name a bot", `unelora ${ctx.verb} BOT`);
   const bot = findBot(bots, wanted);
   const starting = ctx.verb === "computers start";
   if (ctx.flags["dry-run"] === true) {

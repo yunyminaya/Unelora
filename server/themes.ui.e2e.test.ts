@@ -95,7 +95,7 @@ it.skipIf(!ready)("paints a theme's picture and animation on the chat's backdrop
     '[data-look="chat-backdrop"]::before { content: ""; position: absolute; inset: -50%; background: conic-gradient(red, blue, red); opacity: 0.2; animation: bg-turn 60s linear infinite; }',
     "@keyframes bg-turn { to { transform: rotate(1turn); } }",
   ].join("\n");
-  const imported = await api("POST", "/api/themes/import", { mausbotTheme: 1, id: "sky", theme: { name: "Sky", css }, assets: { "sky.png": `data:image/png;base64,${PNG}` } });
+  const imported = await api("POST", "/api/themes/import", { nelaTheme: 1, id: "sky", theme: { name: "Sky", css }, assets: { "sky.png": `data:image/png;base64,${PNG}` } });
   expect(imported.status).toBeLessThan(300);
   const page = await browser.newPage({ viewport: { width: 1280, height: 820 }, reducedMotion: "no-preference" });
   const pictures: number[] = [];
@@ -105,7 +105,7 @@ it.skipIf(!ready)("paints a theme's picture and animation on the chat's backdrop
   await greeting.waitFor();
   const skipTour = page.getByRole("button", { name: "Skip tour" });
   if (await skipTour.isVisible().catch(() => false)) await skipTour.click();
-  for (let n = 0; n < 5 && await page.locator("[data-mausbot-welcome]").isVisible().catch(() => false); n++) {
+  for (let n = 0; n < 5 && await page.locator("[data-nela-welcome]").isVisible().catch(() => false); n++) {
     await page.keyboard.press("Escape");
     await page.waitForTimeout(500);
   }

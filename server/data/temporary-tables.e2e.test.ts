@@ -28,7 +28,7 @@ afterAll(async () => { await fixture?.close(); });
 
 async function caller() {
   const { bot } = await api("POST", "/api/bots", { name: `Temporary Data ${++next}` });
-  const { token } = await api("POST", "/api/testing/internal-capability", { botId: bot.id, threadId: bot.threadId, kind: "data" }, { "x-openmausbot-test-capability": key });
+  const { token } = await api("POST", "/api/testing/internal-capability", { botId: bot.id, threadId: bot.threadId, kind: "data" }, { "x-unelora-test-capability": key });
   return {
     botId: bot.id as string,
     call: async (name: string, args: Record<string, unknown>) => (await api("POST", "/api/internal/data/mcp", {

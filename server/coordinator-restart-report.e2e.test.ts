@@ -53,7 +53,7 @@ it("reports a twice-cut own thread when a restart opens the coordinator, without
       : { version: 1, routines: [], runs: [] as unknown[] };
     disk.runs = [...(disk.runs ?? []), {
       id: "run-cut", routineId: "routine-cut", routineName: "Ledger routine", prompt: "Check the ledger",
-      target: "bot", botId: bot.id, runOn: "maus", scheduledFor: now, status: "running", manual: false,
+      target: "bot", botId: bot.id, runOn: "vela", scheduledFor: now, status: "running", manual: false,
       triggerSource: "schedule", threadId: parent.threadId, startedAt: now, createdAt: now,
     }];
     writeFileSync(routinesPath, JSON.stringify(disk));

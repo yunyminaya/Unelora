@@ -280,7 +280,7 @@ async function openSession(connection: Extract<DraftConnection, { ok: true }>): 
   const opening = AbortSignal.timeout(CALL_TIMEOUT_MS);
   const init = await connection.relay({
     jsonrpc: "2.0", id: `${CALL_ID}-init`, method: "initialize",
-    params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "openmausbot-email-draft", version: "1" } },
+    params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "unelora-email-draft", version: "1" } },
   }, undefined, opening);
   if (init.status !== 200) throw unreachable(init.status);
   await connection.relay({ jsonrpc: "2.0", method: "notifications/initialized" }, init.transportSessionId, opening).catch(() => undefined);

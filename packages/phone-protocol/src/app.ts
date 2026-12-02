@@ -31,12 +31,12 @@ export const APP_LIMITS = {
   messagesPerHour: 20,
   /** rpc calls per app row per minute. */
   rpcPerMinute: 60,
-  /** mausbot.data.query: rows and JSON bytes of rows one answer holds, the SQL's length, and its wall clock. */
+  /** nela.data.query: rows and JSON bytes of rows one answer holds, the SQL's length, and its wall clock. */
   pageQueryRows: 5_000,
   pageQueryBytes: 1_000_000,
   pageQuerySqlChars: 20_000,
   pageQueryMs: 10_000,
-  /** mausbot.state: a key's characters, one value's JSON bytes, all of a page's values, and its keys. */
+  /** nela.state: a key's characters, one value's JSON bytes, all of a page's values, and its keys. */
   pageStateKeyChars: 200,
   pageStateValueBytes: 64 * 1024,
   pageStateBytes: 256 * 1024,
@@ -44,7 +44,7 @@ export const APP_LIMITS = {
   /** show_html `uses` connector tools: connected apps and MCP servers one page names, and tools in all. */
   pageConnectors: 8,
   pageConnectorTools: 24,
-  /** mausbot.connectors.call: arguments' JSON bytes, the answer's JSON bytes before it is cut, its wall clock, a tool's
+  /** nela.connectors.call: arguments' JSON bytes, the answer's JSON bytes before it is cut, its wall clock, a tool's
    * own error text, and calls per page and per bot and connector each minute. */
   pageConnectorArgsBytes: 64 * 1024,
   pageConnectorResultBytes: 512 * 1024,
@@ -214,7 +214,7 @@ export interface AppDocument {
   /** Why serverTools/serverResources are off: drawn as a strip under the frame. */
   blocked?: { reason: AppBlockedReason; text: string };
   /** Shown in a room, to everyone who can see it: view-only. `can` has message, modelContext, serverTools and
-   * serverResources off, and a bot's page reads `mausbot.room === true`. */
+   * serverResources off, and a bot's page reads `nela.room === true`. */
   room?: true;
 }
 

@@ -17,7 +17,7 @@ const required = process.env.OMB_CGROUP_TEST === "require";
 const root = process.platform === "linux" && process.getuid?.() === 0;
 const v2 = process.platform === "linux" && existsSync("/sys/fs/cgroup/cgroup.controllers")
   && /(^|\s)memory(\s|$)/.test(readFileSync("/sys/fs/cgroup/cgroup.controllers", "utf8"));
-/** nobody, as maus is on a Cloud home: the supervisor gives it the right to move its own processes, and nothing else. */
+/** nobody, as vela is on a Cloud home: the supervisor gives it the right to move its own processes, and nothing else. */
 const NOBODY = { uid: 65_534, gid: 65_534 };
 
 function answer(port: number): Promise<string> {

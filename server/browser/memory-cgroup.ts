@@ -6,7 +6,7 @@
 //
 // Off unless OMB_BROWSER_MEMORY_MAX turns it on ("auto" or a number of MB): until then the supervisor only looks, without
 // writing anything, and logs whether it could be set here. On, the root supervisor (cloud-home-start.ts) makes
-// `<its cgroup>/omb/{server,browsers}`, puts the server in `server` and gives `maus` the right to move its own processes
+// `<its cgroup>/omb/{server,browsers}`, puts the server in `server` and gives `vela` the right to move its own processes
 // between the two (cgroup.procs of `omb` and of both leaves). Each Chrome
 // moves itself into `browsers` before it starts: the generated launcher's first line (chrome/wrapper.ts). Anything missing
 // (cgroup v1, a read-only cgroup tree, a container whose own cgroup holds its processes, as Docker's does) leaves things

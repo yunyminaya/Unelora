@@ -1,5 +1,5 @@
 // What each path on a Cloud home's volume is, by where the server, its engines and its browser write. The volume is HOME
-// (/data, Dockerfile), and the data folder (OMB_DATA_DIR, /data/.openmausbot) sits inside it; a path is read as segments
+// (/data, Dockerfile), and the data folder (OMB_DATA_DIR, /data/.unelora) sits inside it; a path is read as segments
 // relative to one of the two. Privacy invariant: nothing here returns a name taken from the disk except a bot id (which the
 // report shows only for bots the store knows) and a name from OTHER_NAMES.
 import { TOOL_CACHES, TOOL_CACHE_DIR } from "../bot-box/tool-caches.ts";

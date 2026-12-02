@@ -704,7 +704,7 @@ describe("Your own servers (SSH)", () => {
     type(field("Office CPU cores"), "3");
     await answered(() => button(rowFor("office-vps"), "Save").click());
     expect(lastBody()).toEqual({ vpsServers: [{ name: "Office", sshAlias: "office-vps", cpus: 3 }] });
-    render(() => createElement(VpsServerEditor, { key: "gone", serverId: "vps:office-vps/openmausbot-vps-bot-abc" }));
+    render(() => createElement(VpsServerEditor, { key: "gone", serverId: "vps:office-vps/unelora-vps-bot-abc" }));
     expect(aliases()).toEqual([]);
   });
 

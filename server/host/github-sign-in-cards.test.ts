@@ -18,7 +18,7 @@ const member = (email: string): RequestAuth => ({
 });
 const ADA = personKey({ id: "", email: "ada@example.com" });
 const SIGNED_OUT: GithubSignInStatus = { state: "signed-out", download: false };
-const SIGNED_IN: GithubSignInStatus = { state: "signed-in", login: "octo", source: "mausbot", scopes: ["repo"], checkedAt: 1 };
+const SIGNED_IN: GithubSignInStatus = { state: "signed-in", login: "octo", source: "nela", scopes: ["repo"], checkedAt: 1 };
 
 function setup(options: { team?: boolean; status?: GithubSignInStatus; person?: string | null } = {}) {
   const messages: Message[] = [];
@@ -85,7 +85,7 @@ describe("the Connect GitHub card in a chat", () => {
   });
 
   it("asks GitHub again first when GitHub refused the saved sign-in, and then shows it for a sign-in that stopped working", async () => {
-    const { cards, reported, messages } = setup({ status: { state: "invalid", login: "octo", source: "mausbot", reason: "revoked" } });
+    const { cards, reported, messages } = setup({ status: { state: "invalid", login: "octo", source: "nela", reason: "revoked" } });
     await cards.raise(chief, { operation: "push", repo: "acme/site", refused: true });
     expect(reported).toEqual(["owner"]);
     expect(messages).toHaveLength(1);

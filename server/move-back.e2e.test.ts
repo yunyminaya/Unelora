@@ -37,7 +37,7 @@ async function carry(key: string) {
   return fx.local("PUT", "/api/cloud-send/kind", { v: 1, key, dataDir: held.body.dataDir, record: held.body.record, ...(held.body.runs ? { runs: held.body.runs } : {}) });
 }
 /** A bot file sent into this computer's server as main sends it: the app's capability, no page. */
-async function sendFile(path: string, text: string, headers: Record<string, string> = { "x-openmausbot-desktop-owner": fx.ownerCapability }) {
+async function sendFile(path: string, text: string, headers: Record<string, string> = { "x-unelora-desktop-owner": fx.ownerCapability }) {
   const bytes = Buffer.from(text);
   const sha256 = createHash("sha256").update(bytes).digest("hex");
   const query = new URLSearchParams({ path, size: String(bytes.length), sha256, offset: "0", mode: "new" });
@@ -49,16 +49,16 @@ const moves = () => { const file = join(dirname(fx.journalFile), "bot-moves.json
 let rover: Bot;
 
 it("this computer's server takes a move's writes only from the app's own main process, and both places say they move bots back", async () => {
-  for (const side of [fx.local, fx.onCloud]) expect((await side("GET", "/.well-known/openmausbot/environment")).body.capabilities.moveBack).toBe(1);
+  for (const side of [fx.local, fx.onCloud]) expect((await side("GET", "/.well-known/unelora/environment")).body.capabilities.moveBack).toBe(1);
   const write = { v: 1, key: "routine:nothing-here", dataDir: "/x", record: {} };
-  const page = { "x-openmausbot-desktop-owner": fx.ownerCapability, origin: fx.desktopBase, "sec-fetch-site": "same-origin", "sec-fetch-dest": "empty", "sec-fetch-mode": "cors" };
+  const page = { "x-unelora-desktop-owner": fx.ownerCapability, origin: fx.desktopBase, "sec-fetch-site": "same-origin", "sec-fetch-dest": "empty", "sec-fetch-mode": "cors" };
   const put = async (headers: Record<string, string>) => {
     const response = await fetch(`${fx.desktopBase}/api/cloud-send/kind`, { method: "PUT", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify(write) });
     return { status: response.status, body: await response.json().catch(() => null) };
   };
   expect(await put(page), "the app's own page is a renderer, not main").toMatchObject({ status: 403, body: { error: "Only My Cloud's owner can move things into it." } });
   expect((await put({})).status, "a program on this computer without the app's capability").toBe(403);
-  expect((await put({ "x-openmausbot-desktop-owner": "not-the-capability" })).status).toBe(403);
+  expect((await put({ "x-unelora-desktop-owner": "not-the-capability" })).status).toBe(403);
   expect((await sendFile("workspaces/nobody/a.txt", "x", page)).status, "files too").toBe(403);
   // Main's own call gets past the owner check, to the item itself.
   expect(await fx.local("PUT", "/api/cloud-send/kind", write)).toMatchObject({ status: 400 });
@@ -191,7 +191,7 @@ it("a bot born on My Cloud arrives here held from its first write; a stopped fir
   expect(live(await botOn(fx.local, mine.id))).toBe(true);
   const creation = { id: nova.id, threadId: nova.threadId, name: "Nova", modelSelection: { instanceId: "claude", model: "claude-sonnet-5" }, arriving: { team: MY_CLOUD } };
   const page = await fetch(`${fx.desktopBase}/api/bots`, { method: "POST", body: JSON.stringify(creation), headers: { "content-type": "application/json",
-    "x-openmausbot-desktop-owner": fx.ownerCapability, origin: fx.desktopBase, "sec-fetch-site": "same-origin", "sec-fetch-dest": "empty" } });
+    "x-unelora-desktop-owner": fx.ownerCapability, origin: fx.desktopBase, "sec-fetch-site": "same-origin", "sec-fetch-dest": "empty" } });
   expect(page.status, "only the move's own caller makes an arriving bot").toBe(403);
   expect(await botOn(fx.local, nova.id)).toBeUndefined();
   // Made already held: never live here, not even if the app quits before the move holds it.

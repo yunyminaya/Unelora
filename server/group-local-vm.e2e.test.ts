@@ -259,7 +259,7 @@ describe("scheduled Local VM readiness", () => {
       await api("PATCH", "/api/config", { localVm: { mode, maxInstances: 2 } });
       vmState({ containers: [target], stopped: stopped ? [target] : [], booting, missingMount: initial === "missing mount", failStart: initial === "start failed" });
       const { routine } = await api("POST", "/api/routines", { name: "Check the VM workspace", prompt: "Check the fixture workspace.",
-        botId: bot.id, runOn: "maus", schedule: { type: "once", at: Date.now() + 1_000 } });
+        botId: bot.id, runOn: "vela", schedule: { type: "once", at: Date.now() + 1_000 } });
       routineId = routine.id;
       const run = async () => (await api("GET", "/api/routines")).runs.find((row: any) => row.routineId === routineId);
       const started = await until(run, row => Boolean(row?.threadId));

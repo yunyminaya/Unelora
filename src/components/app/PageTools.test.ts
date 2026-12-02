@@ -31,7 +31,7 @@ const json = (status: number, body: unknown) => new Response(JSON.stringify(body
 const fetchMock = vi.fn<(path: string, init?: RequestInit) => Promise<Response>>();
 const openExternal = vi.fn(async () => true);
 const store = { state: {}, dispatch: vi.fn(), flushBotPatches: vi.fn(async () => null) } as unknown as ReturnType<typeof useStore>;
-const LINK = "https://page000000000000000000001.mausbot.page/";
+const LINK = "https://page000000000000000000001.nela.page/";
 const LIVE: PublishedPageCard = { state: "live", title: "Pricing", pageId: "page000000000000000000001", url: LINK, usage: { pages: 1, limit: 5 } };
 const OWNER: PublishedPageCard = { state: "live", title: "Pricing", pageId: "page000000000000000000001",
   url: "https://cloud.example.test/api/published-pages/page000000000000000000001/", visibility: "owner" };
@@ -137,7 +137,7 @@ describe("a bot's page in the chat", () => {
     await fromFrame(PICK, inlineFrame().contentWindow);
     expect(chips()).toEqual([]);
     await click("Point", card());
-    expect(posted).toHaveBeenCalledWith({ jsonrpc: "2.0", method: "mausbot/point", params: { on: true } }, "*");
+    expect(posted).toHaveBeenCalledWith({ jsonrpc: "2.0", method: "nela/point", params: { on: true } }, "*");
     expect(card().textContent).toContain("or select text, to point at it");
     await fromFrame(PICK, window);
     expect(chips()).toEqual([]);
@@ -154,7 +154,7 @@ describe("a bot's page in the chat", () => {
     expect(posted).toHaveBeenCalledWith(marksMessage(["main > section:nth-of-type(2) > button", "footer > a"]), "*");
     await act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); });
     expect(button("Point", card()).getAttribute("aria-pressed")).toBe("false");
-    expect(posted).toHaveBeenCalledWith({ jsonrpc: "2.0", method: "mausbot/point", params: { on: false } }, "*");
+    expect(posted).toHaveBeenCalledWith({ jsonrpc: "2.0", method: "nela/point", params: { on: false } }, "*");
   });
 
   it("sends highlights and their notes with element picks and clears or restores marks with the visible version", async () => {
@@ -216,7 +216,7 @@ describe("a bot's page in the chat", () => {
     await act(async () => { inlineFrame().dispatchEvent(new Event("load")); });
     // The new page starts with Point off, so it is told Point is still on before it gets the outlines.
     expect(posted.mock.calls.map(([message]) => message)).toEqual([
-      { jsonrpc: "2.0", method: "mausbot/point", params: { on: true } },
+      { jsonrpc: "2.0", method: "nela/point", params: { on: true } },
       marksMessage(["main > section:nth-of-type(2) > button"]),
     ]);
   });

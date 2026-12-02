@@ -43,7 +43,7 @@ async function until(done: () => Promise<boolean>, what: string) {
 beforeAll(async () => {
   chmodSync(fake, 0o755);
   home = mkdtempSync(join(tmpdir(), "omb-codex-room-history-"));
-  const dataDir = join(home, ".openmausbot");
+  const dataDir = join(home, ".unelora");
   mkdirSync(dataDir);
   callLog = join(home, "codex-calls.jsonl");
   writeFileSync(join(dataDir, "config.json"), JSON.stringify({ instances: {

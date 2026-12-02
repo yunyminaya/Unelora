@@ -199,7 +199,7 @@ export function McpServerEditor({ server, fixKeys = false, taken, team, busy, on
                     </label>
                     {advanced && <label className="block sm:col-span-2">
                       <span className={LABEL}>{t("mcp.oauth.redirectUri")}</span>
-                      <input value={draft.oauthRedirectUri} placeholder={savedOAuth?.redirectUri ?? "https://maus.example/mcp-oauth/callback"} spellCheck={false} autoComplete="off" className={cn(FIELD, "font-mono text-[12px]")}
+                      <input value={draft.oauthRedirectUri} placeholder={savedOAuth?.redirectUri ?? "https://vela.example/mcp-oauth/callback"} spellCheck={false} autoComplete="off" className={cn(FIELD, "font-mono text-[12px]")}
                         onChange={(event) => setDraft((current) => ({ ...current, oauthRedirectUri: event.target.value }))} />
                       <span className="mt-1.5 block text-[11px] text-ink-secondary">{t("mcp.oauth.redirectHint")}</span>
                     </label>}

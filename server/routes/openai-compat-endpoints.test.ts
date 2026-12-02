@@ -255,7 +255,7 @@ describe("changing an added server's base URL", () => {
     const seededHeaders = {
       enabled: true,
       headers: [
-        { name: "X-Maus-Thread-ID", value: "{threadId}", required: true, secret: false },
+        { name: "X-Vela-Thread-ID", value: "{threadId}", required: true, secret: false },
         { name: "X-Gateway-Token", value: "gw-secret-origin-123", required: true, secret: true },
       ],
     };
@@ -272,7 +272,7 @@ describe("changing an added server's base URL", () => {
       key: "sk-new",
       customHeaders: {
         enabled: true,
-        headers: [{ name: "X-Maus-Thread-ID", value: "{threadId}", required: true, secret: false }],
+        headers: [{ name: "X-Vela-Thread-ID", value: "{threadId}", required: true, secret: false }],
       },
     });
 

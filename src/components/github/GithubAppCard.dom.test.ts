@@ -69,7 +69,7 @@ describe("the GitHub row in Apps", () => {
 
   it("Connect → preparing → the code to type, with a copy button and GitHub's own page, then signed in; polling ends there", async () => {
     const { calls, timers, poll } = await show({
-      "/api/github/sign-in": [SIGNED_OUT, CODE, { state: "signed-in", login: "octo", source: "mausbot", scopes: ["repo"], orgs: ["acme"], checkedAt: 1 }],
+      "/api/github/sign-in": [SIGNED_OUT, CODE, { state: "signed-in", login: "octo", source: "nela", scopes: ["repo"], orgs: ["acme"], checkedAt: 1 }],
       "/api/github/sign-in/start": [{ state: "installing" }],
     });
     await click(button("Connect"));
@@ -152,7 +152,7 @@ describe("the GitHub row in Apps", () => {
 
   it("no longer valid: says bots can't push, and Connect again starts a new sign-in", async () => {
     const { calls } = await show({
-      "/api/github/sign-in": [{ state: "invalid", login: "octo", source: "mausbot", reason: "revoked" }],
+      "/api/github/sign-in": [{ state: "invalid", login: "octo", source: "nela", reason: "revoked" }],
       "/api/github/sign-in/start": [CODE],
     });
     expect(card()!.textContent).toContain("GitHub sign-in stopped working. Bots can't push until you connect again.");

@@ -220,29 +220,29 @@ export function pageConnectorUndeclared(target: PageConnectorTarget): string {
 function pageParamsProblem(method: PageRpcMethod, params: Record<string, unknown>): string | null {
   const key = (value: unknown) => typeof value === "string" && value.length > 0 && value.length <= APP_LIMITS.pageStateKeyChars;
   switch (method) {
-    case "mausbot/data/query":
+    case "nela/data/query":
       if (typeof params.sql !== "string" || !params.sql.trim() || params.sql.length > APP_LIMITS.pageQuerySqlChars) {
-        return `mausbot.data.query needs one SELECT of at most ${APP_LIMITS.pageQuerySqlChars} characters.`;
+        return `nela.data.query needs one SELECT of at most ${APP_LIMITS.pageQuerySqlChars} characters.`;
       }
-      return params.params === undefined || Array.isArray(params.params) || isRecord(params.params) ? null : "mausbot.data.query params: a list for ? or $1, or an object for $name.";
-    case "mausbot/state/get":
-    case "mausbot/state/set":
+      return params.params === undefined || Array.isArray(params.params) || isRecord(params.params) ? null : "nela.data.query params: a list for ? or $1, or an object for $name.";
+    case "nela/state/get":
+    case "nela/state/set":
       return key(params.key) ? null : `A state key is text of 1 to ${APP_LIMITS.pageStateKeyChars} characters.`;
-    case "mausbot/state/keys":
-    case "mausbot/connectors/list":
+    case "nela/state/keys":
+    case "nela/connectors/list":
       return null;
-    case "mausbot/connectors/call": {
-      if (!pageConnectorTarget(params, [])) return "mausbot.connectors.call needs (connector or server, tool name, arguments object).";
-      if (params.arguments !== undefined && !isRecord(params.arguments)) return "mausbot.connectors.call arguments: one object.";
+    case "nela/connectors/call": {
+      if (!pageConnectorTarget(params, [])) return "nela.connectors.call needs (connector or server, tool name, arguments object).";
+      if (params.arguments !== undefined && !isRecord(params.arguments)) return "nela.connectors.call arguments: one object.";
       const bytes = jsonBytes(params.arguments ?? {});
-      return bytes === null || bytes > APP_LIMITS.pageConnectorArgsBytes ? `mausbot.connectors.call arguments: at most ${APP_LIMITS.pageConnectorArgsBytes} bytes of JSON.` : null;
+      return bytes === null || bytes > APP_LIMITS.pageConnectorArgsBytes ? `nela.connectors.call arguments: at most ${APP_LIMITS.pageConnectorArgsBytes} bytes of JSON.` : null;
     }
   }
 }
 
 /** Only what the host should send on: a connector call's own fields, with the host's word on engagement. */
 function pageParamsSent(method: PageRpcMethod, params: Record<string, unknown>, target: PageConnectorTarget | null, engaged: () => boolean): Record<string, unknown> {
-  if (method === "mausbot/connectors/list") return {};
+  if (method === "nela/connectors/list") return {};
   if (!target) return params;
   return { ...target, arguments: isRecord(params.arguments) ? params.arguments : {}, engaged: engaged() };
 }
@@ -366,7 +366,7 @@ export function createAppBridge(options: AppBridgeOptions): AppBridge {
     if (use === "connectors" ? !declared.length : !doc.can[use]) return fail(id, RPC_HOST_REFUSED, pageUseRefusal(use, Boolean(doc.room)));
     const problem = pageParamsProblem(method, params);
     if (problem) return fail(id, RPC_INVALID_PARAMS, problem);
-    const target = method === "mausbot/connectors/call" ? pageConnectorTarget(params, declared)! : null;
+    const target = method === "nela/connectors/call" ? pageConnectorTarget(params, declared)! : null;
     if (target && !declaredConnectorTool(declared, target)) return fail(id, RPC_HOST_REFUSED, pageConnectorUndeclared(target));
     if (!rates.rpc.take()) return fail(id, RPC_HOST_REFUSED, "Too many calls from this page. Wait a moment.");
     try {
@@ -382,7 +382,7 @@ export function createAppBridge(options: AppBridgeOptions): AppBridge {
       answeredInitialize = true;
       return respond(id, {
         protocolVersion: APP_PROTOCOL_VERSION,
-        hostInfo: { name: "mausbot", version: options.hostVersion },
+        hostInfo: { name: "nela", version: options.hostVersion },
         hostCapabilities: hostCapabilitiesFor(doc),
         hostContext: context,
       });

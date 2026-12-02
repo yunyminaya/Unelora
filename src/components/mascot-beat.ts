@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import type { MausMotion, MausState } from "@/lib/mascot";
+import type { VelaMotion, VelaState } from "@/lib/mascot";
 
 /** How long a motion beat (a blink, a spin, a face for a moment) plays; the longest beat fits inside it. */
 export const MOTION_BEAT_MS = 1400;
 
 interface MotionFaces
   extends Partial<
-    Record<Exclude<MausMotion, "none">, { state?: MausState; blink?: boolean; spin?: number }>
+    Record<Exclude<VelaMotion, "none">, { state?: VelaState; blink?: boolean; spin?: number }>
   > {}
 
 export const MOTION_FACE: MotionFaces = {
@@ -27,8 +27,8 @@ export const MOTION_FACE: MotionFaces = {
 /** The state a beat puts on the face while it plays. A beat's face ends with it: a caller that stops animating mid-beat
  * leaves the bot's own state, not the beat's, and a beat with no face of its own (a blink) that cuts a face beat short
  * ends that face too, so the bot never keeps it. */
-export function useBeatState(motion: MausMotion | undefined, motionKey: number | undefined, animated: boolean | undefined): MausState | null {
-  const [face, setFace] = useState<MausState | null>(null);
+export function useBeatState(motion: VelaMotion | undefined, motionKey: number | undefined, animated: boolean | undefined): VelaState | null {
+  const [face, setFace] = useState<VelaState | null>(null);
   useEffect(() => {
     if (motion === undefined || motion === "none" || animated === false) return setFace(null);
     const state = MOTION_FACE[motion]?.state;
@@ -43,8 +43,8 @@ export function useBeatState(motion: MausMotion | undefined, motionKey: number |
 /** The store keeps the last beat it played for a bot, so a beat counts as playing only from the render that brings its
  * key until MOTION_BEAT_MS later. A face that animates "while a beat plays" then rests again once it ends, instead of
  * moving at the frame rate for as long as the chat stays open. */
-export function useMotionBeat(motion: MausMotion | undefined, motionKey: number): boolean {
-  const [ended, setEnded] = useState<{ motion: MausMotion; key: number } | null>(null);
+export function useMotionBeat(motion: VelaMotion | undefined, motionKey: number): boolean {
+  const [ended, setEnded] = useState<{ motion: VelaMotion; key: number } | null>(null);
   const beat = motion !== undefined && motion !== "none";
   useEffect(() => {
     if (!beat) return;

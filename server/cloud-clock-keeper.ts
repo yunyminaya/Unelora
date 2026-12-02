@@ -2,7 +2,7 @@
 // itself, from fresh HTTPS answers of independent hosts, and sets the clock only forward, only when two or more agree and say
 // it is CLOCK_STEP_MS or more behind. What wakes it: the server's "check" lines (a valid signed request far from this clock,
 // or a wake), and a slow look of its own (one host every CLOCK_LOOK_MS, all of them when that one says the clock is off), so
-// a home whose server is down still comes right. A line is only a reason to look: anything `maus` writes there can make it
+// a home whose server is down still comes right. A line is only a reason to look: anything `vela` writes there can make it
 // measure at most once a minute, never choose a time.
 //
 // Setting it: `date -u -s @<seconds>` (clock_settime), which needs CAP_SYS_TIME. A home that runs as its own VM has its

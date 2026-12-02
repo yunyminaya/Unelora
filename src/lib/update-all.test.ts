@@ -25,7 +25,7 @@ describe("planUpdateAll", () => {
   const servers = [
     { id: "vps", plan: { updates: true as const, current: "0.1.170", latest: "0.1.175", activeTurns: 2 } },
     { id: "nuc", plan: { updates: false as const, why: "admin-only" as const, current: "0.1.170", latest: "0.1.175" } },
-    { id: "npm", plan: { updates: false as const, why: "by-hand" as const, command: "npm install -g openmausbot@0.1.175" } },
+    { id: "npm", plan: { updates: false as const, why: "by-hand" as const, command: "npm install -g unelora@0.1.175" } },
   ];
 
   it("lists each updating server with the version it named, then this app last", () => {
@@ -43,7 +43,7 @@ describe("planUpdateAll", () => {
     const plan = planUpdateAll({ devices: [here, vps, nuc, npm, cloud], servers, app: null });
     expect(plan.skipped).toEqual([
       { deviceId: "place:nuc", name: "Garage NUC", text: "Sign in there as an admin" },
-      { deviceId: "place:npm", name: "Office box", text: "Update it by hand", command: "npm install -g openmausbot@0.1.175" },
+      { deviceId: "place:npm", name: "Office box", text: "Update it by hand", command: "npm install -g unelora@0.1.175" },
       { deviceId: "place:home", name: "Ada’s Cloud", text: "Updates by itself" },
     ]);
     expect(plan.withApp).toBe(false);

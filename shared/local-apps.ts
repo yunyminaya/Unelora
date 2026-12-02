@@ -1,4 +1,4 @@
-import type { MausColor } from "./wire.ts";
+import type { VelaColor } from "./wire.ts";
 
 /** A bot's page the person saved as an app: it runs on the computer or Cloud that keeps it, privately, and lives on
  * without the chat it came from. */
@@ -24,7 +24,7 @@ export interface LocalApp {
   icon?: string;
   botId: string;
   /** The bot that made it, while it is still here. */
-  bot: { name: string; color: MausColor } | null;
+  bot: { name: string; color: VelaColor } | null;
   /** The conversation and the page's message it was saved from. */
   threadId: string;
   messageId: string;
@@ -38,7 +38,7 @@ export interface LocalApp {
   manifest: LocalAppManifest;
   /** The conversation it came from is still there, so "Go to chat" has somewhere to go. */
   chat: boolean;
-  /** A sample app that came with MausBot: no bot made it and it has no chat (`botId`, `threadId` are empty). */
+  /** A sample app that came with Nela: no bot made it and it has no chat (`botId`, `threadId` are empty). */
   sample?: true;
   /** Whether the person asking may rename it, keep a version of it or remove it. Absent from a server that doesn't say. */
   canChange?: boolean;

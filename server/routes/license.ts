@@ -1,7 +1,7 @@
 // GET /api/license: the licence state for the owner's own Settings (plan, seats, expiry, grace left, where it was read
 // from, whether it is valid). Never the key: it is a credential, and bot shells never reach this route.
 //
-// One more reader: the MausBot connector on a connected server reads the state from the server's loopback and reports it
+// One more reader: the Nela connector on a connected server reads the state from the server's loopback and reports it
 // (connector/src/customer-run.ts). Where loopback is a service (a shared server, where every bot's shell is a local caller
 // too) it has no session, so it presents LICENSE_PROOF_HEADER, a digest of the licence it saved here, and gets six fields
 // back. Only a caller that holds a licence this server accepted can make that digest, and such a caller could read those
@@ -15,7 +15,7 @@ import { ownerOrAdmin } from "../request-auth.ts";
 import { PASS, type RouteContext } from "./pass.ts";
 
 export const LICENSE_PATH = "/api/license";
-/** The connector reads every 30 seconds; a licence it read this recently came from MausBot and is renewed by it. */
+/** The connector reads every 30 seconds; a licence it read this recently came from Nela and is renewed by it. */
 const CONNECTED_MS = 10 * 60_000;
 
 let connectorReadAt: number | null = null;
@@ -28,7 +28,7 @@ export function licenseForConnector(state: LicenseState) {
 }
 
 /** What the owner's Settings shows: the state, how many people can sign in now, whether licence files are used here at all
- * (false on a desktop or a Cloud home), whether the licence in force is one the MausBot connector delivered and still
+ * (false on a desktop or a Cloud home), whether the licence in force is one the Nela connector delivered and still
  * reads, and `shown`: whether Settings has a licence card at all. That is a server that reads licence files and has, or
  * has had, a licence, or that the connector reads; a free server that never had a licence shows nothing new. */
 export function licenseForSettings(state: LicenseState, now: number = Date.now()) {

@@ -665,8 +665,8 @@ describe("Store", () => {
     const greeting = (name: string) => store.messagesFor(store.createBot({ name }).threadId)[0]?.text;
 
     expect(greeting("Ivy")).toBe("Hi, I'm Ivy. What would you like me to do?");
-    person = "Milind Soni";
-    expect(greeting("Scout")).toBe("Hi Milind, I'm Scout. What would you like me to do?");
+    person = "Ana Soni";
+    expect(greeting("Scout")).toBe("Hi Ana, I'm Scout. What would you like me to do?");
   });
 
   it("clears provider-owned voice ids as one durable mutation", () => {
@@ -1769,19 +1769,19 @@ describe("Store", () => {
     expect(reloaded.bots[0]?.chiefOfStaff).toBe(true);
   });
 
-  it("seedIfEmpty makes the new install's Chief its MausBot in chrome, introduced, and no bot after it takes chrome or silver in turn", () => {
+  it("seedIfEmpty makes the new install's Chief its Nela in chrome, introduced, and no bot after it takes chrome or silver in turn", () => {
     const store = new Store(selection);
     store.seedIfEmpty();
     const chief = store.bots[0]!;
-    expect(chief).toMatchObject({ name: "MausBot", color: "chrome", chiefOfStaff: true, defaultBot: {} });
+    expect(chief).toMatchObject({ name: "Nela", color: "chrome", chiefOfStaff: true, defaultBot: {} });
     expect(store.messagesFor(chief.threadId).map((message) => [message.kind, message.helperIntro, message.card?.options.length])).toEqual([["options", true, 4]]);
-    expect(store.messagesFor(chief.threadId)[0]!.text).toContain("Hey! I'm MausBot. I'm new here. I'm here to be your Chief of Staff.");
+    expect(store.messagesFor(chief.threadId)[0]!.text).toContain("Hey! I'm Nela. I'm new here. I'm here to be your Chief of Staff.");
     const later = Array.from({ length: 25 }, () => store.createBot());
     expect(later.map((bot) => bot.color)).not.toContain("silver");
     expect(later.map((bot) => bot.color)).not.toContain("chrome");
     expect(later[0]?.color).toBe("blue");
-    expect(later.map((bot) => bot.name)).not.toContain("MausBot");
-    expect(new Store(selection).bot(chief.id)).toMatchObject({ name: "MausBot", color: "chrome", defaultBot: {} });
+    expect(later.map((bot) => bot.name)).not.toContain("Nela");
+    expect(new Store(selection).bot(chief.id)).toMatchObject({ name: "Nela", color: "chrome", defaultBot: {} });
   });
 
   it("seedIfEmpty leaves an existing workspace without a Chief as it is", () => {
@@ -2366,7 +2366,7 @@ describe("Store redacts bot-authored secrets on write", () => {
               name: `Use ${key}`,
               instructions: `Send a request with ${key}`,
               schedule: { type: "daily", time: "09:00", weekdays: [1] },
-              runOn: "maus",
+              runOn: "vela",
               durationMinutes: 30,
             },
           },
@@ -2842,7 +2842,7 @@ describe("soul", () => {
   it("on a Team Cloud, gives a member's Chief's apps only to the bot it makes for that member", () => {
     const store = new Store(selection);
     const ada = "ada@acme.test";
-    const chief = store.createBot({ name: "Ada's MausBot", section: "Sales", createdBy: ada, visibility: { people: [ada] } });
+    const chief = store.createBot({ name: "Ada's Nela", section: "Sales", createdBy: ada, visibility: { people: [ada] } });
     store.patchBot(chief.id, { chiefOfStaff: true, connectorTools: { gmail: { tools: "*" }, slack: { tools: ["SLACK_SEND_MESSAGE"] } },
       connectorScopes: { apps: { gmail: "write", slack: "read" } } });
     const helper = createdBy(store, chief, "ada-helper");

@@ -60,7 +60,7 @@ In the built-in browser (and in My Chrome) a bot can also sign in with a login y
 - **Same network**: a phone on the same Wi-Fi.
 - **Private network**: anything that reaches this computer over Tailscale. It is drawn as a group of its own, with Tailscale's state.
 - **Through Unelora**: a phone using the relay.
-- **MausBot Cloud**: the Cloud, or devices signed in to it.
+- **Nela Cloud**: the Cloud, or devices signed in to it.
 - **Internet**: a server of your own at a public address.
 - **Signed in**: a browser or device paired with a code.
 - **SSH**: a server your bots work on.
@@ -79,7 +79,7 @@ Each device shows whether it is online, when it was last seen, or the one thing 
 
 - **Phone** opens Pair a phone.
 - **Computer** makes a pairing link over your private network. It shows the link and code, and says when the other computer has connected. A Cloud's page says to sign in on the other computer instead.
-- **Your own server** gives you one line to run on that machine. `npx openmausbot account login && npx openmausbot serve --tunnel` makes it reachable from anywhere; `npx openmausbot serve --tailscale` keeps it on your private network. Then **Paste the link it shows**.
+- **Your own server** gives you one line to run on that machine. `npx unelora account login && npx unelora serve --tunnel` makes it reachable from anywhere; `npx unelora serve --tailscale` keeps it on your private network. Then **Paste the link it shows**.
 - **Cloud** opens Get a Cloud.
 
 ### Private network (Tailscale)

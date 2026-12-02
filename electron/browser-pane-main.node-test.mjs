@@ -6,7 +6,7 @@ import test from "node:test";
 import { createBrowserPanes, fromAppWindow } from "./browser-pane-main.mjs";
 
 const PARTITION = "persist:omb-pane-0123456789abcdef01234567";
-const MSG = "openmausbot:browser-pane";
+const MSG = "unelora:browser-pane";
 const DOWNLOADS = "/tmp/omb-pane-downloads";
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -191,7 +191,7 @@ test("cleaned identity on request: Electron's token off everywhere but Google's 
 
 test("refuses a partition outside the pane pattern, and a profile without an egress gate", async () => {
   const { send, posted, electron } = setup();
-  send({ op: "open", browser: "bot:a", partition: "persist:openmausbot-app", egress: 41000, downloads: DOWNLOADS, identity: "native" });
+  send({ op: "open", browser: "bot:a", partition: "persist:unelora-app", egress: 41000, downloads: DOWNLOADS, identity: "native" });
   send({ op: "open", browser: "bot:a", partition: PARTITION });
   await tick();
   assert.equal(posted.length, 1);

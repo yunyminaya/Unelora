@@ -905,7 +905,7 @@ describe("phone MCP calls claim before each command sent to the phone", () => {
   const onPhone = (...command: string[]) => ["-s", "USB123", ...command];
   const DUMP = onPhone("shell", "uiautomator", "dump", "/dev/tty");
   const APPS = onPhone("shell", "cmd", "package", "query-activities", "--brief", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER");
-  const SAVED_DUMP = "/data/local/tmp/openmaus-window.xml";
+  const SAVED_DUMP = "/data/local/tmp/unelora-window.xml";
   const SAVE_READ_AND_REMOVE = onPhone("shell", `rm -f ${SAVED_DUMP}; uiautomator dump ${SAVED_DUMP} >/dev/null && cat ${SAVED_DUMP}; status=$?; rm -f ${SAVED_DUMP}; exit $status`);
   const namingTheSavedDumpWithoutRemovingIt = (commands: string[][]) =>
     commands.filter((command) => command.join(" ").includes(SAVED_DUMP) && !command.join(" ").includes(`rm -f ${SAVED_DUMP}`));

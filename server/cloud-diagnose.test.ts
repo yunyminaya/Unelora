@@ -27,7 +27,7 @@ const AWKWARD = ["jane.doe@example.com", "Tax return 2026 (final).pdf", WINDOWS 
   WINDOWS ? "sk-live-QWERTY0987654321 & co, #2 {copy}" : "line\nbreak", "..hidden", "Downloads"];
 
 function homeFixture() {
-  const home = tempDir(), data = join(home, ".openmausbot");
+  const home = tempDir(), data = join(home, ".unelora");
   for (const [folder, file] of [["workspaces/bot-abc/Project Jane", AWKWARD[1]!], ["task-workspaces/t1/node_modules/left-pad", "index.js"], ["Downloads", AWKWARD[0]!], [AWKWARD[3]!, AWKWARD[2]!]] as const) {
     const parent = folder.startsWith("workspaces") || folder.startsWith("task-workspaces") ? join(data, folder) : join(home, folder);
     mkdirSync(parent, { recursive: true });

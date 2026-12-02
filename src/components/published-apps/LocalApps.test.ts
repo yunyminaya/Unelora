@@ -95,7 +95,7 @@ const menuItem = (name: string) => [...([...document.querySelectorAll("[role=men
 describe("saved apps on the apps page", () => {
   it("says how to get one when nothing is saved, above the published apps", async () => {
     saved = [];
-    published = [{ id: "page-a", source: "page", title: "Bakery", url: "https://abcdefghijklmnopqrstuvwxyz.mausbot.page/", bot: { id: "mira", name: "Mira" },
+    published = [{ id: "page-a", source: "page", title: "Bakery", url: "https://abcdefghijklmnopqrstuvwxyz.nela.page/", bot: { id: "mira", name: "Mira" },
       threadId: "main", publishedAt: NOW, access: "link", canDelete: true }];
     await show();
     const headings = [...host.querySelectorAll("h2")].map((heading) => heading.textContent);
@@ -493,7 +493,7 @@ describe("a saved app's live data and state", () => {
     await fromPage({ jsonrpc: "2.0", id: "init", method: "ui/initialize", params: {} });
     await fromPage({ jsonrpc: "2.0", method: "ui/notifications/initialized", params: {} });
   };
-  const QUERY = { jsonrpc: "2.0", id: "q1", method: "mausbot/data/query", params: { sql: "SELECT region FROM sales" } };
+  const QUERY = { jsonrpc: "2.0", id: "q1", method: "nela/data/query", params: { sql: "SELECT region FROM sales" } };
 
   it("queries its bot's data through the page route, with its source conversation and message", async () => {
     saved = [{ ...BOARD, manifest: { name: "Sales board", uses: ["data", "state"] } }];
@@ -503,7 +503,7 @@ describe("a saved app's live data and state", () => {
     await fromPage(QUERY);
     const call = calls.find((one) => one.path.endsWith("/rpc"))!;
     expect(call).toEqual({ method: "POST", path: `/api/bots/mira/apps/m-${BOARD.id}/rpc`,
-      body: { threadId: "sales", method: "mausbot/data/query", params: { sql: "SELECT region FROM sales" } } });
+      body: { threadId: "sales", method: "nela/data/query", params: { sql: "SELECT region FROM sales" } } });
     expect(toPage.find((message) => message.id === "q1")?.result).toEqual({ columns: [{ name: "region", type: "VARCHAR" }], rows: [{ region: "north" }], truncated: false });
     expect(host.querySelector("[data-local-app-chat-gone]")).toBeNull();
   });

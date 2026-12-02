@@ -78,8 +78,8 @@ export function createSignInMail(options: { url: string; from?: string; now?: ()
       pending.set(email, entry);
       try {
         await (await transport).sendMail({
-          from: sender, to: email, subject: target ? `Your MausBot sign-in code for ${target}` : "Your MausBot sign-in code",
-          text: `Your code to sign in to ${target ?? "MausBot"} is\n\n    ${code.slice(0, 4)} ${code.slice(4)}\n\nIt works once, for the next ten minutes.\n`
+          from: sender, to: email, subject: target ? `Your Nela sign-in code for ${target}` : "Your Nela sign-in code",
+          text: `Your code to sign in to ${target ?? "Nela"} is\n\n    ${code.slice(0, 4)} ${code.slice(4)}\n\nIt works once, for the next ten minutes.\n`
             + "If you did not ask to sign in, ignore this email: nobody gets in without the code.\n",
         });
       } catch (error) {

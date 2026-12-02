@@ -29,7 +29,7 @@ export OMB_OPENROUTER_API_KEY=…        # or OMB_ANTHROPIC_API_KEY (Claude bots
 node --experimental-strip-types scripts/launch-team-board.ts
 ```
 
-It makes a temp folder for the server's HOME and data folder (never `~/.openmausbot`), starts a Team Cloud, pairs an Owner (olive@board.test) and a Member (mira@board.test) with the Admin's signed claims, and prints the URL,
+It makes a temp folder for the server's HOME and data folder (never `~/.unelora`), starts a Team Cloud, pairs an Owner (olive@board.test) and a Member (mira@board.test) with the Admin's signed claims, and prints the URL,
 both tokens and a header line `H`. Ctrl-C stops it and removes the folder. `--offline` starts it with no network at
 all, to check that it starts and pairs.
 

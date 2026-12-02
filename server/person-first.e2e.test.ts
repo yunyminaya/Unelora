@@ -25,7 +25,7 @@ it("stops a turn that keeps the person's message unread in a long tool call, and
   const owner = randomBytes(32).toString("base64url");
   const realFetch = globalThis.fetch;
   globalThis.fetch = (input, init = {}) => realFetch(input, { ...init,
-    headers: { ...Object.fromEntries(new Headers(init.headers)), "x-openmausbot-desktop-owner": owner } });
+    headers: { ...Object.fromEntries(new Headers(init.headers)), "x-unelora-desktop-owner": owner } });
   const fixture = await launchVerificationServer({ ...process.env, OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_PERSON_FIRST_MS: "1500",
     FAKE_CLAUDE_TOOL_CALLS_FILE: calls, FAKE_CLAUDE_MARKER_REPLIES: markers });
   try {
@@ -81,7 +81,7 @@ it("never queues an indeterminate steer again through person-first", async () =>
   let launched: VerificationServer | undefined;
   try {
     globalThis.fetch = (input, init = {}) => realFetch(input, { ...init,
-      headers: { ...Object.fromEntries(new Headers(init.headers)), "x-openmausbot-desktop-owner": owner } });
+      headers: { ...Object.fromEntries(new Headers(init.headers)), "x-unelora-desktop-owner": owner } });
     const fixture = (launched = await launchVerificationServer({ ...process.env, OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_PERSON_FIRST_MS: "1500",
       FAKE_CODEX_COMMAND: HELD_COMMAND, FAKE_CODEX_COMMAND_GATE: gate, FAKE_CODEX_STEER_HANG: "1" },
       undefined, undefined, undefined, undefined, undefined, ["codex"]));

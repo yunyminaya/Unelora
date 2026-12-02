@@ -104,7 +104,7 @@ describe("GET /api/license", () => {
   }
   const service: RequestAuth = { kind: "loopback", scopes: ["client"], trust: "service" };
 
-  it("answers the MausBot connector on a shared server six fields of state, only for a digest of a licence this server accepted", async () => {
+  it("answers the Nela connector on a shared server six fields of state, only for a digest of a licence this server accepted", async () => {
     const key = await licensed();
     const base = await serve(service);
     const read = (proof?: string) => fetch(`${base}/api/license`, proof === undefined ? {} : { headers: { [LICENSE_PROOF_HEADER]: proof } });
@@ -151,11 +151,11 @@ describe("GET /api/license", () => {
     expect(await shown()).toBe(false);
     // Connected: the connector's read through the owner's loopback.
     const owner = await serve({ kind: "loopback", scopes: ["admin", "client"] });
-    await fetch(`${owner}/api/license`, { headers: { "x-openmausbot-connector": "customer-run" } });
+    await fetch(`${owner}/api/license`, { headers: { "x-unelora-connector": "customer-run" } });
     expect(await shown()).toBe(true);
     resetLicenseRouteForTests();
     // The same header from a bot's shell on a shared server, without a proof, is refused and changes nothing.
-    await fetch(`${await serve(service)}/api/license`, { headers: { "x-openmausbot-connector": "customer-run" } });
+    await fetch(`${await serve(service)}/api/license`, { headers: { "x-unelora-connector": "customer-run" } });
     expect(await shown()).toBe(false);
     // A licence, even one this server refused, shows the card from then on.
     writeFileSync(join(data, "license.key"), "omb1.not.genuine");
@@ -168,7 +168,7 @@ describe("GET /api/license", () => {
     const key = await licensed();
     const owner = await serve(session(["admin", "client"]));
     expect(await (await fetch(`${owner}/api/license`)).json()).toMatchObject({ valid: true, seats: 20, seatsUsed: 23, seatDomains: ["@acme.test"], files: true, connected: false, shown: true });
-    // The connector's read marks the licence as delivered by MausBot; an owner's own read with a digest counts as well.
+    // The connector's read marks the licence as delivered by Nela; an owner's own read with a digest counts as well.
     const connector = await serve(service);
     expect((await fetch(`${connector}/api/license`, { headers: { [LICENSE_PROOF_HEADER]: licenseStateProof(key) } })).status).toBe(200);
     expect(await (await fetch(`${owner}/api/license`)).json()).toMatchObject({ source: "file", connected: true });

@@ -32,7 +32,7 @@ export const FLEET_ID = "*";
 export const CLOUD_HOME_FLEET_SEND_LIMIT = 20_000;
 export const CLOUD_HOME_FLEET_REGISTER_LIMIT = 6_000;
 /** One Cloud home's sends an hour: 1% of the fleet's, so no single home can use up what every other home shares. The
- * Admin applies the same (openmaus-cloud server/cloud-push.ts PUSH_SEND_LIMIT). An installation keeps PUSH_SEND_LIMIT. */
+ * Admin applies the same (unelora-cloud server/cloud-push.ts PUSH_SEND_LIMIT). An installation keeps PUSH_SEND_LIMIT. */
 export const CLOUD_HOME_SEND_LIMIT = 200;
 
 const FLEET_SENDS: PushLimit = { owner: FLEET_ID, action: "push_send", limit: CLOUD_HOME_FLEET_SEND_LIMIT };

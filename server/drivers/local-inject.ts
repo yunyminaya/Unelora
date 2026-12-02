@@ -151,7 +151,7 @@ export function codexLocalProviderArgs(
   if (!inject || CODEX_RESERVED_PROVIDERS.has(inject.host)) return [];
   const host = localHost(inject.host);
   if (!host) return [];
-  const envKey = `OPENMAUSBOT_LOCAL_${host.id.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}_API_KEY`;
+  const envKey = `UNELORA_LOCAL_${host.id.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}_API_KEY`;
   env[envKey] = hostApiKey(host, env);
   return [
     "-c",
@@ -442,7 +442,7 @@ export async function mergeLocalInject(
   platform: NodeJS.Platform = process.platform,
 ): Promise<ModelCatalog> {
   const vitest = env.VITEST ?? process.env.VITEST;
-  const probe = env.OPENMAUSBOT_PROBE_LOCAL_INJECT ?? process.env.OPENMAUSBOT_PROBE_LOCAL_INJECT;
+  const probe = env.UNELORA_PROBE_LOCAL_INJECT ?? process.env.UNELORA_PROBE_LOCAL_INJECT;
   if (vitest === "true" && probe !== "1") return catalog;
   // An engine's own config lists whatever it was last told to run, which may be a name that carries a window.
   catalog = { ...catalog, options: catalog.options.filter((option) => !isContextName(option.id)) };

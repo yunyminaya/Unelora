@@ -23,7 +23,7 @@ const NOTES = `## What's new in 0.1.175
 
 
 
-**npm:** \`npx openmausbot@0.1.175\` · https://www.npmjs.com/package/openmausbot/v/0.1.175
+**npm:** \`npx unelora@0.1.175\` · https://www.npmjs.com/package/unelora/v/0.1.175
 `;
 
 const entry = (sections: ReleaseEntry["sections"], version = "0.1.175"): ReleaseEntry => ({ version, date: "2026-11-21T05:17:00Z", sections });

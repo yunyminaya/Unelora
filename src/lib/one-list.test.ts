@@ -72,8 +72,8 @@ describe("the one list's departments", () => {
 
   it("a pinned bot or a Chief outside any department stays where its own page draws it and is not laid out", () => {
     const keyOf = keyed("cloud");
-    const laid = layOneList({ certain: true, homeBots: [], homeSections: [], otherBots: [bot("maus", { chiefOfStaff: true }), bot("pin", { pinned: true }), bot("scout")], arranged: [], keyOf, landing: "My Cloud" });
-    expect(laid.bots.map((b) => [b.id, b.section ?? ""])).toEqual([["maus", ""], ["pin", ""], ["scout", "My Cloud"]]);
+    const laid = layOneList({ certain: true, homeBots: [], homeSections: [], otherBots: [bot("vela", { chiefOfStaff: true }), bot("pin", { pinned: true }), bot("scout")], arranged: [], keyOf, landing: "My Cloud" });
+    expect(laid.bots.map((b) => [b.id, b.section ?? ""])).toEqual([["vela", ""], ["pin", ""], ["scout", "My Cloud"]]);
   });
 
   it("pinned bots keep their own order across departments, as with the switch off", () => {

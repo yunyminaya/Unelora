@@ -169,7 +169,7 @@ describe("the boxed VPS computer's host-side proxy", () => {
   });
 
   it("the engine's shim reaches the VPS proxy's tools with the turn's capability", async () => {
-    await expect(call("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "engine", version: "1" } })).resolves.toMatchObject({ result: { serverInfo: { name: "openmausbot-computer" } } });
+    await expect(call("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "engine", version: "1" } })).resolves.toMatchObject({ result: { serverInfo: { name: "unelora-computer" } } });
     await expect(call("tools/list", {}, 2)).resolves.toEqual({ jsonrpc: "2.0", id: 2, result: { tools: [{ name: "screenshot-a" }] } });
     await expect(call("tools/call", { name: "screenshot", arguments: {} }, 3)).resolves.toEqual({ jsonrpc: "2.0", id: 3, result: { content: [{ type: "text", text: "did screenshot #1 on a" }] } });
     expect(relayed.at(-2)).toMatchObject({ auth: `Bearer ${TOKEN}`, body: { method: "tools/list" } });

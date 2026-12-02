@@ -24,7 +24,7 @@ export const CLOUD_HOME_PUSH_ACTIONS: Readonly<Record<string, "register" | "unre
 };
 export const CLOUD_HOME_PUSH_ADMIN_PATH = "/api/cloud/machines/push/";
 
-/** Must match the Admin's `cloudHomePushSignature` (openmaus-cloud server/cloud-push.ts): the action is signed, so a
+/** Must match the Admin's `cloudHomePushSignature` (unelora-cloud server/cloud-push.ts): the action is signed, so a
  * request signed for one route is never accepted by another. */
 export function cloudHomePushSignature(secret: string, machineId: string, action: string, timestamp: string, nonce: string, body: string): string {
   const bodyHash = createHash("sha256").update(body).digest("hex");

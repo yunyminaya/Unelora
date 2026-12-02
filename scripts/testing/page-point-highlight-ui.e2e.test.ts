@@ -31,7 +31,7 @@ window.addEventListener('pointermove', function (event) {
 setInterval(function () {
   var phrase = document.querySelector('#phrase').getBoundingClientRect();
   var pin = document.querySelector('#pin').getBoundingClientRect();
-  var highlights = CSS.highlights && CSS.highlights.get('mausbot-point-selection');
+  var highlights = CSS.highlights && CSS.highlights.get('nela-point-selection');
   var y = phrase.top + phrase.height / 2;
   parent.postMessage({ fixture: 'point-highlight',
     phrase: { left: phrase.left, right: phrase.right, top: phrase.top, height: phrase.height },
@@ -39,7 +39,7 @@ setInterval(function () {
     hits: [document.elementFromPoint(phrase.left + 1, y)?.id, document.elementFromPoint(phrase.right - 1, y)?.id],
     moves: moves, selected: String(document.getSelection()), cursor: document.documentElement.style.cursor, theme: document.documentElement.dataset.theme,
     highlights: highlights ? Array.from(highlights, function (range) { return range.toString(); }) : null,
-    marks: Array.from(document.querySelectorAll('[data-mausbot-point=mark]'), function (mark) {
+    marks: Array.from(document.querySelectorAll('[data-nela-point=mark]'), function (mark) {
       return { number: mark.textContent, display: mark.style.display };
     })
   }, '*');

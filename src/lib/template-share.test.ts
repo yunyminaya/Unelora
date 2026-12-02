@@ -26,7 +26,7 @@ describe("a template's words", () => {
 
   it("shows a credit only when it names somebody", () => {
     expect(creditShown(" Jane Doe ")).toBe("Jane Doe");
-    for (const nobody of [undefined, "", " ", "Community", "MausBot community", "MausBot user", "mausbot USER"]) expect(creditShown(nobody)).toBeNull();
+    for (const nobody of [undefined, "", " ", "Community", "Nela community", "Nela user", "nela USER"]) expect(creditShown(nobody)).toBeNull();
   });
 });
 
@@ -58,7 +58,7 @@ describe("a gallery team's details", () => {
   });
 
   it("reads a legacy team file by its members", () => {
-    expect(templateDetailsOf({ format: "openmaus.team", version: 2, team: { name: "Sales crew", members: [{ key: "a", name: "Lead finder", appearance: { color: "cyan" } }] } }))
+    expect(templateDetailsOf({ format: "unelora.team", version: 2, team: { name: "Sales crew", members: [{ key: "a", name: "Lead finder", appearance: { color: "cyan" } }] } }))
       .toMatchObject({ name: "Sales crew", bots: [{ name: "Lead finder", color: "cyan" }] });
   });
 

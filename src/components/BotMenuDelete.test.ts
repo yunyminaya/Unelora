@@ -5,7 +5,7 @@ import { allThreadRows, closedThreadRows, deleteAllThreads, deleteAllThreadsCopy
 vi.mock("@/state/store", async (original) => ({ ...await original<typeof import("@/state/store")>(), api: vi.fn() }));
 
 const bot: Bot = {
-  id: "maus", threadId: "open", name: "Maus", title: "", description: "", notifications: true,
+  id: "vela", threadId: "open", name: "Vela", title: "", description: "", notifications: true,
   color: "green", unread: false, messages: [], modelSelection: { instanceId: "fake", model: "test" },
   tasks: [
     { threadId: "open", title: "Open chat", createdAt: 3 },
@@ -33,12 +33,12 @@ describe("delete all threads", () => {
 
   it("sends every thread, running ones too, and says plainly which were kept", async () => {
     const post = vi.mocked(api);
-    post.mockResolvedValueOnce({ deleted: ["pinned"], refused: [{ threadId: "open", reason: "busy" }], bot: { id: "maus" } });
+    post.mockResolvedValueOnce({ deleted: ["pinned"], refused: [{ threadId: "open", reason: "busy" }], bot: { id: "vela" } });
     const dispatch = vi.fn();
 
     await deleteAllThreads({ ...bot, busy: true, activity: "working" }, dispatch);
 
-    expect(post).toHaveBeenCalledWith("/api/bots/maus/tasks/delete", { method: "POST", body: JSON.stringify({ threadIds: ["open", "pinned"] }) });
+    expect(post).toHaveBeenCalledWith("/api/bots/vela/tasks/delete", { method: "POST", body: JSON.stringify({ threadIds: ["open", "pinned"] }) });
     expect(dispatch).toHaveBeenLastCalledWith({ type: "notice", notice: { kind: "note", botName: null, text: "Deleted: 1. Kept because they are running: 1." } });
   });
 });
@@ -71,12 +71,12 @@ describe("delete closed threads", () => {
 
   it("sends only the closed threads", async () => {
     const post = vi.mocked(api);
-    post.mockResolvedValueOnce({ deleted: ["done", "old"], refused: [], bot: { id: "maus" } });
+    post.mockResolvedValueOnce({ deleted: ["done", "old"], refused: [], bot: { id: "vela" } });
     const dispatch = vi.fn();
 
     await deleteAllThreads(closedBot, dispatch, "closed");
 
-    expect(post).toHaveBeenLastCalledWith("/api/bots/maus/tasks/delete", { method: "POST", body: JSON.stringify({ threadIds: ["done", "old"], scope: "closed" }) });
+    expect(post).toHaveBeenLastCalledWith("/api/bots/vela/tasks/delete", { method: "POST", body: JSON.stringify({ threadIds: ["done", "old"], scope: "closed" }) });
     expect(dispatch).toHaveBeenLastCalledWith({ type: "notice", notice: { kind: "note", botName: null, text: "Deleted: 2." } });
   });
 
@@ -92,7 +92,7 @@ describe("delete closed threads", () => {
 
   it("says how many were kept because they were reopened or pinned meanwhile", async () => {
     const post = vi.mocked(api);
-    post.mockResolvedValueOnce({ deleted: ["old"], refused: [{ threadId: "done", reason: "not-closed" }], bot: { id: "maus" } });
+    post.mockResolvedValueOnce({ deleted: ["old"], refused: [{ threadId: "done", reason: "not-closed" }], bot: { id: "vela" } });
     const dispatch = vi.fn();
 
     await deleteAllThreads(closedBot, dispatch, "closed");

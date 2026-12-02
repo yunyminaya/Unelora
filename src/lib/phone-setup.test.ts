@@ -212,12 +212,12 @@ describe("phone setup flow", () => {
     expect(secureAddressRequestLapsed(account("connecting"), waiting)).toBe(false);
     expect(secureAddressRequestLapsed(account("error"), waiting)).toBe(false);
     expect(secureAddressRequestLapsed(
-      { ...account("ready"), endpoint: "https://c-opaque.openmausbot.com" },
+      { ...account("ready"), endpoint: "https://c-opaque.unelora.com" },
       waiting,
     )).toBe(false);
     expect(secureAddressRequestLapsed(account("ready"), {
       enabled: true,
-      endpoints: [{ kind: "hosted", url: "https://c-opaque.openmausbot.com", priority: 0 }],
+      endpoints: [{ kind: "hosted", url: "https://c-opaque.unelora.com", priority: 0 }],
     })).toBe(false);
     expect(secureAddressRequestLapsed(account("ready"), { enabled: false })).toBe(false);
     expect(secureAddressRequestLapsed(null, waiting)).toBe(false);
@@ -229,7 +229,7 @@ describe("phone setup flow", () => {
       enabled: true, port: 8810, endpoints: [], lan: "192.168.1.34",
       routes: { relay: { on: true } }, e2e: { enabled: true },
     };
-    const withAddress = { ...account("ready"), endpoint: "https://c-opaque.openmausbot.com" };
+    const withAddress = { ...account("ready"), endpoint: "https://c-opaque.unelora.com" };
     expect(relayServesPairing(account("ready"), relayOn)).toBe(true);
     // A stored address that has not answered (yet) does not hold the code.
     expect(relayServesPairing(withAddress, relayOn)).toBe(true);
@@ -463,9 +463,9 @@ describe("phone setup flow", () => {
     });
     const device = newlyPairedDevice(started.baselineDeviceIds, [
       { id: "old", name: "Old phone" },
-      { id: "new", name: "Milind’s iPhone" },
+      { id: "new", name: "Ana’s iPhone" },
     ]);
-    expect(device?.name).toBe("Milind’s iPhone");
+    expect(device?.name).toBe("Ana’s iPhone");
 
     const success = phoneSetupReducer(started, {
       type: "paired",
@@ -502,7 +502,7 @@ describe("phone setup flow", () => {
     expect(pairingOpen.baselineDeviceIds).toEqual(["old-1", "old-2", "old-3"]);
     expect(newlyPairedDeviceForFlow(pairingOpen, historicalDevices)).toBeNull();
 
-    const newPhone = { id: "new-1", name: "Milind’s iPhone" };
+    const newPhone = { id: "new-1", name: "Ana’s iPhone" };
     expect(newlyPairedDeviceForFlow(pairingOpen, [...historicalDevices, newPhone])).toBe(newPhone);
 
     const success = phoneSetupReducer(pairingOpen, {

@@ -1,4 +1,4 @@
-// A saved app opened from its launcher on this computer (openmausbot://app/<id>?window=1, by open-url on macOS or as an
+// A saved app opened from its launcher on this computer (unelora://app/<id>?window=1, by open-url on macOS or as an
 // argument of a first or second launch elsewhere): held until the app and its server are up, then opened in the app's
 // own window, never in the main one.
 import { parseAppLink } from "./app-link.mjs";

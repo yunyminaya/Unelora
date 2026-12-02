@@ -32,7 +32,7 @@ function world(t, platform) {
   const login = createOpenAtLogin({ app, file: loginFile, platform, home: dir, env: { XDG_CONFIG_HOME: path.join(dir, "config") }, execPath: "/opt/omb/omb" });
   let lent = false;
   const make = () => createAlwaysOnHome({ file: path.join(dir, "always-on-home.json"), loginItem: login, blocker, isOnBattery: () => false, lending: () => lent, platform, lookMs: 3_600_000 });
-  const autostart = path.join(dir, "config", "autostart", "openmausbot.desktop");
+  const autostart = path.join(dir, "config", "autostart", "unelora.desktop");
   return {
     login, items, make, home: make(),
     /** Lending starts or stops: its own login item follows, as main's sharing onChange does. */

@@ -64,7 +64,7 @@ it("lets the Chief list and change a shared bot in its department, on the card w
   expect(chief).toMatchObject({ chiefOfStaff: true, managedSections: ["Editing"], visibility: { people: ["ada@example.test", "bo@example.test"] } });
   expect([editor.visibility, desk.visibility ?? "everyone", payroll.visibility]).toEqual([{ people: ["ada@example.test"] }, "everyone", "admins"]);
   const minted = await fetch(fixture.info.url + "/api/testing/internal-capability", {
-    method: "POST", headers: { "content-type": "application/json", "x-openmausbot-test-capability": key },
+    method: "POST", headers: { "content-type": "application/json", "x-unelora-test-capability": key },
     body: JSON.stringify({ botId: chief.id, threadId: chief.threadId, kind: "agents" }),
   });
   expect(minted.status).toBe(201);

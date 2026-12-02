@@ -18,9 +18,9 @@ import {
 const frame: NotifyFrame = {
   kind: "done",
   botId: "bot-1",
-  botName: "Maus",
+  botName: "Vela",
   threadId: "thread-1",
-  title: "Maus finished",
+  title: "Vela finished",
   body: "All done",
 };
 
@@ -90,7 +90,7 @@ describe("desktop notifications", () => {
 
   it("keeps scheduled reports on their own switch, apart from chat replies", () => {
     const { notices } = installNotification("granted");
-    const report: NotifyFrame = { ...frame, routine: true, title: "Maus finished: Daily digest" };
+    const report: NotifyFrame = { ...frame, routine: true, title: "Vela finished: Daily digest" };
     sounds.finished = false;
     showNotification(frame, vi.fn());
     showNotification(report, vi.fn());
@@ -106,7 +106,7 @@ describe("desktop notifications", () => {
     const { notices } = installNotification("granted");
     showNotification(frame, vi.fn());
     expect(notices).toHaveLength(1);
-    expect(notices[0]).toMatchObject({ title: frame.title, options: { body: frame.body, tag: `openmausbot:${frame.botId}` } });
+    expect(notices[0]).toMatchObject({ title: frame.title, options: { body: frame.body, tag: `unelora:${frame.botId}` } });
   });
 
   it("stays quiet only when the exact target thread is already visible", () => {
@@ -123,7 +123,7 @@ describe("desktop notifications", () => {
     showNotification({ ...frame, kind: "spend", title: "Monthly spend limit reached" }, vi.fn(), "https://avatar.test/a.png", frame.threadId);
 
     expect(notices).toHaveLength(1);
-    expect(notices[0]!.options).toMatchObject({ tag: "openmausbot:spend", icon: undefined });
+    expect(notices[0]!.options).toMatchObject({ tag: "unelora:spend", icon: undefined });
   });
 
   it("shows a stored Markdown body as plain text", () => {
@@ -164,10 +164,10 @@ describe("desktop notifications", () => {
       vi.fn(),
     );
 
-    expect(notices[0]?.options?.tag).toBe(`openmausbot:${frame.botId}`);
-    expect(notices[1]?.options?.tag).toBe(`openmausbot:${frame.botId}`);
+    expect(notices[0]?.options?.tag).toBe(`unelora:${frame.botId}`);
+    expect(notices[1]?.options?.tag).toBe(`unelora:${frame.botId}`);
     showNotification({ ...frame, botId: "bot-2" }, vi.fn());
-    expect(notices[2]?.options?.tag).toBe(`openmausbot:bot-2`);
+    expect(notices[2]?.options?.tag).toBe(`unelora:bot-2`);
   });
 
   it("carries the bot's avatar when its profile has one", () => {
@@ -196,7 +196,7 @@ describe("on the desktop app, where main shows the banner so its click outlives 
     showNotification(frame, vi.fn(), "/api/attachments/face.png");
     await flush();
     expect(show).toHaveBeenCalledWith({
-      title: frame.title, body: frame.body, tag: "openmausbot:bot-1", silent: false, picture: "/api/attachments/face.png", botId: "bot-1", threadId: "thread-1",
+      title: frame.title, body: frame.body, tag: "unelora:bot-1", silent: false, picture: "/api/attachments/face.png", botId: "bot-1", threadId: "thread-1",
     });
     expect(notices).toHaveLength(0);
   });
@@ -257,7 +257,7 @@ describe("notification sounds", () => {
 describe("buildNotificationOptions", () => {
   it("keys coalescing on botId and omits a missing avatar", () => {
     expect(buildNotificationOptions({ id: "bot-9" })).toEqual({
-      tag: "openmausbot:bot-9",
+      tag: "unelora:bot-9",
       icon: undefined,
     });
   });
@@ -269,7 +269,7 @@ describe("notification titles", () => {
   it.each(["en", "pt-br"] as const)("displays the server's title unchanged with client language %s", (language) => {
     const { notices } = installNotification("granted");
     setLocale(language);
-    for (const title of ["Maus em Launch tem uma pergunta", "Maus in Launch has a question", "Maus in Launch hat eine Frage"]) {
+    for (const title of ["Vela em Launch tem uma pergunta", "Vela in Launch has a question", "Vela in Launch hat eine Frage"]) {
       showNotification({ ...frame, kind: "question", groupId: "g1", title }, vi.fn());
       expect(notices.at(-1)?.title).toBe(title);
     }

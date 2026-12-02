@@ -25,7 +25,7 @@ beforeAll(async () => {
   expect(await runControlOmb(["doctor", "--url", fixture.info.url])).toMatchObject({ ok: true });
   const { bot } = await api("POST", "/api/bots", { name: "Histogram grouping" });
   botId = bot.id;
-  ({ token } = await api("POST", "/api/testing/internal-capability", { botId, threadId: bot.threadId, kind: "data" }, { "x-openmausbot-test-capability": key }));
+  ({ token } = await api("POST", "/api/testing/internal-capability", { botId, threadId: bot.threadId, kind: "data" }, { "x-unelora-test-capability": key }));
 }, 60_000);
 afterAll(async () => { await fixture?.close(); });
 

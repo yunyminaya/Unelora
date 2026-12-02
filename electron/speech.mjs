@@ -119,7 +119,7 @@ function startWindowsSpeech(sink, endpointMs) {
   let sessionDir;
   let script;
   try {
-    sessionDir = mkdtempSync(path.join(app.getPath("temp"), "openmausbot-speech-"));
+    sessionDir = mkdtempSync(path.join(app.getPath("temp"), "unelora-speech-"));
     script = path.join(sessionDir, "speech-helper.ps1");
     writeFileSync(script, readFileSync(WINDOWS_HELPER));
     writeFileSync(path.join(sessionDir, "speech-helper-onecore.ps1"), readFileSync(WINDOWS_ONECORE_HELPER));
@@ -217,7 +217,7 @@ export function startSpeech(target, options = {}) {
   }
 
   // A direct spawn loses the bundle identity and TCC kills it; LaunchServices keeps it. `open` sends stdout/stderr to files, tailed here.
-  const sessionDir = mkdtempSync(path.join(app.getPath("temp"), "openmausbot-speech-"));
+  const sessionDir = mkdtempSync(path.join(app.getPath("temp"), "unelora-speech-"));
   const outputPath = path.join(sessionDir, "stdout.ndjson");
   const errorPath = path.join(sessionDir, "stderr.log");
   const stopPath = path.join(sessionDir, "stop");

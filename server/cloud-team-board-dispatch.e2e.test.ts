@@ -42,7 +42,7 @@ const add = async (token: string, body: Record<string, unknown>) => {
 };
 /** The usage rows the Team Cloud booked for one thread. */
 const usageRows = (threadId: string) => {
-  const dir = join(team.home, ".openmausbot", "usage");
+  const dir = join(team.home, ".unelora", "usage");
   if (!existsSync(dir)) return [];
   return readdirSync(dir).filter((name) => /^\d{4}-\d{2}\.jsonl$/.test(name)).flatMap((name) => readFileSync(join(dir, name), "utf8").split("\n").filter(Boolean).map((row) => JSON.parse(row) as { threadId: string; botId: string; trigger: { kind: string } }))
     .filter((row) => row.threadId === threadId);

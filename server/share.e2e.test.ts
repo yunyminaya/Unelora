@@ -8,7 +8,7 @@ import { TEMPLATE_SHARE_MESSAGE } from "../shared/share-card.ts";
 
 const KEY = "sk-ant-api03-SHAREFIXTUREKEY000000000000000000";
 const MEMORY_MARKER = "MEMORY_FIXTURE_Acme_contact_jane";
-const PRIVATE_LINE = "Quotes live in /Users/danarivera/Clients/quotes and /Users/danarivera/.openmausbot/workspaces/7c9e6679-7425-40de-944b-e07fc1f90ae7/out.md; ask dana@rivera-sales.com or +1 (415) 555-0132.";
+const PRIVATE_LINE = "Quotes live in /Users/danarivera/Clients/quotes and /Users/danarivera/.unelora/workspaces/7c9e6679-7425-40de-944b-e07fc1f90ae7/out.md; ask dana@rivera-sales.com or +1 (415) 555-0132.";
 const CHAT_MARKER = "CHAT_FIXTURE_the_Acme_renewal";
 const MCP_TOKEN = "MCPFIXTURETOKEN0123456789";
 const skill = (name: string) => `---\nname: ${name}\ndescription: ${name} steps.\n---\n\n# ${name}\n\nQuote the list price.\n`;
@@ -74,7 +74,7 @@ describe("templates on a throwaway server", () => {
 
   it("a bot shares itself from chat: one card, a folder with no chats, memory or keys, and an equivalent bot when it is added back", async () => {
     const seeded = await api("POST", "/api/teams/import", {
-      format: "openmaus.package", version: 2,
+      format: "unelora.package", version: 2,
       package: {
         id: "sales-helper", release: "1.0.0", name: "Sales helper", tagline: "Quotes prices.", summary: "Helps with quotes.", category: "Sales",
         author: { name: "Fixture" }, license: "MIT", outcomes: ["Quotes."], setupMinutes: 2, requirements: { apps: [], capabilities: [] },

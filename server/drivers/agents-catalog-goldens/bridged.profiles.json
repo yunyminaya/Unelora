@@ -540,7 +540,7 @@
       "use_tool"
     ]
   },
-  "default+mausbot": {
+  "default+nela": {
     "bytes": 18385,
     "sha256": "d93c244c9d71f48356aae806fbdd18940a11eccfcedbd755d4ec05a785684d70",
     "tools": [
@@ -564,7 +564,7 @@
       "use_tool"
     ]
   },
-  "skills+shared+voice+mausbot": {
+  "skills+shared+voice+nela": {
     "bytes": 19233,
     "sha256": "0a82fed25b138bdbfe84631d64e15127c42e62ce57ad352a98f8e0c165d55bae",
     "tools": [

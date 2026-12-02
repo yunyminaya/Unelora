@@ -19,7 +19,7 @@ let root: string, dataDir: string, home: string, claude: string, codex: string;
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "engine-session-sweep-"));
   home = join(root, "home");
-  dataDir = join(home, ".openmausbot");
+  dataDir = join(home, ".unelora");
   claude = join(home, ".claude");
   codex = join(dataDir, "providers", "codex-own", "h1", "codex");
   mkdirSync(join(dataDir, "events"), { recursive: true });
@@ -131,7 +131,7 @@ describe("the engine sessions' switch and inputs", () => {
 });
 
 describe("sweepEngineSessions", () => {
-  it("removes MausBot's ended sessions a week idle and the CLI's old logs, and nothing else", async () => {
+  it("removes Nela's ended sessions a week idle and the CLI's old logs, and nothing else", async () => {
     const files = seed();
     const result = await sweepEngineSessions(await deps("on"));
     expect(result.sessions).toBe(1);

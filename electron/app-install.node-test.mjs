@@ -43,8 +43,8 @@ test("app ids: only a saved app's id, which launchers and bundle ids are made fr
   for (const id of ["", "notes", "la_short", `${L("notes")}x`, "la_aaaaaaaaaaaaaa b", "la_aaaaaaaaaaaaaa/b", "la_aaaaaaaaaaaaaa.b", "la_aaaaaaaaaaaaa'b", 5, null]) {
     assert.equal(validAppId(id), false, String(id));
   }
-  assert.equal(launcherLink(L("notes")), `openmausbot://app/${L("notes")}?window=1`);
-  assert.match(launcherBundleId(L("notes")), /^com\.openmausbot\.app\.localapp\.[0-9a-f]{16}$/);
+  assert.equal(launcherLink(L("notes")), `unelora://app/${L("notes")}?window=1`);
+  assert.match(launcherBundleId(L("notes")), /^com\.unelora\.app\.localapp\.[0-9a-f]{16}$/);
   assert.notEqual(launcherBundleId(L("notes")), launcherBundleId(L("notes2")));
   assert.equal(launcherBundleId(L("notes"), "bad id;rm"), launcherBundleId(L("notes")));
   assert.equal(windowsAppUserModelId(L("notes")), launcherBundleId(L("notes")));
@@ -63,15 +63,15 @@ test("Info.plist names the app, a bundle id of its own, the id marker and no Doc
   assert.throws(() => macInfoPlist({ id: "x'y", name: "N" }));
   assert.equal(macLauncherScript({ id: L("notes") }),
     `#!/bin/sh\n/usr/bin/open -b 'com.unelora.app' '${launcherLink(L("notes"))}' 2>/dev/null || exec /usr/bin/open '${launcherLink(L("notes"))}'\n`);
-  assert.match(macLauncherScript({ id: L("notes"), hostBundleId: "x'; rm -rf ~" }), /open -b 'com\.openmausbot\.app'/);
+  assert.match(macLauncherScript({ id: L("notes"), hostBundleId: "x'; rm -rf ~" }), /open -b 'com\.unelora\.app'/);
   assert.throws(() => macLauncherScript({ id: "a;b" }));
 });
 
 test("desktop entry and Windows shortcut carry the link, quoted executable and id marker", () => {
-  const entry = desktopEntry({ id: L("notes"), name: "My\nNotes", executable: "/home/u/My Apps/100%$x\\y.AppImage", iconPath: "/home/u/.local/share/icons/mausbot-apps/i.png" });
+  const entry = desktopEntry({ id: L("notes"), name: "My\nNotes", executable: "/home/u/My Apps/100%$x\\y.AppImage", iconPath: "/home/u/.local/share/icons/nela-apps/i.png" });
   assert.match(entry, /^Name=My\\nNotes$/m);
-  assert.match(entry, /^Exec="\/home\/u\/My Apps\/100%%\\\\\$x\\\\\\\\y\.AppImage" "openmausbot:\/\/app\/la_notes00000000000\?window=1"$/m);
-  assert.match(entry, /^Icon=\/home\/u\/\.local\/share\/icons\/mausbot-apps\/i\.png$/m);
+  assert.match(entry, /^Exec="\/home\/u\/My Apps\/100%%\\\\\$x\\\\\\\\y\.AppImage" "unelora:\/\/app\/la_notes00000000000\?window=1"$/m);
+  assert.match(entry, /^Icon=\/home\/u\/\.local\/share\/icons\/nela-apps\/i\.png$/m);
   assert.match(entry, /^X-Unelora-LocalApp=la_notes00000000000$/m);
   assert.match(entry, /^Terminal=false$/m);
   assert.deepEqual(windowsShortcut({ id: L("notes"), name: "Notes", executable: "C:\\P\\Unelora.exe", iconPath: "C:\\i.ico" }), {
@@ -97,7 +97,7 @@ test("icons: PNG checks, a one-image .ico, and a letter tile", () => {
   assert.deepEqual(pngSize(letterTilePng({ id: L("x"), name: "日本", size: 32 })), { width: 32, height: 32 });
 });
 
-test("macOS: a bundle in ~/Applications/MausBot Apps with its plist, script and icon", async () => {
+test("macOS: a bundle in ~/Applications/Nela Apps with its plist, script and icon", async () => {
   const { fs, calls, installer, dir } = mac();
   const result = await installer.installApp({ id: L("notes"), name: "Notes", iconPng: PNG });
   assert.deepEqual(result, { ok: true, app: { id: L("notes"), name: "Notes", path: `${dir}/Notes.app`, desktop: false } });
@@ -180,14 +180,14 @@ test("cleanup removes launchers of apps that are gone, and leftover staging fold
   const { fs, installer, dir } = mac();
   await installer.installApp({ id: L("keep"), name: "Keep" });
   await installer.installApp({ id: L("gone"), name: "Gone" });
-  await fs.mkdir(`${dir}/.mausbot-0123456789abcdef.staging/Contents`, { recursive: true });
+  await fs.mkdir(`${dir}/.nela-0123456789abcdef.staging/Contents`, { recursive: true });
   await fs.mkdir(`${dir}/.someone-elses.staging`, { recursive: true });
   assert.deepEqual(await installer.cleanup(undefined), []);
   assert.deepEqual(await installer.cleanup(null), []);
   assert.ok(fs.entries.has(`${dir}/Gone.app`));
   assert.deepEqual(await installer.cleanup([L("keep")]), [L("gone")]);
   assert.equal(fs.entries.has(`${dir}/Gone.app`), false);
-  assert.equal(fs.entries.has(`${dir}/.mausbot-0123456789abcdef.staging`), false);
+  assert.equal(fs.entries.has(`${dir}/.nela-0123456789abcdef.staging`), false);
   assert.ok(fs.entries.has(`${dir}/.someone-elses.staging`));
   assert.deepEqual((await installer.installedApps()).map((a) => a.id), [L("keep")]);
 });
@@ -206,7 +206,7 @@ test("refusals: unavailable when off, a bad id, and an unreadable list starts ag
   assert.equal(createAppInstaller({ platform: "win32", path: path.win32, home: "C:\\h", userData: "C:\\d", appData: "C:\\a", fs, executable: "C:\\x.exe" }).available(), false);
 });
 
-test("Windows: a Start menu shortcut to MausBot's executable with the link, its own taskbar id and icon", async () => {
+test("Windows: a Start menu shortcut to Nela's executable with the link, its own taskbar id and icon", async () => {
   const { fs, shortcuts, installer, dir, options } = windows({ makeDesktop: true });
   const result = await installer.installApp({ id: L("notes"), name: "Notes", iconPng: PNG });
   assert.equal(result.app.path, `${dir}\\Notes.lnk`);
@@ -242,7 +242,7 @@ test("Windows: a Start menu shortcut to MausBot's executable with the link, its 
   for (const f of fs.files()) assert.ok(f.startsWith(`${dir}\\`) || f.startsWith("C:\\Users\\u\\AppData\\Roaming\\Unelora\\app-install\\"), f);
 });
 
-test("Windows: shortcuts follow MausBot's executable when it moved", async () => {
+test("Windows: shortcuts follow Nela's executable when it moved", async () => {
   const first = windows();
   await first.installer.installApp({ id: L("notes"), name: "Notes" });
   const moved = createAppInstaller({ ...first.options, executable: "D:\\Unelora\\Unelora.exe" });
@@ -255,34 +255,34 @@ test("Windows: shortcuts follow MausBot's executable when it moved", async () =>
 test("Linux: a desktop entry and an icon, refusing an entry it did not write", async () => {
   const { fs, installer, dir, options } = linux();
   const result = await installer.installApp({ id: L("notes"), name: "Notes" });
-  assert.equal(result.app.path, `${dir}/mausbot-app-${L("notes")}.desktop`);
-  const entry = fs.text(`${dir}/mausbot-app-${L("notes")}.desktop`);
-  assert.match(entry, /^Exec="\/home\/u\/Apps\/Unelora\.AppImage" "openmausbot:\/\/app\/la_notes00000000000\?window=1"$/m);
+  assert.equal(result.app.path, `${dir}/nela-app-${L("notes")}.desktop`);
+  const entry = fs.text(`${dir}/nela-app-${L("notes")}.desktop`);
+  assert.match(entry, /^Exec="\/home\/u\/Apps\/Unelora\.AppImage" "unelora:\/\/app\/la_notes00000000000\?window=1"$/m);
   const icon = /^Icon=(.+)$/m.exec(entry)[1];
-  assert.match(icon, /^\/home\/u\/\.local\/share\/icons\/mausbot-apps\/mausbot-app-[0-9a-f]{16}\.png$/);
+  assert.match(icon, /^\/home\/u\/\.local\/share\/icons\/nela-apps\/nela-app-[0-9a-f]{16}\.png$/);
   assert.ok(pngSize(fs.entries.get(icon).data));
   await installer.installApp({ id: L("notes"), name: "Journal" });
-  assert.match(fs.text(`${dir}/mausbot-app-${L("notes")}.desktop`), /^Name=Journal$/m);
+  assert.match(fs.text(`${dir}/nela-app-${L("notes")}.desktop`), /^Name=Journal$/m);
 
-  await fs.writeFile(`${dir}/mausbot-app-${L("theirs")}.desktop`, "[Desktop Entry]\nName=Theirs\n");
+  await fs.writeFile(`${dir}/nela-app-${L("theirs")}.desktop`, "[Desktop Entry]\nName=Theirs\n");
   assert.deepEqual(await installer.installApp({ id: L("theirs"), name: "X" }), { ok: false, reason: "taken" });
-  assert.equal(fs.text(`${dir}/mausbot-app-${L("theirs")}.desktop`), "[Desktop Entry]\nName=Theirs\n");
+  assert.equal(fs.text(`${dir}/nela-app-${L("theirs")}.desktop`), "[Desktop Entry]\nName=Theirs\n");
 
-  const moved = createAppInstaller({ ...options, executable: "/opt/Unelora/openmausbot" });
+  const moved = createAppInstaller({ ...options, executable: "/opt/Unelora/unelora" });
   assert.deepEqual(await moved.refreshTargets(), [L("notes")]);
-  assert.match(fs.text(`${dir}/mausbot-app-${L("notes")}.desktop`), /^Exec="\/opt\/Unelora\/openmausbot" "openmausbot:\/\/app\/la_notes00000000000\?window=1"$/m);
+  assert.match(fs.text(`${dir}/nela-app-${L("notes")}.desktop`), /^Exec="\/opt\/Unelora\/unelora" "unelora:\/\/app\/la_notes00000000000\?window=1"$/m);
 
   assert.deepEqual(await installer.uninstallApp(L("notes")), { ok: true, removed: true });
-  assert.equal(fs.entries.has(`${dir}/mausbot-app-${L("notes")}.desktop`), false);
+  assert.equal(fs.entries.has(`${dir}/nela-app-${L("notes")}.desktop`), false);
   assert.equal(fs.entries.has(icon), false);
-  assert.deepEqual(fs.files().sort(), ["/home/u/.config/Unelora/app-install/installed.json", `${dir}/mausbot-app-${L("theirs")}.desktop`]);
+  assert.deepEqual(fs.files().sort(), ["/home/u/.config/Unelora/app-install/installed.json", `${dir}/nela-app-${L("theirs")}.desktop`]);
 });
 
 test("Linux: XDG data home moves the launcher folders", async () => {
   const { fs, options } = linux();
   const installer = createAppInstaller({ ...options, dataHome: "/data" });
-  assert.equal((await installer.installApp({ id: L("n"), name: "N" })).app.path, `/data/applications/mausbot-app-${L("n")}.desktop`);
-  assert.ok(fs.files().some((f) => f.startsWith("/data/icons/mausbot-apps/")));
+  assert.equal((await installer.installApp({ id: L("n"), name: "N" })).app.path, `/data/applications/nela-app-${L("n")}.desktop`);
+  assert.ok(fs.files().some((f) => f.startsWith("/data/icons/nela-apps/")));
 });
 
 test("calls run one at a time, so two installs of one name never pick the same file", async () => {
@@ -332,7 +332,7 @@ test("Windows: an installed app's own window takes its launcher's taskbar detail
   const details = await installer.windowDetails(L("notes"));
   assert.equal(details.appId, windowsAppUserModelId(L("notes")));
   assert.equal(details.relaunchDisplayName, "Notes");
-  assert.match(details.relaunchCommand, new RegExp(`Unelora\\.exe" openmausbot://app/${L("notes")}\\?window=1$`));
+  assert.match(details.relaunchCommand, new RegExp(`Unelora\\.exe" unelora://app/${L("notes")}\\?window=1$`));
   assert.match(details.appIconPath, /\.ico$/);
   assert.equal(await installer.windowDetails("../x"), null);
   assert.equal(await linux().installer.windowDetails(L("notes")), null);

@@ -1,6 +1,6 @@
 // Dev-only: the GitHub sign-in in the real Apps panel, a Team Cloud member's Apps page and a chat's card, against made-up
 // answers, served at /github-sign-in-preview.html; not in the packaged app. Every request is answered here.
-// ?view=apps|member|chat&gh=out|download|expired|installing|code|mausbot|cli|token|invalid|refused|token-error|hidden
+// ?view=apps|member|chat&gh=out|download|expired|installing|code|nela|cli|token|invalid|refused|token-error|hidden
 //  &composio=connected|open&q=git&skin=midnight|daylight&lang=de
 import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -19,10 +19,10 @@ const STATUS: Record<string, GithubSignInStatus> = {
   expired: { state: "signed-out", download: false, last: { outcome: "expired", at: AT } },
   installing: { state: "installing" },
   code: { state: "signing-in", code: "WDJB-MJHT", verificationUrl: "https://github.com/login/device", expiresAt: Date.now() + 15 * 60_000 },
-  mausbot: { state: "signed-in", login: "maya-shah", source: "mausbot", scopes: ["repo", "read:org", "gist"], orgs: ["acme-labs", "maya-oss"], checkedAt: AT },
+  nela: { state: "signed-in", login: "maya-shah", source: "nela", scopes: ["repo", "read:org", "gist"], orgs: ["acme-labs", "maya-oss"], checkedAt: AT },
   cli: { state: "signed-in", login: "maya-shah", source: "cli", scopes: ["repo"], checkedAt: AT },
   token: { state: "signed-in", login: "maya-shah", source: "token", scopes: [], checkedAt: AT },
-  invalid: { state: "invalid", login: "maya-shah", source: "mausbot", reason: "GitHub refused the saved sign-in." },
+  invalid: { state: "invalid", login: "maya-shah", source: "nela", reason: "GitHub refused the saved sign-in." },
   refused: { state: "signed-out", download: false },
   "token-error": { state: "signed-out", download: false },
 };

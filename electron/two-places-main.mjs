@@ -100,7 +100,7 @@ export function installTwoPlacesMain({ ipcMain, guard, localRequest, fetch: fetc
       return summary;
     },
     here: {
-      name: async () => (label ??= (await json(await localRequest("/.well-known/openmausbot/environment", { signal: AbortSignal.timeout(10_000) })))?.label ?? null),
+      name: async () => (label ??= (await json(await localRequest("/.well-known/unelora/environment", { signal: AbortSignal.timeout(10_000) })))?.label ?? null),
       tell: async (payload) => sent(await localRequest(ROUTE, { ...put(payload), headers: { "content-type": "application/json" } }), t("rail.thisComputer")),
     },
     t, places, settled, quiet: () => !settled() && !moved(), dismissed, lastRead, account: signedIn, onChange: tell, log });

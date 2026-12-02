@@ -1,4 +1,4 @@
-// Published pages' access on the desktop: every signed-in MausBot account may publish (a free one has its free pages),
+// Published pages' access on the desktop: every signed-in Nela account may publish (a free one has its free pages),
 // so as soon as this computer is signed in, its sign-in's own pages token is fetched from the Admin once and handed to
 // the local server over the private parent port (server/pages/access.ts). Kept in memory only; a sign-out clears it.
 // A failed fetch is tried again later, longer each time (included-x.mjs).
@@ -19,7 +19,7 @@ export function createDesktopIncludedPages({ account, server, log, ...cadence })
       const proc = server();
       if (!proc) return;
       // `offered: false`: signed in, but the Admin has no pages for this sign-in yet (not "sign in").
-      try { proc.postMessage({ type: "openmausbot:included-pages", access, ...(note?.offered === false ? { offered: false } : {}) }); }
+      try { proc.postMessage({ type: "unelora:included-pages", access, ...(note?.offered === false ? { offered: false } : {}) }); }
       catch (error) { log(`Pages access sync failed: ${error?.message ?? error}`); }
     },
   });

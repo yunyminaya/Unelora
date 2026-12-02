@@ -8,7 +8,7 @@ import {
 
 const SIGNED_OUT: GithubSignInStatus = { state: "signed-out", download: false };
 const CODE: GithubSignInStatus = { state: "signing-in", code: "WDJB-MJHT", verificationUrl: "https://github.com/login/device", expiresAt: 1_000 };
-const SIGNED_IN: GithubSignInStatus = { state: "signed-in", login: "octo", source: "mausbot", scopes: ["repo"], checkedAt: 1 };
+const SIGNED_IN: GithubSignInStatus = { state: "signed-in", login: "octo", source: "nela", scopes: ["repo"], checkedAt: 1 };
 
 /** A fake server: answers in order for each path, and hand-run timers. */
 function harness(answers: Record<string, Array<GithubSignInStatus | ApiError>>, clock = { at: 0 }) {
@@ -58,7 +58,7 @@ describe("the device address", () => {
 
   it("manages a pasted token on the tokens page and a code sign-in among authorized apps", () => {
     expect(githubManageUrl("token")).toBe("https://github.com/settings/personal-access-tokens");
-    expect(githubManageUrl("mausbot")).toBe("https://github.com/settings/applications");
+    expect(githubManageUrl("nela")).toBe("https://github.com/settings/applications");
     expect(githubManageUrl("cli")).toBe("https://github.com/settings/applications");
   });
 });

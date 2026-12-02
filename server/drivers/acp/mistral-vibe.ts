@@ -11,7 +11,7 @@
 //     account's own Vibe home ($VIBE_HOME, default ~/.vibe).
 //   - A browser sign-in leaves a populated `$VIBE_HOME/whoami_cache.json`; `MISTRAL_API_KEY`
 //     (Settings → Connections → Model providers, plan key) works with no sign-in.
-//   - session/new exposes three config options: `mode` (MausBot's approval modes map there),
+//   - session/new exposes three config options: `mode` (Nela's approval modes map there),
 //     `model`, and `thinking`. 3.1.2 offers off | low | high | xhigh | max, starting on the chosen
 //     model's own current level, so it rides the session as a model variant (`modelVariants`);
 //     discovery leaves variants off rather than switching through every model to read them.

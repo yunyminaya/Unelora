@@ -41,9 +41,9 @@ const here = (id: string, name: string, color: string, title: string, line: stri
 }) as Bot;
 const page: BotHome = params.get("page") === "cloud" ? "cloud" : "computer", homePlace: BotHome = params.get("home") === "cloud" ? "cloud" : "computer";
 const otherState = (["asleep", "waking", "offline", "signin"] as const).find((name) => name === params.get("other")) ?? null;
-// Each place's own bots: the page's are its store, the other place's come as rows. Each place has its own MausBot: the
+// Each place's own bots: the page's are its store, the other place's come as rows. Each place has its own Nela: the
 // tile on its own page, and a row (first, as main lists it) among its rows on the other page.
-const chief = here("mausbot", "MausBot", "violet", "Today", "Your week is planned; three things need you.", { chiefOfStaff: true } as Partial<Bot>);
+const chief = here("nela", "Nela", "violet", "Today", "Your week is planned; three things need you.", { chiefOfStaff: true } as Partial<Bot>);
 const computerBots: Bot[] = [
   here("ledger", "Ledger", "orange", "Invoices", "The March invoices are filed in your Drive.", { section: "Finance" }),
   here("git", "Git Tasks", "teal", "Release notes", "Release notes drafted from the last 40 commits."),
@@ -98,7 +98,7 @@ const admin = who === "admin", audience = whatsNewAudience(ACCOUNT);
 const carousel = whatsNew ? whatsNewCarousel({ plans: admin ? "none" : whatsNewView(ACCOUNT, OFFER), teamSold: true,
   cloud: admin || audience === "own" || audience === "team", apps: { place: admin ? "cloud" : "computer", install: !admin },
   together: !admin && audience !== "none" && params.get("together") !== "0",
-  team: admin ? { kind: "invite", url: "https://cloud.openmausbot.com/team/t1/people?invite=1" } : who === "team" ? { kind: "got-it" } : { kind: "start", inApp: who === "own", url: "" } }) : null;
+  team: admin ? { kind: "invite", url: "https://cloud.unelora.com/team/t1/people?invite=1" } : who === "team" ? { kind: "got-it" } : { kind: "start", inApp: who === "own", url: "" } }) : null;
 const noop = () => {};
 
 /** The slide asked for, as the person gets there: its dot; and the list switch turned off for whats-new-off. */

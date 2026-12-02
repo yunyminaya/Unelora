@@ -3,8 +3,8 @@
 // like the key) and asks for every later read and write over the private utility-process port.
 export const BOAT_SIGN_IN_CREDENTIAL = "boatSignIn";
 export const BOAT_SIGN_IN_ENV = "OMB_BOAT_SIGN_IN";
-const REQUEST = "openmausbot:boat-sign-in-store";
-const RESULT = "openmausbot:boat-sign-in-store-result";
+const REQUEST = "unelora:boat-sign-in-store";
+const RESULT = "unelora:boat-sign-in-store-result";
 const MAX_BYTES = 16_384;
 
 const stored = (credentials) => {

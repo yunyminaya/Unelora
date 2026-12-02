@@ -22,9 +22,9 @@ Use the exact tool names you would call yourself; check one you have not used. `
 
 ## Call them from the page
 
-- `await mausbot.connectors.list()`: each declared app with `connected` true or false, its `label` and its `tools`.
+- `await nela.connectors.list()`: each declared app with `connected` true or false, its `label` and its `tools`.
   Show "Connect Gmail in Apps" (with the label) for one that is not connected, instead of calling it.
-- `await mausbot.connectors.call("gmail", "GMAIL_FETCH_EMAILS", { max_results: 10 })`: the tool's answer, the same
+- `await nela.connectors.call("gmail", "GMAIL_FETCH_EMAILS", { max_results: 10 })`: the tool's answer, the same
   data you would get. A very large answer comes back cut to its first items. Pass values as arguments only.
 
 A tool whose own listing marks it read-only runs on load. Any other tool (sends, labels, moves, deletes, creates) runs
@@ -41,9 +41,9 @@ refused rejects with a plain sentence: show it in the page.
 <script>
 const note = (text) => { document.getElementById("note").textContent = text; };
 async function load() {
-  const [gmail] = await mausbot.connectors.list();
+  const [gmail] = await nela.connectors.list();
   if (!gmail.connected) return note(`Connect ${gmail.label} in Apps to see your mail here.`);
-  const data = await mausbot.connectors.call("gmail", "GMAIL_FETCH_EMAILS", { user_id: "me", query: "in:inbox", max_results: 10 });
+  const data = await nela.connectors.call("gmail", "GMAIL_FETCH_EMAILS", { user_id: "me", query: "in:inbox", max_results: 10 });
   const list = document.getElementById("list");
   list.innerHTML = "";
   for (const mail of data.messages ?? []) {
@@ -51,7 +51,7 @@ async function load() {
     row.textContent = `${mail.sender ?? ""}: ${mail.subject ?? "(no subject)"} `;
     const reply = document.createElement("button");
     reply.textContent = "Draft a thank-you";
-    reply.onclick = () => mausbot.connectors.call("gmail", "GMAIL_CREATE_EMAIL_DRAFT", {
+    reply.onclick = () => nela.connectors.call("gmail", "GMAIL_CREATE_EMAIL_DRAFT", {
       user_id: "me", recipient_email: mail.sender, subject: `Re: ${mail.subject}`, body: "Thank you!", thread_id: mail.threadId,
     }).then(() => { reply.textContent = "Drafted"; }, (error) => note(error.message));
     row.append(reply);

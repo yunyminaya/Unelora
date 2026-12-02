@@ -17,7 +17,7 @@ import { citationPreviewText } from "./citations";
 import { t } from "./i18n";
 import { localizedTaskTitle } from "./task-title";
 import { plainPreviewText } from "../../shared/plain-preview";
-import { MAUS_COLOR_NAMES, type MausColor } from "./mascot";
+import { VELA_COLOR_NAMES, type VelaColor } from "./mascot";
 import { openOtherPlaceBot, usePlacesTogetherPart, type BotHome, type PlaceBotRow, type PlacesTogetherState } from "./places-together";
 import { openPlaceBot } from "./place-chat";
 
@@ -66,7 +66,7 @@ export function placedBot(row: PlaceBotRow, health: PlaceHealth, place: Place = 
   return {
     id: placeKeyed(place, row.id), threadId: placeKeyed(place, row.threadId),
     name: row.name, title: row.title ?? "", description: "", notifications: false,
-    color: known<MausColor>(MAUS_COLOR_NAMES, row.color) ?? "green",
+    color: known<VelaColor>(VELA_COLOR_NAMES, row.color) ?? "green",
     mascotBody: known<BotBodyId>(BOT_BODY_IDS, row.mascotBody),
     mascotFaceColor: known<MascotFaceColor>(MASCOT_FACE_COLORS, row.mascotFaceColor),
     mascotBodyColor: mascotBodyColorSchema.safeParse(row.mascotBodyColor).data ?? null,

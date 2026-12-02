@@ -66,7 +66,7 @@ function profiles(): Record<string, Record<string, string>> {
   all["skills+shared+voice+x+team"] = { ...all["skills+shared+voice+x"]!, OMB_TEAM_PEOPLE: "1" };
   all["skills+shared+voice+x+team+images"] = { ...all["skills+shared+voice+x+team"]!, OMB_IMAGE_GENERATION: "1" };
   all["default+legacy-switches"] = { ...all.default!, OMB_ROOM_TURN: "1", OMB_OWN_THREAD_CREATION: "1", OMB_EXTERNAL_RUNTIME: "1", OMB_ACTIVE_WAITS: "0" };
-  for (const name of ["default", "skills+shared+voice"]) all[`${name}+mausbot`] = { ...all[name]!, OMB_MAUSBOT: "1" };
+  for (const name of ["default", "skills+shared+voice"]) all[`${name}+nela`] = { ...all[name]!, OMB_NELA: "1" };
   all["default+no-computer-pick"] = { ...all.default!, OMB_COMPUTER_SELECTION: "0" };
   for (const name of ["default", "non-chief"]) all[`${name}+room`] = { ...all[name]!, OMB_COMPUTER_SELECTION: "0", OMB_ROOM: "1" };
   all["default+images"] = { ...all.default!, OMB_IMAGE_GENERATION: "1" };
@@ -111,8 +111,8 @@ const BUDGET_BASELINE: Record<string, number> = {
   "skills+shared+voice+x": 19511,
   "skills+shared+voice+x+team": 19511,
   "default+legacy-switches": 18602,
-  "default+mausbot": 18654,
-  "skills+shared+voice+mausbot": 19502,
+  "default+nela": 18654,
+  "skills+shared+voice+nela": 19502,
   "default+no-computer-pick": 17390,
   "default+room": 17302,
   "non-chief+room": 17185,

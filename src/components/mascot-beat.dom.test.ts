@@ -2,16 +2,16 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { MausMotion } from "@/lib/mascot";
+import type { VelaMotion } from "@/lib/mascot";
 import { MOTION_BEAT_MS, useBeatState, useMotionBeat } from "./mascot-beat";
 
 let container: HTMLDivElement, root: Root;
 const seen: boolean[] = [];
-function Probe({ motion, motionKey }: { motion: MausMotion | undefined; motionKey: number }) {
+function Probe({ motion, motionKey }: { motion: VelaMotion | undefined; motionKey: number }) {
   seen.push(useMotionBeat(motion, motionKey));
   return null;
 }
-const show = (motion: MausMotion | undefined, motionKey: number) => act(async () => root.render(createElement(Probe, { motion, motionKey })));
+const show = (motion: VelaMotion | undefined, motionKey: number) => act(async () => root.render(createElement(Probe, { motion, motionKey })));
 const wait = (ms: number) => act(async () => { vi.advanceTimersByTime(ms); });
 const playing = () => seen.at(-1);
 
@@ -64,11 +64,11 @@ it("no motion is never a beat", async () => {
 });
 
 const faces: Array<string | null> = [];
-function Face({ motion, motionKey, animated }: { motion: MausMotion; motionKey: number; animated?: boolean }) {
+function Face({ motion, motionKey, animated }: { motion: VelaMotion; motionKey: number; animated?: boolean }) {
   faces.push(useBeatState(motion, motionKey, animated));
   return null;
 }
-const face = (motion: MausMotion, motionKey: number, animated?: boolean) => act(async () => root.render(createElement(Face, { motion, motionKey, animated })));
+const face = (motion: VelaMotion, motionKey: number, animated?: boolean) => act(async () => root.render(createElement(Face, { motion, motionKey, animated })));
 
 it("an alert beat shows its alerting face, then leaves it when the beat ends", async () => {
   faces.length = 0;

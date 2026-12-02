@@ -61,7 +61,7 @@ async function ownerPairing(): Promise<string> {
 
 beforeAll(async () => {
   home = mkdtempSync(join(tmpdir(), "omb-lent-e2e-"));
-  const dataDir = join(home, ".openmausbot");
+  const dataDir = join(home, ".unelora");
   mkdirSync(dataDir, { recursive: true });
   const cli = join(home, "fixture-claude.mjs");
   writeFileSync(cli, `#!/usr/bin/env node
@@ -159,20 +159,20 @@ it("a lent folder keeps working while the Mac is away: read from the copy, chang
   });
   const files = createCloudFilesService({
     settingsFile: join(pc, "user", "files.json"), stateFile: join(pc, "user", "state.db"),
-    documentsDir: join(pc, "Documents"), localDataDir: join(pc, ".openmausbot"), homeDir: join(pc, "home"), platform: process.platform, hostname: hostname(),
+    documentsDir: join(pc, "Documents"), localDataDir: join(pc, ".unelora"), homeDir: join(pc, "home"), platform: process.platform, hostname: hostname(),
     cloudOrigin: () => PC_ORIGIN, fetch: desktopFetch as typeof fetch, markDownloaded: async () => {}, watch: () => () => {}, now: () => Date.now() + 60_000,
     trashItem: async (file: string) => renameSync(file, join(trash, `${readdirSync(trash).length}-${file.split(/[\\/]/).at(-1)}`)),
     lending: lendingForFiles({ environment: () => env, sharing: () => connector, validate: validateSharedFolders }),
   });
   try {
-    // The person lends Notes with editing, as Settings → MausBot Cloud does.
+    // The person lends Notes with editing, as Settings → Nela Cloud does.
     await connector.saveCloud(env, { folders: [{ id: randomUUID(), path: notes, write: true }], screen: false, internet: false });
     await vi.waitFor(() => expect(connector.cloudState(env).connected).toBe(true), { timeout: 15_000 });
     // Files copies it by itself: nothing to choose.
     await files.pass();
     expect(files.state().shared, JSON.stringify(files.state())).toMatchObject([{ name: "Notes", lent: true, status: "synced" }]);
     // The copy is in the data folder, which no bot's box shows: only shared_computer, with lending's rules, reaches it.
-    const copy = join(home, ".openmausbot", "sync", "lent");
+    const copy = join(home, ".unelora", "sync", "lent");
     const [computerDir] = readdirSync(copy);
     expect(readFileSync(join(copy, computerDir!, "Notes", "plan.md"), "utf8")).toBe("the plan");
     expect(existsSync(join(home, "Synced", computerDir!, "Notes"))).toBe(false);

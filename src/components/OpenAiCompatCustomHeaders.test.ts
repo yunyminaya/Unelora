@@ -79,7 +79,7 @@ describe("OpenAI-compatible custom request headers UI", () => {
     const varSelect = host.querySelector<HTMLSelectElement>('select[aria-label="Insert runtime variable 1"]')!;
 
     flushSync(() => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(nameInput, "X-Maus-Thread-ID");
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(nameInput, "X-Vela-Thread-ID");
       nameInput.dispatchEvent(new Event("input", { bubbles: true }));
       varSelect.value = "{threadId}";
       varSelect.dispatchEvent(new Event("change", { bubbles: true }));
@@ -95,7 +95,7 @@ describe("OpenAI-compatible custom request headers UI", () => {
       body: JSON.stringify({
         customHeaders: {
           enabled: true,
-          headers: [{ name: "X-Maus-Thread-ID", value: "{threadId}", required: true, secret: false }],
+          headers: [{ name: "X-Vela-Thread-ID", value: "{threadId}", required: true, secret: false }],
         },
       }),
     });

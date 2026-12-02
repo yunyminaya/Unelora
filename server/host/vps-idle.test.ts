@@ -130,7 +130,7 @@ describe("idle SSH server desktops", () => {
       .mockResolvedValueOnce({
         configured: true, available: true, vpsAliases: ["my-vps"], problem: null,
         instances: [{
-          name: "openmausbot-vps-bot1-000000000000", state: "running", vpsAlias: "my-vps",
+          name: "unelora-vps-bot1-000000000000", state: "running", vpsAlias: "my-vps",
           ownerBotId: bot.id, ownerName: bot.name, orphaned: false, inUse: false,
         }],
       });

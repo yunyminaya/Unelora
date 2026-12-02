@@ -26,7 +26,7 @@ it("filters thread titles and notes by short identifying terms through the real 
     await api(`/api/bots/${bot.id}/memory/thread/${ids[1]}`, "PUT", { text: "Agreed clause 8" });
     const { token } = await api("/api/testing/internal-capability", "POST", {
       botId: bot.id, threadId: bot.activeTaskId, kind: "agents",
-    }, { "x-openmausbot-test-capability": key });
+    }, { "x-unelora-test-capability": key });
     const search = (query: string) => api(`/api/internal/session-search?${new URLSearchParams({
       fromBotId: bot.id, fromThreadId: bot.activeTaskId, scope: "threads", q: query,
     })}`, "GET", undefined, { authorization: `Bearer ${token}` });

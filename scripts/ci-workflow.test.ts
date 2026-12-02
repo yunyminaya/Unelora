@@ -296,7 +296,7 @@ describe("CI concurrency", () => {
         expect(check.run).toMatch(/elif \[ "\$UPSTREAM" = "true" \]; then\n\s*echo "::error[^\n]*\n\s*exit 1\n/);
         for (const step of rest) expect(step.if).toBe("steps.token.outputs.present == 'true'");
         // The deploy stops while a database migration is unapplied, and names the commit it deploys.
-        const migrations = rest.findIndex((step) => step.run?.includes("d1 migrations list openmausbot-composio --remote"));
+        const migrations = rest.findIndex((step) => step.run?.includes("d1 migrations list unelora-composio --remote"));
         const deployStep = rest.find((step) => (step as { uses?: string }).uses?.startsWith("cloudflare/wrangler-action@")) as { with?: Record<string, string> } | undefined;
         expect(migrations).toBeGreaterThan(-1);
         expect(migrations).toBeLessThan(rest.indexOf(deployStep as never));
@@ -337,13 +337,13 @@ describe("CI concurrency", () => {
 type Step = { id?: string; name?: string; if?: string; run?: string; uses?: string; shell?: string; env?: Record<string, string> };
 
 /** The contexts a run's static job is routed by: a pull request from `author`, a push, a merge group or a scheduled run. */
-function runContext({ boat = "on", event = "pull_request", actor = "milind-soni", triggering = actor, author = actor, head = "yunyminaya/Unelora" }: {
+function runContext({ boat = "on", event = "pull_request", actor = "yunyminaya", triggering = actor, author = actor, head = "yunyminaya/Unelora" }: {
   boat?: string | null; event?: string; actor?: string; triggering?: string; author?: string; head?: string | null;
 } = {}) {
   return {
     vars: boat === null ? {} : { BOAT_CI: boat },
     github: {
-      event_name: event, actor, triggering_actor: triggering, repository: "yunyminaya/Unelora", repository_owner: "milind-soni",
+      event_name: event, actor, triggering_actor: triggering, repository: "yunyminaya/Unelora", repository_owner: "yunyminaya",
       event: event === "pull_request" ? { pull_request: { user: { login: author }, head: { repo: head === null ? null : { full_name: head } } } } : {},
     },
   };

@@ -6,9 +6,11 @@
 import { gunzipSync } from "node:zlib";
 import { expect, it, vi } from "vitest";
 
+import.meta.env.VITE_POSTHOG_KEY = "phc_test";
+
 /** What Electron makes of the packaged app's name and version, the same on every platform but for the system part. */
-const DESKTOP_USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Unelora/0.1.186 Chrome/150.0.7871.250 Electron/43.8.13 Safari/537.36";
-const TOKEN = "phc_m2hP39w8y2gLPvHgDvSXAu6xcZ3agjf4ruL56rGcMZEe";
+const DESKTOP_USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Unelorabot/0.1.186 Chrome/150.0.7871.250 Electron/43.8.13 Safari/537.36";
+const TOKEN = "phc_test";
 
 const sent: Array<{ url: string; body: unknown }> = [];
 class RecordingXhr {

@@ -8,7 +8,7 @@ import { expect, it } from "vitest";
 
 import { launchVerificationServer } from "../scripts/control-omb.ts";
 
-const PHONE = { "x-openmausbot-companion": "1", "x-openmausbot-companion-device": "phone-1" };
+const PHONE = { "x-unelora-companion": "1", "x-unelora-companion-device": "phone-1" };
 
 async function provider() {
   const heard: string[] = [];

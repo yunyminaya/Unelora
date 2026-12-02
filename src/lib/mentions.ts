@@ -1,5 +1,5 @@
 import { t } from "./i18n";
-import { MAUS_COLORS, type MausColor } from "./mascot";
+import { VELA_COLORS, type VelaColor } from "./mascot";
 import { isMentionBoundary, isMentionNameContinuation } from "../../shared/mention-boundary";
 import { personTagAt, personTagNames } from "../../shared/person-mention";
 import { devsTagAt } from "../../shared/devs-mention";
@@ -8,7 +8,7 @@ import { taggableDepartments } from "../../shared/department-mention";
 import { blankCode } from "../../shared/skill-command";
 
 /** A name the @ list offers: a bot's, or (`person`) a teammate's on a Team Cloud. */
-export type MentionPeer = { name: string; hidden?: boolean; color?: MausColor; person?: true };
+export type MentionPeer = { name: string; hidden?: boolean; color?: VelaColor; person?: true };
 export type MentionRange = { start: number; end: number; color?: string; you?: true; person?: true };
 export type MentionPerson = { profileName?: string | null };
 
@@ -87,7 +87,7 @@ export function mentionRanges(text: string, peers: readonly MentionPeer[], every
     const length = all ?? peer?.name.length ?? devsTagAt(rest, botNames);
     if (length === undefined) continue;
     // Only palette values enter CSS.
-    const color = all === undefined && peer?.color && Object.hasOwn(MAUS_COLORS, peer.color) ? MAUS_COLORS[peer.color] : undefined;
+    const color = all === undefined && peer?.color && Object.hasOwn(VELA_COLORS, peer.color) ? VELA_COLORS[peer.color] : undefined;
     ranges.push({ start: at, end: at + length + 1, ...(color ? { color } : {}), ...(all === undefined && peer?.person ? { person: true as const } : {}) });
     at += length;
   }

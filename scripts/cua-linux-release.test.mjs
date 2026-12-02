@@ -207,7 +207,7 @@ describe("Linux CUA release staging", () => {
       root,
       "node_modules",
       ".cache",
-      "openmausbot",
+      "unelora",
       LINUX_CUA_RELEASE.archiveName,
     );
     fs.mkdirSync(path.dirname(cache), { recursive: true });

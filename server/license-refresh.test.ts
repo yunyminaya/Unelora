@@ -214,7 +214,7 @@ describe("reading the licence again while the server runs", () => {
       await last;
       expect(refreshed).toHaveBeenCalledTimes(1);
       expect(licenseState()).toMatchObject({ valid: true, seats: 25, expiresAt: "2027-02-01" });
-      expect(log).toHaveBeenCalledWith("licence changed: openmausbot enterprise edition for First until 2027-02-01: budgets");
+      expect(log).toHaveBeenCalledWith("licence changed: unelora enterprise edition for First until 2027-02-01: budgets");
       await vi.advanceTimersByTimeAsync(LICENSE_REREAD_MS);
       expect(refreshed).toHaveBeenCalledTimes(2);
     } finally {

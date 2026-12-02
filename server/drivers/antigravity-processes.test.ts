@@ -43,7 +43,7 @@ describe("waiting for an account's runtime processes to end", () => {
 });
 
 describe("runtimes an earlier server left running on Windows", () => {
-  const dataDir = "C:\\Users\\a\\.openmausbot";
+  const dataDir = "C:\\Users\\a\\.unelora";
   const release = `${dataDir}\\tools\\antigravity-acp\\win32-x64\\versions\\abc`;
   const row = (pid: number, path: string, parentStarted: string | null, started = "2026-11-21T08:00:00.0000000Z") => ({ pid, path, started, parentStarted });
 
@@ -82,7 +82,7 @@ describe("runtimes an earlier server left running on Windows", () => {
   });
 
   it("reads a data folder with non-ASCII letters the way PowerShell writes it", async () => {
-    const homeDir = "C:\\Users\\René\\.openmausbot";
+    const homeDir = "C:\\Users\\René\\.unelora";
     const listing = `\uFEFF${JSON.stringify([{ ProcessId: 41, ExecutablePath: `${homeDir}\\tools\\antigravity-acp\\win32-x64\\agy_acp_server.exe`, Started: "2026-11-21T08:00:00.0000000Z", ParentStarted: null }])}`;
     const run = vi.fn(async (_script: string, env: NodeJS.ProcessEnv) => env.OMB_AGY_RUNTIMES === undefined ? "41" : listing);
     expect(await stopOrphanedAntigravityRuntimes({ platform: "win32", dataDir: homeDir, run })).toBe(1);

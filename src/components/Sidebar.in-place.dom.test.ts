@@ -36,7 +36,7 @@ const bot = (id: string, extra: Partial<Bot> = {}): Bot => ({
 const row = (id: string, over: Partial<PlaceBotRow> = {}): PlaceBotRow => ({ home: "cloud", id, threadId: `t-${id}`, name: id[0]!.toUpperCase() + id.slice(1), color: "blue", ...over });
 const said = (over: Partial<PlacesTogetherState> = {}): PlacesTogetherState => ({ v: 1, available: true, on: true, here: "computer",
   other: { home: "cloud", state: "ready", bots: [row("scout", { title: "Open issues" }), row("tech", { unread: true, title: "Deploy check", lastAt: 9_000, preview: "Deploy **passed** on staging." })] }, ...over });
-const OWN = [bot("mausbot", { chiefOfStaff: true }), bot("git"), bot("ledger")];
+const OWN = [bot("nela", { chiefOfStaff: true }), bot("git"), bot("ledger")];
 
 const dispatch = vi.fn();
 let host: HTMLDivElement, root: Root, answer: () => Promise<PlacesTogetherState>;

@@ -13,7 +13,7 @@ beforeAll(async () => {
 afterAll(async () => { await fixture?.close(); });
 
 it("saves a shown page as an app that follows its newest version and outlives its chat, files and all", async () => {
-  const cli = (...args: string[]) => runControlOmb(args, { env: { OPENMAUSBOT_URL: fixture.info.url } }) as Promise<any>;
+  const cli = (...args: string[]) => runControlOmb(args, { env: { UNELORA_URL: fixture.info.url } }) as Promise<any>;
   const api = async (path: string, init: RequestInit = {}) => {
     const response = await fetch(`${fixture.info.url}${path}`, { ...init, headers: { "content-type": "application/json" } });
     return { status: response.status, body: await response.json().catch(() => null) as any };

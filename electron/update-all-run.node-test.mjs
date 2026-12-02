@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { appPlan, createUpdateAll, serverPlan, surveyServer, UPDATE_ALL } from "./update-all-run.mjs";
 
-const COMMAND = "cd /opt/mausbot && sudo ./update.sh";
+const COMMAND = "cd /opt/nela && sudo ./update.sh";
 
 /** A saved server's update routes. Each read of GET /api/updates/server first applies the next of `steps` (the host's
  * runner moving on), so a test lays out what the server goes through, poll by poll. */
@@ -18,7 +18,7 @@ function fakeServer(clock, { current = "0.1.170", latest = "0.1.175", mode = "bu
     server.calls.push({ method, path, origin: init.headers?.origin, credentials: init.credentials });
     if (path === "/api/updates/server" && method === "GET") server.steps.shift()?.(server);
     if (server.down) throw new TypeError("fetch failed");
-    if (path === "/.well-known/openmausbot/environment") return Response.json({ environmentId: "env-1", version: server.current });
+    if (path === "/.well-known/unelora/environment") return Response.json({ environmentId: "env-1", version: server.current });
     if (path.startsWith("/api/updates/check")) return Response.json({ current: server.current, latest: server.latest, available: server.current !== server.latest, install: "docker", command: "docker compose pull" });
     if (path === "/api/updates/server") {
       if (!server.admin) return Response.json({ error: "Only an admin of this server, signed in, can update it.", code: "admin_only" }, { status: 403 });
@@ -158,7 +158,7 @@ test("a server is done only once its descriptor reads back the latest it named, 
   assert.equal(end.rows.vps.version, "0.1.175");
   assert.deepEqual([...new Set(views.map((view) => view.rows.vps?.phase))], ["updating", "restarting", "done"]);
   const calls = w.servers["vps.example.com"].calls;
-  assert.deepEqual(calls.at(-1), { method: "GET", path: "/.well-known/openmausbot/environment", origin: "https://vps.example.com", credentials: "omit" });
+  assert.deepEqual(calls.at(-1), { method: "GET", path: "/.well-known/unelora/environment", origin: "https://vps.example.com", credentials: "omit" });
   assert.equal(calls.filter((call) => call.method === "POST").length, 1);
 });
 
@@ -167,7 +167,7 @@ test("a read-back that gets no answer is asked again, never taken for another ve
   const w = world({ "vps.example.com": { steps: [running, down, backOn("0.1.175")] } });
   const handle = w.servers["vps.example.com"].handle;
   w.servers["vps.example.com"].handle = async (path, init) => {
-    if (path === "/.well-known/openmausbot/environment" && !w.servers["vps.example.com"].down && misses-- > 0) throw new TypeError("fetch failed");
+    if (path === "/.well-known/unelora/environment" && !w.servers["vps.example.com"].down && misses-- > 0) throw new TypeError("fetch failed");
     return handle(path, init);
   };
   const { run, finished } = runner(w);

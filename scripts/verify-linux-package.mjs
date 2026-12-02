@@ -75,7 +75,7 @@ function requireUpdaterTarget(resources, label) {
   const updateFile = path.join(resources, "app-update.yml");
   requireFile(updateFile);
   const update = readFileSync(updateFile, "utf8");
-  if (!/^owner: milind-soni$/m.test(update) || !/^repo: Unelora$/m.test(update)) {
+  if (!/^owner: yunyminaya$/m.test(update) || !/^repo: Unelora$/m.test(update)) {
     fail(`${label} app-update.yml does not point at yunyminaya/Unelora`);
   }
 }
@@ -211,7 +211,7 @@ function verifyCompliance(licenses, label) {
   const registryIds = new Set();
   for (const component of registry) {
     const packageId = component.properties?.find(
-      (property) => property.name === "openmausbot:cargo:package-id",
+      (property) => property.name === "unelora:cargo:package-id",
     )?.value;
     if (typeof packageId !== "string" || !packageId.startsWith("registry+")) {
       fail(`${label} SBOM registry component has no exact Cargo package ID`);
@@ -473,7 +473,7 @@ const fields = execFileSync(
 for (const expected of [
   "Package: unelora",
   "Architecture: amd64",
-  "Maintainer: Milind Soni",
+  "Maintainer: Ana Soni",
   "Section: utils",
   "Priority: optional",
 ]) {
@@ -558,7 +558,7 @@ const rpmScripts = new Map(
 );
 for (const [scriptlet, line] of [
   ["postinstall", "repair_chromium_sandbox \"$APP_ROOT/chrome-sandbox\""],
-  ["postuninstall", "profile=$APPARMOR_DIR/openmausbot-browser"],
+  ["postuninstall", "profile=$APPARMOR_DIR/unelora-browser"],
 ]) {
   if (!rpmScripts.get(scriptlet)?.includes(line)) {
     fail(`RPM ${scriptlet} scriptlet does not run the Linux package hook`);

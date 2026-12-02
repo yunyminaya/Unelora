@@ -482,7 +482,7 @@ describe.skipIf(WINDOWS)("a native CLI set as the engine's own path", () => {
     expect(launch.argv.slice(0, 2)).toEqual(["acp", "--gemini-dir"]);
     expect(launch.argv.slice(3)).toEqual(["--app-data-dir", "antigravity-acp"]);
     expect(launch.env.ANTIGRAVITY_HARNESS_PATH).toBeUndefined();
-    expect(JSON.parse(readFileSync(`${fake.dump}.initialize.json`, "utf8")).clientInfo).toEqual({ name: "openmausbot", version: "0.0.0" });
+    expect(JSON.parse(readFileSync(`${fake.dump}.initialize.json`, "utf8")).clientInfo).toEqual({ name: "unelora", version: "0.0.0" });
   }, 90_000);
 
   it.each([

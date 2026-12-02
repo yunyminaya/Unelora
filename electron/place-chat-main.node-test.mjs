@@ -32,7 +32,7 @@ test("nothing is opened at My Cloud until a row is clicked; the click opens one 
   assert.equal(url, `${CLOUD}/api/auth/pair`);
   assert.equal(init.credentials, "omit");
   assert.deepEqual(JSON.parse(init.body), { code: "code-1", label: PLACE_CHAT_LABEL });
-  assert.deepEqual(f.told, [{ type: "openmausbot:place-session", place: "cloud", origin: CLOUD, token: TOKEN }]);
+  assert.deepEqual(f.told, [{ type: "unelora:place-session", place: "cloud", origin: CLOUD, token: TOKEN }]);
   // The next click reuses it, and tells the server again (it may have restarted since).
   assert.deepEqual(await f.chat.ensure(), { ok: true });
   assert.equal(f.grants, 1);
@@ -64,7 +64,7 @@ test("the session is signed out at My Cloud and dropped from the server when let
   assert.equal(f.asked.length, 1);
   assert.equal(f.asked[0][0], `${CLOUD}/api/auth/logout`);
   assert.equal(f.asked[0][1].headers.authorization, `Bearer ${TOKEN}`);
-  assert.deepEqual(f.told.at(-1), { type: "openmausbot:place-session", place: "cloud", token: null });
+  assert.deepEqual(f.told.at(-1), { type: "unelora:place-session", place: "cloud", token: null });
   assert.equal(f.chat.open(), false);
   await f.chat.ensure();
   f.cloud = { ...f.cloud, account: "acct-b" };

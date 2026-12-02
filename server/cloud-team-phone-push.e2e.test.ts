@@ -106,7 +106,7 @@ it("with no switch set, both phones register through the Admin, signed as this C
 it("offers no Live Activities: a phone's activity tokens are neither kept nor registered", async () => {
   for (const token of [cleo, ben]) {
     const put = await team.as(token, "PUT", "/api/push/activity", {
-      scheme: "openmausbot", headlines: { needsYou: "{name} needs you", working: "{name} is working" },
+      scheme: "unelora", headlines: { needsYou: "{name} needs you", working: "{name} is working" },
       startToken: START_TOKEN, activities: [{ botId: scout.id, token: ACTIVITY_TOKEN }],
     });
     expect(put.status, JSON.stringify(put.body)).toBe(200);

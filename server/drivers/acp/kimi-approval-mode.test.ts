@@ -37,7 +37,7 @@ describe("Kimi approval mode", () => {
       config: { cli: FAKE_CLI, fullAuto: false },
       environment: {
         HOME: scratch, USERPROFILE: scratch, KIMI_CODE_HOME: join(scratch, ".kimi-code"),
-        OPENMAUSBOT_PROBE_LOCAL_INJECT: "0",
+        UNELORA_PROBE_LOCAL_INJECT: "0",
         FAKE_ACP_DUMP: join(scratch, "launch.json"),
         FAKE_ACP_RPC_DUMP: join(scratch, "rpc.json"),
         ...environment,

@@ -6,7 +6,7 @@ export const LazyAppMessage = lazyScreen("AppMessage", async () => (await import
 export const LazyTemplateChatCard = lazyScreen("TemplateChatCard", async () => (await import("./TemplateCard")).TemplateChatCard);
 export const LazyAppNotices = lazyScreen("AppNotices", async () => (await import("./AppNotices")).AppNotices);
 export const LazyWelcomeGate = lazyScreen("WelcomeGate", async () => (await import("./onboarding/WelcomeGate")).WelcomeGate);
-export const LazyMausBotWelcome = lazyScreen("MausBotWelcome", async () => (await import("./MausBotWelcome")).MausBotWelcome);
+export const LazyNelaWelcome = lazyScreen("NelaWelcome", async () => (await import("./NelaWelcome")).NelaWelcome);
 export const LazyGuidedTour = lazyScreen("GuidedTour", async () => (await import("./onboarding/GuidedTour")).GuidedTour);
 export const LazyFirstConversationTour = lazyScreen("FirstConversationTour", async () => (await import("./onboarding/FirstConversationTour")).FirstConversationTour);
 export const LazyPublishTemplateHost = lazyScreen("PublishTemplateHost", async () => (await import("./publish-template")).PublishTemplateHost);

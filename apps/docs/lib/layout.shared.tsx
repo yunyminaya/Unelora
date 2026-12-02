@@ -11,7 +11,7 @@ export function baseOptions(): BaseLayoutProps {
     },
     links: [
       { text: 'Changelog', url: '/docs/changelog' },
-      { type: 'button', text: 'Upstream releases', url: 'https://github.com/milind-soni/OpenMausBot/releases/latest', external: true },
+      { type: 'button', text: 'Upstream releases', url: 'https://github.com/yunyminaya/Unelora/releases/latest', external: true },
     ],
     githubUrl: `https://github.com/${gitConfig.user}/${gitConfig.repo}`,
   };

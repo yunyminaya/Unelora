@@ -125,7 +125,7 @@ function boot(engaged = true, options: {
         await new Promise((resolve) => setTimeout(resolve, 1));
       }
     },
-    mausbot: () => frame.mausbot as {
+    nela: () => frame.nela as {
       send(text: string): Promise<void>; open(url: string): Promise<void>; setContext(text: string): Promise<void>; theme: string; room: boolean;
       data: { query(sql: string, params?: unknown): Promise<unknown> };
       state: { get(key: string): Promise<unknown>; set(key: string, value?: unknown): Promise<void>; keys(): Promise<string[]> };
@@ -150,23 +150,23 @@ describe("the bot-page helper", () => {
   it("initializes, applies the theme and variables, and reports its size", async () => {
     const page = boot();
     await expect.poll(() => page.bridge.initialized).toBe(true);
-    expect(page.mausbot().theme).toBe("dark");
+    expect(page.nela().theme).toBe("dark");
     expect(page.root.getAttribute("data-theme")).toBe("dark");
     expect(page.root.style.getPropertyValue("--color-text-primary")).toBe("#fafafa");
     expect(page.root.style.getPropertyValue("not-a-variable")).toBe("");
     await expect.poll(() => page.seen.heights.length).toBeGreaterThan(0);
     page.bridge.contextChanged({ theme: "light" });
-    await expect.poll(() => page.mausbot().theme).toBe("light");
+    await expect.poll(() => page.nela().theme).toBe("light");
     expect(page.root.style.colorScheme).toBe("light");
   });
 
   it("sends, opens and sets context through the bridge", async () => {
     const page = boot();
-    await page.mausbot().send("Book the 3pm slot");
+    await page.nela().send("Book the 3pm slot");
     expect(page.seen.messages).toEqual(["Book the 3pm slot"]);
-    await page.mausbot().open("https://example.com/docs");
+    await page.nela().open("https://example.com/docs");
     expect(page.seen.links).toEqual(["https://example.com/docs"]);
-    await page.mausbot().setContext("Looking at March");
+    await page.nela().setContext("Looking at March");
     await expect.poll(() => page.seen.contexts.length).toBe(1);
     expect(page.seen.contexts[0]).toEqual({ content: [{ type: "text", text: "Looking at March" }] });
   });
@@ -178,20 +178,20 @@ describe("the bot-page helper", () => {
       can: { data: true, state: true },
       rpc: async (method, params) => {
         asked.push([method, params]);
-        if (method === "mausbot/data/query") return { columns: [{ name: "n", type: "INTEGER" }], rows: [{ n: 1 }], truncated: false };
-        if (method === "mausbot/state/set") { if ("value" in params) saved[params.key as string] = params.value; else delete saved[params.key as string]; return {}; }
-        if (method === "mausbot/state/get") return params.key as string in saved ? { value: saved[params.key as string] } : {};
+        if (method === "nela/data/query") return { columns: [{ name: "n", type: "INTEGER" }], rows: [{ n: 1 }], truncated: false };
+        if (method === "nela/state/set") { if ("value" in params) saved[params.key as string] = params.value; else delete saved[params.key as string]; return {}; }
+        if (method === "nela/state/get") return params.key as string in saved ? { value: saved[params.key as string] } : {};
         return { keys: Object.keys(saved) };
       },
     });
-    expect(await page.mausbot().data.query("SELECT ? AS n", [1])).toEqual({ columns: [{ name: "n", type: "INTEGER" }], rows: [{ n: 1 }], truncated: false });
-    await page.mausbot().state.set("filter", { region: "north" });
-    expect(await page.mausbot().state.get("filter")).toEqual({ region: "north" });
-    expect(await page.mausbot().state.keys()).toEqual(["filter"]);
-    await page.mausbot().state.set("filter");
-    expect(await page.mausbot().state.get("filter")).toBeUndefined();
-    expect(asked[0]).toEqual(["mausbot/data/query", { sql: "SELECT ? AS n", params: [1] }]);
-    expect(asked[4]).toEqual(["mausbot/state/set", { key: "filter" }]);
+    expect(await page.nela().data.query("SELECT ? AS n", [1])).toEqual({ columns: [{ name: "n", type: "INTEGER" }], rows: [{ n: 1 }], truncated: false });
+    await page.nela().state.set("filter", { region: "north" });
+    expect(await page.nela().state.get("filter")).toEqual({ region: "north" });
+    expect(await page.nela().state.keys()).toEqual(["filter"]);
+    await page.nela().state.set("filter");
+    expect(await page.nela().state.get("filter")).toBeUndefined();
+    expect(asked[0]).toEqual(["nela/data/query", { sql: "SELECT ? AS n", params: [1] }]);
+    expect(asked[4]).toEqual(["nela/state/set", { key: "filter" }]);
   });
 
   it("calls declared connector tools and lists them through the bridge, answering with the tool's result alone", async () => {
@@ -200,32 +200,32 @@ describe("the bot-page helper", () => {
       can: { connectors: [{ connector: "gmail", tools: ["GMAIL_FETCH_EMAILS"] }] },
       rpc: async (method, params) => {
         asked.push([method, params]);
-        return method === "mausbot/connectors/list"
+        return method === "nela/connectors/list"
           ? { connectors: [{ connector: "gmail", label: "Gmail", connected: true, tools: ["GMAIL_FETCH_EMAILS"] }] }
           : { result: { messages: [{ id: "1" }] }, truncated: true };
       },
     });
-    expect(await page.mausbot().connectors.call("gmail", "GMAIL_FETCH_EMAILS", { max_results: 3 })).toEqual({ messages: [{ id: "1" }] });
-    expect(await page.mausbot().connectors.list()).toEqual([{ connector: "gmail", label: "Gmail", connected: true, tools: ["GMAIL_FETCH_EMAILS"] }]);
+    expect(await page.nela().connectors.call("gmail", "GMAIL_FETCH_EMAILS", { max_results: 3 })).toEqual({ messages: [{ id: "1" }] });
+    expect(await page.nela().connectors.list()).toEqual([{ connector: "gmail", label: "Gmail", connected: true, tools: ["GMAIL_FETCH_EMAILS"] }]);
     expect(asked).toEqual([
-      ["mausbot/connectors/call", { connector: "gmail", tool: "GMAIL_FETCH_EMAILS", arguments: { max_results: 3 }, engaged: false }],
-      ["mausbot/connectors/list", {}],
+      ["nela/connectors/call", { connector: "gmail", tool: "GMAIL_FETCH_EMAILS", arguments: { max_results: 3 }, engaged: false }],
+      ["nela/connectors/list", {}],
     ]);
-    await expect(page.mausbot().connectors.call("gmail", "GMAIL_SEND_EMAIL")).rejects.toThrow("This page did not declare GMAIL_SEND_EMAIL");
+    await expect(page.nela().connectors.call("gmail", "GMAIL_SEND_EMAIL")).rejects.toThrow("This page did not declare GMAIL_SEND_EMAIL");
   });
 
   it("rejects data and state with the reason when the page did not declare them", async () => {
     const page = boot();
-    await expect(page.mausbot().data.query("SELECT 1")).rejects.toThrow('This page did not declare "data"');
-    await expect(page.mausbot().state.keys()).rejects.toThrow('This page did not declare "state"');
+    await expect(page.nela().data.query("SELECT 1")).rejects.toThrow('This page did not declare "data"');
+    await expect(page.nela().state.keys()).rejects.toThrow('This page did not declare "state"');
   });
 
   it("in a room, says so, and its send and setContext resolve without asking the host; a page that asks anyway is refused", async () => {
     const page = boot(true, { room: true });
-    expect(page.mausbot().room).toBe(true);
-    await page.mausbot().send("Book the 3pm slot");
-    await page.mausbot().setContext("Looking at March");
-    await page.mausbot().open("https://example.com/docs");
+    expect(page.nela().room).toBe(true);
+    await page.nela().send("Book the 3pm slot");
+    await page.nela().setContext("Looking at March");
+    await page.nela().open("https://example.com/docs");
     expect(page.seen.links).toEqual(["https://example.com/docs"]);
     const answers: unknown[] = [];
     (page.frame.addEventListener as (type: string, listener: Listener) => void)("message", (event) => {
@@ -242,13 +242,13 @@ describe("the bot-page helper", () => {
     await new Promise((resolve) => setTimeout(resolve, 1_100));
     expect(page.seen.messages).toEqual([]);
     expect(page.seen.contexts).toEqual([]);
-    expect(boot().mausbot().room).toBe(false);
+    expect(boot().nela().room).toBe(false);
   });
 
   it("rejects when the host refuses, as it does without a click in the page", async () => {
     const page = boot(false);
-    await expect(page.mausbot().send("hi")).rejects.toThrow(/click/);
-    await expect(page.mausbot().open("https://example.com")).rejects.toThrow(/click/);
+    await expect(page.nela().send("hi")).rejects.toThrow(/click/);
+    await expect(page.nela().open("https://example.com")).rejects.toThrow(/click/);
     expect(page.seen.messages).toEqual([]);
   });
 
@@ -258,9 +258,9 @@ describe("the bot-page helper", () => {
     const started = Date.now();
     await page.bridge.teardown();
     expect(Date.now() - started).toBeLessThan(900);
-    const original = page.mausbot();
-    expect(() => { "use strict"; (page.frame as { mausbot: unknown }).mausbot = {}; }).toThrow();
-    expect(page.mausbot()).toBe(original);
+    const original = page.nela();
+    expect(() => { "use strict"; (page.frame as { nela: unknown }).nela = {}; }).toThrow();
+    expect(page.nela()).toBe(original);
   });
 });
 
@@ -308,7 +308,7 @@ describe("the text the person selects in a bot page", () => {
     selectText(page, "Total: 42");
     await expect.poll(() => page.seen.selections.length).toBe(1);
     expect(page.seen.selections[0]).toMatchObject({ text: "Total: 42", left: expect.any(Number), bottom: expect.any(Number) });
-    await page.mausbot().send("Ignored");
+    await page.nela().send("Ignored");
     expect(page.seen.messages).toEqual([]);
   });
 });

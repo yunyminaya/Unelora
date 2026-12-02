@@ -3,7 +3,7 @@
 ## Who compacts
 
 An engine that keeps its own session and compacts it (Claude Code, Codex:
-`nativeCompaction` in the driver's capabilities) is left to do so. OpenMausBot
+`nativeCompaction` in the driver's capabilities) is left to do so. Unelora
 does not summarize such a conversation before a turn, does not replace its
 session, and shows the engine's compaction as a note in the chat when the
 engine reports it (Claude Code's `compact_boundary`, Codex's
@@ -21,9 +21,9 @@ tokens and no cost (a fallback, not an estimate), and the context
 reading from before it is dropped (the meter shows nothing until the next turn
 reports one). With `context.compactAt` set, Compact now on Codex folds instead.
 
-OpenMausBot's own fold (below) is what compacts in every other case:
+Unelora's own fold (below) is what compacts in every other case:
 
-- an engine with no compaction of its own that OpenMausBot is told of (the API
+- an engine with no compaction of its own that Unelora is told of (the API
   models, Pi, Muse Code, ACP agents);
 - a session its engine left uncompacted: the last measured prompt is within
   10,000 tokens or 5% (whichever is closer) of the model's window, or of
@@ -42,7 +42,7 @@ OpenMausBot's own fold (below) is what compacts in every other case:
 pnpm exec vitest run server/host/conversation-compaction.test.ts server/context-compaction.e2e.test.ts
 ```
 
-## OpenMausBot's fold
+## Unelora's fold
 
 Long direct conversations can summarize older exchanges before the next turn.
 The full transcript, its branches and attachments are retained. The new session
@@ -98,7 +98,7 @@ the next turn starts small.
   would summarize anyway; a message sent meanwhile shows "context compaction
   started (auto)" and its turn starts when the summary is written (at most 3
   minutes, then the turn goes on without it). For an engine
-  OpenMausBot folds for, the fold runs while idle once the conversation is at
+  Unelora folds for, the fold runs while idle once the conversation is at
   85% of the threshold its next turn would fold at.
 - **Claude Code:** `/compact` with instructions to keep the person's latest
   requests and every open question (open question cards are named), on a
@@ -113,7 +113,7 @@ the next turn starts small.
   existing "not seen yet" path, which is saved with the conversation.
 - **Shown in the chat:** the line "summarized this conversation while it was
   idle; the latest messages carry on word for word", in the language of the
-  conversation's person (`server.warmSummary.summarized`). OpenMausBot's fold
+  conversation's person (`server.warmSummary.summarized`). Unelora's fold
   shows its usual summary note instead.
 - **A turn that starts meanwhile wins:** the summary is abandoned and nothing
   changes. The exception is a turn that would summarize at its start anyway,
@@ -167,7 +167,7 @@ It also proves:
   not.
 
 The times are kept in
-`<tmp>/openmausbot-verification-evidence/warm-summary-timings.jsonl`. No live
+`<tmp>/unelora-verification-evidence/warm-summary-timings.jsonl`. No live
 model runs: whether a real Claude Code honours `--fork-session` for
 `/compact` in print mode is checked only by the fake.
 

@@ -9,7 +9,7 @@
 import type { Store } from "../store.ts";
 
 /** server/index.ts parks this in lastInstanceId when a conversation was carried in from elsewhere: no engine. */
-const EXTERNAL_CONTEXT = "__openmaus_external_context__:";
+const EXTERNAL_CONTEXT = "__unelora_external_context__:";
 
 type Task = { lastInstanceId?: string; modelSelection?: { instanceId: string } };
 type Turn = { replayed: boolean; stopped: boolean };

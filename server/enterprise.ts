@@ -410,7 +410,7 @@ export function licenseFilesUsed(): boolean {
 }
 
 /** Which licence `proof` (licenseStateProof) is of: the one in force, another this server accepted at its last read, or
- * none it knows. The MausBot connector presents it to read the licence state on a server where loopback is a service. */
+ * none it knows. The Nela connector presents it to read the licence state on a server where loopback is a service. */
 export function licenseProofMatch(proof: string | undefined): "in-force" | "accepted" | null {
   if (!proof || !/^[0-9a-f]{64}$/.test(proof)) return null;
   const same = (known: string) => timingSafeEqual(Buffer.from(known), Buffer.from(proof));
@@ -448,9 +448,9 @@ export function licenseWarning(status: EditionStatus): string | null {
 export function describeEdition(status: EditionStatus): string {
   if (status.edition === "enterprise") {
     const until = status.expiresAt ? ` until ${status.expiresAt}` : "";
-    return `openmausbot enterprise edition for ${status.customer}${until}: ${status.features.join(", ") || "no features"}`;
+    return `unelora enterprise edition for ${status.customer}${until}: ${status.features.join(", ") || "no features"}`;
   }
-  return `openmausbot open-source edition${status.notice ? ` (${status.notice})` : ""}`;
+  return `unelora open-source edition${status.notice ? ` (${status.notice})` : ""}`;
 }
 
 /** The edition as Settings shows it: a licence block only while an Enterprise licence is near or past expiry. */

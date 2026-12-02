@@ -27,7 +27,7 @@ export function deviceWord(platform: LentPlatform | null | undefined): "PC" | "M
   return platform === "win32" ? "PC" : platform === "darwin" ? "Mac" : "computer";
 }
 
-/** Their computer as they know it: "their PC (MILIND-PC)" on Windows, "their Mac (…)" only on a Mac, else "their own computer". */
+/** Their computer as they know it: "their PC (ANA-PC)" on Windows, "their Mac (…)" only on a Mac, else "their own computer". */
 export function theirComputer(lent: ReadonlyArray<{ name: string; platform: LentPlatform | null }>): { theirs: string; device: "PC" | "Mac" | "computer" } {
   const latest = lent[0];
   if (!latest) return { theirs: "their own computer", device: "computer" };
@@ -155,6 +155,6 @@ export function awayNotice(known: LentComputer[], online: ReadonlySet<string>, a
   const ask = askTool ? ` If the request needs it, call ${askTool}: it asks them with a one-tap Turn on, and you carry on once it's on. Don't explain the fix in chat.` : null;
   const say = latest.stoppedAt === null
     ? `Their ${device} ${latest.name} is shared with the Cloud but offline (last online ${dateText(latest.lastSeenAt)}): Unelora on it is closed, or the ${device} is asleep or off.${ask ?? ` Ask them to open Unelora on that ${device}; it reconnects by itself.`}`
-    : `Their ${device} ${latest.name} no longer shares itself with the Cloud: Unelora on it is paused, or signed out of MausBot Cloud.${ask ?? ` Ask them to choose Resume from Unelora's icon in the ${device === "Mac" ? "menu bar" : "taskbar"} on that ${device}, or sign in there again.`}`;
+    : `Their ${device} ${latest.name} no longer shares itself with the Cloud: Unelora on it is paused, or signed out of Nela Cloud.${ask ?? ` Ask them to choose Resume from Unelora's icon in the ${device === "Mac" ? "menu bar" : "taskbar"} on that ${device}, or sign in there again.`}`;
   return { offline, say };
 }

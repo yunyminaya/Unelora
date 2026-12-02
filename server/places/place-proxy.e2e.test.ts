@@ -47,7 +47,7 @@ afterAll(async () => {
   await fx?.close();
 });
 
-const page = (path: string, init: RequestInit = {}) => fetch(`${fx.desktopBase}${path}`, { ...init, headers: { "x-openmausbot-desktop-owner": fx.ownerCapability, ...(init.body ? { "content-type": "application/json" } : {}), ...init.headers } });
+const page = (path: string, init: RequestInit = {}) => fetch(`${fx.desktopBase}${path}`, { ...init, headers: { "x-unelora-desktop-owner": fx.ownerCapability, ...(init.body ? { "content-type": "application/json" } : {}), ...init.headers } });
 
 it("reads, streams and sends a My Cloud bot's conversation through this computer's server, in the page's ids, with no session in sight", async () => {
   // Before main tells it a session, this computer's server forwards nothing.
@@ -55,7 +55,7 @@ it("reads, streams and sends a My Cloud bot's conversation through this computer
   const bot = (listed.bots as Array<{ id: string; threadId: string; name: string }>)[0]!;
   expect(await codeOf(await page(`/api/bots/cloud:${bot.id}`))).toBe("place_closed");
 
-  fx.tellDesktop({ type: "openmausbot:place-session", place: "cloud", origin: edgeBase, token });
+  fx.tellDesktop({ type: "unelora:place-session", place: "cloud", origin: edgeBase, token });
   let opened: Response | null = null;
   for (let tries = 0; tries < 50; tries++) {
     opened = await page(`/api/bots/cloud%3A${bot.id}?messages=80`);

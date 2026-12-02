@@ -27,7 +27,7 @@ afterEach(() => {
 function fixture() {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "omb-cache-sweep-")));
   dirs.push(root);
-  const home = join(root, "home"), dataDir = join(home, ".openmausbot");
+  const home = join(root, "home"), dataDir = join(home, ".unelora");
   mkdirSync(dataDir, { recursive: true });
   const tools = tagged(home);
   return { root, home, dataDir, tools, app: join(dataDir, "cache") };

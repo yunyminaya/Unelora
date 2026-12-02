@@ -18,20 +18,20 @@ describe("OpenAI-compatible custom headers config & resolution", () => {
     expect(decodeCustomHeaders({
       enabled: true,
       headers: {
-        "X-Maus-Thread-ID": "{threadId}",
-        "X-Maus-Bot-ID": "{botId}",
-        "X-Maus-Turn-ID": "{turnId}",
+        "X-Vela-Thread-ID": "{threadId}",
+        "X-Vela-Bot-ID": "{botId}",
+        "X-Vela-Turn-ID": "{turnId}",
         "X-Provider": "{providerInstanceId}",
-        "X-Gateway-Client": "maus",
+        "X-Gateway-Client": "vela",
       },
     })).toEqual({
       enabled: true,
       headers: [
-        { name: "X-Maus-Thread-ID", value: "{threadId}", required: true, secret: false },
-        { name: "X-Maus-Bot-ID", value: "{botId}", required: true, secret: false },
-        { name: "X-Maus-Turn-ID", value: "{turnId}", required: true, secret: false },
+        { name: "X-Vela-Thread-ID", value: "{threadId}", required: true, secret: false },
+        { name: "X-Vela-Bot-ID", value: "{botId}", required: true, secret: false },
+        { name: "X-Vela-Turn-ID", value: "{turnId}", required: true, secret: false },
         { name: "X-Provider", value: "{providerInstanceId}", required: true, secret: false },
-        { name: "X-Gateway-Client", value: "maus", required: true, secret: false },
+        { name: "X-Gateway-Client", value: "vela", required: true, secret: false },
       ],
     });
 
@@ -50,15 +50,15 @@ describe("OpenAI-compatible custom headers config & resolution", () => {
   });
 
   it("preserves disabled behavior, performs single-pass substitution, and handles required vs optional variables cleanly", () => {
-    const off = decodeCustomHeaders({ enabled: false, headers: [{ name: "X-Maus-Thread-ID", value: "{threadId}" }] });
+    const off = decodeCustomHeaders({ enabled: false, headers: [{ name: "X-Vela-Thread-ID", value: "{threadId}" }] });
     expect(resolveCustomHeaders(off, {})).toEqual({});
 
     const on = decodeCustomHeaders({
       enabled: true,
       headers: [
-        { name: "X-Maus-Thread-ID", value: "thread:{threadId}", required: true },
-        { name: "X-Maus-Bot-ID", value: "{botId}", required: false },
-        { name: "X-Maus-Turn-ID", value: "{turnId}", required: true },
+        { name: "X-Vela-Thread-ID", value: "thread:{threadId}", required: true },
+        { name: "X-Vela-Bot-ID", value: "{botId}", required: false },
+        { name: "X-Vela-Turn-ID", value: "{turnId}", required: true },
         { name: "X-Provider-ID", value: "{providerInstanceId}" },
       ],
     });
@@ -67,8 +67,8 @@ describe("OpenAI-compatible custom headers config & resolution", () => {
       turnId: "turn-1",
       providerInstanceId: "openai-compat-1",
     })).toEqual({
-      "X-Maus-Thread-ID": "thread:{botId}",
-      "X-Maus-Turn-ID": "turn-1",
+      "X-Vela-Thread-ID": "thread:{botId}",
+      "X-Vela-Turn-ID": "turn-1",
       "X-Provider-ID": "openai-compat-1",
     });
 
@@ -84,7 +84,7 @@ describe("OpenAI-compatible custom headers config & resolution", () => {
     const config = decodeCustomHeaders({
       enabled: true,
       headers: [
-        { name: "X-Maus-Thread-ID", value: "{threadId}" },
+        { name: "X-Vela-Thread-ID", value: "{threadId}" },
         { name: "X-Gateway-Token", value: "gw-tok-secret-123456" },
         { name: "X-Tenant-Pin", value: "pin-987654", secret: true },
       ],
@@ -92,7 +92,7 @@ describe("OpenAI-compatible custom headers config & resolution", () => {
     expect(summarizeCustomHeaders(config)).toEqual({
       enabled: true,
       headers: [
-        { name: "X-Maus-Thread-ID", value: "{threadId}", configured: true, required: true, secret: false },
+        { name: "X-Vela-Thread-ID", value: "{threadId}", configured: true, required: true, secret: false },
         { name: "X-Gateway-Token", configured: true, required: true, secret: true },
         { name: "X-Tenant-Pin", configured: true, required: true, secret: true },
       ],
@@ -106,14 +106,14 @@ describe("OpenAI-compatible custom headers config & resolution", () => {
       enabled: true,
       headers: [
         { name: "X-Gateway-Token", keepExisting: true, secret: true },
-        { name: "X-Maus-Thread-ID", value: "{threadId}" },
+        { name: "X-Vela-Thread-ID", value: "{threadId}" },
       ],
     }, config);
     expect(merged).toEqual({
       enabled: true,
       headers: [
         { name: "X-Gateway-Token", value: "gw-tok-secret-123456", required: true, secret: true },
-        { name: "X-Maus-Thread-ID", value: "{threadId}", required: true, secret: false },
+        { name: "X-Vela-Thread-ID", value: "{threadId}", required: true, secret: false },
       ],
     });
     expect(() => mergeCustomHeadersPatch({
@@ -163,7 +163,7 @@ describe("OpenAI-compatible custom headers config & resolution", () => {
 
     expect(stripSensitiveCustomHeaders(config)).toEqual({
       enabled: true,
-      headers: [{ name: "X-Maus-Thread-ID", value: "{threadId}", required: true, secret: false }],
+      headers: [{ name: "X-Vela-Thread-ID", value: "{threadId}", required: true, secret: false }],
     });
     expect(stripSensitiveCustomHeaders(dynamicSecrets)).toBeUndefined();
     expect(maskCustomSecrets("err tok-thread-99", ["tok-thread-99"])).toBe("err [redacted]");

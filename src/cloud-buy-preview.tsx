@@ -56,7 +56,7 @@ const POPUPS: Record<string, { account: CloudAccountState | null; offer: CloudOf
   "whats-new-plan": { account: { ...FREE, entitlement: { plan: "pro", tier: "pro", status: "active", expiresAt: NOW + 30 * DAY, version: 2 } }, offer: { ...PLAIN, plans: [...PLAIN.plans, TEAM] } },
   "whats-new-admin": { account: null, offer: PLAIN },
 };
-const INVITE = { kind: "invite" as const, url: "https://cloud.openmausbot.com/team/team-acme/people?invite=1" };
+const INVITE = { kind: "invite" as const, url: "https://cloud.unelora.com/team/team-acme/people?invite=1" };
 const noop = () => {};
 const actions = new Proxy({}, { get: () => noop }) as CloudAddActions;
 

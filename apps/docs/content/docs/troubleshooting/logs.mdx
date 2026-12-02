@@ -10,10 +10,10 @@ the folder in Explorer or Finder and shows its path.
 
 | | Windows | macOS | Linux |
 |---|---|---|---|
-| **App logs** | `%APPDATA%\OpenMausBot\logs` (that is `C:\Users\<you>\AppData\Roaming\OpenMausBot\logs`) | `~/Library/Logs/OpenMausBot` | `~/.config/OpenMausBot/logs` |
-| **Bots, chats and their history** | `%USERPROFILE%\.openmausbot` (`C:\Users\<you>\.openmausbot`) | `~/.openmausbot` | `~/.openmausbot` |
+| **App logs** | `%APPDATA%\Unelora\logs` (that is `C:\Users\<you>\AppData\Roaming\Unelora\logs`) | `~/Library/Logs/Unelora` | `~/.config/Unelora/logs` |
+| **Bots, chats and their history** | `%USERPROFILE%\.unelora` (`C:\Users\<you>\.unelora`) | `~/.unelora` | `~/.unelora` |
 
-Workspaces you add are in `.openmausbot-profiles`, next to `.openmausbot`; once this computer's bots have moved to My Cloud, This Mac's (or This PC's) is there too, as `default`, and `.openmausbot` keeps the copy from before the move.
+Workspaces you add are in `.unelora-profiles`, next to `.unelora`; once this computer's bots have moved to My Cloud, This Mac's (or This PC's) is there too, as `default`, and `.unelora` keeps the copy from before the move.
 
 In the app logs folder:
 
@@ -25,7 +25,7 @@ In the app logs folder:
 - **`updater.log`**: what the updater checked, downloaded and installed.
 
 `%APPDATA%` is a hidden folder: paste the path into the address bar of File
-Explorer, or press <kbd>Win</kbd>+<kbd>R</kbd> and type `%APPDATA%\OpenMausBot\logs`.
+Explorer, or press <kbd>Win</kbd>+<kbd>R</kbd> and type `%APPDATA%\Unelora\logs`.
 
 The data folder holds your bots and conversations, including each conversation's
 event history in `events\`. It is not a log to share: it contains what you and your
@@ -45,5 +45,5 @@ for a specific one.
 ## My Cloud
 
 My Cloud keeps its own logs on the Cloud machine, and nothing on your computer holds
-them. OpenMausBot Cloud support can read them for My Cloud: tell them what went wrong
+them. Unelora Cloud support can read them for My Cloud: tell them what went wrong
 and roughly when.

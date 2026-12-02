@@ -7,7 +7,7 @@ import { allowedServerOrigin } from "./server-address.mjs";
 export const UPDATE_ALL = Object.freeze({ pollMs: 4_000, timeoutMs: 15_000, giveUpMs: 2 * 60 * 60_000 });
 
 const STATUS = "/api/updates/server";
-const DESCRIPTOR = "/.well-known/openmausbot/environment";
+const DESCRIPTOR = "/.well-known/unelora/environment";
 const FAILED_RUNS = new Set(["rolled-back", "rollback-failed", "not-changed", "not-started"]);
 /** The desktop's clock and a server's may differ; a run asked for this long before a request with no answer is older. */
 const CLOCK_SLACK_MS = 5 * 60_000;

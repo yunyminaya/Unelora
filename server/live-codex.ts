@@ -16,7 +16,7 @@ const START_TIMEOUT_MS = 25_000;
 const START_FAILED = "Codex could not start Live calls. Update Codex CLI and check its ChatGPT sign-in.";
 const AUTH_REQUIRED = "Sign in to Codex with ChatGPT in Settings → AI to use Live calls.";
 const THREAD_SCOPE_FAILED = "Codex could not start a Live call with its tools disabled. Update Codex CLI and try again.";
-const VOICE_PROMPT = "You are the voice for a MausBot call. MausBot sends the person's requests to their bot. Briefly acknowledge in the person's language while waiting. Read the bot's replies when MausBot sends them. Use work updates only to answer questions about progress. Leave work and tool calls to the bot.";
+const VOICE_PROMPT = "You are the voice for a Nela call. Nela sends the person's requests to their bot. Briefly acknowledge in the person's language while waiting. Read the bot's replies when Nela sends them. Use work updates only to answer questions about progress. Leave work and tool calls to the bot.";
 const DISABLED_FEATURES = ["apps", "plugins", "hooks", "multi_agent", "multi_agent_v2", "image_generation"] as const;
 
 export interface LiveCodexCli {
@@ -55,7 +55,7 @@ function until<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
 function openCodexVoiceProcess(input: LiveCodexCli, cwd: string, deadline: AbortSignal, disabledMcp: string[], onNotice: (note: VoiceNotice) => void, onExit: () => void) {
   const env: NodeJS.ProcessEnv = { ...process.env, ...input.environment, PATH: augmentedPath() };
   stripWorkspaceCredentialEnv(env);
-  for (const key of ["OPENAI_API_KEY", "OPENMAUSBOT_CODEX_API_KEY", "OPENMAUSBOT_CHATGPT_TOKEN"]) delete env[key];
+  for (const key of ["OPENAI_API_KEY", "UNELORA_CODEX_API_KEY", "UNELORA_CHATGPT_TOKEN"]) delete env[key];
   const args = ["app-server", ...GUEST_CONFINED_CODEX_ARGS, ...DISABLED_FEATURES.flatMap((name) => ["--disable", name])];
   if (disabledMcp.length) {
     const disabled = disabledMcp.map((name) => `${JSON.stringify(name)}={enabled=false}`).join(",");
@@ -104,7 +104,7 @@ const enabledMcp = (config: VoiceConfig): string[] => Object.entries(config.mcp_
 export async function createCodexLiveSession(input: LiveCodexCli & { sdp: string; voice: string }): Promise<{ sessionId: string; sdp: string; socket: LiveSocket }> {
   const sessionId = randomUUID();
   const deadline = AbortSignal.timeout(START_TIMEOUT_MS);
-  const cwd = mkdtempSync(join(tmpdir(), "mausbot-codex-voice-"));
+  const cwd = mkdtempSync(join(tmpdir(), "nela-codex-voice-"));
   const launchedAt = Date.now();
   let process: ReturnType<typeof openCodexVoiceProcess> | undefined;
   let threadId = "", sdp = "";
@@ -161,7 +161,7 @@ export async function createCodexLiveSession(input: LiveCodexCli & { sdp: string
   const startProcess = async (disabledMcp: string[]) => {
     const child = openCodexVoiceProcess(input, cwd, deadline, disabledMcp, onNotice, () => { if (ready) finish(true); });
     process = child;
-    await child.ask("initialize", { clientInfo: { name: "openmausbot_voice", version: "0.1.0" }, capabilities: { experimentalApi: true } });
+    await child.ask("initialize", { clientInfo: { name: "unelora_voice", version: "0.1.0" }, capabilities: { experimentalApi: true } });
     child.notify("initialized");
     const { config } = await child.ask<{ config?: VoiceConfig }>("config/read", { cwd, includeLayers: false });
     assertVoiceConfig(config);

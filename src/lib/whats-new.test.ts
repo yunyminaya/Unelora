@@ -100,8 +100,8 @@ describe("the slides' plans, from the Admin's offer", () => {
 describe("the funnel", () => {
   it("each slide's links carry its own source tag, to the Cloud website or the staging Admin's", () => {
     expect(WHATS_NEW_SOURCES).toEqual({ pro: "app_whats_new_pro", team: "app_whats_new_team" });
-    expect(newCloudUrl()).toBe("https://cloud.openmausbot.com/cloud?src=app_whats_new_pro");
-    expect(startTeamUrl()).toBe("https://cloud.openmausbot.com/pro/buy?plan=team&src=app_whats_new_team");
+    expect(newCloudUrl()).toBe("https://cloud.unelora.com/cloud?src=app_whats_new_pro");
+    expect(startTeamUrl()).toBe("https://cloud.unelora.com/pro/buy?plan=team&src=app_whats_new_team");
     expect(newCloudUrl(true)).toBe("https://omb-cloud-staging.fly.dev/cloud?src=app_whats_new_pro");
     expect(startTeamUrl(true)).toBe("https://omb-cloud-staging.fly.dev/pro/buy?plan=team&src=app_whats_new_team");
     for (const tag of Object.values(WHATS_NEW_SOURCES)) expect(tag, "the Admin's tag form").toMatch(/^[a-z0-9_]{1,32}$/);
@@ -128,8 +128,8 @@ describe("the funnel", () => {
 });
 
 describe("the slides: Apps, Publish, then the Cloud and Team, then the notice of the bots together", () => {
-  const start = (inApp = false) => ({ kind: "start" as const, inApp, url: "https://cloud.openmausbot.com/pro/buy?plan=team&src=app_whats_new_teams" });
-  const invite = { kind: "invite" as const, url: "https://cloud.openmausbot.com/team/t1/people?invite=1" };
+  const start = (inApp = false) => ({ kind: "start" as const, inApp, url: "https://cloud.unelora.com/pro/buy?plan=team&src=app_whats_new_teams" });
+  const invite = { kind: "invite" as const, url: "https://cloud.unelora.com/team/t1/people?invite=1" };
   const apps = { place: "computer" as const, install: true };
   const carousel = (extra: Partial<Parameters<typeof whatsNewCarousel>[0]> = {}) =>
     whatsNewCarousel({ plans: whatsNewView({ status: "signed-out" }, OFFER), team: start(), cloud: false, apps, ...extra });

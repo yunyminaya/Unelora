@@ -122,7 +122,7 @@ export function OpenAiCompatCustomHeaders({ server, disabled = false }: { server
             <input
               value={row.name}
               onChange={(event) => updateRow(index, { name: event.target.value })}
-              placeholder="X-Maus-Thread-ID"
+              placeholder="X-Vela-Thread-ID"
               aria-label={t("apiInstances.customHeaderNameAria", { index: index + 1 })}
               spellCheck={false}
               disabled={busy || disabled}

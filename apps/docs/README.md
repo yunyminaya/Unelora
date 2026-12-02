@@ -21,7 +21,7 @@ pnpm --filter @unelora/docs types:check
 pnpm --filter @unelora/docs lint
 ```
 
-The changelog checks releases in `yunyminaya/Unelora` first, then includes the original `milind-soni/OpenMausBot` releases and legacy updater archive. Upstream builds are identified as upstream; they are not Unelora releases. Results are cached for five minutes.
+The changelog checks releases in `yunyminaya/Unelora` first, then includes the original `yunyminaya/Unelora` releases and legacy updater archive. Upstream builds are identified as upstream; they are not Unelora releases. Results are cached for five minutes.
 
 ## Deploy to Vercel
 

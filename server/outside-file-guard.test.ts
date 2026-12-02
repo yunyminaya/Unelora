@@ -19,7 +19,7 @@ describe("files a self-hosted owner may open from outside the workspace", () => 
   it.each([
     "/home/ada/.ssh/config", "/home/ada/.aws/credentials", "/home/ada/.gnupg/pubring.kbx", "/home/ada/.config/gh/hosts.yml",
     "/home/ada/.claude/settings.json", "/home/ada/.codex/auth.json", "/home/ada/.pi/agent/auth.json",
-    "/home/ada/.openmausbot-profiles/default/config.json", "/home/ada/.openmausbot/config.json", "/home/ada/.npmrc",
+    "/home/ada/.unelora-profiles/default/config.json", "/home/ada/.unelora/config.json", "/home/ada/.npmrc",
     "/home/ada/projects/site/.env", "/srv/app/.git/config",
   ])("refuses a hidden file or a file in a hidden folder: %s", (path) => {
     expect(outsideFileRefused(path, linux)).toBe(true);

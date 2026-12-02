@@ -17,8 +17,8 @@ describe("the commands grant as the local server hears it", () => {
     f.fact.observe({ terminal: false, paused: false });
     f.fact.observe(null);
     expect(f.posted).toEqual([
-      { type: "openmausbot:link-commands", on: true },
-      { type: "openmausbot:link-commands", on: false },
+      { type: "unelora:link-commands", on: true },
+      { type: "unelora:link-commands", on: false },
     ]);
   });
 
@@ -30,6 +30,6 @@ describe("the commands grant as the local server hears it", () => {
     f.proc = { postMessage: (message) => f.posted.push(message) };
     f.fact.serverStarted();
     f.fact.serverStarted();
-    expect(f.posted).toEqual([{ type: "openmausbot:link-commands", on: true }, { type: "openmausbot:link-commands", on: true }]);
+    expect(f.posted).toEqual([{ type: "unelora:link-commands", on: true }, { type: "unelora:link-commands", on: true }]);
   });
 });

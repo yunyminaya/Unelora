@@ -1101,7 +1101,7 @@ describe("createOpenAIChatRuntime transient retries", () => {
     // A local server on port 503: the notice names its host, and the bare "503" in it must not
     // read as a 5xx status. The completions POST hangs until the notice aborts it, like a frozen
     // server; the /models probe fails so the watcher fires.
-    vi.stubEnv("OPENMAUS_OPENAI_COMPAT_PROBE_MS", "200");
+    vi.stubEnv("UNELORA_OPENAI_COMPAT_PROBE_MS", "200");
     let requests = 0;
     try {
       vi.stubGlobal("fetch", vi.fn(async (url: string | URL, init?: { signal?: AbortSignal }) => {

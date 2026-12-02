@@ -23,7 +23,7 @@ const put = (path: string, text = "x") => { mkdirSync(dirname(path), { recursive
 
 /** A My Cloud volume as engines leave it: every engine signed in once, the edge's certificate, and what bots made in HOME. */
 function volume(name: string) {
-  const home = join(root, name), dataDir = join(home, ".openmausbot");
+  const home = join(root, name), dataDir = join(home, ".unelora");
   const signIns = {
     claude: join(home, ".claude", ".credentials.json"),
     codex: join(home, ".codex", "auth.json"),
@@ -61,7 +61,7 @@ describe.skipIf(checkoutUnderTmp)("a bot box on a My Cloud keeps only its own en
     expect(visibleInBox(plan, cloud.edge)).toBe("none");
   });
 
-  it("a Codex bot on the default account keeps that login through MausBot's own Codex home, and no other engine's", () => {
+  it("a Codex bot on the default account keeps that login through Nela's own Codex home, and no other engine's", () => {
     const own = join(dataDir, "providers", "codex-own", "h1", "codex");
     expect(linkSharedCodexHome(join(home, ".codex"), own, "person")).toBe(true);
     const env = { HOME: home, CODEX_HOME: own };
@@ -119,10 +119,10 @@ describe.skipIf(checkoutUnderTmp)("a bot box on a My Cloud keeps only its own en
 
     const alias = join(root, "home-link");
     symlinkSync(cloud.home, alias);
-    const masks = signInMasks({ home: alias, dataDir: join(alias, ".openmausbot"), env: { HOME: alias }, engine: "claudeAgent" });
+    const masks = signInMasks({ home: alias, dataDir: join(alias, ".unelora"), env: { HOME: alias }, engine: "claudeAgent" });
     expect(masks.masked).toContain(join(alias, ".codex", "auth.json"));
     expect(masks.hidden).toEqual([join(alias, ".omb-edge")]);
-    const plan = planBox({ ...cloud.setup, home: alias, dataDir: join(alias, ".openmausbot") }, { command: "claude", args: [], env: { HOME: alias }, engine: "claudeAgent" }, masks);
+    const plan = planBox({ ...cloud.setup, home: alias, dataDir: join(alias, ".unelora") }, { command: "claude", args: [], env: { HOME: alias }, engine: "claudeAgent" }, masks);
     expect(visibleInBox(plan, join(alias, ".codex", "auth.json"))).toBe("none");
     expect(visibleInBox(plan, join(alias, ".omb-edge", "caddy", "certificates", "site.key"))).toBe("none");
     expect(visibleInBox(plan, join(alias, ".claude", ".credentials.json"))).toBe("rw");

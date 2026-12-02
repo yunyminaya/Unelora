@@ -15,7 +15,7 @@ const available = detection.box === "bwrap" && detection.tools !== null;
 const root = realpathSync(mkdtempSync(join(tmpdir(), "omb-sign-in-box-")));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
-const home = join(root, "home"), dataDir = join(home, ".openmausbot");
+const home = join(root, "home"), dataDir = join(home, ".unelora");
 const cwd = join(dataDir, "task-workspaces", "bot-a", "t-1");
 const claude = join(home, ".claude", ".credentials.json"), codex = join(home, ".codex", "auth.json");
 const put = (path: string, text: string) => { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, text); };

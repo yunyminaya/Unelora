@@ -1,6 +1,6 @@
 import { hintSeen, hintSeenPatch, type OnboardingStatus } from "@/lib/onboarding";
 
-/** "MausBot is better with your team": once per person whom What's new has nothing for (a Team Cloud's members), on every
+/** "Nela is better with your team": once per person whom What's new has nothing for (a Team Cloud's members), on every
  * surface but a branded build or an organization's desktop. On a Team Cloud its record is each person's (TEAM_PERSONAL_HINTS). */
 export const TEAMS_NOTICE = "teams-2026-11b";
 /** What's new (src/lib/whats-new.ts whatsNewCarousel): each person sees it once, as the launch's notice. A new id shows it
@@ -23,7 +23,7 @@ export const TWO_PLACES_NOTICE = "two-places";
 /** "This computer and My Cloud together" is on by default now: once per person on this computer (main keeps that). */
 export const TOGETHER_NOTICE = "together-default";
 export const PRODUCT_HUNT_NOTICE = "product-hunt-launch-2026-10";
-export const PRODUCT_HUNT_URL = "https://www.producthunt.com/products/mausbot";
+export const PRODUCT_HUNT_URL = "https://www.producthunt.com/products/nela";
 export const PRODUCT_HUNT_UNTIL = Date.UTC(2026, 10, 1);
 /** The Move from Grok Bot popup: each person sees it once, first of all, after their welcome. */
 export const GROK_MOVE_NOTICE = "grok-move-2026-11";
@@ -34,7 +34,7 @@ export const MODELGO_OFFER_NOTICE = "modelgo-offer-2026-11";
  * Only closing or using it counts it as seen. Counted on modelgo_offer with MODELGO_CARD_CAMPAIGN. */
 export const MODELGO_CARD_NOTICE = "modelgo-offer-2026-12";
 export const MODELGO_CARD_CAMPAIGN = "2026-12";
-/** Update MausBot on your phone: once per phone with an older app after this computer's secure link ended. */
+/** Update Nela on your phone: once per phone with an older app after this computer's secure link ended. */
 export const PHONE_UPDATE_NOTICE = "phone-app-update";
 /** A card from the project's announcements file (src/lib/announcements.ts keeps which ones each person saw, and allows one a
  * launch): after every notice someone must act on and every built-in offer, and it may follow the launch's notice once that

@@ -105,14 +105,14 @@ afterAll(async () => {
 describe("a personal Cloud only its owner has used", () => {
   it("keeps the shell for a routine the follow-up of the owner's own wait makes, and takes it from one a webhook's run makes", async () => {
     const cloud = fx.onCloud, at = home(fx.cloudBase, cloud, async (botId, threadId) => ((await (await fetch(`${fx.cloudBase}/api/testing/internal-capability`, { method: "POST",
-      headers: { "content-type": "application/json", "x-openmausbot-test-capability": KEY }, body: JSON.stringify({ botId, threadId }) })).json()) as { token: string }).token);
+      headers: { "content-type": "application/json", "x-unelora-test-capability": KEY }, body: JSON.stringify({ botId, threadId }) })).json()) as { token: string }).token);
     const bot = async (name: string) => {
       const made = (await cloud("POST", "/api/bots", { name })).body.bot as { id: string; name: string; threadId: string };
       expect((await cloud("PATCH", `/api/bots/${made.id}`, { approvalMode: "full", applyToAllThreads: true })).status).toBe(200);
       return made;
     };
     const scout = await bot("Wait scout"), mate = await bot("Wait mate");
-    const writers = () => JSON.parse(readFileSync(join(fx.root, "cloud", ".openmausbot", "lending-routines.json"), "utf8")).writers as Record<string, string>;
+    const writers = () => JSON.parse(readFileSync(join(fx.root, "cloud", ".unelora", "lending-routines.json"), "utf8")).writers as Record<string, string>;
 
     const first = await at.followUpOfAWait(scout, mate, "owners-wait");
     expect(first.run).toMatchObject({ triggerSource: "webhook", eventSource: "wait", waitSetBy: "owner" });
@@ -166,7 +166,7 @@ describe("a Team Cloud", () => {
     };
     const scout = await bot("Team wait scout"), mate = await bot("Team wait mate");
     const own = async (of: { id: string; name: string }, title: string) => ({ ...of, threadId: (await asBen("POST", `/api/bots/${of.id}/tasks`, { title })).body.task.threadId as string });
-    const writers = () => JSON.parse(readFileSync(join(team.home, ".openmausbot", "lending-routines.json"), "utf8")).writers as Record<string, string>;
+    const writers = () => JSON.parse(readFileSync(join(team.home, ".unelora", "lending-routines.json"), "utf8")).writers as Record<string, string>;
 
     const follow = await at.followUpOfAWait(await own(scout, "Ben asks"), await own(mate, "Ben's busy work"), "members-wait", asBen);
     expect(follow.run).toMatchObject({ eventSource: "wait", waitSetBy: "person" });

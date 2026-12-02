@@ -618,7 +618,7 @@ describe("where the connection is kept", () => {
       post: (message) => {
         if (!answering) return false;
         if (message.op === "write") kept.value = message.value ?? null;
-        queueMicrotask(() => store.receive({ type: "openmausbot:boat-sign-in-store-result", requestId: message.requestId, ok: true, ...(message.op === "read" ? { value: kept.value } : {}) }));
+        queueMicrotask(() => store.receive({ type: "unelora:boat-sign-in-store-result", requestId: message.requestId, ok: true, ...(message.op === "read" ? { value: kept.value } : {}) }));
         return true;
       },
     });
@@ -754,7 +754,7 @@ describe("on the server", () => {
     const strangers: Array<[string, RequestAuth, Record<string, string>]> = [
       ["a shared server's local caller", { kind: "loopback", scopes: [], trust: "service" } as unknown as RequestAuth, {}],
       ["a paired phone", { kind: "loopback", scopes: [], companionDevice: "phone-1" } as unknown as RequestAuth, {}],
-      ["a companion request", owner, { "x-openmausbot-companion": "1" }],
+      ["a companion request", owner, { "x-unelora-companion": "1" }],
       ["a signed-in session", { kind: "session", scopes: ["admin", "client"], session: {} } as unknown as RequestAuth, {}],
     ];
     for (const [who, auth, headers] of strangers) {

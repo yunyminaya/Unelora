@@ -207,7 +207,7 @@ describe("DeepSeek approval patch", () => {
     expect(readFileSync(plugin, "utf8")).toBe(DSH_APPROVAL_PLUGIN);
     expect(parse(readFileSync(patch, "utf8"))).toEqual([{ insert: [
       // The real path, as a conversation's folder is named under it (the test data folder may sit behind /tmp's link).
-      { id: "openmausbot-approval-preset", name: plugin, config: { review, dataDir: realpathSync(DATA_DIR) } },
+      { id: "unelora-approval-preset", name: plugin, config: { review, dataDir: realpathSync(DATA_DIR) } },
     ] }]);
   }
 
@@ -317,7 +317,7 @@ describe("DeepSeek ACP support", () => {
   });
 
   it("puts the persona ahead of the prompt text", () => {
-    expect(deepseekSupport.buildPromptText?.({ system: "You are Maus.", text: "hi" } as never)).toBe("You are Maus.\n\nhi");
+    expect(deepseekSupport.buildPromptText?.({ system: "You are Vela.", text: "hi" } as never)).toBe("You are Vela.\n\nhi");
     expect(deepseekSupport.buildPromptText?.({ system: "", text: "hi" } as never)).toBe("hi");
   });
 });

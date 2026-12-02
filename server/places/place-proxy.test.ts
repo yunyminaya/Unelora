@@ -68,7 +68,7 @@ afterEach(async () => {
 });
 
 const ask = (path: string, init: RequestInit = {}, owner: string | null = OWNER) =>
-  fetch(`${localUrl}${path}`, { ...init, headers: { ...(owner ? { "x-openmausbot-desktop-owner": owner } : {}), ...(init.body ? { "content-type": "application/json" } : {}), ...init.headers } });
+  fetch(`${localUrl}${path}`, { ...init, headers: { ...(owner ? { "x-unelora-desktop-owner": owner } : {}), ...(init.body ? { "content-type": "application/json" } : {}), ...init.headers } });
 
 describe("the conversation of a My Cloud bot, through this computer's server", () => {
   it("reads it in My Cloud's ids and hands it back in the page's, files included, with no session or cookie in it", async () => {
@@ -242,11 +242,11 @@ describe("pieces", () => {
   });
 
   it("takes a session only as main sends it", () => {
-    expect(parsePlaceSession({ type: "openmausbot:place-session", place: "cloud", origin: "https://c.example", token: TOKEN })).toEqual({ origin: "https://c.example", token: TOKEN });
-    expect(parsePlaceSession({ type: "openmausbot:place-session", place: "cloud", token: null })).toBeNull();
-    expect(parsePlaceSession({ type: "openmausbot:place-session", place: "cloud", origin: "https://c.example/path", token: TOKEN })).toBeUndefined();
-    expect(parsePlaceSession({ type: "openmausbot:place-session", place: "cloud", origin: "file:///x", token: TOKEN })).toBeUndefined();
-    expect(parsePlaceSession({ type: "openmausbot:place-session", place: "cloud", origin: "https://c.example", token: "nope" })).toBeUndefined();
+    expect(parsePlaceSession({ type: "unelora:place-session", place: "cloud", origin: "https://c.example", token: TOKEN })).toEqual({ origin: "https://c.example", token: TOKEN });
+    expect(parsePlaceSession({ type: "unelora:place-session", place: "cloud", token: null })).toBeNull();
+    expect(parsePlaceSession({ type: "unelora:place-session", place: "cloud", origin: "https://c.example/path", token: TOKEN })).toBeUndefined();
+    expect(parsePlaceSession({ type: "unelora:place-session", place: "cloud", origin: "file:///x", token: TOKEN })).toBeUndefined();
+    expect(parsePlaceSession({ type: "unelora:place-session", place: "cloud", origin: "https://c.example", token: "nope" })).toBeUndefined();
     expect(parsePlaceSession({ type: "other" })).toBeUndefined();
   });
 
@@ -281,10 +281,10 @@ describe("what the fix round closed", () => {
     seen.length = 0;
     // What the gallery does for a video: ask for a link (the answer says it is one), check it is this message's own
     // route, then let the <video> element fetch it in ranges.
-    answerWith = (_req, res) => void res.writeHead(200, { "content-type": "application/json", "x-openmausbot-media": "1" }).end(JSON.stringify({ url: "/api/threads/t1/messages/m1/file?media=abc-123", mime: "video/mp4" }));
+    answerWith = (_req, res) => void res.writeHead(200, { "content-type": "application/json", "x-unelora-media": "1" }).end(JSON.stringify({ url: "/api/threads/t1/messages/m1/file?media=abc-123", mime: "video/mp4" }));
     const linked = await ask("/api/threads/cloud%3At1/messages/m1/file", { method: "POST", body: JSON.stringify({ path: "cloud--aa11-bb22.png", media: true }) });
     expect(linked.status).toBe(200);
-    expect(linked.headers.get("x-openmausbot-media")).toBe("1");
+    expect(linked.headers.get("x-unelora-media")).toBe("1");
     const link = await linked.json() as { url: string; mime: string };
     expect(link).toEqual({ url: "/api/threads/cloud%3At1/messages/m1/file?media=abc-123", mime: "video/mp4" });
     const route = `/api/threads/${encodeURIComponent("cloud:t1")}/messages/${encodeURIComponent("m1")}/file?media=`;
@@ -297,9 +297,9 @@ describe("what the fix round closed", () => {
     expect(played.headers.get("content-range")).toBe("bytes 0-2/10");
     expect(seen.at(-1)).toMatchObject({ url: "/api/threads/t1/messages/m1/file?media=abc-123", range: "bytes=0-2" });
     // A folder a message names comes back as its list, still marked as one.
-    answerWith = (_req, res) => void res.writeHead(200, { "content-type": "application/json", "x-openmausbot-folder": "1" }).end(JSON.stringify({ entries: [] }));
+    answerWith = (_req, res) => void res.writeHead(200, { "content-type": "application/json", "x-unelora-folder": "1" }).end(JSON.stringify({ entries: [] }));
     const folder = await ask("/api/threads/cloud%3At1/messages/m1/file", { method: "POST", body: JSON.stringify({ path: "/data/out", listFolder: true }) });
-    expect(folder.headers.get("x-openmausbot-folder")).toBe("1");
+    expect(folder.headers.get("x-unelora-folder")).toBe("1");
   });
 
   it("serves My Cloud's bytes so this origin never runs or sniffs them: only raster pictures and sound are inline", async () => {
@@ -332,7 +332,7 @@ describe("what the fix round closed", () => {
     // Same character count as the capability, more bytes: compared as bytes, never a crash.
     const { request } = await import("node:http");
     const status = await new Promise<number>((done, fail) => {
-      const sent = request(`${localUrl}/api/bots/cloud:scout`, { headers: { "x-openmausbot-desktop-owner": `é${"o".repeat(42)}` } }, (res) => { res.resume(); done(res.statusCode!); });
+      const sent = request(`${localUrl}/api/bots/cloud:scout`, { headers: { "x-unelora-desktop-owner": `é${"o".repeat(42)}` } }, (res) => { res.resume(); done(res.statusCode!); });
       sent.on("error", fail);
       sent.end();
     });

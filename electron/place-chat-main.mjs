@@ -40,7 +40,7 @@ export function createPlaceChatMain({ cloud, grant, wake, server, fetch: fetchIm
 
   const scope = () => { const { origin, account } = cloud(); return origin ? `${origin}\n${account ?? ""}` : null; };
   const tell = (value) => {
-    try { server()?.postMessage({ type: "openmausbot:place-session", place: "cloud", ...value }); } catch (error) { log(`place chat: server not told (${error?.message ?? error})`); }
+    try { server()?.postMessage({ type: "unelora:place-session", place: "cloud", ...value }); } catch (error) { log(`place chat: server not told (${error?.message ?? error})`); }
   };
 
   async function pair(origin) {

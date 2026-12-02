@@ -7,7 +7,7 @@
 // instead. Each receiver is handed every message in arrival order, including the ones that arrived before it
 // registered, and none can consume or drop a message meant for another.
 //
-// Plain Node (`openmausbot serve`, a Cloud home) has no such port: `desktopParent` is undefined and nothing is kept.
+// Plain Node (`unelora serve`, a Cloud home) has no such port: `desktopParent` is undefined and nothing is kept.
 
 export type ParentMessageEvent = { data?: unknown };
 export type ParentMessageListener = (event: ParentMessageEvent) => void;

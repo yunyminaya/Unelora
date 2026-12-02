@@ -8,7 +8,7 @@ export const GITHUB_SIGN_IN_PATH = "/api/github/sign-in";
 
 /** Where the sign-in comes from: Unelora's own GitHub CLI sign-in, a pasted token, or the person's own GitHub CLI
  * on this computer (which Unelora reads and never changes). */
-export type GithubSignInSource = "mausbot" | "token" | "cli";
+export type GithubSignInSource = "nela" | "token" | "cli";
 
 /** How the last sign-in attempt ended, when it did not sign in. */
 export interface GithubSignInLast {

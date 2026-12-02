@@ -398,17 +398,17 @@ export function recordSourceHashes(directory = LOCALES_DIR) {
   console.error(`${SOURCE_HASH_FILE}: recorded ${recorded} missing hashes (${stale} already stale), dropped ${dropped} for removed keys`);
 }
 
-const DEFAULT_TERMS = "Keep Unelora, MausBot Cloud, CLI, and AI unchanged.";
+const DEFAULT_TERMS = "Keep Unelora, Nela Cloud, CLI, and AI unchanged.";
 const LOCALE_TERMS = {
   it: [
-    "Keep Unelora, MausBot Cloud, and CLI unchanged. Write AI as “IA”, skill as “abilità”,",
+    "Keep Unelora, Nela Cloud, and CLI unchanged. Write AI as “IA”, skill as “abilità”,",
     "sign in as “Accedi” (session is “accesso”), app as “app”, this app's Settings as",
     "“Impostazioni” (never “Configurazioni” in the macOS sense; macOS System Settings stays “Impostazioni di Sistema”),",
     "and conversation or thread as “conversazione” or “discussione” matching the existing Italian pack.",
     "Put no article before a bot's name: “di {name}”, not “del {name}”. Use the informal tu/register.",
   ].join(" "),
   "pt-br": [
-    "Keep Unelora, MausBot Cloud, and CLI unchanged. Write AI as “IA”, skill as “habilidade”,",
+    "Keep Unelora, Nela Cloud, and CLI unchanged. Write AI as “IA”, skill as “habilidade”,",
     "sign in as “Entrar” (the noun is “login”), app as “app” (never “aplicativo”), this app's Settings as",
     "“Configurações” (never “Ajustes”; macOS System Settings stays “Ajustes do Sistema”), and conversation or",
     "thread as “conversa”. Put no article before a bot's name: “de {name}”, not “do {name}”.",
@@ -455,7 +455,7 @@ export function modelInvocation(platform = process.platform, comSpec = process.e
 }
 
 function runModel(prompt) {
-  const workDir = mkdtempSync(join(tmpdir(), "openmausbot-locale-"));
+  const workDir = mkdtempSync(join(tmpdir(), "unelora-locale-"));
   try {
     const invocation = modelInvocation();
     const stdout = execFileSync(invocation.command, invocation.args, {

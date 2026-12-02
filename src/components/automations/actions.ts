@@ -49,7 +49,7 @@ export function useAutomationActions() {
 
   const runNow = (automation: Automation) => attempt(`run:${automation.id}`, () => automation.kind === "schedule"
     ? new Promise<void>((resolve, reject) => dispatch({ type: "runRoutine", routineId: automation.id, onStarted: () => resolve(), onError: reject }))
-    : api(`/api/webhooks/${automation.id}/test`, { method: "POST", body: JSON.stringify({ event: "openmaus.test", message: "A test run from Automations" }) }));
+    : api(`/api/webhooks/${automation.id}/test`, { method: "POST", body: JSON.stringify({ event: "unelora.test", message: "A test run from Automations" }) }));
 
   /** Deletes it once the person said yes to the question; false when it is kept, so a refusal stays in view. */
   const removeConfirmed = async (automation: Automation): Promise<boolean> => {

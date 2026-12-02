@@ -7,7 +7,7 @@ import type { HeadlessIo } from "./output.ts";
 import { runHeadless } from "./main.ts";
 
 type Rec = Record<string, any>;
-const URL_ENV = { OPENMAUSBOT_URL: "http://127.0.0.1:19999" };
+const URL_ENV = { UNELORA_URL: "http://127.0.0.1:19999" };
 
 const job = (state: string, version: string, extra: Rec = {}) => ({ threadId: "t1", state, version, since: 1_000, reason: `${state} now`, counts: {}, nodes: [], needsInput: [], ...extra });
 const waited = (status: string, state: string, jobView: Rec, extra: Rec = {}) => ({
@@ -131,7 +131,7 @@ describe("run", () => {
     setTimeout(() => controller.abort(), 50);
     const { code, result } = await h.run(["run", "--bot", "lead", "Go", "--json"], controller.signal);
     expect(code).toBe(130);
-    expect(result).toMatchObject({ exitCode: 130, error: "stopped waiting; the work keeps running", hint: "wait again: openmausbot wait --thread t1 --since 1000" });
+    expect(result).toMatchObject({ exitCode: 130, error: "stopped waiting; the work keeps running", hint: "wait again: unelora wait --thread t1 --since 1000" });
     expect(h.calls.some((call) => call.name === "interrupt_conversation")).toBe(false);
   });
 
@@ -260,7 +260,7 @@ describe("wait", () => {
     setTimeout(() => controller.abort(), 50);
     const { code, result } = await h.run(["wait", "--thread", "t1", "--json"], controller.signal);
     expect(code).toBe(130);
-    expect(result).toMatchObject({ ok: false, exitCode: 130, error: "stopped waiting; the work keeps running", hint: "wait again: openmausbot wait --thread t1" });
+    expect(result).toMatchObject({ ok: false, exitCode: 130, error: "stopped waiting; the work keeps running", hint: "wait again: unelora wait --thread t1" });
     expect(h.calls.some((call) => call.name === "interrupt_conversation")).toBe(false);
   });
 });

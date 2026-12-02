@@ -35,7 +35,7 @@ it("opening a conversation whose engine has closed starts it from the bot's last
   // carries the app's owner capability.
   const owner = randomBytes(32).toString("base64url");
   const realFetch = globalThis.fetch;
-  globalThis.fetch = (input, init = {}) => realFetch(input, { ...init, headers: { ...Object.fromEntries(new Headers(init.headers)), "x-openmausbot-desktop-owner": owner } });
+  globalThis.fetch = (input, init = {}) => realFetch(input, { ...init, headers: { ...Object.fromEntries(new Headers(init.headers)), "x-unelora-desktop-owner": owner } });
   try {
     // Restarted with an idle time short enough to see the engine close, and without the free-memory reading so the
     // runner's free memory does not decide the outcome.

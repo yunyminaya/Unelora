@@ -2,7 +2,7 @@
 // the packaged app. Every request is answered here, so it needs no server.
 // ?state=connected|pasted|env|kept|grace|graceover|lapsed|over|domains|waiting|never|unlicensed&page=overview|people&skin=midnight|daylight&lang=pt-br
 // `never`: a free server install that never had a licence (no card, as before the card existed). `waiting`: connected to
-// MausBot, no licence yet. `unlicensed`: a server from before the card, or a desktop.
+// Nela, no licence yet. `unlicensed`: a server from before the card, or a desktop.
 import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
@@ -54,7 +54,7 @@ const realFetch = window.fetch.bind(window);
 window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
   const url = new URL(String(input instanceof Request ? input.url : input), location.href);
   if (url.origin !== location.origin || !(url.pathname.startsWith("/api/") || url.pathname.startsWith("/.well-known/"))) return realFetch(input, init);
-  if (url.pathname === "/.well-known/openmausbot/environment") {
+  if (url.pathname === "/.well-known/unelora/environment") {
     return Promise.resolve(Response.json({ environmentId: "5d0c6f2e-9c1a-4c57-8f0e-2b7a1d3e4f50", label: "acme", capabilities: { emailSignIn: true } }));
   }
   const status = url.pathname === "/api/license" && state === "unlicensed" ? 404 : 200;

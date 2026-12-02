@@ -103,7 +103,7 @@ describe("the page's point script", () => {
     say(pointMessage(true));
     expect(document.documentElement.style.cursor).toBe("crosshair");
     pro.dispatchEvent(new PointerEvent("pointermove", { bubbles: true }));
-    expect(document.querySelector("[data-mausbot-point]")).not.toBeNull();
+    expect(document.querySelector("[data-nela-point]")).not.toBeNull();
     const event = new MouseEvent("click", { bubbles: true, cancelable: true });
     pro.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
@@ -154,11 +154,11 @@ describe("the page's point script", () => {
       return event?.kind === "pointed" && event.part.range ? [{ selector: event.part.selector, range: event.part.range }] : [];
     });
     expect(marks.map(({ range }) => [range.start, range.end])).toEqual([[0, 8], [13, 21]]);
-    const shown = () => Array.from(document.querySelectorAll<HTMLElement>("[data-mausbot-point=mark]"))
+    const shown = () => Array.from(document.querySelectorAll<HTMLElement>("[data-nela-point=mark]"))
       .filter((box) => box.style.display !== "none").map((box) => box.textContent);
     say(marksMessage(marks));
     expect(shown()).toEqual(["1", "2"]);
-    const fragments = document.querySelectorAll<HTMLElement>("[data-mausbot-point=mark] > div");
+    const fragments = document.querySelectorAll<HTMLElement>("[data-nela-point=mark] > div");
     expect(Array.from(fragments, (box) => box.style.width)).toEqual(["45px", "45px"]);
     say(marksMessage(marks.slice(1)));
     expect(shown()).toEqual(["1"]);
@@ -167,7 +167,7 @@ describe("the page's point script", () => {
     await new Promise((done) => requestAnimationFrame(() => done(null)));
     expect(shown()).toEqual([]);
     say(marksMessage([]));
-    expect(document.querySelector("[data-mausbot-point=mark]")).toBeNull();
+    expect(document.querySelector("[data-nela-point=mark]")).toBeNull();
   });
 
   it("turns a selection into a highlight as the pointer lifts while Point is on, and a plain click still picks the element", async () => {
@@ -212,13 +212,13 @@ describe("the page's point script", () => {
 
   it("outlines the parts waiting in the composer with their numbers, only on the parent's word, and never picks an outline", () => {
     const { say } = boot();
-    const outlines = () => Array.from(document.querySelectorAll("[data-mausbot-point=mark]"), (mark) => mark.textContent);
+    const outlines = () => Array.from(document.querySelectorAll("[data-nela-point=mark]"), (mark) => mark.textContent);
     say(marksMessage(["#plans > div:nth-of-type(1) > button", "#gone", "a:::bad", "footer > a"]), { name: "not the parent" });
     expect(outlines()).toEqual([]);
     say(marksMessage(["#plans > div:nth-of-type(1) > button", "#gone", "a:::bad", "footer > a"]));
     expect(outlines()).toEqual(["1", "4"]);
     say(pointMessage(true));
-    const mark = document.querySelector("[data-mausbot-point=mark]")!;
+    const mark = document.querySelector("[data-nela-point=mark]")!;
     mark.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
     expect(posted).toEqual([]);
     say(marksMessage([]));
@@ -231,7 +231,7 @@ describe("the page's point script", () => {
     let rect = { left: 0, top: 0, width: 0, height: 0 };
     target.getBoundingClientRect = () => ({ ...rect, right: rect.left + rect.width, bottom: rect.top + rect.height, x: rect.left, y: rect.top, toJSON: () => rect }) as DOMRect;
     say(marksMessage(["footer > a"]));
-    const mark = document.querySelector<HTMLElement>("[data-mausbot-point=mark]")!;
+    const mark = document.querySelector<HTMLElement>("[data-nela-point=mark]")!;
     expect(mark.style.display).toBe("none");
     rect = { left: 10, top: 40, width: 50, height: 20 };
     document.querySelector("main")!.insertAdjacentHTML("afterbegin", "<p>opened</p>");

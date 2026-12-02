@@ -1401,7 +1401,7 @@
       "app_settings"
     ]
   },
-  "default+mausbot": {
+  "default+nela": {
     "bytes": 63950,
     "sha256": "d6a8c8fa9b76958dbb1fb77a8dcb8a11f45eb7fd2c79d8bd9ebb850f0dd6cf89",
     "tools": [
@@ -1466,7 +1466,7 @@
       "mark_notifications_read"
     ]
   },
-  "skills+shared+voice+mausbot": {
+  "skills+shared+voice+nela": {
     "bytes": 69807,
     "sha256": "5c60d92ec41b4a9834221e0ec1acb3b9fd1d2d92637188c6a8fea0b82f706cde",
     "tools": [

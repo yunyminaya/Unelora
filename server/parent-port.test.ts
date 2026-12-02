@@ -38,8 +38,8 @@ function deferred() {
   return { defer: (work: () => void) => { waiting.push(work); }, run() { for (const work of waiting.splice(0)) work(); } };
 }
 
-const TOKEN = { type: "openmausbot:desktop-mutation-token", token: "t" };
-const KEY = { type: "openmausbot:phone-secret-key" };
+const TOKEN = { type: "unelora:desktop-mutation-token", token: "t" };
+const KEY = { type: "unelora:phone-secret-key" };
 
 describe("the desktop app's private port", () => {
   it("loses what the app posted at start for a receiver that listens on the port itself, after another did", () => {

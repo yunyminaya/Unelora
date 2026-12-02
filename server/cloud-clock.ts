@@ -12,13 +12,13 @@
 // Two processes use this module. The server (createCloudClock) measures when something looks off, reports the error in its
 // health answer, judges the Admin's signed requests by the measured time while its clock is measured off, and asks the root
 // supervisor to check (a payload-free "check" line on an inherited pipe, CLOCK_FD_ENV). The supervisor
-// (server/cloud-clock-keeper.ts) measures again by itself and only then sets the system clock: nothing `maus` sends it is
+// (server/cloud-clock-keeper.ts) measures again by itself and only then sets the system clock: nothing `vela` sends it is
 // ever a time.
 import { write } from "node:fs";
 import { performance } from "node:perf_hooks";
 
 /** Hosts this home reaches anyway and that keep their own clocks, besides its Admin: the account service and a phone relay. */
-export const CLOCK_HOSTS = ["https://accounts.openmausbot.com", "https://relay1.openmausbot.com"] as const;
+export const CLOCK_HOSTS = ["https://accounts.unelora.com", "https://relay1.unelora.com"] as const;
 /** Errors smaller than this are left alone. Above cloud-power.ts's resume jump (20 s), so the server sees a step as a resume. */
 export const CLOCK_STEP_MS = 30_000;
 /** Answers must agree within this (each `Date` is whole seconds, and half the round trip is a guess). */

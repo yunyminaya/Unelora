@@ -126,7 +126,7 @@ export function createBotCreateRoutes(deps: BotCreateRouteDeps): RouteHandler {
         // It brings its own settings; nothing of this place's New bot defaults (a routine, say) is added to it.
         body = { ...unmarked, useDefaults: false };
       }
-      if (req.headers["x-openmausbot-companion"] === "1") {
+      if (req.headers["x-unelora-companion"] === "1") {
         const field = adminOnlyBotSetting(askedSettings(body));
         if (field) {
           return json(res, 403, { error: `forbidden: a paired device may say who a new bot is and how it looks, not "${field}"; set that on the host computer` });

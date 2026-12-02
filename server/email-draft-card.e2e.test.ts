@@ -41,7 +41,7 @@ const api = async (method: string, path: string, body?: unknown) => {
 };
 const mint = async (thread = threadId) => {
   const response = await fetch(fixture.info.url + "/api/testing/internal-capability", {
-    method: "POST", headers: { "content-type": "application/json", "x-openmausbot-test-capability": key },
+    method: "POST", headers: { "content-type": "application/json", "x-unelora-test-capability": key },
     body: JSON.stringify({ botId, threadId: thread, kind: "connectors" }),
   });
   expect(response.status).toBe(201);

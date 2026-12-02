@@ -9,7 +9,7 @@ import { overSeats, useLicenceState, type LicenceState } from "@/lib/licence-sta
 import { CommandLine, SettingRow, SettingsGroup, SettingsRows } from "./SettingsPrimitives";
 
 /** The installer's own paste line (deploy/install.sh), so the licence stays out of the shell's history. */
-export const LICENCE_PASTE_COMMAND = `cd /opt/openmausbot && sudo docker compose exec -T omb sh -c 'umask 077; cat > "$OMB_DATA_DIR/license.key"' < licence.txt`;
+export const LICENCE_PASTE_COMMAND = `cd /opt/unelora && sudo docker compose exec -T omb sh -c 'umask 077; cat > "$OMB_DATA_DIR/license.key"' < licence.txt`;
 
 const PLAN_NAMES: Record<string, Parameters<typeof t>[0]> = { "business-server": "settings.licence.plan.businessServer" };
 

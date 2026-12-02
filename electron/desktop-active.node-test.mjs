@@ -4,6 +4,7 @@ import test from "node:test";
 import { createDesktopActive, inView, installDesktopActive, localDay } from "./desktop-active.mjs";
 import { createDesktopPrefs } from "./desktop-prefs.mjs";
 import { createLaunchAnalytics } from "./launch-analytics.mjs";
+process.env.UNELORA_POSTHOG_KEY = "phc_test";
 
 /** One computer: its prefs file, what left it, and a calendar the test turns. Each `start()` is a launch of the app. */
 function computer({ record = null, packaged = true, env = {}, answer = () => ({ ok: true }) } = {}) {

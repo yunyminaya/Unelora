@@ -31,7 +31,7 @@ export const LINK_APP_WRITE_REFUSAL = "Work from My Cloud can only read from con
 /** A harness route such work may not use. */
 export const LINK_ROUTE_REFUSAL = "Work from My Cloud can't do that on this computer while running commands here is off: it may not change settings, add tools, or start or schedule work outside this conversation. Finish what you can here and say plainly what the person would need to do.";
 /** The desktop's word on the grant, over Electron's private parent port (electron/link-commands-fact.mjs). */
-export const LINK_COMMANDS_MESSAGE = "openmausbot:link-commands";
+export const LINK_COMMANDS_MESSAGE = "unelora:link-commands";
 
 /** The integrations such a turn never gets: this computer's screen and apps, the browser (it opens file: and the person's
  * own Chrome), the paired phones, the person's own MCP servers (commands run here), and the Data tools (their SQL reads

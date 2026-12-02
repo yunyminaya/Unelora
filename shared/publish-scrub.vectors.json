@@ -25,7 +25,7 @@
   },
   {
     "name": "the app's workspace folder of a bot",
-    "input": "Files live in /Users/janedoe/.openmausbot/workspaces/3f2b1c9e-1a2b-4c3d-9e8f-0123456789ab/reports/weekly.md",
+    "input": "Files live in /Users/janedoe/.unelora/workspaces/3f2b1c9e-1a2b-4c3d-9e8f-0123456789ab/reports/weekly.md",
     "output": "Files live in <workspace>/reports/weekly.md",
     "counts": {
       "paths": 1,
@@ -37,7 +37,7 @@
   },
   {
     "name": "a profile data folder under ~",
-    "input": "在 ~/.openmausbot-profiles/default/workspaces/d1bd6e16-5403-4d90-baf1-2afa2b87a61b/ashare-data 使用 python3",
+    "input": "在 ~/.unelora-profiles/default/workspaces/d1bd6e16-5403-4d90-baf1-2afa2b87a61b/ashare-data 使用 python3",
     "output": "在 <workspace>/ashare-data 使用 python3",
     "counts": {
       "paths": 1,
@@ -49,7 +49,7 @@
   },
   {
     "name": "a conversation's task folder",
-    "input": "Saved to /home/omb/.openmausbot/task-workspaces/bot-1234/7c9e6679-7425-40de-944b-e07fc1f90ae7/out.csv",
+    "input": "Saved to /home/omb/.unelora/task-workspaces/bot-1234/7c9e6679-7425-40de-944b-e07fc1f90ae7/out.csv",
     "output": "Saved to <workspace>/out.csv",
     "counts": {
       "paths": 1,
@@ -85,7 +85,7 @@
   },
   {
     "name": "a Windows workspace folder",
-    "input": "C:\\Users\\Jane\\.openmausbot\\workspaces\\bot-123456\\file.md",
+    "input": "C:\\Users\\Jane\\.unelora\\workspaces\\bot-123456\\file.md",
     "output": "<workspace>\\file.md",
     "counts": {
       "paths": 1,

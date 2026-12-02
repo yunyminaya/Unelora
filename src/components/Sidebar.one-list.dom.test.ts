@@ -37,7 +37,7 @@ const bot = (id: string, extra: Partial<Bot> = {}): Bot => ({
 const row = (id: string, over: Partial<PlaceBotRow> = {}): PlaceBotRow => ({ home: "cloud", id, threadId: `t-${id}`, name: id[0]!.toUpperCase() + id.slice(1), color: "blue", ...over });
 const said = (over: Partial<PlacesTogetherState> = {}): PlacesTogetherState => ({ v: 1, available: true, on: true, here: "computer",
   other: { home: "cloud", state: "ready", bots: [row("scout", { title: "Open issues" }), row("tech", { unread: true, title: "Deploy check", lastAt: 9_000, preview: "Deploy **passed** on staging." })] }, ...over });
-const OWN = [bot("mausbot", { chiefOfStaff: true }), bot("git"), bot("ledger")];
+const OWN = [bot("nela", { chiefOfStaff: true }), bot("git"), bot("ledger")];
 
 const dispatch = vi.fn();
 let host: HTMLDivElement, root: Root, answer: () => Promise<PlacesTogetherState>, changed: () => void;
@@ -311,7 +311,7 @@ describe("switch on: one list", () => {
     resetPlacesTogetherForTest(); resetPlaceRowsForTest();
     root = createRoot(host);
     answer = async () => said({ here: "cloud", home: "computer", arranged, other: { home: "computer", state: "ready", sections: ["Finance"], bots: [row("git", { home: "computer" }), row("ledger", { home: "computer" }), row("finn", { home: "computer", section: "Finance" })] } });
-    await render([bot("maus", { chiefOfStaff: true }), bot("scout", { title: "Open issues" }), bot("tech")]);
+    await render([bot("vela", { chiefOfStaff: true }), bot("scout", { title: "Open issues" }), bot("tech")]);
     expect(drawn()).toEqual(afterDrag);
     // There, this computer's rows stay where this computer keeps them; My Cloud's own bots are moved through main.
     expect(dragHost("computer:git")).toBeNull();
@@ -350,7 +350,7 @@ describe("switch on: one list", () => {
     rowBoxes();
     const stored: ArrangedBot[] = [{ key: "cloud:scout", section: "Finance", after: null }, { key: "cloud:tech", section: "Finance", after: "cloud:scout" }, { key: "cloud:atlas", section: "", after: null }];
     answer = async () => said({ here: "cloud", home: "computer", arranged: stored, other: { home: "computer", state: "loading", bots: [] } });
-    await render([bot("maus", { chiefOfStaff: true }), bot("scout"), bot("tech"), bot("atlas")]);
+    await render([bot("vela", { chiefOfStaff: true }), bot("scout"), bot("tech"), bot("atlas")]);
     expect(ids('[data-sidebar-section-id="section:Finance"]')).toEqual(["scout", "tech"]);
     dragBelow("scout", "tech");
     const sent = page.arrange.mock.calls.flatMap(([entries]) => entries);
@@ -362,7 +362,7 @@ describe("switch on: one list", () => {
     window.ogb = { placesTogether: page } as never;
     rowBoxes();
     answer = async () => said({ here: "cloud", home: "computer", other: { home: "computer", state: "ready", bots: [row("git", { home: "computer" })] }, arranged: [{ key: "cloud:scout", section: "", after: null }, { key: "cloud:tech", section: "", after: "cloud:scout" }] });
-    await render([bot("maus", { chiefOfStaff: true }), bot("scout"), bot("tech")]);
+    await render([bot("vela", { chiefOfStaff: true }), bot("scout"), bot("tech")]);
     dragOnto("tech", "scout");
     expect(q("[data-section-name-field]")).toBeNull();
     vi.restoreAllMocks();
@@ -409,7 +409,7 @@ describe("switch on: one list", () => {
     // "Design" was just made on My Cloud's page and the computer's bots dragged into it; main has not read My Cloud since.
     const stored: ArrangedBot[] = [{ key: "computer:git", section: "Design", after: null }, { key: "computer:ledger", section: "Design", after: "computer:git" }];
     answer = async () => said({ here: "computer", home: "cloud", arranged: stored, other: { home: "cloud", state: "ready", sections: ["Research"], bots: [row("scout")] } });
-    await render([bot("mausbot", { chiefOfStaff: true }), bot("git"), bot("ledger"), bot("finn")]);
+    await render([bot("nela", { chiefOfStaff: true }), bot("git"), bot("ledger"), bot("finn")]);
     expect(ids('[data-sidebar-section-id="section:This computer"]')).toEqual(["git", "ledger", "finn"]);
     dragBelow("finn", "git");
     const sent = page.arrange.mock.calls.flatMap(([entries]) => entries);
@@ -443,7 +443,7 @@ describe("switch on: one list", () => {
   });
 
   it("an older app that does not say which place is home leaves My Cloud's page as it was: its own bots only", async () => {
-    const cloudBots = [bot("maus", { chiefOfStaff: true }), bot("scout", { section: "Research" }), bot("atlas")];
+    const cloudBots = [bot("vela", { chiefOfStaff: true }), bot("scout", { section: "Research" }), bot("atlas")];
     const browser = await htmlWith(null, cloudBots);
     answer = async () => said({ here: "cloud", other: { home: "computer", state: "ready", bots: [row("git", { home: "computer" }), row("ledger", { home: "computer" })] } });
     const { arrange: _newer, ...older } = page;
@@ -549,7 +549,7 @@ describe("switch on: one list", () => {
     let release!: (value: PlacesTogetherState) => void;
     answer = () => new Promise((resolve) => { release = resolve; });
     await render();
-    expect(ids()).toEqual(["mausbot", "git", "ledger"].filter((id) => q(`[data-sidebar-bot-row="${id}"]`)));
+    expect(ids()).toEqual(["nela", "git", "ledger"].filter((id) => q(`[data-sidebar-bot-row="${id}"]`)));
     expect(ids('[data-sidebar-section-id="builtin:bots"]')).toEqual(["git", "ledger"]);
     await act(async () => release(said()));
     expect(ids(OWN_BOTS)).toEqual(["git", "ledger"]);

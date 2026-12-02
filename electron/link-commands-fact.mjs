@@ -12,7 +12,7 @@ export function createLinkCommandsFact({ server, log }) {
     if (!proc) return;
     if (sent?.proc === proc && sent.on === on) return;
     try {
-      proc.postMessage({ type: "openmausbot:link-commands", on });
+      proc.postMessage({ type: "unelora:link-commands", on });
       sent = { proc, on };
     } catch (error) {
       log(`link commands fact sync failed: ${error?.message ?? error}`);

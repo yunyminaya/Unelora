@@ -1,7 +1,7 @@
 export function postDesktopMutationToken(proc, token, companionToken, slog) {
   try {
     proc.postMessage({
-      type: "openmausbot:desktop-mutation-token",
+      type: "unelora:desktop-mutation-token",
       token,
       companionToken,
     });

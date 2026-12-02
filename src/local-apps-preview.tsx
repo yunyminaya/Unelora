@@ -52,7 +52,7 @@ const LOCAL: LocalApp[] = view === "empty" || params.get("saved") === "0" ? [] :
   ] : []),
 ];
 const PUBLISHED: PublishedApp[] = [
-  { id: "page-bakery", source: "page", title: "Bakery order page", url: "https://bakery.example.mausbot.page/", bot: { id: "mira", name: "Mira" }, threadId: "sales",
+  { id: "page-bakery", source: "page", title: "Bakery order page", url: "https://bakery.example.nela.page/", bot: { id: "mira", name: "Mira" }, threadId: "sales",
     publishedAt: now - 2 * HOUR, access: "link", canDelete: true },
   { id: "netlify-rota", source: "netlify", title: "Team rota", url: "https://team-rota.netlify.app/", bot: { id: "otto", name: "Otto" }, threadId: "otto-main",
     publishedAt: now - 4 * DAY, access: "netlify-team", manageUrl: "https://app.netlify.com/projects/team-rota", canDelete: true },

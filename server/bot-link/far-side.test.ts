@@ -104,7 +104,7 @@ describe("where coordinated work on a computer came from", () => {
     expect(place.limits.limited(taken.id)).toBe(false);
     expect(place.limits.receive({ type: LINK_COMMANDS_MESSAGE, on: "yes" })).toBe(true);
     expect(place.limits.limited(taken.id)).toBe(true);
-    expect(place.limits.receive({ type: "openmausbot:phone-link", on: true })).toBe(false);
+    expect(place.limits.receive({ type: "unelora:phone-link", on: true })).toBe(false);
     expect(place.limits.commandsLent()).toBe(false);
 
     const onCloud = computer(() => true, true);

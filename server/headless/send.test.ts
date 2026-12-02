@@ -25,7 +25,7 @@ function harness() {
   const io: HeadlessIo = { out: (text) => out.push(text), err: () => undefined, readStdin: async () => "" };
   const run = async (argv: string[]) => {
     out.length = 0;
-    const code = await runHeadless(argv, { env: { OPENMAUSBOT_URL: "http://127.0.0.1:19999" }, io, callTool: callTool as any, request: request as any });
+    const code = await runHeadless(argv, { env: { UNELORA_URL: "http://127.0.0.1:19999" }, io, callTool: callTool as any, request: request as any });
     return { code, out: [...out] };
   };
   return { calls, run };
@@ -35,7 +35,7 @@ describe("send", () => {
   it.each(["send", "run"])("%s stops before sending and identifies the conversation on an older server", async (verb) => {
     const request = vi.fn(async () => ({ task: { threadId: "legacy-thread" } }));
     await expect(runHeadlessCommand([verb, "--bot", "lead", "Hello", "--task", "new", "--send-id", "retry-new-task-01"], {
-      env: { OPENMAUSBOT_URL: "http://127.0.0.1:19999" }, request,
+      env: { UNELORA_URL: "http://127.0.0.1:19999" }, request,
     })).rejects.toThrow(/--task legacy-thread/);
     expect(request).toHaveBeenCalledTimes(1);
   });

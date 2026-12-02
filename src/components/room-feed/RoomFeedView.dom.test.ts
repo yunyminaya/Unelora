@@ -47,7 +47,7 @@ describe("a room's feed with few threads", () => {
   });
 
   it("keeps a thread closed by a bot folded at the top too", () => {
-    render([thread("t1", { closedAt: NOW - 600_000, closedBy: { id: "maus", name: "MausBot" } } as Partial<GroupTask>)]);
+    render([thread("t1", { closedAt: NOW - 600_000, closedBy: { id: "vela", name: "Nela" } } as Partial<GroupTask>)]);
     expect(document.querySelector("[data-feed-fold]")?.textContent).toBe("1 closed thread");
     expect(column().classList).not.toContain("justify-end");
   });

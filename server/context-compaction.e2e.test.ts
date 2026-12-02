@@ -29,7 +29,7 @@ async function setup(hang: boolean, fakeEnv: NodeJS.ProcessEnv) {
       return result;
     };
     const cli = async (...args: string[]) => {
-      const result = await runControlOmb(args, { env: { OPENMAUSBOT_URL: session.info.url } }) as any;
+      const result = await runControlOmb(args, { env: { UNELORA_URL: session.info.url } }) as any;
       evidence.push({ command: args, result });
       return result;
     };
@@ -281,7 +281,7 @@ async function codexSetup(fakeEnv: NodeJS.ProcessEnv) {
     };
     const cli = async (...args: string[]) => {
       try {
-        const result = await runControlOmb(args, { env: { OPENMAUSBOT_URL: session.info.url } }) as any;
+        const result = await runControlOmb(args, { env: { UNELORA_URL: session.info.url } }) as any;
         evidence.push({ command: args, result });
         return result;
       } catch (error) {

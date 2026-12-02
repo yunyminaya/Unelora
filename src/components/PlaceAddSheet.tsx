@@ -27,7 +27,7 @@ import { SETTINGS_INPUT } from "./SettingsPrimitives";
 export const AddCloudFlow = lazyScreen("AddCloudFlow", async () => (await import("./cloud-buy/AddCloudFlow")).AddCloudFlow);
 export const NewOrganization = lazyScreen("NewOrganization", async () => (await import("./cloud-buy/NewOrganization")).NewOrganization);
 
-const PAIR_COMMAND = "npx openmausbot pair";
+const PAIR_COMMAND = "npx unelora pair";
 
 /** A command to run on the server, with its own Copy button. */
 function CommandLine({ command, inline = false }: { command: string; inline?: boolean }) {

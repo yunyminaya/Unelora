@@ -14,11 +14,11 @@ import {
 } from "./package-install-command.mjs";
 
 test("the Ubuntu command resolves dependencies", () => {
-  const command = packageInstallCommand("deb", "/home/u/.cache/openmausbot-updater/pending/x.deb");
+  const command = packageInstallCommand("deb", "/home/u/.cache/unelora-updater/pending/x.deb");
 
   assert.equal(
     command,
-    "sudo apt-get install -y '/home/u/.cache/openmausbot-updater/pending/x.deb'",
+    "sudo apt-get install -y '/home/u/.cache/unelora-updater/pending/x.deb'",
   );
   // electron-updater ran `dpkg -i`, which installs nothing when a release adds a dependency; only apt resolves virtual Provides.
   assert.doesNotMatch(command, /dpkg/);
@@ -87,7 +87,7 @@ test("the quoted path survives a shell round-trip", { skip: posixShell }, () => 
 });
 
 test("the whole command parses into the arguments apt-get would receive", { skip: posixShell }, () => {
-  const file = "/home/o'brien/.cache/openmausbot-updater/pending/Unelora-0.1.44-amd64.deb";
+  const file = "/home/o'brien/.cache/unelora-updater/pending/Unelora-0.1.44-amd64.deb";
   const command = packageInstallCommand("deb", file);
 
   // The privileged verb is replaced with a printer, so the shell shows exactly the flags and the one path it would pass.
@@ -101,7 +101,7 @@ test("the whole command parses into the arguments apt-get would receive", { skip
 });
 
 test("the rpm command picks a dependency-resolving package manager and passes only the file", { skip: posixShell }, () => {
-  const file = "/home/o'brien/.cache/openmausbot-updater/pending/Unelora-0.1.44-x86_64.rpm";
+  const file = "/home/o'brien/.cache/unelora-updater/pending/Unelora-0.1.44-x86_64.rpm";
   const command = packageInstallCommand("rpm", file);
 
   // Fake package managers on PATH announce themselves and print their arguments; a bare rpm would resolve

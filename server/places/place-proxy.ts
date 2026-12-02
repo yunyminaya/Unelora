@@ -23,7 +23,7 @@ import { PASS, type RouteContext, type RouteHandler } from "../routes/pass.ts";
 
 /** The live stream of the one bot open in place: `?bot=<cloud:id>`, and `since` (or Last-Event-ID) to resume. */
 export const PLACE_EVENTS_PATH = `/api/places/${PLACE_KEY}/events`;
-const OWNER_HEADER = "x-openmausbot-desktop-owner";
+const OWNER_HEADER = "x-unelora-desktop-owner";
 const CLOUD_POWER_HEADER = "x-omb-cloud-power";
 const BACKGROUND_HEADER = "x-omb-background";
 const SESSION_TOKEN = /^omb_sess_[\w-]{8,256}$/;
@@ -36,7 +36,7 @@ const IDLE_MS = 60_000;
  * bytes this origin never runs. Everything else forwarded is the app's own JSON, rewritten into this page's ids. */
 const BYTE_ROUTE = /^\/api\/(?:threads\/[\w-]+\/messages\/[\w-]+\/(?:file|image)|attachments\/[\w-][\w.-]*)$/;
 /** Headers of My Cloud's file answers that the page reads: a folder's list, a link a player can play, a kept original. */
-const PAGE_FILE_HEADERS = ["x-openmausbot-folder", "x-openmausbot-media", "x-openmausbot-kept-original"];
+const PAGE_FILE_HEADERS = ["x-unelora-folder", "x-unelora-media", "x-unelora-kept-original"];
 const BODY_MAX = 4_000_000;
 /** The most file names kept to send back a message that names one. */
 const FILES_KEPT = 5_000;
@@ -118,7 +118,7 @@ function sameToken(given: unknown, expected: string): boolean {
 
 /** A message main sends this server over its private port: My Cloud's address and the owner session for it, or none. */
 export function parsePlaceSession(message: unknown): PlaceSession | null | undefined {
-  if (!record(message) || message.type !== "openmausbot:place-session" || message.place !== PLACE_KEY) return undefined;
+  if (!record(message) || message.type !== "unelora:place-session" || message.place !== PLACE_KEY) return undefined;
   if (message.token === null) return null;
   if (typeof message.origin !== "string" || typeof message.token !== "string" || !SESSION_TOKEN.test(message.token)) return undefined;
   let origin: URL;
@@ -296,7 +296,7 @@ export function createPlaceProxy({ fetch: fetchImpl = globalThis.fetch as Fetch,
   async function answerBytes(ctx: RouteContext, upstream: Response, idle: () => void): Promise<void> {
     const { res } = ctx;
     const headers = servedFileHeaders(upstream);
-    if (upstream.headers.get("x-openmausbot-media") === "1" && upstream.ok) {
+    if (upstream.headers.get("x-unelora-media") === "1" && upstream.ok) {
       const said = await upstream.json().catch(() => null) as { url?: unknown; mime?: unknown } | null;
       const placed = record(said) ? intoPlace({ url: said.url, mime: said.mime }) : {};
       const body = Buffer.from(JSON.stringify(placed));
@@ -448,7 +448,7 @@ export function listenPlacePort(port: Port | undefined, proxy: PlaceProxy = plac
     const message = event.data;
     const session = parsePlaceSession(message);
     if (session !== undefined) { proxy.setSession(session); return; }
-    if (record(message) && message.type === "openmausbot:desktop-mutation-token" && typeof message.token === "string") proxy.setOwnerToken(message.token);
+    if (record(message) && message.type === "unelora:desktop-mutation-token" && typeof message.token === "string") proxy.setOwnerToken(message.token);
   });
 }
 listenPlacePort(desktopParent);

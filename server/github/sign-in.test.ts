@@ -158,7 +158,7 @@ describe("GitHub sign-in with GitHub CLI's device code", () => {
 
     child.approve();
     await settle();
-    expect(await fake.signIn.status("owner")).toEqual({ state: "signed-in", login: "octo-fixture", source: "mausbot", scopes: ["gist", "read:org", "repo"], orgs: ["acme", "widgets"], checkedAt: clock });
+    expect(await fake.signIn.status("owner")).toEqual({ state: "signed-in", login: "octo-fixture", source: "nela", scopes: ["gist", "read:org", "repo"], orgs: ["acme", "widgets"], checkedAt: clock });
     expect(await fake.signIn.token()).toBe(TOKEN);
     expect(fake.remembered).toEqual([TOKEN]);
     // Cached: asking again does not ask GitHub, until someone asks for a check or a git action reports a refusal.
@@ -170,7 +170,7 @@ describe("GitHub sign-in with GitHub CLI's device code", () => {
     expect(statusCalls()).toBe(before + 1);
     fake.set.ownStatus = ok(fixture("2.103.3/status-json-invalid.stdout.txt"));
     fake.signIn.reportAuthFailure("owner");
-    expect(await fake.signIn.status("owner")).toMatchObject({ state: "invalid", login: "octo-fixture", source: "mausbot" });
+    expect(await fake.signIn.status("owner")).toMatchObject({ state: "invalid", login: "octo-fixture", source: "nela" });
   });
 
   it("reports an expired code when gh gives up, and when the code's time passed while gh still waits", async () => {
@@ -316,7 +316,7 @@ describe("the person's own GitHub CLI on This computer", () => {
     child.approve();
     await settle();
     fake.set.ownStatus = ok(fixture("2.103.3/status-json-offline.stdout.txt"));
-    expect(await fake.signIn.status("owner")).toMatchObject({ state: "signed-in", login: "octo-fixture", source: "mausbot", checkedAt: null });
+    expect(await fake.signIn.status("owner")).toMatchObject({ state: "signed-in", login: "octo-fixture", source: "nela", checkedAt: null });
     fake.set.ownStatus = { code: 1, stdout: "", stderr: "" };
     expect(await fake.signIn.status("owner", { check: true })).toMatchObject({ state: "signed-in", login: "octo-fixture", checkedAt: null });
   });
@@ -425,7 +425,7 @@ describe("the accessor for server-side callers", () => {
       expect(await githubToken()).toBeNull();
       reportGithubAuthFailure(MEMBER);
       fake.set.ownStatus = ok(fixture("2.103.3/status-json-invalid.stdout.txt"));
-      expect(await fake.signIn.status(MEMBER)).toMatchObject({ state: "invalid", source: "mausbot" });
+      expect(await fake.signIn.status(MEMBER)).toMatchObject({ state: "invalid", source: "nela" });
     } finally {
       provideGithubSignIn(null);
     }
@@ -479,7 +479,7 @@ describe("only Start downloads, and overlapping asks share one answer", () => {
     fake.set.pinned = null;
     fake.set.onDisk = false;
     const fresh = createGithubSignIn({ dataDir, team: false, tools: fake.tools, vault: fakeVault(), now: () => clock });
-    expect(await fresh.status("owner", { check: true })).toMatchObject({ state: "signed-in", login: "octo-fixture", source: "mausbot", checkedAt: null });
+    expect(await fresh.status("owner", { check: true })).toMatchObject({ state: "signed-in", login: "octo-fixture", source: "nela", checkedAt: null });
     expect(await fresh.token()).toBe(TOKEN);
     expect(fake.installs()).toBe(0);
   });

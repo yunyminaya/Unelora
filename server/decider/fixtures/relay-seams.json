@@ -1,6 +1,6 @@
 {
   "about": [
-    "Shared contract between Unelora (server/decider/relay.ts) and the openmaus-cloud Admin's decision relay.",
+    "Shared contract between Unelora (server/decider/relay.ts) and the unelora-cloud Admin's decision relay.",
     "OMB sends POST <OMB_CLOUD_DECIDER_URL>/v1/systemone with Authorization: Bearer <OMB_CLOUD_DECIDER_TOKEN>, the header below naming the seam, and `body` as the JSON body (Jev's System One shape).",
     "The relay accepts a request only when the named seam's shape check passes; `accepts` is that verdict. OMB never sends one it would refuse (tests check both sides agree).",
     "An oversize request is answered 413; OMB reads that as too large, says so plainly and never retries it.",
@@ -110,7 +110,7 @@
         "state": {
           "room": "Launch",
           "humans_in_room": [
-            "Milind"
+            "Ana"
           ],
           "bots_in_room": [
             "Maya",
@@ -118,12 +118,12 @@
           ],
           "recent_messages": [
             {
-              "from": "Milind",
+              "from": "Ana",
               "text": "we ship Friday"
             }
           ],
           "new_message": {
-            "from": "Milind",
+            "from": "Ana",
             "text": "the navbar overlaps on Safari"
           }
         },

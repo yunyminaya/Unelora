@@ -1,6 +1,6 @@
 // A saved app's launcher icon, drawn as its card draws its mark: the app's first letter on a plate tinted with the colour
 // of the bot that made it, so the launcher looks like the card.
-import type { MausColor } from "../../shared/wire";
+import type { VelaColor } from "../../shared/wire";
 import { appInitial } from "@/lib/published-apps";
 
 export const APP_ICON_SIDE = 256;
@@ -14,13 +14,13 @@ function rgb(css: string): [number, number, number] | null {
 }
 
 /** The bot's colour as the light skin draws it, or null for an app whose bot is gone. */
-function identity(color: MausColor | undefined): [number, number, number] | null {
+function identity(color: VelaColor | undefined): [number, number, number] | null {
   if (!color || typeof getComputedStyle === "undefined") return null;
   return rgb(getComputedStyle(document.documentElement).getPropertyValue(`--identity-${color}`));
 }
 
 /** A small PNG of the app's mark; undefined where the page can't draw one (the launcher then gets a plain letter tile). */
-export async function appIconPng(name: string, color: MausColor | undefined): Promise<Uint8Array | undefined> {
+export async function appIconPng(name: string, color: VelaColor | undefined): Promise<Uint8Array | undefined> {
   const canvas = typeof document === "undefined" ? null : document.createElement("canvas");
   const context = canvas?.getContext?.("2d");
   if (!canvas || !context) return undefined;

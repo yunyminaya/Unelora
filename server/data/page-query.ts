@@ -1,4 +1,4 @@
-// A bot's page reads its bot's database through mausbot.data.query. The instance is shared with the bot's own tools, which
+// A bot's page reads its bot's database through nela.data.query. The instance is shared with the bot's own tools, which
 // load files and URLs, so its external access stays on; what keeps a page's SQL away from files, the network and
 // writes is this gate, every step of it judged by DuckDB itself, never by reading the text:
 //

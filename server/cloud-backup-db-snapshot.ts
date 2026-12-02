@@ -1,5 +1,5 @@
 // A Cloud server's backup asks the running home for consistent copies of its databases before it packs the volume
-// (cloud-backup-stage.ts): `docker exec -u maus omb-home timeout 1800 node /app/dist-server/cloud-backup-db-snapshot.js`.
+// (cloud-backup-stage.ts): `docker exec -u vela omb-home timeout 1800 node /app/dist-server/cloud-backup-db-snapshot.js`.
 // Prints each database it staged, one per line. Exit 0 whatever it staged (the backup packs only what the stage holds);
 // 2 with no data folder named; 1 when it could not run (the backup then packs the live files, as before).
 import { prepareBackupStage } from "./cloud-backup-stage.ts";

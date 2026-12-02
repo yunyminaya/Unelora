@@ -1,4 +1,4 @@
-// How often this app asks the MausBot Cloud Admin by itself, and how long it waits after an ask that failed. Every wait
+// How often this app asks the Nela Cloud Admin by itself, and how long it waits after an ask that failed. Every wait
 // is spread by ±20% (`jittered`), so thousands of apps started together never ask in step, and an Admin that fails is
 // asked less and less often, never sooner than its own Retry-After.
 

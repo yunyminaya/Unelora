@@ -15,7 +15,7 @@ that with `show_html` and the page's `app_id`; the same card refreshes.
 | The person wants | Build |
 |---|---|
 | A quick answer or one chart | No page. Use the Data tools (`data_sql`, `data_show`) or a markdown table. |
-| A dashboard here on data in your database | A chat page shown with `uses: ["data"]` that reads it with `mausbot.data.query` (below). It shows the data as it is when the page opens: nothing to export or embed. |
+| A dashboard here on data in your database | A chat page shown with `uses: ["data"]` that reads it with `nela.data.query` (below). It shows the data as it is when the page opens: nothing to export or embed. |
 | A small summary to look at here | A chat page (`show_html`) with pre-aggregated rows embedded as CSV. |
 | A link to share, or data not in your database | Query with the Data tools, export the slice with `data_export` (`format: "parquet"`) into a folder beside `index.html`, show the folder in the chat with `show_html` `path`, and `publish_page` it when the person wants a link: the same card gains it. |
 | "Keep it up to date", "live" | The folder page with `live: true` on `show_html` (and on `publish_page` for a link), plus a schedule (`trigger`, `action=create`, `when=schedule`) whose instructions only re-run the export into the same folder and set `CONFIG.updated`. A live chat card reloads within seconds of the folder changing; a live link is published again by itself (at most once a minute) and open copies reload. Without `live`, the schedule must publish the same folder again; the same path keeps the same link. |
@@ -34,16 +34,16 @@ queries. Rows come as objects; whole numbers and decimals as numbers, dates as t
 <script>
 const pick = document.getElementById("region");
 async function draw() {
-  const { rows } = await mausbot.data.query("SELECT product, sum(revenue) AS revenue FROM sales WHERE $r = 'All' OR region = $r GROUP BY 1 ORDER BY 2 DESC LIMIT 10", { r: pick.value });
+  const { rows } = await nela.data.query("SELECT product, sum(revenue) AS revenue FROM sales WHERE $r = 'All' OR region = $r GROUP BY 1 ORDER BY 2 DESC LIMIT 10", { r: pick.value });
   document.getElementById("out").innerHTML = rows.map((row) => `<li>${row.product}: ${row.revenue}</li>`).join("");
-  mausbot.state.set("region", pick.value);
+  nela.state.set("region", pick.value);
 }
-mausbot.state.get("region").then((saved) => { if (saved) pick.value = saved; draw(); });
+nela.state.get("region").then((saved) => { if (saved) pick.value = saved; draw(); });
 pick.onchange = draw;
 </script>
 ```
 
-Pass values only as parameters (`?`, `$1` or `$name`), never pasted into the SQL. `mausbot.state.get(key)`,
+Pass values only as parameters (`?`, `$1` or `$name`), never pasted into the SQL. `nela.state.get(key)`,
 `set(key, value)` (no value removes it) and `keys()` keep up to 256 KB for this page; its later versions keep it. A
 published page cannot reach your database: for a link, use the template's Parquet route below.
 
@@ -111,7 +111,7 @@ Cut cards rather than adding a fifth chart.
 
 - The chat shows about 640 px of height before scrolling: keep to KPIs, two charts and a short table.
 - The chat sets the light or dark theme on the page; the template follows it.
-- The template tells you which filters the person picked (`mausbot.setContext`), so a follow-up like "why did it drop?" has context.
+- The template tells you which filters the person picked (`nela.setContext`), so a follow-up like "why did it drop?" has context.
 
 ## Before you hand it over
 
@@ -129,9 +129,9 @@ Cut cards rather than adding a fifth chart.
 **Building blocks a `jsx` file can import**, nothing else (pinned, loaded from cdn.jsdelivr.net):
 - `react` (19.3): hooks and all; `react-dom` for portals.
 - `lucide-react` icons: `import { Check, ArrowRight } from "lucide-react"`, sized with `size={16}`.
-- `echarts` (6.1), or `import { Chart, useTheme } from "mausbot"`: `<Chart option={…} height={280} label="…" />`
+- `echarts` (6.1), or `import { Chart, useTheme } from "nela"`: `<Chart option={…} height={280} label="…" />`
   follows the light or dark theme; `useTheme()` returns `"light"` or `"dark"`.
-- `mausbot` also has `send(text)`, `open(url)` and `setContext(text)`, as in the tool's description, and `data` and
+- `nela` also has `send(text)`, `open(url)` and `setContext(text)`, as in the tool's description, and `data` and
   `state` when the page declares them (see "Live data in a chat page").
 - Tailwind classes (4.3) need no import. `dark:` follows the chat's theme.
 TypeScript types are fine. A file that doesn't read, or imports anything else, comes back as an error with the

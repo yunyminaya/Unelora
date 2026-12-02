@@ -21,7 +21,7 @@ export interface LicenceState {
   files: boolean;
   /** Settings has a licence card: a server that has, or has had, a licence, or that the connector reads. */
   shown: boolean;
-  /** The licence in force came from MausBot through the connector, which still reads it. */
+  /** The licence in force came from Nela through the connector, which still reads it. */
   connected: boolean;
 }
 

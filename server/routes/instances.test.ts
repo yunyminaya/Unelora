@@ -109,7 +109,7 @@ describe("engine sign-in routes", () => {
   });
 });
 
-const phoneHeaders = { "x-openmausbot-companion": "1", "x-openmausbot-companion-device": "phone-1" };
+const phoneHeaders = { "x-unelora-companion": "1", "x-unelora-companion-device": "phone-1" };
 
 describe("browser sign-in from a paired phone", () => {
   const start = (base: string, headers: Record<string, string> = {}) =>
@@ -196,9 +196,9 @@ describe("whether the server can start a bot", () => {
         { instanceId: "broken" },
       ],
     });
-    expect(await call("GET", "/api/health/engines")).toEqual({ app: "openmausbot", engines: 2 });
+    expect(await call("GET", "/api/health/engines")).toEqual({ app: "unelora", engines: 2 });
     const none = await serve({ describeInstances: async () => [{ instanceId: "codex", snapshot: { state: "unavailable" } }] });
-    expect(await none.call("GET", "/api/health/engines")).toEqual({ app: "openmausbot", engines: 0 });
+    expect(await none.call("GET", "/api/health/engines")).toEqual({ app: "unelora", engines: 0 });
   });
 });
 
@@ -396,7 +396,7 @@ describe("a server's reply wait", () => {
       customHeaders: {
         enabled: true,
         headers: [
-          { name: "X-Maus-Thread-ID", value: "{threadId}", required: true },
+          { name: "X-Vela-Thread-ID", value: "{threadId}", required: true },
           { name: "X-Gateway-Token", value: "gw-secret-value-123", secret: true },
         ],
       },
@@ -405,7 +405,7 @@ describe("a server's reply wait", () => {
       customHeaders: {
         enabled: true,
         headers: [
-          { name: "X-Maus-Thread-ID", value: "{threadId}", required: true, secret: false },
+          { name: "X-Vela-Thread-ID", value: "{threadId}", required: true, secret: false },
           { name: "X-Gateway-Token", value: "gw-secret-value-123", required: true, secret: true },
         ],
       },
@@ -416,7 +416,7 @@ describe("a server's reply wait", () => {
       customHeaders: {
         enabled: true,
         headers: [
-          { name: "X-Maus-Thread-ID", value: "{threadId}", required: true },
+          { name: "X-Vela-Thread-ID", value: "{threadId}", required: true },
           { name: "X-Gateway-Token", keepExisting: true, secret: true },
         ],
       },
@@ -425,7 +425,7 @@ describe("a server's reply wait", () => {
       customHeaders: {
         enabled: true,
         headers: [
-          { name: "X-Maus-Thread-ID", value: "{threadId}", required: true, secret: false },
+          { name: "X-Vela-Thread-ID", value: "{threadId}", required: true, secret: false },
           { name: "X-Gateway-Token", value: "gw-secret-value-123", required: true, secret: true },
         ],
       },
@@ -502,7 +502,7 @@ describe("a server's reply wait", () => {
         enabled: true,
         headers: [
           { name: "X-Workspace-Secret", keepExisting: true, secret: true },
-          { name: "X-Maus-Thread-ID", value: "{threadId}" },
+          { name: "X-Vela-Thread-ID", value: "{threadId}" },
         ],
       },
     });
@@ -512,7 +512,7 @@ describe("a server's reply wait", () => {
         enabled: true,
         headers: [
           { name: "X-Workspace-Secret", value: "ws-secret-value-123", required: true, secret: true },
-          { name: "X-Maus-Thread-ID", value: "{threadId}", required: true, secret: false },
+          { name: "X-Vela-Thread-ID", value: "{threadId}", required: true, secret: false },
         ],
       },
     });

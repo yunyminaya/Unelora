@@ -4,7 +4,7 @@ artifactName: Unelora-${version}-${arch}.${ext}
 
 protocols:
   - name: Unelora package install
-    schemes: [openmausbot]
+    schemes: [unelora]
 
 # In-app auto-update reads latest-mac.yml + the .zip (macOS) or latest.yml +
 # the NSIS .exe (Windows) from the PUBLIC releases in this source repo.
@@ -144,7 +144,7 @@ mac:
     NSRemindersUsageDescription: Unelora lets your bots read and create Reminders on this Mac with your approval.
     NSLocalNetworkUsageDescription: Unelora connects to your phones and your other computers on this network and on Tailscale.
     NSBonjourServices:
-      - _openmausbot._tcp
+      - _unelora._tcp
     NSScreenCaptureUsageDescription: Unelora uses Screen Recording so bots can see this Mac before acting.
     NSDownloadsFolderUsageDescription: Unelora looks in Downloads for the file your Grok Bot saved when you move it here.
   # Notarization runs manually after the build (notarytool + staple),
@@ -238,8 +238,8 @@ linux:
       to: browser-engine
     - from: dist-native/duckdb/linux-x64/node_modules
       to: duckdb/node_modules
-    - from: build/linux-openmausbot-browser.apparmor
-      to: openmausbot-browser.apparmor
+    - from: build/linux-unelora-browser.apparmor
+      to: unelora-browser.apparmor
   desktop:
     entry:
       Name: Unelora

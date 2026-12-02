@@ -67,7 +67,7 @@ function server({ id = "env-office", session = { status: 401, body: { error: "un
   const fetch = async (url, init) => {
     asked.push([new URL(url).pathname, init.credentials]);
     if (down) throw new TypeError("fetch failed");
-    if (url.endsWith("/.well-known/openmausbot/environment")) return Response.json({ environmentId: id, label: "DESKTOP-1" });
+    if (url.endsWith("/.well-known/unelora/environment")) return Response.json({ environmentId: id, label: "DESKTOP-1" });
     return Response.json(session.body, { status: session.status });
   };
   return { asked, fetch };
@@ -77,7 +77,7 @@ const own = (id) => async () => id;
 test("at launch a saved server is in only with this app's session there; this computer's own and a pairing page are not", async () => {
   const signedIn = server({ session: { status: 200, body: { kind: "session", id: "s-1", environmentId: "env-office" } } });
   assert.equal(await savedServerLook(office.origin, { fetch: signedIn.fetch, ownEnvironmentId: own("env-mine") }), "in");
-  assert.deepEqual(signedIn.asked.sort(), [["/.well-known/openmausbot/environment", "omit"], ["/api/auth/session", "include"]], "the session check carries this app's cookie");
+  assert.deepEqual(signedIn.asked.sort(), [["/.well-known/unelora/environment", "omit"], ["/api/auth/session", "include"]], "the session check carries this app's cookie");
   assert.equal(await savedServerLook(office.origin, { fetch: server().fetch, ownEnvironmentId: own("env-mine") }), "sign-in", "the sign-in gate");
   assert.equal(await savedServerLook(office.origin, { fetch: server({ session: { status: 403, body: { error: "forbidden: loopback host required" } } }).fetch, ownEnvironmentId: own("env-mine") }), "sign-in");
   const loopback = server({ session: { status: 200, body: { kind: "loopback", environmentId: "env-other" } } });

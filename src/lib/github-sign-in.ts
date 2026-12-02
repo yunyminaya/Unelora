@@ -199,6 +199,6 @@ export function githubConnected(view: GithubSignInView): boolean | null {
 }
 
 /** Where the person manages this sign-in on GitHub: the authorized apps for a code sign-in, the tokens page for a token. */
-export function githubManageUrl(source: "mausbot" | "token" | "cli"): string {
+export function githubManageUrl(source: "nela" | "token" | "cli"): string {
   return source === "token" ? GITHUB_TOKENS_URL : GITHUB_APPLICATIONS_URL;
 }

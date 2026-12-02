@@ -12,11 +12,11 @@ describe("the card's view of a finished run", () => {
   it("says who was asked what, what came back in which round, and that the review is judgement", () => {
     const draft = draftWorkflow(run)!;
     const view = draftView(draft.workflow, draft.layers, run);
-    expect(view.inputs).toEqual([{ name: "site", value: "https://mausbot.com", label: "site" }]);
+    expect(view.inputs).toEqual([{ name: "site", value: "https://unelora.com", label: "site" }]);
     const [send, review] = view.steps;
     expect(send).toMatchObject({ id: "s1", kind: "delegate", exact: true, rounds: 2, reviewRounds: 1, doneWhen: expect.stringContaining("3 findings") });
     expect(send!.who!.map((one) => one.name)).toEqual(["Kiwi", "Rio", "Miso"]);
-    expect(send!.asked![0]!.text).toContain("QA round 1 for https://mausbot.com");
+    expect(send!.asked![0]!.text).toContain("QA round 1 for https://unelora.com");
     expect(send!.back!.map((one) => [one.who, one.round])).toEqual([["Kiwi", 1], ["Rio", 1], ["Miso", 1], ["Rio", 2], ["Miso", 2]]);
     expect(review).toMatchObject({ kind: "ai", exact: false, needs: ["s1"] });
     expect(view.outcome).toBe("**Verdict:** nothing serious; every finding names the URL it checked. (Trimmed from a real run.)");

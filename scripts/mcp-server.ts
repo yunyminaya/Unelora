@@ -18,7 +18,7 @@ export function validateBaseUrl(url: string): string {
     throw new Error("Unelora URL must use http:// or https://");
   }
   if (parsed.username || parsed.password) {
-    throw new Error("Unelora URL must not contain credentials; use OPENMAUSBOT_TOKEN instead");
+    throw new Error("Unelora URL must not contain credentials; use UNELORA_TOKEN instead");
   }
   if ((parsed.pathname !== "/" && parsed.pathname !== "") || parsed.search || parsed.hash) {
     throw new Error("Unelora URL must be an origin without a path, query, or fragment");
@@ -29,7 +29,7 @@ export function validateBaseUrl(url: string): string {
   return parsed.origin;
 }
 
-const configuredUrl = process.env.OPENMAUSBOT_URL ||
+const configuredUrl = process.env.UNELORA_URL ||
   (process.env.OMB_PORT ? `http://127.0.0.1:${process.env.OMB_PORT}` : undefined);
 
 export const OMB_BASE_URL = validateBaseUrl(configuredUrl || "http://127.0.0.1:8799");
@@ -39,18 +39,18 @@ const DISCOVERY_URLS = configuredUrl
 let discoveredBaseUrl: string | undefined;
 
 export function log(msg: string) {
-  process.stderr.write(`[openmausbot-mcp] ${msg}\n`);
+  process.stderr.write(`[unelora-mcp] ${msg}\n`);
 }
 
 export const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
 
 function requestTimeoutMs(): number {
-  const raw = Number(process.env.OPENMAUSBOT_MCP_TIMEOUT_MS);
+  const raw = Number(process.env.UNELORA_MCP_TIMEOUT_MS);
   return Number.isFinite(raw) && raw >= 1_000 && raw <= 120_000 ? Math.floor(raw) : DEFAULT_REQUEST_TIMEOUT_MS;
 }
 
 function requestHeaders(options: RequestInit): NonNullable<RequestInit["headers"]> {
-  const token = process.env.OPENMAUSBOT_TOKEN?.trim();
+  const token = process.env.UNELORA_TOKEN?.trim();
   const headers = new Headers(options.headers);
   if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   if (token && !headers.has("Authorization")) headers.set("Authorization", `Bearer ${token}`);
@@ -75,8 +75,8 @@ async function fetchJson(url: string, options: RequestInit = {}): Promise<any> {
     const text = await response.text().catch(() => "");
     if (response.status === 403 && !new Headers(headers).has("Authorization")) {
       throw new UneloraApiError(403, /on this shared server/.test(text) // the server says which kind refused it
-        ? "This is a shared server, so a program on it without a paired session token may only check its health. Set OPENMAUSBOT_TOKEN to a paired session (openmausbot connect), as described in docs/mcp-server.md."
-        : "Unelora refused this request because the installed desktop app requires a paired session token. Set OPENMAUSBOT_TOKEN as described in docs/mcp-server.md.");
+        ? "This is a shared server, so a program on it without a paired session token may only check its health. Set UNELORA_TOKEN to a paired session (unelora connect), as described in docs/mcp-server.md."
+        : "Unelora refused this request because the installed desktop app requires a paired session token. Set UNELORA_TOKEN as described in docs/mcp-server.md.");
     }
     throw new UneloraApiError(response.status, `Unelora API error (${response.status}): ${text || response.statusText}`);
   }
@@ -95,7 +95,7 @@ export async function probeBaseUrls(candidates: string[]): Promise<string> {
       const health = await fetchJson(`${candidate}/api/health`, {
         signal: AbortSignal.timeout(Math.min(requestTimeoutMs(), 2_000)),
       });
-      if (health?.app !== "openmausbot") {
+      if (health?.app !== "unelora") {
         failures.push(`${candidate} answered, but it was not Unelora`);
         continue;
       }
@@ -109,8 +109,8 @@ export async function probeBaseUrls(candidates: string[]): Promise<string> {
 
 export async function resolveBaseUrl(): Promise<string> {
   if (discoveredBaseUrl) return discoveredBaseUrl;
-  if (process.env.OPENMAUSBOT_TOKEN?.trim() && !configuredUrl) {
-    throw new Error("Set OPENMAUSBOT_URL or OMB_PORT when using OPENMAUSBOT_TOKEN so credentials are never sent during port discovery");
+  if (process.env.UNELORA_TOKEN?.trim() && !configuredUrl) {
+    throw new Error("Set UNELORA_URL or OMB_PORT when using UNELORA_TOKEN so credentials are never sent during port discovery");
   }
   discoveredBaseUrl = await probeBaseUrls(DISCOVERY_URLS);
   return discoveredBaseUrl;
@@ -741,7 +741,7 @@ function sendIdArg(args: Record<string, unknown>): { sendId?: string } {
 
 /** What the server's 202 receipt says about a send: the message it stored,
  * or that it waits behind the running turn. */
-/** Hooks a caller can give a long tool call (the openmausbot CLI streams progress). */
+/** Hooks a caller can give a long tool call (the unelora CLI streams progress). */
 export interface ToolCallHooks {
   /** Each new state of the job a wait watches. */
   onProgress?(job: Record<string, any>): void;
@@ -793,11 +793,11 @@ export async function handleToolCall(
   switch (name) {
     case "get_system_health": {
       const res = await fetcher("/api/health");
-      if (res?.app !== "openmausbot") throw new Error("The configured endpoint is not an Unelora server");
+      if (res?.app !== "unelora") throw new Error("The configured endpoint is not an Unelora server");
       return {
         status: "connected",
         endpoint: discoveredBaseUrl ?? OMB_BASE_URL,
-        app: "openmausbot",
+        app: "unelora",
         packaged: Boolean(res.static),
       };
     }
@@ -1270,7 +1270,7 @@ export async function processMcpMessage(
           tools: {},
         },
         serverInfo: {
-          name: "openmausbot-mcp",
+          name: "unelora-mcp",
           version: "1.1.0",
         },
         instructions: "Use bounded read tools before mutating the Unelora team. Approval grants, deletion, and computer lifecycle are intentionally unavailable.",
@@ -1358,7 +1358,7 @@ export async function processMcpMessage(
 }
 
 /** Serve MCP on this process's stdin and stdout until stdin closes (then
- * resolves): what `pnpm mcp`, dist-server/mcp-server.js and `openmausbot mcp` run. */
+ * resolves): what `pnpm mcp`, dist-server/mcp-server.js and `unelora mcp` run. */
 export function runStdio(): Promise<void> {
   log("Unelora MCP server running on stdio");
   const activeRequests = new Set<Promise<void>>();

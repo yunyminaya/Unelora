@@ -1,4 +1,4 @@
-// What bot pages keep for themselves (mausbot.state), under DATA_DIR/app-state/<threadId>/<messageId>.json. A page's
+// What bot pages keep for themselves (nela.state), under DATA_DIR/app-state/<threadId>/<messageId>.json. A page's
 // versions are one row, so they share one file; the file goes with the row.
 import { randomBytes } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";

@@ -1,16 +1,16 @@
 {
-  "name": "openmausbot",
+  "name": "unelora",
   "private": true,
   "version": "0.1.192",
   "description": "A local-first chat app for running a team of AI agents.",
-  "homepage": "https://github.com/yunyminaya/Unelora",
+  "homepage": "https://www.unelora.com",
   "repository": {
     "type": "git",
     "url": "https://github.com/yunyminaya/Unelora.git"
   },
   "author": {
-    "name": "Milind Soni",
-    "email": "46266943+milind-soni@users.noreply.github.com"
+    "name": "Yuny Minaya",
+    "email": "yunyminaya@users.noreply.github.com"
   },
   "license": "Apache-2.0",
   "desktopName": "com.unelora.app.desktop",
@@ -31,8 +31,8 @@
     "docs:build": "pnpm --filter @unelora/docs build",
     "docs:preview": "pnpm --filter @unelora/docs preview",
     "companion": "node --experimental-strip-types companion/src/index.ts",
-    "omb": "node --experimental-strip-types server/openmausbot.ts",
-    "pair": "node --experimental-strip-types server/openmausbot.ts pair",
+    "omb": "node --experimental-strip-types server/unelora.ts",
+    "pair": "node --experimental-strip-types server/unelora.ts pair",
     "dev:server": "node --experimental-strip-types server/dev-server.ts",
     "mcp": "node --experimental-strip-types scripts/mcp-server.ts",
     "control:omb": "node --experimental-strip-types scripts/control-omb.ts",
@@ -89,10 +89,10 @@
     "broker:check": "pnpm broker:types && tsc -p cloudflare/composio-broker/tsconfig.json",
     "broker:test": "vitest run --config cloudflare/composio-broker/vitest.config.ts",
     "broker:deploy": "wrangler deploy --config cloudflare/composio-broker/wrangler.jsonc",
-    "control-plane:types": "pnpm --filter @openmausbot/control-plane types",
-    "control-plane:check": "pnpm --filter @openmausbot/control-plane check",
-    "control-plane:test": "pnpm --filter @openmausbot/control-plane test",
-    "control-plane:dry-run": "pnpm --filter @openmausbot/control-plane dry-run"
+    "control-plane:types": "pnpm --filter @unelora/control-plane types",
+    "control-plane:check": "pnpm --filter @unelora/control-plane check",
+    "control-plane:test": "pnpm --filter @unelora/control-plane test",
+    "control-plane:dry-run": "pnpm --filter @unelora/control-plane dry-run"
   },
   "dependencies": {
     "@1password/sdk": "0.5.0",

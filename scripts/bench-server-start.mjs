@@ -2,7 +2,7 @@
 // The bundled server's start alone, on a fixture folder only: from the fork to its "listening" line and to its first
 // answered request, on the Node that Electron ships (ELECTRON_RUN_AS_NODE) or on this one. Prints one JSON object.
 //   pnpm build:server
-//   node scripts/bench-server-start.mjs --data /tmp/openmausbot-bench-X/data [--app CHECKOUT] [--runs 15] [--source]
+//   node scripts/bench-server-start.mjs --data /tmp/unelora-bench-X/data [--app CHECKOUT] [--runs 15] [--source]
 //     [--node] [--no-cache] [--cpu-prof DIR] [--label NAME] [--stall-ms N] [--slow-engines N] [--against CHECKOUT]
 // --source: server/index.ts under --experimental-strip-types instead of the bundle. --node: this Node, not Electron's.
 // --no-cache: no compile cache (a first launch after an update). --cpu-prof: one V8 profile per run into DIR.
@@ -28,7 +28,7 @@ const { values } = parseArgs({ options: {
   port: { type: "string", default: "38811" },
   "stall-ms": { type: "string" }, "slow-engines": { type: "string" }, against: { type: "string" },
 } });
-if (!values.data || !values.data.includes("openmausbot-bench-")) throw new Error("--data must be a folder made for a bench (its path holds openmausbot-bench-)");
+if (!values.data || !values.data.includes("unelora-bench-")) throw new Error("--data must be a folder made for a bench (its path holds unelora-bench-)");
 mkdirSync(join(values.data, "tmp"), { recursive: true });
 const data = realpathSync(values.data);
 const entryOf = (appRoot) => {
@@ -89,7 +89,7 @@ function once({ appRoot, entry, cache }) {
     child.stderr.on("data", (chunk) => { output += chunk; });
     child.stdout.on("data", async (chunk) => {
       output += chunk;
-      if (listening !== undefined || !String(chunk).includes("openmausbot server on ")) return;
+      if (listening !== undefined || !String(chunk).includes("unelora server on ")) return;
       listening = performance.now() - at;
       const status = await probe();
       const answered = performance.now() - at;

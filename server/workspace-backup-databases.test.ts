@@ -261,7 +261,7 @@ function legacyBackup(source: string, out: string): string {
   walk(source);
   const files = entries.filter((entry) => entry.type === "file");
   writeFileSync(join(stage, "manifest.json"), JSON.stringify({
-    summary: { format: "openmaus.workspace-backup", version: 1, id: randomUUID(), createdAt: new Date().toISOString(), appVersion: "0.1.174",
+    summary: { format: "unelora.workspace-backup", version: 1, id: randomUUID(), createdAt: new Date().toISOString(), appVersion: "0.1.174",
       files: files.length, directories: entries.length - files.length, bytes: files.reduce((sum, entry) => sum + entry.size, 0),
       bots: 0, groups: 0, threads: 0, messages: 0, exclusions: [], warnings: [] },
     sourceDataDir: source, clientState: {}, entries,

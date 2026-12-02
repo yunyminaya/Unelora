@@ -1,4 +1,4 @@
-# Edge for one OpenMausBot tenant: automatic HTTPS in front of a server that
+# Edge for one Unelora tenant: automatic HTTPS in front of a server that
 # only listens on loopback, reached over the Unix sockets it makes in the
 # `edge` volume (docker-compose.yml). A request on a socket is always a remote
 # one to the server, never a local one. Login is pairing (docs/self-hosting.md "Using it
@@ -14,7 +14,7 @@
 	# own per-hook secrets), so it sits outside any login. The path is passed
 	# through unchanged: the receiver routes on /hooks/<id>.
 	handle /hooks/* {
-		reverse_proxy unix//run/openmausbot/hooks.sock
+		reverse_proxy unix//run/unelora/hooks.sock
 	}
 
 	handle {
@@ -22,7 +22,7 @@
 		# variables neither Compose file passes to Caddy, the installer rewrites
 		# this file on every run, and it would refuse clients that send their own
 		# Authorization header. For a second wall, use a tailnet or a firewall.
-		reverse_proxy unix//run/openmausbot/http.sock {
+		reverse_proxy unix//run/unelora/http.sock {
 			# SSE: stream events as they arrive
 			flush_interval -1
 			# Compression is `encode`'s job above; the server would gzip its

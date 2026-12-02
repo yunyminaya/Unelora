@@ -24,7 +24,7 @@ import {
 } from "./phone-push.ts";
 
 const CREDENTIAL = `omb_install_${"a".repeat(22)}.${"b".repeat(43)}`;
-const ACCESS = { controlPlane: "https://accounts.openmausbot.test", credential: CREDENTIAL };
+const ACCESS = { controlPlane: "https://accounts.unelora.test", credential: CREDENTIAL };
 const APNS = "ab".repeat(32);
 const APNS_2 = "cd".repeat(32);
 const FCM = `fcmInstance_1:APA91b${"x".repeat(140)}`;
@@ -147,7 +147,7 @@ describe("phone push switch", () => {
     expect(relay.calls).toEqual([]);
     expect(timers).toEqual([]);
     expect(push.pending()).toBe(0);
-    // The person signs in ("Anywhere, through MausBot", or `openmausbot account login`): the kept phone is registered with
+    // The person signs in ("Anywhere, through Nela", or `unelora account login`): the kept phone is registered with
     // the relay at its first push, which the relay did not know yet.
     access = ACCESS;
     relay.answers.push({ status: 404, error: PUSH_RELAY_ERRORS.unknownDevice });
@@ -171,7 +171,7 @@ describe("phone push switch", () => {
     restarted.offer({ notification: notification({ kind: "done" }), seq: 4 }, everyone);
     await restarted.flush();
     expect(relayAfter.sends().map((call) => call.body)).toEqual([
-      { v: 1, token: FCM, pairing: "pair-tag-0001", collapseId: "openmaus.th_1.4", notification: { kind: "done", title: "Scout finished", botId: "bot_1", botName: "Scout", threadId: "th_1" } },
+      { v: 1, token: FCM, pairing: "pair-tag-0001", collapseId: "unelora.th_1.4", notification: { kind: "done", title: "Scout finished", botId: "bot_1", botName: "Scout", threadId: "th_1" } },
     ]);
     expect(relay.calls).toEqual([]);
   });
@@ -346,7 +346,7 @@ describe("offering a notify frame", () => {
   });
 
   it("leaves the bot's own channel out through a Cloud home's Admin, which takes the earlier send body", async () => {
-    const { push, relay } = harness({ access: () => ({ admin: "https://admin.openmausbot.test", machineId: "machine-1", secret: "s".repeat(43) }) });
+    const { push, relay } = harness({ access: () => ({ admin: "https://admin.unelora.test", machineId: "machine-1", secret: "s".repeat(43) }) });
     await push.register(OTHER, { platform: "fcm", token: FCM, botChannels: ["bot_1"] });
     push.offer({ notification: notification({ kind: "done" }), seq: 1 }, everyone);
     await push.flush();
@@ -365,7 +365,7 @@ describe("offering a notify frame", () => {
     expect(relay.sends()).toEqual([{
       path: "/v1/installations/self/push/send",
       authorization: `Bearer ${CREDENTIAL}`,
-      body: { v: 1, token: APNS, pairing: "pair-tag-0001", collapseId: "openmaus.th_1.42", notification: { kind: "approval", title: "Scout needs approval", botId: "bot_1", botName: "Scout", threadId: "th_1" } },
+      body: { v: 1, token: APNS, pairing: "pair-tag-0001", collapseId: "unelora.th_1.42", notification: { kind: "approval", title: "Scout needs approval", botId: "bot_1", botName: "Scout", threadId: "th_1" } },
     }]);
     const raw = JSON.stringify(relay.calls);
     for (const secret of ["PRIVATE", "payroll", "sk-live", "API_KEY"]) expect(raw).not.toContain(secret);
@@ -407,7 +407,7 @@ describe("offering a notify frame", () => {
     clock += PUSH_COALESCE_MS;
     push.offer({ notification: notification(), seq: 4 }, everyone);
     await push.flush();
-    expect(relay.sends().map((call) => call.body.collapseId)).toEqual(["openmaus.th_1.1", "openmaus.th_1.3", "openmaus.th_1.4"]);
+    expect(relay.sends().map((call) => call.body.collapseId)).toEqual(["unelora.th_1.1", "unelora.th_1.3", "unelora.th_1.4"]);
   });
 
   it("stops a looping bot buzzing a pocket: 60 an hour, as the relay allows a phone", async () => {
@@ -459,7 +459,7 @@ describe("the outbox", () => {
     push.offer({ notification: notification(), seq: 2 }, everyone);
     await push.flush();
     for (const wait of PUSH_RETRY_MS) await advance(push, wait);
-    expect(relay.sends().map((call) => call.body.collapseId)).toEqual(["openmaus.th_1.1", "openmaus.th_1.2", "openmaus.th_1.2", "openmaus.th_1.2"]);
+    expect(relay.sends().map((call) => call.body.collapseId)).toEqual(["unelora.th_1.1", "unelora.th_1.2", "unelora.th_1.2", "unelora.th_1.2"]);
     expect(push.pending()).toBe(0);
   });
 
@@ -526,7 +526,7 @@ describe("the outbox", () => {
     await advance(push, 120_000);
     push.offer({ notification: notification({ threadId: "th_5" }), seq: 5 }, everyone);
     await push.flush();
-    expect(relay.sends().slice(3).map((call) => [call.body.token, call.body.collapseId])).toEqual([[APNS, "openmaus.th_5.5"], [FCM, "openmaus.th_5.5"]]);
+    expect(relay.sends().slice(3).map((call) => [call.body.token, call.body.collapseId])).toEqual([[APNS, "unelora.th_5.5"], [FCM, "unelora.th_5.5"]]);
   });
 
   it("never throws into the server", async () => {
@@ -538,7 +538,7 @@ describe("the outbox", () => {
 
 describe("the push's identifier and title", () => {
   it("is the stream notification's own identifier when it fits APNs' 64 bytes", () => {
-    expect(phonePushCollapseId("th_1", 9)).toBe("openmaus.th_1.9");
+    expect(phonePushCollapseId("th_1", 9)).toBe("unelora.th_1.9");
     expect(phonePushCollapseId("t".repeat(60), 9)).toBeUndefined();
     expect(phonePushCollapseId("th_1", -1)).toBeUndefined();
   });
@@ -554,21 +554,21 @@ describe("where the relay credential comes from", () => {
 
   it("prefers the desktop app's message, including its 'none'", () => {
     writeFileSync(tunnelFile(), JSON.stringify({ companionInstallationCredential: CREDENTIAL }));
-    const source = new PhonePushAccessSource({ env: { OMB_PUSH_CREDENTIAL: CREDENTIAL }, tunnelFile: tunnelFile(), defaultControlPlane: "https://accounts.openmausbot.com" });
+    const source = new PhonePushAccessSource({ env: { OMB_PUSH_CREDENTIAL: CREDENTIAL }, tunnelFile: tunnelFile(), defaultControlPlane: "https://accounts.unelora.com" });
     expect(source.receive({ type: "something-else" })).toBe(false);
-    expect(source.receive({ type: PHONE_PUSH_DESKTOP_MESSAGE, access: { controlPlane: "https://accounts.openmausbot.com/", credential: CREDENTIAL } })).toBe(true);
-    expect(source.current()).toEqual({ controlPlane: "https://accounts.openmausbot.com", credential: CREDENTIAL });
+    expect(source.receive({ type: PHONE_PUSH_DESKTOP_MESSAGE, access: { controlPlane: "https://accounts.unelora.com/", credential: CREDENTIAL } })).toBe(true);
+    expect(source.current()).toEqual({ controlPlane: "https://accounts.unelora.com", credential: CREDENTIAL });
     source.receive({ type: PHONE_PUSH_DESKTOP_MESSAGE, access: null });
     expect(source.current()).toBeNull();
     source.receive({ type: PHONE_PUSH_DESKTOP_MESSAGE, access: { controlPlane: "http://evil.example", credential: CREDENTIAL } });
     expect(source.current()).toBeNull();
   });
 
-  it("then OMB_PUSH_CREDENTIAL, a fleet's credential, then `openmausbot login`'s file", () => {
-    const at = (env: NodeJS.ProcessEnv) => new PhonePushAccessSource({ env, tunnelFile: tunnelFile(), defaultControlPlane: "https://accounts.openmausbot.com" }).current();
+  it("then OMB_PUSH_CREDENTIAL, a fleet's credential, then `unelora login`'s file", () => {
+    const at = (env: NodeJS.ProcessEnv) => new PhonePushAccessSource({ env, tunnelFile: tunnelFile(), defaultControlPlane: "https://accounts.unelora.com" }).current();
     expect(at({})).toBeNull();
     writeFileSync(tunnelFile(), JSON.stringify({ companionInstallationCredential: CREDENTIAL }));
-    expect(at({})).toEqual({ controlPlane: "https://accounts.openmausbot.com", credential: CREDENTIAL });
+    expect(at({})).toEqual({ controlPlane: "https://accounts.unelora.com", credential: CREDENTIAL });
     expect(at({ OMB_PUSH_CREDENTIAL: "not-a-credential" })).toBeNull();
     expect(at({ OMB_INSTALLATION_CREDENTIAL: CREDENTIAL, OMB_CONTROL_PLANE_URL: "http://127.0.0.1:8787" })).toEqual({ controlPlane: "http://127.0.0.1:8787", credential: CREDENTIAL });
   });

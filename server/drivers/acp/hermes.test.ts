@@ -14,8 +14,8 @@ import {
   HERMES_ACP_MODELS_TIMEOUT_ENV,
   HERMES_ACP_MODELS_DEFAULT_TIMEOUT_MS,
   HERMES_CONFIG_MODEL_ID,
-  HERMES_OPENMAUS_SCREENSHOT_COMPAT,
-  HERMES_OPENMAUS_SCREENSHOT_COMPAT_MODEL,
+  HERMES_UNELORA_SCREENSHOT_COMPAT,
+  HERMES_UNELORA_SCREENSHOT_COMPAT_MODEL,
   HermesAgentDriver,
   bindHermesScreenshotCompat,
   fetchHermesAcpModels,
@@ -24,31 +24,31 @@ import {
   resolveHermesModels,
 } from "./hermes.ts";
 
-describe("Hermes OpenMaus screenshot compatibility binding", () => {
+describe("Hermes Unelora screenshot compatibility binding", () => {
   it("binds the exact leaf model for an injected local picker model", () => {
     const env = {
-      [HERMES_OPENMAUS_SCREENSHOT_COMPAT]: undefined,
-      [HERMES_OPENMAUS_SCREENSHOT_COMPAT_MODEL]: undefined,
+      [HERMES_UNELORA_SCREENSHOT_COMPAT]: undefined,
+      [HERMES_UNELORA_SCREENSHOT_COMPAT_MODEL]: undefined,
     };
 
     bindHermesScreenshotCompat(env, "omlx::gemma-4-31b-it-bf16");
 
-    expect(env[HERMES_OPENMAUS_SCREENSHOT_COMPAT]).toBe("1");
-    expect(env[HERMES_OPENMAUS_SCREENSHOT_COMPAT_MODEL]).toBe("gemma-4-31b-it-bf16");
+    expect(env[HERMES_UNELORA_SCREENSHOT_COMPAT]).toBe("1");
+    expect(env[HERMES_UNELORA_SCREENSHOT_COMPAT_MODEL]).toBe("gemma-4-31b-it-bf16");
   });
 
   it.each([undefined, "", "anthropic/claude-opus-4.6", "unknown::model"])(
     "clears inherited compatibility for an unbound model %s",
     (model) => {
       const env = {
-        [HERMES_OPENMAUS_SCREENSHOT_COMPAT]: "1",
-        [HERMES_OPENMAUS_SCREENSHOT_COMPAT_MODEL]: "stale/model",
+        [HERMES_UNELORA_SCREENSHOT_COMPAT]: "1",
+        [HERMES_UNELORA_SCREENSHOT_COMPAT_MODEL]: "stale/model",
       };
 
       bindHermesScreenshotCompat(env, model);
 
-      expect(env[HERMES_OPENMAUS_SCREENSHOT_COMPAT]).toBeUndefined();
-      expect(env[HERMES_OPENMAUS_SCREENSHOT_COMPAT_MODEL]).toBeUndefined();
+      expect(env[HERMES_UNELORA_SCREENSHOT_COMPAT]).toBeUndefined();
+      expect(env[HERMES_UNELORA_SCREENSHOT_COMPAT_MODEL]).toBeUndefined();
     },
   );
 });
@@ -505,7 +505,7 @@ describe("Hermes advertised ACP edit modes", () => {
         HOME: scratch,
         USERPROFILE: scratch,
         HERMES_HOME: hermesHome,
-        OPENMAUSBOT_PROBE_LOCAL_INJECT: "0",
+        UNELORA_PROBE_LOCAL_INJECT: "0",
         FAKE_ACP_DUMP: join(scratch, "launch.json"),
         ...environment,
       },

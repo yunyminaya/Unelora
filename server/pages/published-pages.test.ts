@@ -17,7 +17,7 @@ let dir: string;
 
 beforeEach(() => { dir = mkdtempSync(join(tmpdir(), "omb-pages-")); });
 afterEach(() => {
-  applyIncludedPagesMessage({ type: "openmausbot:included-pages", access: null });
+  applyIncludedPagesMessage({ type: "unelora:included-pages", access: null });
   rmSync(dir, { recursive: true, force: true });
 });
 
@@ -28,7 +28,7 @@ function writeSite(folder: string, files: Record<string, string> = SITE) {
   }
   return folder;
 }
-const signIn = () => applyIncludedPagesMessage({ type: "openmausbot:included-pages", access: { url: FAKE_TOKEN_URL, token: FAKE_DESKTOP_TOKEN } });
+const signIn = () => applyIncludedPagesMessage({ type: "unelora:included-pages", access: { url: FAKE_TOKEN_URL, token: FAKE_DESKTOP_TOKEN } });
 
 function deferred() {
   let resolve!: () => void;
@@ -57,11 +57,11 @@ function setup(options: { home?: boolean; quota?: number; selfHosted?: boolean; 
 const ownerUrl = (pageId: string) => `https://cloud.example.test/api/published-pages/${pageId}/`;
 
 describe("publishing a page", () => {
-  it("asks the person to sign in to MausBot when this app has no account, and publishes nothing", async () => {
+  it("asks the person to sign in to Nela when this app has no account, and publishes nothing", async () => {
     const f = setup();
     writeSite(join(f.work, "site"));
     const outcome = await f.publish({ path: "site" });
-    expect(outcome).toEqual({ status: 403, text: "Publishing a page needs a MausBot account. Sign in to MausBot in the app's Settings, then ask again." });
+    expect(outcome).toEqual({ status: 403, text: "Publishing a page needs a Nela account. Sign in to Nela in the app's Settings, then ask again." });
     expect(f.service.minted).toEqual([]);
     expect(f.cards).toEqual([]);
   });
@@ -77,14 +77,14 @@ describe("publishing a page", () => {
 
   it("says publishing isn't turned on yet, never \"sign in\", when this signed-in desktop's Admin offers no pages", async () => {
     const f = setup();
-    applyIncludedPagesMessage({ type: "openmausbot:included-pages", access: null, offered: false });
+    applyIncludedPagesMessage({ type: "unelora:included-pages", access: null, offered: false });
     writeSite(join(f.work, "site"));
     const outcome = await f.publish({ path: "site" });
     expect(outcome.text).toBe("Publishing pages isn't turned on for this account yet.");
     expect(f.service.minted).toEqual([]);
     expect(f.cards).toEqual([]);
-    applyIncludedPagesMessage({ type: "openmausbot:included-pages", access: null });
-    expect((await f.publish({ path: "site" })).text).toMatch(/^Publishing a page needs a MausBot account/u);
+    applyIncludedPagesMessage({ type: "unelora:included-pages", access: null });
+    expect((await f.publish({ path: "site" })).text).toMatch(/^Publishing a page needs a Nela account/u);
   });
 
   it("publishes a folder to a new link with a card showing the link and the usage, and remembers it", async () => {
@@ -94,10 +94,10 @@ describe("publishing a page", () => {
     const outcome = await f.publish({ path: "site" });
     expect(outcome.status).toBe(200);
     const [page] = [...f.service.pages.keys()];
-    const url = `https://${page}.mausbot.page/`;
+    const url = `https://${page}.nela.page/`;
     expect(outcome.text).toContain(`Published “Bake sale” at ${url}`);
     expect(outcome.text).toContain("This account now has 1 of 5 pages.");
-    expect(outcome.text.split("\n").at(-1)).toBe("Free pages carry a small “Made with MausBot” badge.");
+    expect(outcome.text.split("\n").at(-1)).toBe("Free pages carry a small “Made with Nela” badge.");
     expect(f.cards).toEqual([{ threadId: "thread-1", id: "m1", text: `Published “Bake sale”: ${url} (1 of 5 pages)`,
       card: { state: "live", title: "Bake sale", pageId: page, url, usage: { pages: 1, limit: 5 } } }]);
     expect(Object.fromEntries(f.service.pages.get(page!)!.files)).toEqual(SITE);
@@ -113,7 +113,7 @@ describe("publishing a page", () => {
     writeFileSync(join(site, "index.html"), "<h1>Tomorrow's menu</h1>");
     const again = await f.publish({ path: join(site), threadId: "routine-run-2" });
     const [page] = [...f.service.pages.keys()];
-    expect(again.text).toContain(`Updated “Bake sale” at the same link: https://${page}.mausbot.page/`);
+    expect(again.text).toContain(`Updated “Bake sale” at the same link: https://${page}.nela.page/`);
     expect(f.service.minted.map((call) => call.action)).toEqual(["create", "update"]);
     expect(f.service.pages.size).toBe(1);
     expect(f.service.pages.get(page!)!.files.get("index.html")).toBe("<h1>Tomorrow's menu</h1>");
@@ -123,7 +123,7 @@ describe("publishing a page", () => {
     await f.publish({ path: "other", pageId: page });
     expect(f.service.minted.at(-1)).toEqual({ action: "update", pageId: page, caller: "desktop" });
     expect(f.service.pages.get(page!)!.files.get("index.html")).toBe("<p>Other</p>");
-    expect(f.cards.map((card) => card.card.url)).toEqual(Array(3).fill(`https://${page}.mausbot.page/`));
+    expect(f.cards.map((card) => card.card.url)).toEqual(Array(3).fill(`https://${page}.nela.page/`));
   });
 
   it("gives a folder whose page was unpublished elsewhere a new link instead of failing", async () => {
@@ -180,8 +180,8 @@ describe("publishing a page", () => {
     await f.publish({ path: "one" });
     const refused = await f.publish({ path: "two", title: "Second" });
     expect(refused.status).toBe(402);
-    expect(refused.text).toBe("You’ve used your 1 free pages. MausBot Cloud gives you more, and pages without the badge. Tell the person this in your reply.");
-    expect(f.cards.at(-1)).toMatchObject({ text: "You’ve used your 1 free pages. MausBot Cloud gives you more, and pages without the badge.",
+    expect(refused.text).toBe("You’ve used your 1 free pages. Nela Cloud gives you more, and pages without the badge. Tell the person this in your reply.");
+    expect(f.cards.at(-1)).toMatchObject({ text: "You’ve used your 1 free pages. Nela Cloud gives you more, and pages without the badge.",
       card: { state: "limit", title: "Second", upgrade: true, plan: "free", usage: { pages: 1, limit: 1 } } });
   });
 
@@ -292,7 +292,7 @@ describe("publishing a page", () => {
 });
 
 describe("an owner-only published page", () => {
-  it("is kept on this server without asking the pages service for anything, even with no MausBot account", async () => {
+  it("is kept on this server without asking the pages service for anything, even with no Nela account", async () => {
     const f = setup();
     writeSite(join(f.work, "report"), { "index.html": "<!doctype html><h1>Traffic</h1>", "data.csv": "day,hits\nmon,3\n" });
     const outcome = await f.publish({ path: "report", title: "Traffic", visibility: "owner" });
@@ -363,7 +363,7 @@ describe("an owner-only published page", () => {
     expect(f.pages.files.has(local!.pageId)).toBe(false);
     expect(new PublishedPagesStore(join(f.data, "owner-pages.json")).list()).toEqual([]);
     expect(f.cards.map(({ card }) => [card.pageId, card.visibility])).toEqual([[remote, undefined], [remote, undefined]]);
-    expect(f.cards[0]!.card).toMatchObject({ state: "live", url: `https://${remote}.mausbot.page/` });
+    expect(f.cards[0]!.card).toMatchObject({ state: "live", url: `https://${remote}.nela.page/` });
     // Unpublishing marks both cards, including the owner-only one from before the switch.
     expect(await f.pages.publisher.unpublish({ pageId: remote! })).toMatchObject({ status: 200 });
     expect(f.cards.map(({ card }) => card.state)).toEqual(["unpublished", "unpublished"]);
@@ -430,7 +430,7 @@ describe("pages stored before the visibility setting", () => {
     const data = join(dir, "legacy-data");
     mkdirSync(data, { recursive: true });
     const source = await bundle.pageSource(writeSite(join(dir, "legacy-work", "site")), [join(dir, "legacy-work")]);
-    const pageId = "a".repeat(32), url = `https://${pageId}.mausbot.page/`;
+    const pageId = "a".repeat(32), url = `https://${pageId}.nela.page/`;
     writeFileSync(join(data, "published-pages.json"), JSON.stringify({ version: 1, pages: [{ pageId, url, title: "Old report", botId: "bot-1", source,
       cards: [], createdAt: 1, updatedAt: 2, live: true }] }));
     const store = new PagesStore(data);
@@ -812,14 +812,14 @@ describe("sharing a chat page from its card", () => {
 
 describe("pages access", () => {
   it("takes only a well-formed pages token for the Admin over https from the desktop", () => {
-    expect(applyIncludedPagesMessage({ type: "openmausbot:included-x", access: null })).toBe(false);
-    expect(() => applyIncludedPagesMessage({ type: "openmausbot:included-pages", access: { url: "http://cloud.example.test/x", token: FAKE_DESKTOP_TOKEN } })).toThrow();
-    expect(() => applyIncludedPagesMessage({ type: "openmausbot:included-pages", access: { url: FAKE_TOKEN_URL, token: "omb_xd_short" } })).toThrow();
-    expect(applyIncludedPagesMessage({ type: "openmausbot:included-pages", access: { url: FAKE_TOKEN_URL, token: FAKE_DESKTOP_TOKEN } })).toBe(true);
+    expect(applyIncludedPagesMessage({ type: "unelora:included-x", access: null })).toBe(false);
+    expect(() => applyIncludedPagesMessage({ type: "unelora:included-pages", access: { url: "http://cloud.example.test/x", token: FAKE_DESKTOP_TOKEN } })).toThrow();
+    expect(() => applyIncludedPagesMessage({ type: "unelora:included-pages", access: { url: FAKE_TOKEN_URL, token: "omb_xd_short" } })).toThrow();
+    expect(applyIncludedPagesMessage({ type: "unelora:included-pages", access: { url: FAKE_TOKEN_URL, token: FAKE_DESKTOP_TOKEN } })).toBe(true);
   });
 
   it("signs a home's request exactly as the Admin checks it", () => {
-    // The same vector is pinned in openmaus-cloud tests/cloud-pages.test.ts.
+    // The same vector is pinned in unelora-cloud tests/cloud-pages.test.ts.
     expect(pagesHomeSignature("s".repeat(43), "cm-test-home", "1792670400", "nonce-nonce-nonce-1", '{"action":"create"}')).toBe("smys7kDYS99REKsdwsd9OaXv6pH_hP1Wajaq3KrTiVo");
   });
 });

@@ -175,16 +175,16 @@ export function createGithubSignIn(deps: GithubSignInDeps): GithubSignIn {
     const login = ownLogin(audience) ?? null;
     try {
       const file = await ownGh(audience);
-      if (!file) return { state: "signed-in", login: login ?? "unknown", source: "mausbot", scopes: [], checkedAt: null };
+      if (!file) return { state: "signed-in", login: login ?? "unknown", source: "nela", scopes: [], checkedAt: null };
       const env = ownEnv(audience);
       const account = await ghAccount(file, env);
       // The config file is there, so an answer gh could not give is not a refusal: shown as signed in, unchecked.
-      if (account === "signed-out" || account === null) return { state: "signed-in", login: login ?? "unknown", source: "mausbot", scopes: [], checkedAt: null };
+      if (account === "signed-out" || account === null) return { state: "signed-in", login: login ?? "unknown", source: "nela", scopes: [], checkedAt: null };
       const orgs = withOrgs && account.state === "success" ? await orgsOf(file, env) : of(audience).known?.state === "signed-in" ? (of(audience).known as { orgs?: string[] }).orgs : undefined;
-      return known("mausbot", account, login, orgs);
+      return known("nela", account, login, orgs);
     } catch {
       // gh could not be put in place or run: the sign-in is there, its check is not.
-      return { state: "signed-in", login: login ?? "unknown", source: "mausbot", scopes: [], checkedAt: null };
+      return { state: "signed-in", login: login ?? "unknown", source: "nela", scopes: [], checkedAt: null };
     }
   }
 
@@ -266,8 +266,8 @@ export function createGithubSignIn(deps: GithubSignInDeps): GithubSignIn {
     const state = of(audience);
     const ask = options.check === true || state.stale || !state.known;
     if (ownSignedIn(audience)) {
-      if (ask || state.known?.source !== "mausbot") {
-        state.known = await checkOwn(audience, state.known?.source !== "mausbot" || options.check === true);
+      if (ask || state.known?.source !== "nela") {
+        state.known = await checkOwn(audience, state.known?.source !== "nela" || options.check === true);
         state.stale = false;
       }
       return state.known;

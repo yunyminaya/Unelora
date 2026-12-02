@@ -1,11 +1,11 @@
 // Point mode: the person picks a part of a bot's page in the preview and it reaches the composer as a chip.
 //
-//   host → frame  { jsonrpc: "2.0", method: "mausbot/point", params: { on: boolean } }
-//   frame → host  { jsonrpc: "2.0", method: "mausbot/pointed", params: { tag, role, text, selector, html, range? } }
-//                 { jsonrpc: "2.0", method: "mausbot/point-ended", params: {} }   Escape in the page
-//                 { jsonrpc: "2.0", method: "mausbot/point-selection", params: { state: PointSelectionState } }
-//   host → frame  mausbot/highlight-selection commits the frame's current native text selection.
-//                 mausbot/marks draws the numbered element and text marks in composer order.
+//   host → frame  { jsonrpc: "2.0", method: "nela/point", params: { on: boolean } }
+//   frame → host  { jsonrpc: "2.0", method: "nela/pointed", params: { tag, role, text, selector, html, range? } }
+//                 { jsonrpc: "2.0", method: "nela/point-ended", params: {} }   Escape in the page
+//                 { jsonrpc: "2.0", method: "nela/point-selection", params: { state: PointSelectionState } }
+//   host → frame  nela/highlight-selection commits the frame's current native text selection.
+//                 nela/marks draws the numbered element and text marks in composer order.
 //
 // Point stays on after a pick, so the person can mark several parts in one pass; Escape or Point again ends it.
 //
@@ -13,12 +13,12 @@
 // everything a pick carries is the page's word: the host keeps only the frame's own window, clips every field, and
 // the server hands it to the model only inside a records block.
 
-export const POINT_METHOD = "mausbot/point";
-export const POINTED_METHOD = "mausbot/pointed";
-export const POINT_ENDED_METHOD = "mausbot/point-ended";
-export const POINT_SELECTION_METHOD = "mausbot/point-selection";
-export const HIGHLIGHT_SELECTION_METHOD = "mausbot/highlight-selection";
-export const MARKS_METHOD = "mausbot/marks";
+export const POINT_METHOD = "nela/point";
+export const POINTED_METHOD = "nela/pointed";
+export const POINT_ENDED_METHOD = "nela/point-ended";
+export const POINT_SELECTION_METHOD = "nela/point-selection";
+export const HIGHLIGHT_SELECTION_METHOD = "nela/highlight-selection";
+export const MARKS_METHOD = "nela/marks";
 
 export const POINT_LIMITS = {
   text: 200,
@@ -150,7 +150,7 @@ export const APP_POINT_SOURCE = `(function () {
   var current = null;
   var marks = [];
   var selectionState = "none";
-  var highlightName = "mausbot-point-selection";
+  var highlightName = "nela-point-selection";
   var highlights = window.CSS && window.CSS.highlights;
   var ROLES = { a: "link", button: "button", h1: "heading", h2: "heading", h3: "heading", h4: "heading", h5: "heading", h6: "heading",
     img: "img", svg: "img", input: "textbox", textarea: "textbox", select: "combobox", li: "listitem", ul: "list", ol: "list", nav: "navigation",
@@ -223,7 +223,7 @@ export const APP_POINT_SOURCE = `(function () {
   var place = function (element) {
     if (!box) {
       box = document.createElement("div");
-      box.setAttribute("data-mausbot-point", "");
+      box.setAttribute("data-nela-point", "");
       box.setAttribute("aria-hidden", "true");
       box.style.cssText = "position:fixed;z-index:2147483647;pointer-events:none;box-sizing:border-box;border:2px solid #3b82f6;" +
         "background:rgba(59,130,246,0.12);border-radius:4px;transition:all 60ms ease-out;display:none";
@@ -244,7 +244,7 @@ export const APP_POINT_SOURCE = `(function () {
     box.style.display = "block";
   };
   var pickable = function (node) {
-    return node && node.nodeType === 1 && node !== root && node !== document.body && !(node.closest && node.closest("[data-mausbot-point]")) ? node : null;
+    return node && node.nodeType === 1 && node !== root && node !== document.body && !(node.closest && node.closest("[data-nela-point]")) ? node : null;
   };
   var fingerprint = function (text) {
     var hash = 2166136261;
@@ -340,7 +340,7 @@ export const APP_POINT_SOURCE = `(function () {
         document.head.appendChild(highlightStyle);
       }
       var mark = document.createElement("div");
-      mark.setAttribute("data-mausbot-point", "mark");
+      mark.setAttribute("data-nela-point", "mark");
       mark.setAttribute("aria-hidden", "true");
       mark.style.cssText = "position:fixed;z-index:2147483646;pointer-events:none;box-sizing:border-box;" +
         (anchor ? "" : "border:2px dashed #f59e0b;background:rgba(245,158,11,0.10);border-radius:4px");

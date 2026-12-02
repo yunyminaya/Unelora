@@ -40,7 +40,7 @@ it("hands a private turn the matching topic from each readable memory layer", as
   }).catch(async (error: unknown) => { await closeUpstream(); throw error; });
   try {
     const team = fixture.team!;
-    const configPath = join(team.home, ".openmausbot", "config.json");
+    const configPath = join(team.home, ".unelora", "config.json");
     const config = JSON.parse(readFileSync(configPath, "utf8"));
     config.instances.recallFixture = {
       driver: "openai-compat", displayName: "Recall fixture",

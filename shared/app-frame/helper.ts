@@ -1,29 +1,29 @@
 // Injected into a bot's page after the CSP meta: theme variables with light and dark defaults, and
-// `window.mausbot`, a minimal MCP Apps View on the same bridge as @modelcontextprotocol/ext-apps `App`:
+// `window.nela`, a minimal MCP Apps View on the same bridge as @modelcontextprotocol/ext-apps `App`:
 //
-//   window.mausbot = {
+//   window.nela = {
 //     send(text): Promise<void>,        // ui/message
 //     open(url): Promise<void>,         // ui/open-link
 //     setContext(text): Promise<void>,  // ui/update-model-context
 //     theme: "light" | "dark",
 //     room: boolean,                    // shown in a room: send and setContext resolve and do nothing
-//     data: { query(sql, params?): Promise<{ columns, rows, truncated }> },          // mausbot/data/query
+//     data: { query(sql, params?): Promise<{ columns, rows, truncated }> },          // nela/data/query
 //     state: { get(key): Promise<value | undefined>, set(key, value?): Promise<void>, keys(): Promise<string[]> },
 //     connectors: {
-//       call(connectorOrServer, tool, args?): Promise<result>,         // mausbot/connectors/call: the tool's answer
-//       list(): Promise<Array<{ connector | server, label, connected, tools }>>,  // mausbot/connectors/list
+//       call(connectorOrServer, tool, args?): Promise<result>,         // nela/connectors/call: the tool's answer
+//       list(): Promise<Array<{ connector | server, label, connected, tools }>>,  // nela/connectors/list
 //     },
 //   }
 //
 // data, state and connectors answer only for a page shown with show_html `uses` naming them; otherwise they reject with the
 // reason. A connector call that changes something runs only after the person clicked in the page.
 //
-// Everywhere it reports the person's text selection (mausbot/notifications/selection), so the host can
+// Everywhere it reports the person's text selection (nela/notifications/selection), so the host can
 // offer to cite it in the chat's composer, and whether the page, as rendered, opens with a heading
-// (mausbot/notifications/heading), so the host's card knows whether to put the page's title above it.
+// (nela/notifications/heading), so the host's card knows whether to put the page's title above it.
 //
 // A page pasted from an SDK build runs its own App beside this one: the helper's request ids are strings
-// ("mausbot:1"), never the SDK's numeric ones, and it answers no host request but teardown, so it never
+// ("nela:1"), never the SDK's numeric ones, and it answers no host request but teardown, so it never
 // races the SDK's answer.
 import { APP_PROTOCOL_VERSION } from "../app.ts";
 
@@ -42,13 +42,13 @@ export const APP_THEME_STYLE = [
 export const PUBLISHED_PAGE_NO_BOT = "This page is published: it cannot read the bot's data, keep state or call connected apps. Embed the data in the page instead.";
 
 /** The page's text selection, read by the desktop host beside the bridge: { text, left, bottom }, or { text: "" } once gone. */
-export const APP_SELECTION_METHOD = "mausbot/notifications/selection";
+export const APP_SELECTION_METHOD = "nela/notifications/selection";
 /** One past the longest quote a chat citation holds, so the host can say a longer selection is too long. */
 export const APP_SELECTION_CHARS = 12_001;
 
 /** Whether the page opens with a heading of its own, as rendered: { heading }. Sent again when that changes; null
  * once, from a page still drawing itself from a script, so the host waits for the answer instead of guessing. */
-export const APP_HEADING_METHOD = "mausbot/notifications/heading";
+export const APP_HEADING_METHOD = "nela/notifications/heading";
 /** A heading that starts lower than this is not what the page opens with (px). */
 const HEADING_TOP = 96;
 /** How long a page with nothing to read yet may still be drawing itself before it counts as having no heading. */
@@ -103,7 +103,7 @@ const helperSource = (room: boolean) => `(function () {
   var post = function (message) { parent.postMessage(message, "*"); };
   var request = function (method, params) {
     return new Promise(function (resolve, reject) {
-      var id = "mausbot:" + (++seq);
+      var id = "nela:" + (++seq);
       pending[id] = { resolve: resolve, reject: reject };
       post({ jsonrpc: "2.0", id: id, method: method, params: params });
     });
@@ -237,7 +237,7 @@ const helperSource = (room: boolean) => `(function () {
         var found = opensWithHeading(window, document);
         if (found !== null || last !== undefined) return send(found === true);
         if (waiting !== null) return;
-        var mount = document.getElementById("mausbot-root");
+        var mount = document.getElementById("nela-root");
         var drawing = Boolean(mount) && !mount.firstChild;
         if (drawing) notify("${APP_HEADING_METHOD}", { heading: null });
         waiting = setTimeout(function () { waiting = null; send(false); }, drawing ? ${HEADING_DRAWING_MS} : ${HEADING_WAIT_MS});
@@ -286,7 +286,7 @@ const helperSource = (room: boolean) => `(function () {
     });
   };
   var ready = request("ui/initialize", {
-    appInfo: { name: "mausbot-page", version: "1.0.0" },
+    appInfo: { name: "nela-page", version: "1.0.0" },
     appCapabilities: {},
     protocolVersion: "${APP_PROTOCOL_VERSION}"
   }).then(function (result) {
@@ -322,30 +322,30 @@ const helperSource = (room: boolean) => `(function () {
   };
   api.data = {
     query: function (sql, params) {
-      return call("mausbot/data/query", params === undefined ? { sql: String(sql) } : { sql: String(sql), params: params });
+      return call("nela/data/query", params === undefined ? { sql: String(sql) } : { sql: String(sql), params: params });
     }
   };
   api.state = {
     get: function (key) {
-      return call("mausbot/state/get", { key: String(key) }).then(function (result) { return result ? result.value : undefined; });
+      return call("nela/state/get", { key: String(key) }).then(function (result) { return result ? result.value : undefined; });
     },
     set: function (key, value) {
-      return call("mausbot/state/set", value === undefined ? { key: String(key) } : { key: String(key), value: value }).then(function () {});
+      return call("nela/state/set", value === undefined ? { key: String(key) } : { key: String(key), value: value }).then(function () {});
     },
     keys: function () {
-      return call("mausbot/state/keys", {}).then(function (result) { return result && Array.isArray(result.keys) ? result.keys : []; });
+      return call("nela/state/keys", {}).then(function (result) { return result && Array.isArray(result.keys) ? result.keys : []; });
     }
   };
   api.connectors = {
     call: function (name, tool, args) {
-      return call("mausbot/connectors/call", { name: String(name), tool: String(tool), arguments: args === undefined ? {} : args })
+      return call("nela/connectors/call", { name: String(name), tool: String(tool), arguments: args === undefined ? {} : args })
         .then(function (answer) { return answer ? answer.result : undefined; });
     },
     list: function () {
-      return call("mausbot/connectors/list", {}).then(function (answer) { return answer && Array.isArray(answer.connectors) ? answer.connectors : []; });
+      return call("nela/connectors/list", {}).then(function (answer) { return answer && Array.isArray(answer.connectors) ? answer.connectors : []; });
     }
   };
-  Object.defineProperty(window, "mausbot", { value: api, enumerable: true });
+  Object.defineProperty(window, "nela", { value: api, enumerable: true });
 })();`;
 
 export const APP_HELPER_SOURCE = helperSource(false);

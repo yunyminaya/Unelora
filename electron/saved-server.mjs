@@ -9,7 +9,7 @@ export const SERVER_LOOK_MS = 3_000;
 /** Whether anything answers at `origin` (any HTTP status but a 5xx from a proxy in front of a stopped app). */
 export async function serverAnswers(origin, fetchImpl, timeoutMs = SERVER_LOOK_MS) {
   try {
-    const response = await fetchImpl(`${origin}/.well-known/openmausbot/environment`, {
+    const response = await fetchImpl(`${origin}/.well-known/unelora/environment`, {
       cache: "no-store", redirect: "manual", credentials: "omit", signal: AbortSignal.timeout(timeoutMs), headers: { accept: "application/json" },
     });
     return response.status < 500;
@@ -57,7 +57,7 @@ export async function savedServerLook(origin, { fetch: fetchImpl, ownEnvironment
       return null;
     }
   };
-  const [described, session] = await Promise.all([read("/.well-known/openmausbot/environment", "omit"), read("/api/auth/session", "include")]);
+  const [described, session] = await Promise.all([read("/.well-known/unelora/environment", "omit"), read("/api/auth/session", "include")]);
   if (!described || described.status >= 500) return "gone";
   const own = await ownEnvironmentId().catch(() => null);
   if (typeof own === "string" && own && [described.body?.environmentId, session?.body?.environmentId].includes(own)) return "own";

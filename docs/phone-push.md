@@ -1,6 +1,6 @@
 # Phone push: alerts when the phone app is closed
 
-Today the MausBot phone app only gets a notification while it is connected to its
+Today the Nela phone app only gets a notification while it is connected to its
 computer or Cloud. The app builds every notification itself from the live event
 stream (`notify` frames). So an alert arrives while the app is open, for about
 25 seconds after it goes to the background on iPhone, or all the time on Android
@@ -16,13 +16,13 @@ have push yet (see "Switching it on").
 ## Who gets it
 
 Phone push is on by default on every desktop, every Cloud home (My Cloud and
-Team Cloud) and every `openmausbot serve` server. It does anything only for a
+Team Cloud) and every `unelora serve` server. It does anything only for a
 phone that is paired and registers: a computer with no paired phone keeps no
 registration, makes no call to the control plane or the Admin, sets no timer and
 holds no connection for it, at start or later.
 
 What a paired phone gets, by how it was paired. "Anywhere" is
-Settings → Devices → How your phone reaches this computer → Anywhere, through MausBot,
+Settings → Devices → How your phone reaches this computer → Anywhere, through Nela,
 which signs the computer in with an emailed code and stores its installation
 credential.
 
@@ -30,8 +30,8 @@ credential.
 | --- | --- | --- |
 | A desktop, over Anywhere (the relay) | Yes, with no further step: the relay itself needs the installation credential, so the computer already has it | on |
 | A Cloud (My Cloud or Team Cloud) | Yes, with no further step: the Cloud's Admin relays for it (see "Cloud homes") | on |
-| A desktop on the same Wi-Fi only, never signed in | No: the computer has no account to push as. Turning Anywhere on (and signing in) is the one step; the phone's registration is already kept, and the first push after the sign-in registers it with the control plane | no-account ("Your computer isn't signed in to a MausBot account…") |
-| `openmausbot serve` on a person's own server | Yes once it holds an installation credential: `openmausbot account login`, `OMB_INSTALLATION_CREDENTIAL` or `OMB_PUSH_CREDENTIAL`. Without one, as the row above | on, or no-account |
+| A desktop on the same Wi-Fi only, never signed in | No: the computer has no account to push as. Turning Anywhere on (and signing in) is the one step; the phone's registration is already kept, and the first push after the sign-in registers it with the control plane | no-account ("Your computer isn't signed in to a Nela account…") |
+| `unelora serve` on a person's own server | Yes once it holds an installation credential: `unelora account login`, `OMB_INSTALLATION_CREDENTIAL` or `OMB_PUSH_CREDENTIAL`. Without one, as the row above | on, or no-account |
 
 A desktop that was ever signed in for Anywhere keeps its credential, so a phone
 paired with it over Wi-Fi gets pushes too. The pairing route does not matter;
@@ -123,7 +123,7 @@ carry it (`400 invalid_request`, not silently dropped).
 | thread id | `th_…` | which conversation to open |
 | room id, room name | `grp_…`, `Launch` | only in a room; for the app once it is open, not on the lock screen |
 | pairing | the phone's random tag for this computer | so a tap opens the right one of several saved computers |
-| collapse id | `openmaus.<thread>.<seq>` | see "No duplicates" |
+| collapse id | `unelora.<thread>.<seq>` | see "No duplicates" |
 
 What the lock screen reads, by kind:
 
@@ -157,7 +157,7 @@ of the two exists. They can meet at the edges: the app comes back and replays
 the frames it missed, or the stream closes just as an alert is sent.
 
 - The push carries the identifier the app would give its own notification for
-  the same frame: `openmaus.<threadId>.<seq>`. On iPhone this is the APNs
+  the same frame: `unelora.<threadId>.<seq>`. On iPhone this is the APNs
   collapse id, which becomes the notification's identifier; on Android it is
   the notification's tag. A local notification with the same identifier
   replaces the push instead of adding a second one.
@@ -168,7 +168,7 @@ the frames it missed, or the stream closes just as an alert is sent.
   shown: the stream's own notification wins.
 - If the identifier would be longer than 64 bytes (APNs' limit), the push
   falls back to one identifier per kind and conversation. That only happens
-  for thread ids over 40 characters; MausBot's are shorter.
+  for thread ids over 40 characters; Nela's are shorter.
 
 ## Privacy and threat model
 
@@ -188,7 +188,7 @@ key that dies with the process), and it logs only the machine, the action and
 a status.
 
 **What Apple and Google learn.** The same names, ids and title, the device
-token, and when MausBot pushed to the phone. Not the content of any
+token, and when Nela pushed to the phone. Not the content of any
 conversation.
 
 **Where tokens are kept.** On the computer or Cloud, in
@@ -266,8 +266,8 @@ accepts a previous secret beside the current one.
 ## Cloud homes
 
 A desktop has an installation credential once its owner turns on Anywhere
-(Settings → Devices → How your phone reaches this computer → Anywhere, through MausBot),
-and `openmausbot serve` has one after `openmausbot account login` or
+(Settings → Devices → How your phone reaches this computer → Anywhere, through Nela),
+and `unelora serve` has one after `unelora account login` or
 from `OMB_INSTALLATION_CREDENTIAL` (or a push-only `OMB_PUSH_CREDENTIAL`). A
 Cloud home has none. So **the Admin relays for its homes**, My Clouds and Team
 Clouds alike, keyed by the home's machine id. It is live: the Admin's switch is
@@ -378,7 +378,7 @@ in order (all done; kept as the record and for a new environment):
 
 The owner asked for push "like the reference app does it, with a relay". This
 section says what the reference app actually does, how each part maps onto
-MausBot, and which design we keep.
+Nela, and which design we keep.
 
 ### How the reference app does it
 
@@ -410,9 +410,9 @@ MausBot, and which design we keep.
   without a foreground service and shows one ongoing "agent activity"
   notification plus alerts.
 
-### How that maps onto MausBot
+### How that maps onto Nela
 
-| The reference app | MausBot |
+| The reference app | Nela |
 | --- | --- |
 | The user's server watches its events and decides | The computer or Cloud (`server/phone-push.ts`) does the same |
 | Hosted relay: holds the APNs and Firebase keys, stores tokens, sends | The control plane's push routes (`cloudflare/control-plane/src/push.ts`) |
@@ -421,14 +421,14 @@ MausBot, and which design we keep.
 | Live Activity tokens registered, updates and ends by push | The same (`/api/push/activity`, control plane `push/activity`) |
 | Android ongoing notification from FCM data, no foreground service | The same (the phone app's `bot-activity` module) |
 
-MausBot also has something called a relay: MausBot Relay (`relay1`, `relay2`,
+Nela also has something called a relay: Nela Relay (`relay1`, `relay2`,
 `relay/` in this repository). It is a different thing. It splices the phone's
 end-to-end encrypted connection to the computer and cannot read a byte of it,
 so it never sees an event, a bot name or a token. The reference app's relay is
 a hosted service that receives plain state from the user's server and talks to
-Apple and Google. In MausBot that service is the control plane.
+Apple and Google. In Nela that service is the control plane.
 
-### Should push go through MausBot Relay as well, or instead?
+### Should push go through Nela Relay as well, or instead?
 
 What it would buy:
 
@@ -453,20 +453,20 @@ What it would cost or break:
   control plane can serve them all.
 - **It weakens what the relay promises.** Today a relay compromise exposes
   only ciphertext and connection metadata. With push it would also expose
-  device tokens and the keys that can alert every MausBot phone.
+  device tokens and the keys that can alert every Nela phone.
 - **Credentials would sit outside Cloudflare's secret store,** on hosts we
   patch ourselves.
 
 **Recommendation: keep the control plane as the sender. It already is our
 equivalent of the reference app's relay:** a single hosted service that holds
 the Apple and Google keys, receives content-free state from the user's own
-machine, and sends. MausBot Relay stays a blind splice. What we take from the
+machine, and sends. Nela Relay stays a blind splice. What we take from the
 reference app is everything around the sender: the phone's registration
 robustness, Live Activities updated and ended by push from tokens the phone
 registers, and an ongoing "working" notification on Android driven by FCM data
-messages. MausBot keeps one difference on purpose: the phone registers with
+messages. Nela keeps one difference on purpose: the phone registers with
 each computer, not with a hosted account, because a phone can be paired
-without any MausBot account at all.
+without any Nela account at all.
 
 ## Switching it on
 
@@ -480,13 +480,13 @@ a new environment.
 
 1. In the Apple Developer account, create an APNs auth key (`.p8`) with the
    Apple Push Notifications service enabled. Note its Key ID and the Team ID.
-2. Enable the Push Notifications capability on the App ID `com.openmausbot.app`
+2. Enable the Push Notifications capability on the App ID `com.unelora.app`
    (and `.next` / `.dev` if those builds should get pushes), then regenerate
    the provisioning profiles.
 
 **Google**
 
-3. Create a Firebase project, add the Android app `com.openmausbot.companion`
+3. Create a Firebase project, add the Android app `com.unelora.companion`
    (and the `.next` / `.dev` packages if wanted), and download
    `google-services.json`.
 4. In Project settings → Service accounts, generate a private key (the
@@ -501,7 +501,7 @@ a new environment.
    use the same APNs key (topic `<bundle id>.push-type.liveactivity`) and the
    same Firebase project.
 6. Set the secrets: `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_PRIVATE_KEY` (the
-   `.p8`), `APNS_BUNDLE_ID` (`com.openmausbot.app`), optionally
+   `.p8`), `APNS_BUNDLE_ID` (`com.unelora.app`), optionally
    `APNS_ENVIRONMENTS=production,sandbox` to accept development builds, and
    `FCM_SERVICE_ACCOUNT` (the whole service-account JSON).
 7. Deploy the Worker. Until a platform's secrets are set its routes answer
@@ -510,12 +510,12 @@ a new environment.
 **Phone app** (`app/app.config.ts` in the phone repository)
 
 8. Put `google-services.json` where the build can read it (an EAS file secret
-   named by `MAUSBOT_GOOGLE_SERVICES_FILE`, or `app/google-services.json`).
-9. Build with `MAUSBOT_REMOTE_PUSH=1` (or set `REMOTE_PUSH = true`). This adds
+   named by `NELA_GOOGLE_SERVICES_FILE`, or `app/google-services.json`).
+9. Build with `NELA_REMOTE_PUSH=1` (or set `REMOTE_PUSH = true`). This adds
    the `aps-environment` entitlement (`production` for preview and production
    builds, `development` for development builds), Firebase on Android, and
    turns on token registration in the app. Update the store privacy answers
-   (the app now sends a device token to MausBot's servers and to Apple or
+   (the app now sends a device token to Nela's servers and to Apple or
    Google).
 
 **Desktop and server**
@@ -562,7 +562,7 @@ needed.
     `OMB_PHONE_PUSH=0`): nothing in the control plane's logs,
     `GET /api/push/device` says `off`.
 13. A desktop paired only over Wi-Fi and never signed in: the phone's footer
-    says the computer isn't signed in to a MausBot account; turn Anywhere on,
+    says the computer isn't signed in to a Nela account; turn Anywhere on,
     lock the phone, trigger an approval: the push arrives.
 
 ## What this does not do

@@ -29,7 +29,7 @@ const controller = (over: Partial<PhoneSetupController>): PhoneSetupController =
   accountBusy: false,
   error: null,
   accountError: null,
-  pairingLink: "openmausbot://pair?address=192.168.1.40%3A8810",
+  pairingLink: "unelora://pair?address=192.168.1.40%3A8810",
   address: "192.168.1.40",
   pairingPort: 8810,
   addressText: "192.168.1.40:8810",
@@ -67,8 +67,8 @@ const e2e = (relay: boolean): CompanionState => ({
   e2e: {
     enabled: true,
     relay: relay ? "connected" : "off",
-    node: relay ? "relay1.openmausbot.com" : null,
-    descriptor: relay ? { v: 1, k: "k", h: "h", r: ["relay1.openmausbot.com"] } : { v: 1, k: "k" },
+    node: relay ? "relay1.unelora.com" : null,
+    descriptor: relay ? { v: 1, k: "k", h: "h", r: ["relay1.unelora.com"] } : { v: 1, k: "k" },
   },
 });
 
@@ -77,7 +77,7 @@ describe("the pairing panel when ufw likely drops the phone", () => {
     for (const html of [render({}), renderE2E({ state: e2e(false) })]) {
       expect(html).toContain("data-host-firewall");
       expect(html).toContain("This computer&#x27;s firewall (ufw) may block your phone on Wi-Fi.");
-      expect(html).toContain("turn on Anywhere, through MausBot");
+      expect(html).toContain("turn on Anywhere, through Nela");
       expect(html).toContain("sudo ufw allow 8810/tcp");
     }
   });

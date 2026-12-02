@@ -88,10 +88,10 @@ describe("a saved app that reads its bot's data and keeps state", () => {
     expect(app.manifest).toEqual({ name: "Sales board", uses: ["data", "state"] });
     const doc = (await call("GET", `/api/local-apps/${app.id}/app`)).body;
     expect(doc).toMatchObject({ messageId, can: { data: true, state: true, message: true } });
-    const rows = await rpc(app, doc.messageId, "mausbot/data/query", { sql: "SELECT region, sum(amount) AS total FROM sales GROUP BY 1 ORDER BY 1" });
+    const rows = await rpc(app, doc.messageId, "nela/data/query", { sql: "SELECT region, sum(amount) AS total FROM sales GROUP BY 1 ORDER BY 1" });
     expect(rows).toMatchObject({ status: 200, body: { rows: [{ region: "north", total: 300 }, { region: "south", total: 250 }], truncated: false } });
-    expect(await rpc(app, doc.messageId, "mausbot/state/set", { key: "filter", value: { region: "north" } })).toEqual({ status: 200, body: {} });
-    expect(await rpc(app, doc.messageId, "mausbot/state/get", { key: "filter" })).toEqual({ status: 200, body: { value: { region: "north" } } });
+    expect(await rpc(app, doc.messageId, "nela/state/set", { key: "filter", value: { region: "north" } })).toEqual({ status: 200, body: {} });
+    expect(await rpc(app, doc.messageId, "nela/state/get", { key: "filter" })).toEqual({ status: 200, body: { value: { region: "north" } } });
   });
 
   it("keeps the declared abilities when the bot replaces the page without saying, and a page without them gets none", async () => {
@@ -116,8 +116,8 @@ describe("a saved app that reads its bot's data and keeps state", () => {
     store.deleteTask(bot.id, thread);
     expect((await call("GET", `/api/local-apps/${app.id}`)).body.app.chat).toBe(false);
     expect((await call("GET", `/api/local-apps/${app.id}/app`)).status).toBe(200);
-    expect((await rpc(app, messageId, "mausbot/data/query", { sql: "SELECT 1 AS one" })).status).toBe(404);
-    expect((await rpc(app, messageId, "mausbot/state/keys")).status).toBe(404);
+    expect((await rpc(app, messageId, "nela/data/query", { sql: "SELECT 1 AS one" })).status).toBe(404);
+    expect((await rpc(app, messageId, "nela/state/keys")).status).toBe(404);
   });
 
   it("a sample app reaches no conversation's data or state, from its own bridge or a real bot's", async () => {
@@ -126,9 +126,9 @@ describe("a saved app that reads its bot's data and keeps state", () => {
     const sample = (await call("GET", "/api/local-apps/la_starter_sample__")).body.app as { botId: string; threadId: string; messageId: string };
     expect(sample).toMatchObject({ botId: "", threadId: "", chat: false });
     expect((await call("GET", "/api/local-apps/la_starter_sample__/app")).body.can.data ?? false).toBe(false);
-    expect((await rpc(sample, sample.messageId, "mausbot/data/query", { sql: "SELECT 1 AS one" })).status).toBe(404);
-    expect((await rpc({ botId: bot.id, threadId: thread }, sample.messageId, "mausbot/data/query", { sql: "SELECT 1 AS one" })).status).toBe(404);
-    expect((await rpc({ botId: bot.id, threadId: thread }, sample.messageId, "mausbot/state/keys")).status).toBe(404);
+    expect((await rpc(sample, sample.messageId, "nela/data/query", { sql: "SELECT 1 AS one" })).status).toBe(404);
+    expect((await rpc({ botId: bot.id, threadId: thread }, sample.messageId, "nela/data/query", { sql: "SELECT 1 AS one" })).status).toBe(404);
+    expect((await rpc({ botId: bot.id, threadId: thread }, sample.messageId, "nela/state/keys")).status).toBe(404);
   });
 
   it("carries the connector tools a page declared into its document and manifest", async () => {
