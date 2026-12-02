@@ -66,7 +66,7 @@ describe("archiving a bot", () => {
     const nela = make("nela", { chiefOfStaff: true, defaultBot: {} });
     expect(archivableChief([chief, scout], "chief")).toBe(chief);
     expect(archivableChief([chief], "chief"), "the last active bot stays").toBeUndefined();
-    expect(archivableChief([nela, scout], "nela"), "the place's own Nela is never deleted or archived").toBeUndefined();
+    expect(archivableChief([nela, scout], "nela"), "the place's own Unelora is never deleted or archived").toBeUndefined();
     expect(archivableChief([chief, scout], "scout"), "only a Chief is offered this").toBeUndefined();
     expect(botConfirmCopy("delete", "Chief", true).body).toContain("Archive it instead to keep every conversation");
     expect(botConfirmCopy("delete", "Scout").body).not.toContain("Archive it instead");

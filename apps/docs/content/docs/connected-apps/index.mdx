@@ -20,9 +20,9 @@ The signed desktop app registers its own installation with Unelora's managed con
 
 The installation identity is stored using Electron's operating-system-backed secure storage. Provider OAuth tokens remain with Composio and are not written into bot prompts or the renderer.
 
-## Nela Cloud
+## Unelora Cloud
 
-Connected apps come with a Nela Cloud plan. Each Cloud registers its own installation with the same managed service when it starts, so there is no key to add: open **Connected apps** on the Cloud and connect an app as above. The installation stays with that Cloud across restarts and is never copied into a backup.
+Connected apps come with a Unelora Cloud plan. Each Cloud registers its own installation with the same managed service when it starts, so there is no key to add: open **Connected apps** on the Cloud and connect an app as above. The installation stays with that Cloud across restarts and is never copied into a backup.
 
 ## Self-hosted or source builds
 
@@ -34,7 +34,7 @@ You can also use your own Composio project in the packaged app or on a Cloud. Op
 
 To let bots **search and read** X, you do not need an X account or a Composio connection. Open **Apps** and find the **X (Twitter)** card:
 
-- **On a paid Nela Cloud plan** it says **Included with your plan**, with this month's use ("312 of 5,000 X calls this month"). There is nothing to set up. The allowance is 500 calls a month on Starter, 1,500 on Personal, 5,000 on Pro and 15,000 on Max, and it resets on the first of each month. Once it is used up, the card and your bots say so and when it resets.
+- **On a paid Unelora Cloud plan** it says **Included with your plan**, with this month's use ("312 of 5,000 X calls this month"). There is nothing to set up. The allowance is 500 calls a month on Starter, 1,500 on Personal, 5,000 on Pro and 15,000 on Max, and it resets on the first of each month. Once it is used up, the card and your bots say so and when it resets.
 - **Everyone else** pastes their own [treg](https://treg.to) key on the card (it is the same key as under **Settings → API keys**). The card checks it with treg and shows your balance or the exact problem. **Test** checks it again, and **Remove key** takes it away. Calls are billed to your treg balance, with no limits from Unelora.
 - **With both**, your own key is used first and the card says so. Remove it and your bots go back to the plan's included calls.
 

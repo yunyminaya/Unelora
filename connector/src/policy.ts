@@ -1,12 +1,12 @@
-// The server owner's own rules for what Nela may do here: /etc/nela/policy.json on the host, root's, which the
-// connector reads (mounted read-only) before each job Nela sends and never writes. Jobs root runs on the server
+// The server owner's own rules for what Unelora may do here: /etc/nela/policy.json on the host, root's, which the
+// connector reads (mounted read-only) before each job Unelora sends and never writes. Jobs root runs on the server
 // itself are the owner's own and are not limited by it.
 //
 //   { "jobs": ["status", "host-health", "update", "backup"], "updates": "hold" }
 //
-// `jobs`: the only kinds Nela may run here (absent: all of them). `updates: "hold"`: Nela's home updates wait.
+// `jobs`: the only kinds Unelora may run here (absent: all of them). `updates: "hold"`: Unelora's home updates wait.
 // A self-update of the connector is always accepted, so a held or locked-down server never strands an old connector.
-// A licence Nela's config carries is not a job: this file does not limit it, and neither does a pause (customer-run.ts,
+// A licence Unelora's config carries is not a job: this file does not limit it, and neither does a pause (customer-run.ts,
 // section 5, says why).
 import { readFileSync } from "node:fs";
 
@@ -46,11 +46,11 @@ export function readPolicy(file: string): ReturnType<typeof parsePolicy> {
   return parsePolicy(text);
 }
 
-/** Why the server's policy refuses `job` from Nela, or null. A self-update is never refused. */
+/** Why the server's policy refuses `job` from Unelora, or null. A self-update is never refused. */
 export function policyRefusal(job: Job, read: ReturnType<typeof parsePolicy>, file: string): string | null {
   if (job.type === "self-update") return null;
-  if (!read.ok) return READS.has(job.type) ? null : `This server's policy ${file} cannot be used (${read.problem}), so Nela changes nothing here until it is fixed.`;
-  if (read.policy.jobs && !read.policy.jobs.includes(job.type)) return `This server's policy ${file} does not let Nela run ${job.type} jobs.`;
+  if (!read.ok) return READS.has(job.type) ? null : `This server's policy ${file} cannot be used (${read.problem}), so Unelora changes nothing here until it is fixed.`;
+  if (read.policy.jobs && !read.policy.jobs.includes(job.type)) return `This server's policy ${file} does not let Unelora run ${job.type} jobs.`;
   if (job.type === "update" && read.policy.updates === "hold") return `This server's policy ${file} holds updates.`;
   return null;
 }

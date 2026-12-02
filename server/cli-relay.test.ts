@@ -20,7 +20,7 @@ describe("unelora serve --relay", () => {
     expect(parseArgs(["serve", "--relay", "--domain", "vela.example.com"], {})).toMatchObject({ relay: true, domain: "vela.example.com" });
     expect(parseArgs(["serve", "--tailscale", "--relay"], {})).toMatchObject({ relay: true, tailscale: true });
     expect(parseArgs(["service", "install", "--relay"], {})).toMatchObject({ command: "service", relay: true });
-    expect(parseArgs(["serve", "--relay", "--tunnel"], {})).toEqual({ error: "choose one of --relay (phones through Nela Relay) and --tunnel (a public address)" });
+    expect(parseArgs(["serve", "--relay", "--tunnel"], {})).toEqual({ error: "choose one of --relay (phones through Unelora Relay) and --tunnel (a public address)" });
     expect(parseArgs(["serve", "--tailscale", "--tunnel"], {})).toEqual({ error: "choose one of --tailscale (your tailnet) and --tunnel (a public address)" });
     expect(parseArgs(["--local", "--relay"], {})).toEqual({ error: "--local cannot be combined with a remote-access option" });
   });
@@ -28,7 +28,7 @@ describe("unelora serve --relay", () => {
   it("prints the relay QR for a phone code, and the usual block for everything else", () => {
     const body = { inviteUrl: invite, expiresAt: Date.now() + 600_000, relay: status() };
     const block = relayPairingBlock(body, true, "unelora")!;
-    expect(block).toContain("Scan with the Nela app. It connects through Nela Relay, end-to-end encrypted");
+    expect(block).toContain("Scan with the Unelora app. It connects through Unelora Relay, end-to-end encrypted");
     expect(block).toContain("Paired phones: 1 of 20. Remove one: unelora devices revoke ID");
     expect(relayPairingBlock(body, false, "unelora")).toBeNull();
     expect(relayPairingBlock({ ...body, relay: undefined }, true, "unelora")).toBeNull();
@@ -36,13 +36,13 @@ describe("unelora serve --relay", () => {
   });
 
   it("says why a phone cannot pair yet, in the person's terms", () => {
-    expect(relayProblemLines(null, "unelora")).toEqual(["Nela Relay is off on this server. Start it with: unelora serve --relay"]);
-    expect(relayProblemLines(status({ grant: "signed-out", relay: "off" }), "unelora")[0]).toMatch(/^Nela Relay needs this machine signed in to a Nela account: unelora login --relay/);
+    expect(relayProblemLines(null, "unelora")).toEqual(["Unelora Relay is off on this server. Start it with: unelora serve --relay"]);
+    expect(relayProblemLines(status({ grant: "signed-out", relay: "off" }), "unelora")[0]).toMatch(/^Unelora Relay needs this machine signed in to a Unelora account: unelora login --relay/);
     expect(relayProblemLines(status({ grant: "unavailable", relay: "off" }), "npx unelora")[0]).toMatch(/not available for this machine right now\. The server keeps working here/);
-    expect(relayProblemLines(status({ relay: "connecting", node: null }), "unelora")[0]).toMatch(/^Can't reach Nela Relay yet\. The server keeps working here/);
+    expect(relayProblemLines(status({ relay: "connecting", node: null }), "unelora")[0]).toMatch(/^Can't reach Unelora Relay yet\. The server keeps working here/);
     expect(relayProblemLines(status(), "unelora")).toEqual([]);
     expect(relayProblemLines(status({ grant: "tunnel", relay: "off", reason: "this server runs with --tunnel" }), "unelora")).toEqual([
-      "Nela Relay stays off here: this server runs with --tunnel. A relay token would make that tunnel go for good; use the relay on a machine signed in with unelora login --relay.",
+      "Unelora Relay stays off here: this server runs with --tunnel. A relay token would make that tunnel go for good; use the relay on a machine signed in with unelora login --relay.",
     ]);
   });
 
@@ -70,7 +70,7 @@ describe("unelora serve --relay", () => {
       const options = parseArgs(["login", "--relay", "--email", "vps@example.test", "--data-dir", dataDir], {});
       if ("error" in options) throw new Error(options.error);
       expect(await runLogin(options, io)).toBe(0);
-      expect(lines).toEqual(["Signed in as vps@example.test.", "No public address reserved: phones reach this machine through Nela Relay.", expect.stringMatching(/^Serve there with: {2}.*serve --relay$/)]);
+      expect(lines).toEqual(["Signed in as vps@example.test.", "No public address reserved: phones reach this machine through Unelora Relay.", expect.stringMatching(/^Serve there with: {2}.*serve --relay$/)]);
       expect(stub.calls).toContain("POST /v1/installations");
       expect([...stub.installations.values()].map((installation) => installation.kind)).toEqual(["server"]);
       expect(stub.calls.filter((call) => call.includes("/endpoint"))).toEqual([]);

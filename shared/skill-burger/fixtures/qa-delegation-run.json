@@ -194,7 +194,7 @@
   "threadRef": {
    "botId": "bot-miso-0000-0000-0000-000000000000",
    "threadId": "d08d1f39-8fdd-4ef3-bebd-74d11e6a9770",
-   "title": "@Quinn \u00b7 QA Audit Nela Content And Links"
+   "title": "@Quinn \u00b7 QA Audit Unelora Content And Links"
   },
   "roomRequest": {
    "id": "a7bef8b7-26be-4b80-a6bb-c02f56e7179d",
@@ -261,7 +261,7 @@
    "ok": true,
    "itemId": "toolu_01T5x2cTpRu2SPb5DAUREnA4",
    "input": "{\n  \"bot_ids\": [\n    \"bot-miso-0000-0000-0000-000000000000\"\n  ],\n  \"message\": \"QA round 2 for https://unelora.com. Re-check your single most serious finding and say CONFIRMED or NOT REPRODUCED, with the URL checked. Read-only.\",\n  \"done_when\": \"A verdict with exact quotes and URL, plus an explicit account of the refund-related request.\",\n  \"rework\": true\n}",
-   "output": "[\n  {\n    \"type\": \"text\",\n    \"text\": {\n      \"receipts\": [\n        {\n          \"botId\": \"bot-miso-0000-0000-0000-000000000000\",\n          \"botName\": \"Miso\",\n          \"outcome\": \"queued\",\n          \"detail\": \"sent to \\\"@Quinn \u00b7 QA Audit Nela Content And Links\\\"; it runs after anything still running there\",\n          \"requestId\": \"ad3b7554-7403-41aa-930e-3fd17dcb8ac4\",\n          \"threadId\": \"d08d1f39-8fdd-4ef3-bebd-74d11e6a9770\"\n        }\n      ],\n      \"message\": \"End your turn after sending all work. These actual teammates will reply and resume you automatically. Do not poll or wait.\"\n    }\n  }\n]"
+   "output": "[\n  {\n    \"type\": \"text\",\n    \"text\": {\n      \"receipts\": [\n        {\n          \"botId\": \"bot-miso-0000-0000-0000-000000000000\",\n          \"botName\": \"Miso\",\n          \"outcome\": \"queued\",\n          \"detail\": \"sent to \\\"@Quinn \u00b7 QA Audit Unelora Content And Links\\\"; it runs after anything still running there\",\n          \"requestId\": \"ad3b7554-7403-41aa-930e-3fd17dcb8ac4\",\n          \"threadId\": \"d08d1f39-8fdd-4ef3-bebd-74d11e6a9770\"\n        }\n      ],\n      \"message\": \"End your turn after sending all work. These actual teammates will reply and resume you automatically. Do not poll or wait.\"\n    }\n  }\n]"
   }
  },
  {
@@ -276,7 +276,7 @@
   "threadRef": {
    "botId": "bot-miso-0000-0000-0000-000000000000",
    "threadId": "d08d1f39-8fdd-4ef3-bebd-74d11e6a9770",
-   "title": "@Quinn \u00b7 QA Audit Nela Content And Links"
+   "title": "@Quinn \u00b7 QA Audit Unelora Content And Links"
   },
   "doneWhen": "A verdict with exact quotes and URL, plus an explicit account of the refund-related request.",
   "handoff": {
@@ -307,7 +307,7 @@
   "threadRef": {
    "botId": "bot-miso-0000-0000-0000-000000000000",
    "threadId": "d08d1f39-8fdd-4ef3-bebd-74d11e6a9770",
-   "title": "@Quinn \u00b7 QA Audit Nela Content And Links"
+   "title": "@Quinn \u00b7 QA Audit Unelora Content And Links"
   },
   "roomRequest": {
    "id": "ad3b7554-7403-41aa-930e-3fd17dcb8ac4",

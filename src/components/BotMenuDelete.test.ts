@@ -5,7 +5,7 @@ import { allThreadRows, closedThreadRows, deleteAllThreads, deleteAllThreadsCopy
 vi.mock("@/state/store", async (original) => ({ ...await original<typeof import("@/state/store")>(), api: vi.fn() }));
 
 const bot: Bot = {
-  id: "vela", threadId: "open", name: "Vela", title: "", description: "", notifications: true,
+  id: "vela", threadId: "open", name: "Unelora", title: "", description: "", notifications: true,
   color: "green", unread: false, messages: [], modelSelection: { instanceId: "fake", model: "test" },
   tasks: [
     { threadId: "open", title: "Open chat", createdAt: 3 },

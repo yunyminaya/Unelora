@@ -95,8 +95,8 @@ describe("the team's people in the sidebar", () => {
     expect(needsYouVersion(tasks(2), [], [])).toBe(needsYouVersion(tasks(2), [], []));
   });
 
-  it("finds the person's inbox with their own Chief, else their own Nela", () => {
-    const nela = bot({ id: "mm", name: "Nela", defaultBot: { person: BEN.email } });
+  it("finds the person's inbox with their own Chief, else their own Unelora", () => {
+    const nela = bot({ id: "mm", name: "Unelora", defaultBot: { person: BEN.email } });
     const chief = bot({ id: "mc", name: "Ben's Chief", chiefOfStaff: true, reportsTo: BEN.email });
     const cleos = bot({ id: "pc", chiefOfStaff: true, reportsTo: CLEO.email });
     expect(inboxBotOf([nela, cleos, chief], BEN.email)?.id).toBe("mc");

@@ -6,10 +6,10 @@ import { t } from "@/lib/i18n";
 import { StoreProvider, type Bot } from "@/state/store";
 import { draftOf, NelaWelcomeCard, nelaWelcomeDue, welcomeName, welcomePatch } from "./NelaWelcome";
 
-const vela = { id: "vela", threadId: "t1", name: "Nela", title: "", description: "", notifications: true, color: "chrome", mascotBody: null,
+const vela = { id: "vela", threadId: "t1", name: "Unelora", title: "", description: "", notifications: true, color: "chrome", mascotBody: null,
   avatarUrl: null, unread: false, modelSelection: { instanceId: "claude", model: "sonnet" }, createdAt: 1, defaultBot: {} } as unknown as Bot;
 
-describe("Nela's first-launch welcome", () => {
+describe("Unelora's first-launch welcome", () => {
   it("shows once, after onboarding and its tour, and never again after either choice", () => {
     const due = (bot: Pick<Bot, "welcomed" | "hidden"> | undefined, more: Partial<Parameters<typeof nelaWelcomeDue>[0]> = {}) =>
       nelaWelcomeDue({ bot, onboardingDue: false, welcomeOpen: false, tourOpen: false, ...more });
@@ -22,7 +22,7 @@ describe("Nela's first-launch welcome", () => {
     expect(due({ hidden: true })).toBe(false);
   });
 
-  it("Add saves the person's changes, pins Nela and keeps it in the sidebar", () => {
+  it("Add saves the person's changes, pins Unelora and keeps it in the sidebar", () => {
     expect(welcomePatch(vela, { ...draftOf(vela), name: " Jarvis ", color: "blue", mascotBody: "blob" }, true))
       .toEqual({ name: "Jarvis", color: "blue", mascotBody: "blob", welcomed: true, sidebarHidden: false, pinned: true });
   });
@@ -31,14 +31,14 @@ describe("Nela's first-launch welcome", () => {
     expect(welcomePatch(vela, draftOf(vela), true)).toEqual({ welcomed: true, sidebarHidden: false, pinned: true });
   });
 
-  it("Not now turns Show Nela in the sidebar off, keeping what was changed, and nothing unchanged is sent", () => {
+  it("Not now turns Show Unelora in the sidebar off, keeping what was changed, and nothing unchanged is sent", () => {
     expect(welcomePatch(vela, draftOf(vela), false)).toEqual({ welcomed: true, sidebarHidden: true });
     expect(welcomePatch(vela, { ...draftOf(vela), mascotBody: "star" }, false)).toEqual({ mascotBody: "star", welcomed: true, sidebarHidden: true });
   });
 
-  it("saves an empty name as Nela and caps a long one at the bot-name limit", () => {
+  it("saves an empty name as Unelora and caps a long one at the bot-name limit", () => {
     const jarvis = { ...vela, name: "Jarvis" };
-    expect(welcomePatch(jarvis, { ...draftOf(jarvis), name: "   " }, true).name).toBe("Nela");
+    expect(welcomePatch(jarvis, { ...draftOf(jarvis), name: "   " }, true).name).toBe("Unelora");
     expect(welcomeName("x".repeat(300))).toHaveLength(100);
     expect(welcomeName("  Ada ")).toBe("Ada");
   });
@@ -53,13 +53,13 @@ describe("Nela's first-launch welcome", () => {
       .toEqual({ avatarUrl: null, avatarCrop: "mascot", welcomed: true, sidebarHidden: false, pinned: true });
   });
 
-  it("opens on Nela's picture alone: the customise panel stays closed until the picture is clicked", () => {
+  it("opens on Unelora's picture alone: the customise panel stays closed until the picture is clicked", () => {
     const html = renderToStaticMarkup(createElement(StoreProvider, null, createElement(NelaWelcomeCard, { bot: vela, onClose: () => {} })));
-    expect(html).toContain(`aria-label="${t("nelaWelcome.customize", { name: "Nela" })}"`);
+    expect(html).toContain(`aria-label="${t("nelaWelcome.customize", { name: "Unelora" })}"`);
     expect(html).toContain('aria-expanded="false"');
     expect(html).toContain('data-nela-welcome-panel="closed"');
     expect(html).toMatch(/data-nela-welcome-panel="closed"[^>]*|inert=""[^>]*data-nela-welcome-panel="closed"/);
-    expect(html).toContain(t("nelaWelcome.title", { name: "Nela" }));
-    expect(html).toContain(t("nelaWelcome.add", { name: "Nela" }));
+    expect(html).toContain(t("nelaWelcome.title", { name: "Unelora" }));
+    expect(html).toContain(t("nelaWelcome.add", { name: "Unelora" }));
   });
 });

@@ -7510,7 +7510,7 @@ describe("harness HTTP API", () => {
         modelSelection: { instanceId: "ghost", model: "ghost-1", effort: "high" },
       });
       expect(bot.messages[0].text).toContain("Pathfinder");
-      expect(bot.messages[0].text).not.toContain("Vela");
+      expect(bot.messages[0].text).not.toContain("Unelora");
     } finally {
       await api("DELETE", `/api/bots/${bot.id}`);
     }

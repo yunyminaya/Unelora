@@ -37,7 +37,7 @@ export interface TeamRouteDeps {
   packageImportDeps(selection: ModelSelection): PackageImportDeps;
   /** On a Team Cloud: false for someone else's private chat, which a team backup never carries. */
   threadShown?(auth: RequestAuth): (threadId: string) => boolean;
-  /** On a Team Cloud: false for someone else's own Nela, which no export carries. */
+  /** On a Team Cloud: false for someone else's own Unelora, which no export carries. */
   botShown?(auth: RequestAuth): (botId: string) => boolean;
   /** On a Team Cloud: false for a routine that lives in someone else's private chat, which no export carries. */
   routineShown?(auth: RequestAuth): (routine: Routine) => boolean;

@@ -1,5 +1,5 @@
-// The one-time "Get Nela updates?" question: this computer's answer, kept in desktop-prefs.json before anything is
-// sent, and the Nela Cloud Admin's consent record (account or email-only), kept in step with it.
+// The one-time "Get Unelora updates?" question: this computer's answer, kept in desktop-prefs.json before anything is
+// sent, and the Unelora Cloud Admin's consent record (account or email-only), kept in step with it.
 import { createBackoff } from "./cloud-cadence.mjs";
 import { cleanEmail } from "./cloud-signin.mjs";
 
@@ -16,7 +16,7 @@ const STATE_WAIT_MS = 8_000;
 export const UPDATES_CONSENT_RECHECK_MS = 10 * 60_000;
 
 /**
- * The record kept on this computer. `account`: the Nela Cloud account the answer belongs to (given while signed in,
+ * The record kept on this computer. `account`: the Unelora Cloud account the answer belongs to (given while signed in,
  * or carried over to it). `email`: typed while signed out. `receipt`: the Admin's handle for that email-only answer,
  * the only way this computer can withdraw it. `replacedReceipts`: receipts of email-only opt-ins that a later answer
  * replaced (another email, or an account), each kept until its withdrawal succeeds. `receiptEmails`: the addresses

@@ -14,7 +14,7 @@ const MINUTE = 60_000, HOUR = 60 * MINUTE;
 const START = Date.parse("2026-11-16T08:00:00Z");
 const DEAD_TOOL = "MCP server could not start; check its command and installation";
 const OVERLOADED = "Claude is overloaded right now (HTTP 529). Wait a minute, then run it again.";
-const NO_START = "Vela's cloud desktop didn't start. Change where this routine runs.";
+const NO_START = "Unelora's cloud desktop didn't start. Change where this routine runs.";
 const SPAWN_REFUSED = "spawn /usr/local/bin/claude EAGAIN";
 const dirs: string[] = [];
 

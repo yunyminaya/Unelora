@@ -107,5 +107,5 @@ says it listens on `http://$NAME:8799`, and connect a client with the printed li
 4. On a computer without Tailscale installed, turn **Your other computers** on. Expect the switch to stay off and the
    row to say Tailscale isn't installed, with **Get Tailscale**. On a tailnet with device approval, do the same on a
    computer not yet approved: expect the row to say it is waiting for approval.
-5. A Nela Cloud is not on your tailnet. Lend the host to the Cloud with Tailscale on and confirm it still works over
+5. A Unelora Cloud is not on your tailnet. Lend the host to the Cloud with Tailscale on and confirm it still works over
    the host's own outbound connection.

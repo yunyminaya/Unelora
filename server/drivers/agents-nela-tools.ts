@@ -1,6 +1,6 @@
-// Nela's notification tools: read the unread notifications, then mark finished work read. The catalog shows them
-// only to a Nela; the internal route (server/routes/nela-notifications.ts) refuses every other bot regardless.
-// The guidance lives in their results, so the descriptions that ride every Nela turn stay short.
+// Unelora's notification tools: read the unread notifications, then mark finished work read. The catalog shows them
+// only to a Unelora; the internal route (server/routes/nela-notifications.ts) refuses every other bot regardless.
+// The guidance lives in their results, so the descriptions that ride every Unelora turn stay short.
 import type { ToolCallContext, ToolCallResult } from "./agents-call.ts";
 import type { Json } from "./agents-client.ts";
 import { agentToolAnnotations } from "../agent-tool-policy.ts";

@@ -105,7 +105,7 @@ describe("What's new's together slide", () => {
 
   it("keyboard as before: Tab reaches both switches and stays inside, the arrows move slides, Escape closes", async () => {
     await show();
-    expect(q("h2")!.textContent).toBe("What's new in Nela Cloud");
+    expect(q("h2")!.textContent).toBe("What's new in Unelora Cloud");
     expect(q("button.ui-button-primary"), "a slide that only tells has no buy button").toBeNull();
     await key("ArrowRight");
     expect(q("h2")!.textContent).toBe("What's new for your team");

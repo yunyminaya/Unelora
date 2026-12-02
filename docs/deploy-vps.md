@@ -1,6 +1,6 @@
 # Deploy Unelora on a VPS
 
-To keep Nela and its agents on your current computer and use a VPS only as a
+To keep Unelora and its agents on your current computer and use a VPS only as a
 bot’s remote desktop, see [Bring Your Own VPS](byo-vps.md) and the
 [published setup guide](https://docs.unelora.com/docs/computers/byo-vps).
 
@@ -14,7 +14,7 @@ For a fresh Ubuntu 22.04 or 24.04 server (x86-64, at least 2 CPUs, 4 GB of memor
 curl -fsSL https://raw.githubusercontent.com/yunyminaya/Unelora/main/deploy/install.sh | sudo sh -s -- --domain vela.example.com
 ```
 
-The installer ([`deploy/install.sh`](https://github.com/yunyminaya/Unelora/blob/main/deploy/install.sh)) does path B below for you and ends with Nela answering at `https://vela.example.com`.
+The installer ([`deploy/install.sh`](https://github.com/yunyminaya/Unelora/blob/main/deploy/install.sh)) does path B below for you and ends with Unelora answering at `https://vela.example.com`.
 
 **It checks the server first, and changes nothing while it checks.** Each check that fails prints one sentence saying what to fix, and nothing is installed until all pass:
 
@@ -31,7 +31,7 @@ The installer ([`deploy/install.sh`](https://github.com/yunyminaya/Unelora/blob/
 | User namespaces | switched on, for the bots' sandbox |
 | Bots' sandbox | AppArmor is on with its tools, as it is on a stock Ubuntu |
 | Clock | within five minutes of the internet's |
-| Version | a Nela release to install was found |
+| Version | a Unelora release to install was found |
 
 To run only the checks, add `--check`:
 
@@ -47,7 +47,7 @@ If Docker is missing, the installer asks before installing it with Docker's offi
 |---|---|
 | `compose.yaml`, `Caddyfile` | the same server-plus-Caddy setup as path B, Caddy in its own container reaching the server over a socket; written again on every run |
 | `.env` | your settings: `DOMAIN`, the pinned version (`OMB_IMAGE`) and anything you add, such as [who may sign in with an email](self-hosting.md#sign-in-with-your-email). The installer keeps your lines |
-| `data/` | everything Nela stores: chats, bots, engine sign-ins, paired devices. Never touched once it exists |
+| `data/` | everything Unelora stores: chats, bots, engine sign-ins, paired devices. Never touched once it exists |
 | `caddy/` | the HTTPS certificates |
 | `update.sh` | the update command, once this repository has it (see below) |
 | `compose.box.yaml`, `box/` | the sandbox's settings and the files that prepare the server for it |
@@ -56,7 +56,7 @@ If Docker is missing, the installer asks before installing it with Docker's offi
 
 It runs the newest release, pinned by its version; once a `stable` channel is published it follows that instead. If that version has no bots' sandbox, the checks (`--check` too) say so before anything is downloaded. It never runs `latest`, which follows every commit. It then waits until the server reports healthy and `https://vela.example.com` answers with a valid certificate, and prints the address.
 
-**The bots' sandbox.** A Nela version with the hardened profile runs every bot in a sandbox, away from the server's settings, keys and other bots' files, and Docker's defaults do not let a container build one. For such a version the installer prepares the server (a seccomp profile in `/etc/nela` and an AppArmor profile in `/etc/apparmor.d`, the two the Nela connector installs), starts the server with the four security settings in `compose.box.yaml` (no `--privileged`, no added capability), and then runs the server's own self-check, which among other things confirms that a bot cannot read `config.json`. If a check fails that means a bot could reach something it must not, or that bots would not work, the installer names it and does not report success; so does a self-check that gives no answer, or a check the installer has never heard of. Five checks that are about neither (the kernel keyring, the sandbox's host name, the CPU list, a hosting provider's address, and reaching the public internet) only print a note. For a version without the hardened profile it says the sandbox is not there yet; run the install command again after updating to one that has it. `--no-sandbox` skips all of this, for a server only you sign in to on a host without AppArmor.
+**The bots' sandbox.** A Unelora version with the hardened profile runs every bot in a sandbox, away from the server's settings, keys and other bots' files, and Docker's defaults do not let a container build one. For such a version the installer prepares the server (a seccomp profile in `/etc/nela` and an AppArmor profile in `/etc/apparmor.d`, the two the Unelora connector installs), starts the server with the four security settings in `compose.box.yaml` (no `--privileged`, no added capability), and then runs the server's own self-check, which among other things confirms that a bot cannot read `config.json`. If a check fails that means a bot could reach something it must not, or that bots would not work, the installer names it and does not report success; so does a self-check that gives no answer, or a check the installer has never heard of. Five checks that are about neither (the kernel keyring, the sandbox's host name, the CPU list, a hosting provider's address, and reaching the public internet) only print a note. For a version without the hardened profile it says the sandbox is not there yet; run the install command again after updating to one that has it. `--no-sandbox` skips all of this, for a server only you sign in to on a host without AppArmor.
 
 **Sign in as the first admin** with a one-time link made on the server. Run in a terminal, the installer makes one and prints it when it finishes. It does not when its output goes anywhere else, such as a log, because whoever reads the link can sign in as the admin until it is used or expires. To make one yourself:
 
@@ -73,7 +73,7 @@ Open the link it prints, or paste it into the desktop app under **＋ → Connec
 - **What the installer contacts:** the registries and Let's Encrypt from the table, GitHub's release list, this repository's files on `raw.githubusercontent.com`, and `cloudflare.com/cdn-cgi/trace` to learn the server's public address for the DNS check. It sends no telemetry.
 - **Behind a load balancer or NAT** that forwards ports 80 and 443 to the server, set `OMB_INSTALL_SKIP_DNS=1` to skip the DNS check.
 
-The installer also accepts the one-time code of a server connected to Nela. That offering is not available yet.
+The installer also accepts the one-time code of a server connected to Unelora. That offering is not available yet.
 
 Not on Ubuntu, or prefer to do it by hand? Use one of the three ways below.
 
@@ -87,7 +87,7 @@ Three ways to make the server reachable are covered. Pick one; the rest of the g
 | **B. Your own domain** (Docker + Caddy) | a domain name, ports 80/443 | anyone with a pairing code, over HTTPS | a permanent address you own |
 | **C. Your Tailscale network** (`serve --tailscale`) | Tailscale on the server and your devices | only your tailnet | the most private; nothing public at all |
 
-Only need the phone app? Add `--relay` to path B or C on a machine signed in with `unelora login --relay` (never on a machine with a path A address), or use it on its own: the app pairs by QR through Nela Relay, end-to-end encrypted, with no domain, open port or VPN. See [Phones through Nela Relay](phone-relay-server.md).
+Only need the phone app? Add `--relay` to path B or C on a machine signed in with `unelora login --relay` (never on a machine with a path A address), or use it on its own: the app pairs by QR through Unelora Relay, end-to-end encrypted, with no domain, open port or VPN. See [Phones through Unelora Relay](phone-relay-server.md).
 
 Whichever you pick, the login is the same: you **pair** each device once with a short code and it stays signed in. A session lasts 30 days; using it with half that or less left renews it to a full 30, up to 180 days from pairing (`OMB_SESSION_TTL_DAYS` and `OMB_SESSION_MAX_DAYS` change both numbers). There is no password.
 
@@ -276,7 +276,7 @@ Pairing code   RR8Y-BLR6-H939   works once, until 10:59 · everything
 Link           https://c-7f3a9c.unelora.com/pair#code=RR8Y-BLR6-H939
 
   Desktop app   ＋ → Connect to another computer, paste the link
-  Phone         scan with your camera or the Nela app
+  Phone         scan with your camera or the Unelora app
 ```
 
 - **A browser:** open the link. The code is filled in; press **Connect**. That browser is paired for 30 days, renewed on use as above.
@@ -341,7 +341,7 @@ same release without an npm install prompt or an implicit upgrade.
 ## Update
 
 A self-hosted server follows the **stable** channel: a released version that
-Nela's own Clouds have run for 48 hours first. The image tag `stable` and
+Unelora's own Clouds have run for 48 hours first. The image tag `stable` and
 [`stable.json`](https://raw.githubusercontent.com/yunyminaya/Unelora/channels/stable.json)
 name it. The tag `latest` follows every change on `main`; it is for trying
 things out, not for a server you rely on. **Check for updates** in the app
@@ -408,7 +408,7 @@ belongs to anyone but you or the folder's owner; your own run of
 `./update.sh` uses links there as before.
 
 **Who can ask.** Only an admin's own signed-in session sees and presses the
-button; members never see it, and Clouds that Nela runs never show it. The
+button; members never see it, and Clouds that Unelora runs never show it. The
 request itself is a file in a folder of the server's user, and until the bots'
 sandbox is on for self-hosted servers, bots run as that user: anything running
 on the server as that user, a bot or a prompt injection included, can leave the
@@ -711,7 +711,7 @@ data takes its place, with its owner and permissions. An archive without a
 cd /opt/unelora && sudo docker compose stop && sudo sh -c 'set -e; tar -tzf backups/backup-20261110T153000Z.tgz data/ >/dev/null; rm -rf data.before-restore; mv data data.before-restore; tar -xzpf backups/backup-20261110T153000Z.tgz data'; sudo docker compose start
 ```
 
-Once Nela runs on the restored data, remove the old copy:
+Once Unelora runs on the restored data, remove the old copy:
 `sudo rm -rf /opt/unelora/data.before-restore`. The restore leaves `.env` as
 it is. On a new server, install first with the same `--domain`, then restore.
 

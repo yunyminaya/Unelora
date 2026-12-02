@@ -24,7 +24,7 @@ export interface LocalAppRecord {
   messageId: string;
   /** Who saved it, as a person key; absent when it was saved on this computer. */
   owner?: string;
-  /** A starter app: it came with Nela, from no bot and no chat. */
+  /** A starter app: it came with Unelora, from no bot and no chat. */
   sample?: true;
   versions: LocalAppVersion[];
   pinnedRev?: number;

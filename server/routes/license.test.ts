@@ -104,7 +104,7 @@ describe("GET /api/license", () => {
   }
   const service: RequestAuth = { kind: "loopback", scopes: ["client"], trust: "service" };
 
-  it("answers the Nela connector on a shared server six fields of state, only for a digest of a licence this server accepted", async () => {
+  it("answers the Unelora connector on a shared server six fields of state, only for a digest of a licence this server accepted", async () => {
     const key = await licensed();
     const base = await serve(service);
     const read = (proof?: string) => fetch(`${base}/api/license`, proof === undefined ? {} : { headers: { [LICENSE_PROOF_HEADER]: proof } });
@@ -168,7 +168,7 @@ describe("GET /api/license", () => {
     const key = await licensed();
     const owner = await serve(session(["admin", "client"]));
     expect(await (await fetch(`${owner}/api/license`)).json()).toMatchObject({ valid: true, seats: 20, seatsUsed: 23, seatDomains: ["@acme.test"], files: true, connected: false, shown: true });
-    // The connector's read marks the licence as delivered by Nela; an owner's own read with a digest counts as well.
+    // The connector's read marks the licence as delivered by Unelora; an owner's own read with a digest counts as well.
     const connector = await serve(service);
     expect((await fetch(`${connector}/api/license`, { headers: { [LICENSE_PROOF_HEADER]: licenseStateProof(key) } })).status).toBe(200);
     expect(await (await fetch(`${owner}/api/license`)).json()).toMatchObject({ source: "file", connected: true });

@@ -17,7 +17,7 @@ it("sends a thread's change alone to a stream that asked for it, the whole bot t
     return result;
   };
   const snapshot = async (botId: string) => ((await api("GET", "/api/bots?messages=0")).bots as any[]).find((bot) => bot.id === botId);
-  const { bot } = await control(["new-bot", "--name", "Vela"]);
+  const { bot } = await control(["new-bot", "--name", "Unelora"]);
   for (const title of ["Second", "Third"]) await api("POST", `/api/bots/${bot.id}/tasks`, { title });
   const known = await snapshot(bot.id);
   expect(known.tasks).toHaveLength(3);
@@ -38,7 +38,7 @@ it("sends a thread's change alone to a stream that asked for it, the whole bot t
     for (const frame of partial) {
       expect(frame.tasksPartial).toBe(true);
       expect(frame.bot.tasks.map((task: any) => task.threadId)).toEqual([threadId]);
-      expect(frame.bot).toMatchObject({ id: bot.id, name: "Vela" });
+      expect(frame.bot).toMatchObject({ id: bot.id, name: "Unelora" });
     }
 
     await vi.waitFor(() => expect(botFrames(whole).length).toBe(partial.length), { timeout: 10_000 });

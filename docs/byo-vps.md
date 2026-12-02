@@ -14,7 +14,7 @@ hide the backend selector for an existing bot (#5225; selector fix #5228). The g
 includes a stopped-app `bots.json` workaround for affected builds. Do not look for
 an Advanced-only Access page in that layout.
 
-Using a VPS only as a bot’s computer leaves Nela and its agents on their current
+Using a VPS only as a bot’s computer leaves Unelora and its agents on their current
 host. To move the whole server to a VPS, use [Deploy on a VPS](deploy-vps.md).
 
 ## What works

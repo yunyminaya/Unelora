@@ -1380,7 +1380,7 @@ process.stdout.write(JSON.stringify({jsonrpc:'2.0',id:m.id,result})+'\\n');});`)
 
   it("uses the instance environment for the Codex process", async () => {
     const codexHome = join(scratch, "custom-codex-home");
-    // Signed in with a login file: Nela keeps the person's home when it has none (the login may be in the keyring).
+    // Signed in with a login file: Unelora keeps the person's home when it has none (the login may be in the keyring).
     mkdirSync(codexHome, { recursive: true });
     writeFileSync(join(codexHome, "auth.json"), "{}");
     await create({ environment: { CODEX_HOME: codexHome } });
@@ -1390,7 +1390,7 @@ process.stdout.write(JSON.stringify({jsonrpc:'2.0',id:m.id,result})+'\\n');});`)
     await instance.adapter.sendTurn({ threadId: "t-environment", text: "hi" });
     await recorder.until((event) => event.type === "turn.completed");
 
-    // The turn runs in Nela's own Codex home, with the instance's Codex home linked in but its chats kept apart.
+    // The turn runs in Unelora's own Codex home, with the instance's Codex home linked in but its chats kept apart.
     const { env } = JSON.parse(readFileSync(dump, "utf8"));
     expect(env.CODEX_HOME.startsWith(join(DATA_DIR, "providers", "codex-own") + sep)).toBe(true);
     expect(env.CODEX_SQLITE_HOME).toBe(env.CODEX_HOME);
@@ -1402,7 +1402,7 @@ process.stdout.write(JSON.stringify({jsonrpc:'2.0',id:m.id,result})+'\\n');});`)
     const personHome = join(scratch, "person-codex");
     mkdirSync(personHome, { recursive: true });
     writeFileSync(join(personHome, "auth.json"), "{}");
-    // A login Nela's home kept from an earlier turn: the person's sign-in cannot be linked over it, as when
+    // A login Unelora's home kept from an earlier turn: the person's sign-in cannot be linked over it, as when
     // Windows refuses the file link without Developer Mode, so the turn falls back to the person's own home.
     const home = join(DATA_DIR, "providers", "codex-own", createHash("sha256").update(instanceId).digest("hex"), "codex");
     mkdirSync(home, { recursive: true });
@@ -2593,7 +2593,7 @@ process.stdout.write(JSON.stringify({jsonrpc:'2.0',id:m.id,result})+'\\n');});`)
         expect(seen.argv.some((arg: string) => arg.startsWith("shell_environment_policy.exclude="))).toBe(false);
       } else if (Object.keys(opts).length) expect(seen.env.CODEX_HOME).toBe(join(scratch, ".codex"));
       else {
-        // A turn on the person's own login keeps its chats in Nela's own Codex home, with their login linked in.
+        // A turn on the person's own login keeps its chats in Unelora's own Codex home, with their login linked in.
         expect(seen.env.CODEX_HOME.startsWith(join(DATA_DIR, "providers", "codex-own") + sep)).toBe(true);
         expect(realpathSync(join(seen.env.CODEX_HOME, "skills"))).toBe(realpathSync(join(scratch, ".codex", "skills")));
       }
@@ -4483,7 +4483,7 @@ process.stdout.write(JSON.stringify({jsonrpc:'2.0',id:m.id,result})+'\\n');});`)
       await expect(instance.snapshot()).resolves.toMatchObject({ authenticated: true });
     });
 
-    it("says a ChatGPT account's Codex usage limit is OpenAI's, not Nela's, and leaves a custom provider's words alone", async () => {
+    it("says a ChatGPT account's Codex usage limit is OpenAI's, not Unelora's, and leaves a custom provider's words alone", async () => {
       await create({ mode: "usage-limit" });
       const { done, errors } = await runTurn("t-limit");
       expect(errors).toHaveLength(1);
@@ -4501,7 +4501,7 @@ process.stdout.write(JSON.stringify({jsonrpc:'2.0',id:m.id,result})+'\\n');});`)
     const plus = "You've hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/codex/settings/usage to purchase more credits or try again at 5:23 PM.";
     const said = codexUserError(plus, "own");
     expect(said).toContain("ChatGPT");
-    expect(said).toContain("not your Nela plan");
+    expect(said).toContain("not your Unelora plan");
     expect(said).toMatch(/It resets at 5:23 PM \([^)]+\)\./);
     expect(said).not.toContain("Pro");
     expect(codexUserError("You've hit your usage limit for gpt-6.1-sol. Switch to another model now, or try again at Oct 17th, 2026 5:23 PM.", "own"))

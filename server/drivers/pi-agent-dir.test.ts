@@ -14,7 +14,7 @@ const same = (a: string, b: string) => {
   return x.ino === y.ino && x.dev === y.dev;
 };
 
-describe("Nela's own Pi agent folder", () => {
+describe("Unelora's own Pi agent folder", () => {
   let root: string, home: string, dataDir: string, person: string;
   beforeEach(() => {
     root = mkdtempSync(join(tmpdir(), "omb-pi-agent-dir-"));
@@ -52,7 +52,7 @@ describe("Nela's own Pi agent folder", () => {
     expect(ownPiAgentDir(env(), "pi-2", dataDir, false)).not.toBe(own);
   });
 
-  it("points the environment at it, and leaves it alone on a Team Cloud or when the person's folder is Nela's already", () => {
+  it("points the environment at it, and leaves it alone on a Team Cloud or when the person's folder is Unelora's already", () => {
     const pointed = withOwnPiAgentDir(env(), "pi-1", dataDir, false);
     expect(piAgentDir(pointed)).toBe(pointed.PI_CODING_AGENT_DIR);
     expect(pointed.PI_CODING_AGENT_DIR!.startsWith(dataDir)).toBe(true);
@@ -71,7 +71,7 @@ describe("Nela's own Pi agent folder", () => {
     expect(existsSync(join(own, "AGENTS.md"))).toBe(false);
   });
 
-  it("keeps Nela's local models out of the person's models.json, and picks up the person's later changes", () => {
+  it("keeps Unelora's local models out of the person's models.json, and picks up the person's later changes", () => {
     const pointed = withOwnPiAgentDir(env(), "pi-1", dataDir, false);
     const own = pointed.PI_CODING_AGENT_DIR!;
     ensurePiInjectModel(encodeInjectId("omlx", "MiniMax-M3-4bit"), pointed);
@@ -102,7 +102,7 @@ describe("Nela's own Pi agent folder", () => {
     rmSync(join(person, "auth.json"));
     ownPiAgentDir(env(), "pi-1", dataDir, false);
     expect(() => lstatSync(join(own, "auth.json"))).toThrow();
-    // A link Nela did not make that points elsewhere is replaced too.
+    // A link Unelora did not make that points elsewhere is replaced too.
     writeFileSync(join(person, "auth.json"), "{}");
     symlinkSync(join(root, "elsewhere.json"), join(own, "auth.json"));
     ownPiAgentDir(env(), "pi-1", dataDir, false);

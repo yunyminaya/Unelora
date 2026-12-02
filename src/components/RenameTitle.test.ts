@@ -7,23 +7,23 @@ import { RenameTitle } from "./RenameTitle";
 describe("RenameTitle", () => {
   it("does not expose an inert profile button when onActivate is absent", () => {
     const markup = renderToStaticMarkup(createElement(RenameTitle, {
-      value: "Vela",
+      value: "Unelora",
       onCommit: vi.fn(),
       showEditButton: true,
     }));
 
-    expect(markup).not.toContain("Open Vela&#x27;s profile");
-    expect(markup).toContain('aria-label="Rename Vela"');
+    expect(markup).not.toContain("Open Unelora&#x27;s profile");
+    expect(markup).toContain('aria-label="Rename Unelora"');
   });
 
   it("exposes the profile button when onActivate is provided", () => {
     const markup = renderToStaticMarkup(createElement(RenameTitle, {
-      value: "Vela",
+      value: "Unelora",
       onCommit: vi.fn(),
       onActivate: vi.fn(),
       showEditButton: true,
     }));
 
-    expect(markup).toContain("Open Vela&#x27;s profile");
+    expect(markup).toContain("Open Unelora&#x27;s profile");
   });
 });

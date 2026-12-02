@@ -317,7 +317,7 @@ describe("DeepSeek ACP support", () => {
   });
 
   it("puts the persona ahead of the prompt text", () => {
-    expect(deepseekSupport.buildPromptText?.({ system: "You are Vela.", text: "hi" } as never)).toBe("You are Vela.\n\nhi");
+    expect(deepseekSupport.buildPromptText?.({ system: "You are Unelora.", text: "hi" } as never)).toBe("You are Unelora.\n\nhi");
     expect(deepseekSupport.buildPromptText?.({ system: "", text: "hi" } as never)).toBe("hi");
   });
 });

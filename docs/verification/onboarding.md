@@ -5,8 +5,8 @@ The first run is two screens, then the chat (Oct 27 2026): "Meet Unelora"
 signs one in, with "Other ways to connect · Set up later" under it), then
 "Introducing your Chief of Staff" over an empty app (Create Chief of Staff, and
 Choose an existing bot where the person has bots). The Chief step shows only
-for a Nela not yet introduced where no other bot is the Chief. It lands in
-the Chief's chat, where Nela's three lines, its follow-up (written once by
+for a Unelora not yet introduced where no other bot is the Chief. It lands in
+the Chief's chat, where Unelora's three lines, its follow-up (written once by
 the server, `POST /api/bots/:id/helper-followup`) and chips offer only what is
 still missing. The app tour starts only from Settings → Replay app tour.
 
@@ -31,7 +31,7 @@ Assertions cover the two screens: no field, step count, Back or Skip on the
 first; a reload on the second coming back to it; Create landing in the Chief's
 chat with its first messages and one saved follow-up even when the completion
 save fails, and the next browser without this one's mark seeing the welcome
-again, without the Chief step Nela already had, and saving it (with
+again, without the Chief step Unelora already had, and saving it (with
 `met-chief-v1`); no app tour after the welcome or a reload; automatic
 starter-model selection and a successful first composer message without opening
 the model picker; every app tour step from Settings, persistence after reload,
@@ -52,7 +52,7 @@ pnpm exec vitest run src/components/onboarding/WelcomeFlow.test.ts src/component
 
 They cover when the Chief step shows, its 300 ms input guard, the Cloud Pro
 popup settled by a first run that could offer the Cloud, the chips' order and
-cap, the follow-up written once and only by Nela's own person, the default
+cap, the follow-up written once and only by Unelora's own person, the default
 profile name's guards, and the Advanced intro and spotlights kept as they were.
 
 ## Providers connected after first launch
@@ -140,7 +140,7 @@ desktop's preload bridge are not exercised here; they are covered by
 ## Bring what you already use (Oct 16 2026)
 
 Skills and MCP servers another AI tool keeps on this computer, brought in with
-one button: in Settings → Import & export, and offered by Nela's first messages as a
+one button: in Settings → Import & export, and offered by Unelora's first messages as a
 "Bring in your skills" chip when its look around finds some within two seconds.
 Desktop app only.
 
@@ -177,20 +177,20 @@ pnpm exec vitest run src/lib/onboarding.test.ts src/lib/welcome-draft.test.ts sr
   holding Connect an AI, Next held until one connects and Later moving on;
   Escape and Enter; a reload on the second screen; a hosted admin's one screen;
   a replay saving nothing about a first chat.
-- `src/components/onboarding/ChiefIntro.test.ts` covers Create (Nela made the
+- `src/components/onboarding/ChiefIntro.test.ts` covers Create (Unelora made the
   Chief only where there is none, an existing Chief never replaced), Choose with
   its radio list and Confirm (a bot whose AI cannot lead held back), Escape
   leaving only the list, and the choice finishing in a window that runs no
   animation frames.
 - `src/components/onboarding/ConnectAi.test.ts` covers the recommended sign-in,
   Other ways and the failed check.
-- `src/components/HelperIntro.test.ts` covers Nela's first messages: the
+- `src/components/HelperIntro.test.ts` covers Unelora's first messages: the
   three bubbles, the look around, chips for only what is missing, and the
   staged arrival.
 - `src/lib/corner-popup.test.ts` and `src/components/AppNotices.test.ts` keep
   every corner notice out of the first conversation until a reply;
   `src/components/onboarding/FirstConversationTour.test.ts` keeps its
-  spotlights off; `src/components/NelaWelcome.gate.test.ts` keeps Nela's
+  spotlights off; `src/components/NelaWelcome.gate.test.ts` keeps Unelora's
   first-launch card for older installs only.
 - `src/components/onboarding/GuidedTour.test.ts` and
   `src/components/onboarding/WelcomeGate.test.ts` check the app tour never

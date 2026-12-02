@@ -80,11 +80,11 @@ describe("menu paths in our own text", () => {
   it("tell a stale path from a real one", () => {
     expect(inventedPaths('"Add it in Settings → API keys."')).toEqual(["Settings → API keys.\""]);
     expect(inventedPaths('"Sign in again in Settings → AI to keep using it."')).toEqual([]);
-    expect(inventedPaths('"open Settings → Devices → Private network → Your other computers in Nela"')).toEqual([]);
+    expect(inventedPaths('"open Settings → Devices → Private network → Your other computers in Unelora"')).toEqual([]);
     expect(inventedPaths('"open Settings → AI → API keys"')).toEqual(["Settings → AI → API keys\""]);
     expect(inventedPaths('"in System Settings → Privacy & Security"')).toEqual([]);
     expect(inventedPaths("// Settings → Computers, a comment only")).toEqual([]);
-    expect(inventedPaths('"turn it on in Settings > Nela Cloud (Advanced mode)"')).toEqual(["Settings → Nela Cloud (Advanced mode)\""]);
+    expect(inventedPaths('"turn it on in Settings > Unelora Cloud (Advanced mode)"')).toEqual(["Settings → Unelora Cloud (Advanced mode)\""]);
     expect(inventedPaths('"Settings › Desktops & browser › Built-in browser"')).toEqual([]);
     expect(inventedPaths('"open Settings → {section} and choose {open}"')).toEqual([]);
     expect(inventedPaths('  "call.live.needsKey": "Add it in Settings → API keys.",')).toEqual(["Settings → API keys.\","]);

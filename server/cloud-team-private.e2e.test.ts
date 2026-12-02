@@ -115,11 +115,11 @@ it("Bob reads and writes his own private chat, with its words, its file, his sea
   expect((await team.as(bob, "DELETE", `/api/attachments/${bobFile}`)).status).toBe(409);
   expect((await team.as(bob, "DELETE", `/api/attachments/${discarded}`)).status).toBe(200);
   expect(existsSync(dataDir("attachments", discarded))).toBe(false);
-  // He changes no team bot's look, which everyone sees; his own Nela's he does.
+  // He changes no team bot's look, which everyone sees; his own Unelora's he does.
   const recolour = await team.as(bob, "PATCH", `/api/bots/${bot.id}`, { color: "blue" });
   expect(recolour.status).toBe(403);
   expect(recolour.body.error).toContain("\"color\"");
-  const nela = ((await team.as(bob, "GET", "/api/bots")).body.bots as Array<{ id: string; name: string }>).find((entry) => entry.name === "Nela")!;
+  const nela = ((await team.as(bob, "GET", "/api/bots")).body.bots as Array<{ id: string; name: string }>).find((entry) => entry.name === "Unelora")!;
   expect((await team.as(bob, "PATCH", `/api/bots/${nela.id}`, { color: "blue" })).status).toBe(200);
   // The session says which conversations are his.
   expect((await team.as(bob, "GET", "/api/auth/session")).body.openedThreads).toContain(bobThread);
@@ -286,7 +286,7 @@ it("when Bob leaves the team, his private chats and everything only his are dele
   expect(existsSync(layer)).toBe(true);
   expect(existsSync(adminsLayer)).toBe(true);
   for (const file of [bobFile, bobDoc, bobUnsent]) expect(existsSync(dataDir("attachments", file))).toBe(true);
-  const bobsNela = ((await team.as(bob, "GET", "/api/bots")).body.bots as Array<{ id: string; threadId: string; name: string }>).find((entry) => entry.name === "Nela")!;
+  const bobsNela = ((await team.as(bob, "GET", "/api/bots")).body.bots as Array<{ id: string; threadId: string; name: string }>).find((entry) => entry.name === "Unelora")!;
   expect(bobsNela).toBeDefined();
   const room = (await team.as(owner, "POST", "/api/groups", { name: "Desk", memberIds: [bot.id], setup: { bulletin: "", defaultResponder: { kind: "everyone" } } })).body.group as { id: string; threadId: string };
   expect((await team.as(owner, "POST", `/api/groups/${room.id}/messages`, { text: "@Scout hello" })).status).toBe(202);
@@ -322,7 +322,7 @@ it("when Bob leaves the team, his private chats and everything only his are dele
   expect(roomReads(), "where he read up to in each room goes too").not.toContain(bobKey);
   expect((await team.as(owner, "DELETE", `/api/groups/${room.id}`)).status).toBe(200);
   expect(roomReads(), "a deleted room's read lines go with it").not.toContain(room.id);
-  // His own Nela and its chat go with him.
+  // His own Unelora and its chat go with him.
   for (const token of [owner, admin]) {
     expect(((await team.as(token, "GET", "/api/bots")).body.bots as Array<{ id: string }>).map((entry) => entry.id)).not.toContain(bobsNela.id);
     expect((await messages(token, bobsNela.threadId)).status).toBe(404);

@@ -6,7 +6,7 @@ const CREATED = 1791418354;
 
 /** A row as anyapi's search answers it (treg's published example). */
 const searchRow = (id: string, extra: Record<string, unknown> = {}) => ({
-  authorName: "Vela",
+  authorName: "Unelora",
   authorUsername: "vela",
   authorVerified: true,
   bookmarkCount: 0,
@@ -144,7 +144,7 @@ describe("toPost", () => {
       id: "7",
       url: "https://x.com/vela/status/7",
       author: "@vela",
-      authorName: "Vela",
+      authorName: "Unelora",
       createdAt: "2026-10-08T00:12:34.000Z",
       text: "post 7",
       likes: 18,
@@ -385,10 +385,10 @@ describe("post", () => {
 describe("profile", () => {
   it("maps treg's normalized profile", async () => {
     const { fetcher, calls } = fakeFetch({ body: { output: {
-      username: "vela", user_id: "1", name: "Vela", followers: 1200, following: 80, posts_count: 340, is_verified: true, description: "Open source Grok Bot",
+      username: "vela", user_id: "1", name: "Unelora", followers: 1200, following: 80, posts_count: 340, is_verified: true, description: "Open source Grok Bot",
     }, raw: {}, _treg: { served_by: "anyapi.x.user.profile" } } });
     expect(await clientWith(fetcher).profile("vela")).toEqual({
-      handle: "@vela", name: "Vela", bio: "Open source Grok Bot", followers: 1200, following: 80, posts: 340, verified: true, url: "https://x.com/vela",
+      handle: "@vela", name: "Unelora", bio: "Open source Grok Bot", followers: 1200, following: 80, posts: 340, verified: true, url: "https://x.com/vela",
     });
     expect(calls[0]!.url.href).toBe(`${RELAY}/call/treg.x.user.profile`);
     expect(calls[0]!.body).toEqual({ username: "vela" });

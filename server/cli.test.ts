@@ -70,7 +70,7 @@ describe("unelora command line", () => {
     expect(parseArgs(["service", "install", "--sentinel"], {})).toMatchObject({ command: "service", serviceAction: "install", sentinel: true });
     expect(parseArgs(["serve", "--sentinel"], {})).toEqual({ error: expect.stringContaining("--sentinel") });
     expect(parseArgs(["service"], {})).toEqual({ error: expect.stringContaining("service needs one of") });
-    expect(parseArgs(["serve", "--domain", "Vela.Example.com"], {})).toMatchObject({ command: "serve", domain: "vela.example.com" });
+    expect(parseArgs(["serve", "--domain", "Unelora.Example.com"], {})).toMatchObject({ command: "serve", domain: "vela.example.com" });
     expect(parseArgs(["serve", "--domain", "localhost"], {})).toEqual({ error: expect.stringContaining("bare hostname") });
     expect(parseArgs(["serve", "--domain", "vela.example.com", "--tunnel"], {})).toEqual({ error: expect.stringContaining("--domain already gives") });
   });
@@ -134,7 +134,7 @@ describe("unelora command line", () => {
       const out = pairingBlock({ ...base, link: tailnetIp });
       expect(out).toContain(qrToString(tailnetIp));
       expect(out).toContain("Phone         scan with your camera to open it in the browser");
-      expect(out).toContain("The Nela app can't connect to 100.101.102.103:8799.");
+      expect(out).toContain("The Unelora app can't connect to 100.101.102.103:8799.");
       expect(out).toContain("npx unelora serve --lan");
       expect(pairingBlock(base)).not.toContain("can't connect");
       expect(pairingBlock({ ...base, link: "http://192.168.1.20:8799/pair#code=ABCD-EFGH-JKLM" })).not.toContain("can't connect");

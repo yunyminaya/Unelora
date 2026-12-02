@@ -14,9 +14,9 @@ The Connected tab lists every account separately. **Disconnect** revokes only th
 
 The desktop app validates the key before saving it. The key is encrypted using Electron's operating-system-backed `safeStorage`; the local JSON configuration stores only the non-secret Composio user and Session identifiers.
 
-## Nela Cloud
+## Unelora Cloud
 
-A Nela Cloud plan includes connected apps: there is no key to add. At every start a Cloud home's server makes sure it has its own installation on Unelora's managed connection service, the same one the packaged desktop app registers with (`server/cloud-connected-apps.ts`, sharing `electron/managed-composio.mjs` with the app):
+A Unelora Cloud plan includes connected apps: there is no key to add. At every start a Cloud home's server makes sure it has its own installation on Unelora's managed connection service, the same one the packaged desktop app registers with (`server/cloud-connected-apps.ts`, sharing `electron/managed-composio.mjs` with the app):
 
 - The first start registers the installation (`POST /v1/installations`) and keeps its token in `connected-apps-installation.json` in the data folder (`/data/.unelora`), owner-only (0600). The token is never written to `config.json`, sent to a client or logged.
 - Every later start serves that token at once and checks it with `GET /v1/me`. Only a refusal (401) registers a new installation; an outage or a rate limit keeps the token, so the Cloud's connected accounts are never stranded.
@@ -144,7 +144,7 @@ To grant the permission:
 
 Unelora uses your project's own auth config for an app automatically, in place of the Composio-managed one. If there are several enabled ones for the same app, it uses the most recently created, and it skips disabled ones. Google may require your OAuth app to list the added permissions on its consent screen, and to be verified before people outside your organization can grant them.
 
-On a Nela Cloud plan, connected apps run through Unelora's managed connection service rather than your own Composio project, so you cannot add permissions yourself; ask Unelora support instead.
+On a Unelora Cloud plan, connected apps run through Unelora's managed connection service rather than your own Composio project, so you cannot add permissions yourself; ask Unelora support instead.
 
 ## Files a tool takes
 
@@ -173,7 +173,7 @@ An account you connected in the Composio dashboard belongs to a different Compos
 
 A bot can also name one auth config for an app: `COMPOSIO_MANAGE_CONNECTIONS` with `"auth_config_id": "ac_…"` next to a single toolkit, or `toolkits: [{ "name": "xero", "action": "add", "auth_config_id": "ac_…" }]` (`auth_config_override` is read as well). Unelora adds `auth_config_id` to the tool's description so bots can see it. It checks the id in your project before it shows the Connect card (it must exist, belong to that app and be enabled) and keeps the choice in `composio-auth-configs.json` in the data folder, so later Sessions use it while it stays usable.
 
-Unelora's managed connection service (the desktop default and Nela Cloud) runs on Unelora's own Composio project, which cannot use an auth config in yours. For such an app it says so in one line: add your own Composio project key in **Settings → API keys**; Unelora then uses your auth config for that app from that project.
+Unelora's managed connection service (the desktop default and Unelora Cloud) runs on Unelora's own Composio project, which cannot use an auth config in yours. For such an app it says so in one line: add your own Composio project key in **Settings → API keys**; Unelora then uses your auth config for that app from that project.
 
 ## Browser authorization recovery
 

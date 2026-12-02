@@ -190,6 +190,6 @@ no Bot API on a Cloud's Starter plan.
 
 ## Apps built on it
 
-- [Nela Notch](https://github.com/jgonzalez007/nela-notch) (community,
+- [Unelora Notch](https://github.com/jgonzalez007/nela-notch) (community,
   macOS): a notch app that talks to your bots through the Bot API. **Option+Space**
   opens and closes the notch. It is maintained outside this repository.

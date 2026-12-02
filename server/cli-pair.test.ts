@@ -155,7 +155,7 @@ describe("unelora pair", () => {
   it("says how to start a server when none runs", async () => {
     fetchMock.mockImplementation(async () => { throw new Error("offline"); });
     expect(await runPair(options)).toBe(1);
-    expect(console.error).toHaveBeenCalledWith(expect.stringContaining("No Nela server is running here. Start it: unelora serve"));
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining("No Unelora server is running here. Start it: unelora serve"));
   });
 });
 
@@ -178,7 +178,7 @@ describe("the phone-app link `unelora pair --phone android` scans", () => {
     expect(await runPair({ ...options, phone: "android", publicUrl: explicitOrigin })).toBe(0);
     expect(printed()).not.toContain("unelora://");
     expect(printed()).not.toContain(credential);
-    expect(printed()).toContain("scan this with the Nela app");
+    expect(printed()).toContain("scan this with the Unelora app");
   });
 
   it("keeps a proxy path in the web link", async () => {

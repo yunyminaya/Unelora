@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// When Nela's first-launch card may open: like the Cloud Pro popup and the product-updates question, never over the
+// When Unelora's first-launch card may open: like the Cloud Pro popup and the product-updates question, never over the
 // first chat before a reply, never in the launch the welcome finished, never while the app tour runs, and never in the
 // same launch as those two.
 import { act, createElement } from "react";
@@ -21,7 +21,7 @@ vi.mock("./NelaCustomize", () => ({ NelaCustomize: () => null }));
 const { NelaWelcome } = await import("./NelaWelcome");
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-const vela = (turns: number) => ({ id: "vela", threadId: "t1", name: "Nela", title: "", description: "", notifications: true, color: "chrome",
+const vela = (turns: number) => ({ id: "vela", threadId: "t1", name: "Unelora", title: "", description: "", notifications: true, color: "chrome",
   mascotBody: null, avatarUrl: null, unread: false, modelSelection: { instanceId: "claude", model: "sonnet" }, createdAt: 1, defaultBot: {}, messages: [],
   tasks: [{ threadId: "t1", title: "", createdAt: 1, ...(turns ? { usage: { input: 1, output: 1, costUsd: null, turns } } : {}) }] });
 let host: HTMLDivElement, root: Root;
@@ -112,7 +112,7 @@ it("Escape keeps the card as seen, so it does not come back and claim every late
   expect(document.querySelector("[data-nela-welcome]"), "closed").toBeNull();
 });
 
-it("never comes after a first run that met the Chief, which already introduced Nela; an older install still gets it once", async () => {
+it("never comes after a first run that met the Chief, which already introduced Unelora; an older install still gets it once", async () => {
   f.state = { ...f.state, bots: [{ ...vela(1), welcomed: true }] };
   await show();
   expect(opened()).toBe(false);

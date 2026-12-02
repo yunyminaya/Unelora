@@ -38,7 +38,7 @@ const codex = {
   models: { default: "gpt-5.6", options: [{ id: "gpt-5.6", label: "GPT-5.6" }] },
 } as unknown as InstanceInfo;
 const busyBot = {
-  id: "vela", threadId: "thread-1", name: "Vela", title: "", description: "", notifications: true, color: "green", unread: false,
+  id: "vela", threadId: "thread-1", name: "Unelora", title: "", description: "", notifications: true, color: "green", unread: false,
   busy: true, modelSelection: { instanceId: "opencodeGo", model: "free" }, messages: [],
 } as unknown as Bot;
 

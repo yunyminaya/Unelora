@@ -29,7 +29,7 @@ const clientSession = (id: string): RequestAuth => ({
 });
 const companion = (device: string): RequestAuth => ({ kind: "loopback", scopes: ["admin", "client"], companionDevice: device });
 const registration = {
-  installId: "install-0001", name: "Vela's iPhone", platform: "ios", appVersion: "1.5.0", timeZone: "Asia/Kolkata", capabilities: { calendar: "full" },
+  installId: "install-0001", name: "Unelora's iPhone", platform: "ios", appVersion: "1.5.0", timeZone: "Asia/Kolkata", capabilities: { calendar: "full" },
 };
 const fromPhone = (device = "d1") => ({ "x-unelora-companion": "1", "x-unelora-companion-device": device });
 

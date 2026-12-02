@@ -8,12 +8,12 @@ an Unelora account of its own.
 
 ## Use My Cloud on your phone
 
-With Nela Cloud, pair the phone with your Cloud instead of your computer, and
+With Unelora Cloud, pair the phone with your Cloud instead of your computer, and
 it keeps working while the computer is off.
 
-1. Install Nela on your phone from the App Store or Google Play.
+1. Install Unelora on your phone from the App Store or Google Play.
 2. In the desktop app, open the menu under your name and choose **Connect
-   your phone · to your Cloud (always on)**. (**Settings → Nela Cloud → Use
+   your phone · to your Cloud (always on)**. (**Settings → Unelora Cloud → Use
    My Cloud on your phone** does the same.) The app opens your Cloud in its
    window, at the Cloud's phone pairing.
 3. Choose **Create pairing code** and scan the QR code with the phone app.
@@ -188,7 +188,7 @@ and `ios/project.yml` narrowly allows insecure HTTP for `ts.net` subdomains.
 Turning the switch off stops answering on the tailnet address; it never changes
 anything in your Tailscale.
 
-Each way in (Same Wi-Fi, Anywhere through Nela, Tailscale, the HTTPS
+Each way in (Same Wi-Fi, Anywhere through Unelora, Tailscale, the HTTPS
 address) is its own switch and stays off until you turn it on. While nothing is
 paired and no code is open, the phone link sleeps: nothing listens and there is
 no relay connection. A desktop that is only a client of another computer starts

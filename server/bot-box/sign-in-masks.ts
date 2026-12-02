@@ -39,7 +39,7 @@ export function signInMasks(input: { home: string; dataDir: string; env: Record<
     const base = named && isAbsolute(named) ? named : join(spawnHome, folder.home);
     for (const name of folder.shared) {
       const path = join(base, name), real = fs.realpath(path), fallback = join(home, folder.home, name);
-      // Security: the folders are a bot's to write, so a link is followed only to this same file in HOME (Nela's own
+      // Security: the folders are a bot's to write, so a link is followed only to this same file in HOME (Unelora's own
       // engine folder linking the person's login) or through a linked folder, never to another engine's sign-in.
       const throughFolder = real !== null && real === join(fs.realpath(dirname(path)) ?? dirname(path), basename(path)) && inHome(real) && !defaults.includes(real);
       if (real && (real === lexical(path) || real === fallback || throughFolder)) { ownFiles.add(real); aliases.add(lexical(path)); }

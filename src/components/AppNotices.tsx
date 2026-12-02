@@ -152,7 +152,7 @@ export function AppNotices({ quiet = false, viewer = null, now = Date.now }: { q
   const branded = brandStatus().source === "file", team = Boolean(state.config?.team);
   const liveCall = Boolean(state.liveCall && state.liveCall.status !== "ended");
   // What's new, once per person on every page but a branded build's. Its plan slides: This computer's page of a desktop that
-  // sells Nela Cloud, never one an organization runs. Its last slide is the notice of the bots together, for whom that
+  // sells Unelora Cloud, never one an organization runs. Its last slide is the notice of the bots together, for whom that
   // notice is due and was never drawn; closed before that slide, the corner notice shows it on a later launch.
   const whatsNewSeen = noticeSeen(record, WHATS_NEW_NOTICE) || Boolean(desktopState?.seen.includes(WHATS_NEW_NOTICE));
   const togetherSlide = togetherSlideDue({ here: local && !remote && !branded, due: togetherDue, drawn: togetherDrawn, kept: togetherSlideKept });
@@ -221,7 +221,7 @@ export function AppNotices({ quiet = false, viewer = null, now = Date.now }: { q
   // also for a launch after the one whose welcome just finished. Account and billing notices keep their own rules.
   // Unknown (null) until the bots have loaded, so nothing lower in the queue flashes up before them.
   const firstChat = firstReplyPending(state);
-  // Nela's first-launch card goes first: the popup and the question wait while it is due. The popup skips a launch the
+  // Unelora's first-launch card goes first: the popup and the question wait while it is due. The popup skips a launch the
   // card used; the question may follow the card once it closes, as it follows the popup.
   const afterWelcome = welcomeFinishedThisLaunch() || launchDialogShown() === "nela" || firstChat;
   const consentWaits = welcomeFinishedThisLaunch() || firstChat;
@@ -241,10 +241,10 @@ export function AppNotices({ quiet = false, viewer = null, now = Date.now }: { q
   const grokNow = !grokDue ? false
     : !viewer || (desktop && !desktopState) || organization === null || firstChat === null || nelaFirst || moving === null || grokLanding || grokBlocked ? null : true;
   // What's new: once some bot has answered, the launch a new install's welcome finished in included. Never in the launch
-  // Nela's card took, over a first run's own screens or another dialog, during a live call or a move.
+  // Unelora's card took, over a first run's own screens or another dialog, during a live call or a move.
   const whatsNewNow = !whatsNewOwed || moving || firstChat === true || launchDialogShown() === "nela" ? false
     : whatsNewState === "loading" || !viewer || organization === null || (desktop && !desktopState) || firstChat === null || nelaFirst || moving === null || whatsNewBlocked ? null : true;
-  // A card from the project's announcements file: never in the launch a welcome or Nela's card took, else the built-in
+  // A card from the project's announcements file: never in the launch a welcome or Unelora's card took, else the built-in
   // sponsor card's exclusions, and src/lib/announcements.ts's rules for which card and for whom (once per person, one
   // sponsor card a week, none on a branded build).
   const remoteCards = useAnnouncementCards(!branded);
@@ -258,7 +258,7 @@ export function AppNotices({ quiet = false, viewer = null, now = Date.now }: { q
   });
   const announcement = picked && picked !== "wait" ? picked : null;
   // Teams: once for whom What's new has nothing, ahead of every other notice, on every page but a branded build's or an
-  // organization's desktop; never in the launch a welcome or Nela's card took, before a first reply, over a first run's
+  // organization's desktop; never in the launch a welcome or Unelora's card took, before a first reply, over a first run's
   // own screens or another dialog, during a live call or a move.
   const teamsSeen = noticeSeen(record, TEAMS_NOTICE) || Boolean(desktopState?.seen.includes(TEAMS_NOTICE));
   const teamsHere = !branded && whatsNewTeam !== null && !teamsSeen && !whatsNewOwed;
@@ -270,7 +270,7 @@ export function AppNotices({ quiet = false, viewer = null, now = Date.now }: { q
   const remembering = { desktop, liveIds: new Set(remoteCards.map(card => card.id)), save: (hintsSeen: string[]) => void api("/api/config", { method: "PUT", body: JSON.stringify({ onboarding: { hintsSeen } }) })
     .then(config => dispatch({ type: "configStatus", config })).catch(() => {}) };
   // The sponsor's card, once more on its own: once per person (on a Team Cloud, its Owner and Admins), where ModelGo may be
-  // offered and is not set up yet, while promotional messages are on. Never in the launch a welcome or Nela's card took,
+  // offered and is not set up yet, while promotional messages are on. Never in the launch a welcome or Unelora's card took,
   // before a first reply, during a live call or a move; it waits until this place's settings are read.
   const modelgoSeen = noticeSeen(record, MODELGO_CARD_NOTICE) || Boolean(desktopState?.seen.includes(MODELGO_CARD_NOTICE));
   const modelgoSetUp = Boolean(state.config?.modelgo?.configured) || state.instances.some(instance => instance.driverKind === "modelgo" && engineReady(instance));
@@ -290,7 +290,7 @@ export function AppNotices({ quiet = false, viewer = null, now = Date.now }: { q
     [GROK_MOVE_NOTICE]: grokNow,
     [PHONE_UPDATE_NOTICE]: phoneNow,
     [WHATS_NEW_NOTICE]: whatsNewNow,
-    // Never in the launch whose welcome just finished, nor over Nela's first-launch card.
+    // Never in the launch whose welcome just finished, nor over Unelora's first-launch card.
     [SIMPLE_MODE_NOTICE]: !simpleDue || afterWelcome === true ? false : afterWelcome === null || nelaFirst || simpleBlocked ? null : true,
     [UPDATES_CONSENT_NOTICE]: consentNow,
     [TWO_PLACES_NOTICE]: twoFact,
@@ -311,7 +311,7 @@ export function AppNotices({ quiet = false, viewer = null, now = Date.now }: { q
   useEffect(() => {
     if (!shownKey || !notice) return;
     markLaunchNotice(notice);
-    // The popups and the question own this launch: Nela's first-launch card waits for a later one.
+    // The popups and the question own this launch: Unelora's first-launch card waits for a later one.
     if (shownKey === TEAMS_NOTICE || shownKey === GROK_MOVE_NOTICE || shownKey === SIMPLE_MODE_NOTICE || shownKey === WHATS_NEW_NOTICE || shownKey === UPDATES_CONSENT_NOTICE) markLaunchDialog("notices");
     if (shownKey === CLOUD_INTRO) {
       setIntroOpen(true);

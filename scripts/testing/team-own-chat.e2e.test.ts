@@ -76,10 +76,10 @@ if (!teamFixture) console.info("skipping the team own-chat e2e: the cloud fixtur
 
   it("an Admin on a second device reopens their own chat: the server names the conversations they opened", async () => {
     const opened = (await team.as(tokens.ben!, "GET", "/api/auth/session")).body.openedThreads as string[];
-    // His own Nela's main chat is his as well (server/host/nela-own-chat.ts); besides it, he opened one with Scout.
+    // His own Unelora's main chat is his as well (server/host/nela-own-chat.ts); besides it, he opened one with Scout.
     const bots = (await team.as(tokens.ben!, "GET", "/api/bots")).body.bots as Array<{ threadId: string; defaultBot?: { person?: string } }>;
     const hisNela = bots.find((bot) => bot.defaultBot?.person === "ben@acme.test")!.threadId;
-    expect([...opened].sort(), "his Nela's main chat and the one he opened with Scout").toEqual([hisNela, ownChatOf(await scoutAs("ben"), await chatsOf("ben"))].sort());
+    expect([...opened].sort(), "his Unelora's main chat and the one he opened with Scout").toEqual([hisNela, ownChatOf(await scoutAs("ben"), await chatsOf("ben"))].sort());
     const mine = opened.filter((threadId) => threadId !== hisNela);
     const second = (await team.pair({ email: "ben@acme.test", role: "admin" })).token!;
     // Another device: a page of its own that never made a conversation, signed in as Ben.

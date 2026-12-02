@@ -20,7 +20,7 @@ class Observer {
 }
 
 const bot: Bot = {
-  id: "preview-bot", threadId: "open", name: "Vela", title: "", description: "", notifications: true,
+  id: "preview-bot", threadId: "open", name: "Unelora", title: "", description: "", notifications: true,
   color: "green", unread: false, modelSelection: { instanceId: "fake", model: "test" },
   messages: [{ id: "open-message", role: "bot", kind: "text", text: "Open conversation", at: 10 }],
   projects: [{ id: "folder", name: "Folder" }],

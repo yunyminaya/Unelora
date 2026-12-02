@@ -231,7 +231,7 @@ describe("createWebhookRoomPost", () => {
     mkdirSync(ATTACHMENTS_DIR, { recursive: true });
     __resetAttachmentAccountingForTests();
     const group = { id: "room-1", threadId: "room-1-thread", name: "Ops", dm: false, memberIds: ["vela-1"], section: "Build" } as unknown as GroupRecord;
-    const bot = { id: "vela-1", name: "Vela", color: "teal", section: "Build", voice: "voice-1" } as unknown as BotRecord;
+    const bot = { id: "vela-1", name: "Unelora", color: "teal", section: "Build", voice: "voice-1" } as unknown as BotRecord;
     const appended: Array<{ threadId: string; message: Record<string, unknown> }> = [];
     const store = {
       bot: (id: string) => (id === bot.id ? bot : undefined),
@@ -262,7 +262,7 @@ describe("createWebhookRoomPost", () => {
       expect(h.appended).toHaveLength(1);
       expect(h.appended[0]).toMatchObject({
         threadId: "room-1-thread",
-        message: { role: "bot", kind: "text", text: "Deploy done", from: { botId: "vela-1", name: "Vela", color: "teal" }, webhookPost: true,
+        message: { role: "bot", kind: "text", text: "Deploy done", from: { botId: "vela-1", name: "Unelora", color: "teal" }, webhookPost: true,
           attachments: [{ kind: "audio", mime: "audio/mpeg" }, { kind: "image", mime: "image/png" }] },
       });
       expect(stored()).toHaveLength(2);
@@ -282,7 +282,7 @@ describe("createWebhookRoomPost", () => {
       await new Promise((resolve) => setTimeout(resolve, 10));
       h.group.memberIds = ["someone-else"];
 
-      await expect(delivery).rejects.toMatchObject({ status: 403, message: "@Vela is not a member of the room “Ops”. Add @Vela to the room, or point the webhook at a room it is in." });
+      await expect(delivery).rejects.toMatchObject({ status: 403, message: "@Unelora is not a member of the room “Ops”. Add @Unelora to the room, or point the webhook at a room it is in." });
       expect(h.appended).toEqual([]);
       expect(stored()).toEqual([]);
     } finally {
@@ -340,7 +340,7 @@ describe("createWebhookRoomPost", () => {
     expect(h.roomMember("vela-1", "room-1")).toEqual({ ok: true });
     h.group.memberIds = ["someone-else"];
     expect(h.roomMember("vela-1", "room-1")).toEqual({ ok: false, status: 403,
-      error: "@Vela is not a member of the room “Ops”. Add @Vela to the room, or point the webhook at a room it is in." });
+      error: "@Unelora is not a member of the room “Ops”. Add @Unelora to the room, or point the webhook at a room it is in." });
     expect(h.roomMember("vela-1", "room-gone")).toEqual({ ok: false, status: 404,
       error: "The room this webhook posts to no longer exists. Point the webhook at another room, or delete it." });
   });

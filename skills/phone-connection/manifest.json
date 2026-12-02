@@ -2,7 +2,7 @@
   "id": "phone-connection",
   "name": "Phone Connection Help",
   "version": "1.0.0",
-  "description": "Why the Nela phone app can't reach the person's computer, and what fixes it.",
+  "description": "Why the Unelora phone app can't reach the person's computer, and what fixes it.",
   "defaultEnabled": true,
   "triggerTerms": [
     "no route to your computer",

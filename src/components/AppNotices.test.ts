@@ -29,9 +29,9 @@ vi.mock("@/lib/analytics", () => ({ emailGateDone: () => false, track: vi.fn() }
 vi.mock("@/lib/updater", () => ({ useUpdaterState: () => f.updater }));
 vi.mock("./cloud-buy/NightCard", () => ({ NightCard: ({ children }: { children: unknown }) => children }));
 vi.mock("./whats-new/TeamPicture", () => ({ TeamPicture: () => null }));
-// Who Nela belongs to: unknown (as before the session answers) unless a test says otherwise.
+// Who Unelora belongs to: unknown (as before the session answers) unless a test says otherwise.
 vi.mock("@/lib/default-bot", async original => ({ ...await original<typeof import("@/lib/default-bot")>(), useViewerEmail: () => f.viewerEmail }));
-vi.mock("@/lib/brand", () => ({ brandStatus: () => ({ brand: { name: "Unelora" }, source: f.brand, file: "" }), productName: () => "Nela" }));
+vi.mock("@/lib/brand", () => ({ brandStatus: () => ({ brand: { name: "Unelora" }, source: f.brand, file: "" }), productName: () => "Unelora" }));
 vi.mock("./Avatar", async original => ({ ...await original<typeof import("./Avatar")>(), VelaAvatar: () => null, BotAvatar: () => null }));
 vi.mock("./lazy-screens", async original => ({ ...await original<typeof import("./lazy-screens")>(), GrokMoveDialog: () => "THE MOVE DIALOG" }));
 vi.mock("@/components/EngineLibrary", () => ({ engineReady: (instance: { snapshot: { state: string; authenticated?: boolean } }) =>
@@ -59,7 +59,7 @@ const plans = [
 const TRIAL_OFFER: CloudOffer = { plans, recommended: "pro", creditUsd: 5, refundDays: 14 };
 const PLAIN_OFFER: CloudOffer = { plans: plans.map(({ trialDays: _days, ...plan }) => plan), recommended: "pro", refundDays: 14 };
 const INTRO = "Keep your bots working when this computer is off";
-const STAR = "Enjoying Nela?";
+const STAR = "Enjoying Unelora?";
 const signedOut: CloudAccountState = { status: "signed-out" };
 const free: CloudAccountState = { status: "connected", account: { id: "a", email: "person@example.test" }, entitlement: { plan: "free", status: "inactive", expiresAt: null, version: 1 } };
 const paid = (extra: Partial<CloudAccountState> = {}): CloudAccountState => ({ ...free, entitlement: { plan: "pro", tier: "pro", status: "active", expiresAt: NOW + 30 * DAY, version: 2 }, ...extra });
@@ -202,7 +202,7 @@ describe("the card after the update", () => {
   it("offers the free trial to someone signed out who has used the app before, in the Admin's numbers, with Start free trial and Show me how", async () => {
     returning();
     const html = await launch();
-    const words = [INTRO, "Free for 7 days", "Nela Cloud runs your bots for you in the cloud, always on.", "Routines run on time, day and night",
+    const words = [INTRO, "Free for 7 days", "Unelora Cloud runs your bots for you in the cloud, always on.", "Routines run on time, day and night",
       "Reach your bots from your phone, even with this computer off", "$5 of Claude credit to start", "Then from $15/month + tax. Cancel any time.",
       "14-day money-back on every plan.", "Start free trial", "Show me how", "Sign in to your Cloud plan", "Not now"];
     for (const text of words) expect(html).toContain(text);
@@ -465,7 +465,7 @@ describe("the Product Hunt launch card", () => {
 });
 
 describe("What's new after the update", () => {
-  const PRO = "Meet the new Nela Cloud", TEAM = "Shared bots for your whole team", APPS = "Your apps have a home", PUBLISH = "Publish your bots";
+  const PRO = "Meet the new Unelora Cloud", TEAM = "Shared bots for your whole team", APPS = "Your apps have a home", PUBLISH = "Publish your bots";
   const ID = WHATS_NEW_NOTICE;
   let modal: boolean;
   const steps = () => vi.mocked(track).mock.calls.filter(([event]) => event === "whats_new").map(([, props]) => props as Record<string, unknown>);
@@ -609,7 +609,7 @@ describe("What's new after the update", () => {
     expect(steps().map(props => props.action)).toEqual(["seen", "not_now"]);
   });
 
-  it("a new install sees it once onboarding is done and a bot has answered, the welcome's own launch included, never in the launch Nela's card took", async () => {
+  it("a new install sees it once onboarding is done and a bot has answered, the welcome's own launch included, never in the launch Unelora's card took", async () => {
     f.state.config.onboarding = { ...EMPTY_ONBOARDING };
     expect(on(await launch()), "onboarding not done").toBeNull();
     f.state.config.onboarding = { ...EMPTY_ONBOARDING, completedAt: "2026-10-16", version: 1, hintsSeen: [] };
@@ -624,11 +624,11 @@ describe("What's new after the update", () => {
     expect(on(await settle()), "the first reply came, in the launch the welcome finished in").toBe("apps");
     session.clear(); f.values = []; desk = desktopMachine(); storage.delete(ID); f.state.config.onboarding.hintsSeen = [];
     markLaunchDialog("nela");
-    expect(on(await launch()), "the launch Nela's first card took").toBeNull();
+    expect(on(await launch()), "the launch Unelora's first card took").toBeNull();
     expect(on(await relaunch())).toBe("apps");
   });
 
-  it("claims the launch for the popups, so Nela's card waits for a later one", async () => {
+  it("claims the launch for the popups, so Unelora's card waits for a later one", async () => {
     await launch();
     expect(launchDialogShown()).toBe("notices");
   });
@@ -726,7 +726,7 @@ describe("What's new after the update", () => {
 });
 
 describe("the product-updates question after the update", () => {
-  const QUESTION = "Get Nela updates?", POPUP = "Meet the new Nela Cloud";
+  const QUESTION = "Get Unelora updates?", POPUP = "Meet the new Unelora Cloud";
   const RECEIPT = "R".repeat(43);
   let saved: unknown;
   let accountAnswer: { status: string; textVersion: string } | null;
@@ -784,7 +784,7 @@ describe("the product-updates question after the update", () => {
     expect(later).toContain(QUESTION); expect(later).not.toContain(POPUP);
   });
 
-  it("waits while Nela's first-launch card is due, then follows it in the same launch once it closes", async () => {
+  it("waits while Unelora's first-launch card is due, then follows it in the same launch once it closes", async () => {
     f.viewerEmail = null;
     f.state.bots = [{ ...structuredClone(FIRST_REPLY[0]), id: "vela", defaultBot: {} }];
     expect(await launch(), "the card is due: the question waits for it").not.toContain(QUESTION);
@@ -852,7 +852,7 @@ describe("no Use my Mac popup", () => {
 });
 
 describe("the Move from Grok Bot popup", () => {
-  const TITLE = "Move from Grok Bot", WHATS_NEW = "Meet the new Nela Cloud", DIALOG = "THE MOVE DIALOG";
+  const TITLE = "Move from Grok Bot", WHATS_NEW = "Meet the new Unelora Cloud", DIALOG = "THE MOVE DIALOG";
   let modal: boolean;
   const events = () => vi.mocked(track).mock.calls.filter(([name]) => name === "grok_move_popup").map(([, props]) => (props as { action: string }).action);
   const reads = () => vi.mocked(api).mock.calls.map(([path]) => path).filter(path => path === "/api/setup-import/grok");
@@ -882,7 +882,7 @@ describe("the Move from Grok Bot popup", () => {
     for (const part of ['role="dialog"', 'aria-modal="true"', "data-grok-move-popup"]) expect(html).toContain(part);
     expect(events()).toEqual(["shown"]);
     expect(launchNotice()).toBe(GROK_MOVE_NOTICE);
-    expect(launchDialogShown(), "Nela's card waits for a later launch").toBe("notices");
+    expect(launchDialogShown(), "Unelora's card waits for a later launch").toBe("notices");
     expect(await settle()).toContain(TITLE);
     expect(events(), "shown is counted once").toHaveLength(1);
     expect(reads(), "showing it looks at neither Downloads nor the Grok Bot app").toEqual([]);
@@ -990,7 +990,7 @@ describe("the Move from Grok Bot popup", () => {
 });
 
 describe("the Simple mode popup after the update", () => {
-  const TITLE = "Try the new Simple mode", ON = "You&#x27;re on Simple mode", POPUP = "Meet the new Nela Cloud";
+  const TITLE = "Try the new Simple mode", ON = "You&#x27;re on Simple mode", POPUP = "Meet the new Unelora Cloud";
   let modal: boolean;
   const prompts = () => vi.mocked(track).mock.calls.filter(([event]) => event === "simple_mode_prompt").map(([, props]) => props);
 
@@ -1245,8 +1245,8 @@ describe("bots in two places", () => {
 });
 
 describe("What's new for everyone once more: Apps, Publish your bots, then the Cloud and Team", () => {
-  const APPS = "Your apps have a home", PUBLISH = "Publish your bots", TEAMS = "Nela is better with your team", CORNER = 'data-notice="modelgo-offer"';
-  const SPONSOR = "ModelGo is now in Nela";
+  const APPS = "Your apps have a home", PUBLISH = "Publish your bots", TEAMS = "Unelora is better with your team", CORNER = 'data-notice="modelgo-offer"';
+  const SPONSOR = "ModelGo is now in Unelora";
   const OLD = [PREVIOUS_WHATS_NEW_NOTICE, EARLIER_WHATS_NEW_NOTICE, TEAMS_NOTICE, MODELGO_OFFER_NOTICE];
   const due = () => { storage.delete(WHATS_NEW_NOTICE); desk = desktopMachine(); f.state.config.onboarding.hintsSeen = hints().filter(id => id !== WHATS_NEW_NOTICE); };
   const sponsor = () => vi.mocked(track).mock.calls.filter(([name]) => name === "modelgo_offer").map(([, props]) => props);
@@ -1296,7 +1296,7 @@ describe("What's new for everyone once more: Apps, Publish your bots, then the C
   it("Publish your bots names the bot's menu item and the card's button, and asks nothing of a bot: no button of its own", async () => {
     const html = await launch();
     expect(html).toContain(PUBLISH);
-    expect(html).toContain("Share a bot as a template others can add to their own Nela. Choose “Publish” in the bot&#x27;s ⋯ menu, then “Publish to community”.");
+    expect(html).toContain("Share a bot as a template others can add to their own Unelora. Choose “Publish” in the bot&#x27;s ⋯ menu, then “Publish to community”.");
     expect(vi.mocked(api).mock.calls.filter(([path]) => String(path).includes("/messages")), "nothing sent to a bot").toEqual([]);
   });
 
@@ -1375,7 +1375,7 @@ describe("What's new for everyone once more: Apps, Publish your bots, then the C
     expect(await relaunch(), "the next launch").toContain(APPS);
   });
 
-  it("never in the launch Nela's first-launch card took", async () => {
+  it("never in the launch Unelora's first-launch card took", async () => {
     f.viewerEmail = null;
     f.state.bots = [{ ...structuredClone(FIRST_REPLY[0]), id: "vela", defaultBot: {} }];
     expect(await launch(), "the card is due").not.toContain(APPS);
@@ -1446,11 +1446,11 @@ describe("cards from the announcements file", () => {
     feed = [card("first-card"), card("second-card")];
     returning(); desk.saved = null; storage.delete(WHATS_NEW_NOTICE); storage.set(CLOUD_INTRO, "1");
     const popup = await launch();
-    expect(popup).toContain("Meet the new Nela Cloud"); expect(popup, "never two at once").not.toContain("Title of first-card");
+    expect(popup).toContain("Meet the new Unelora Cloud"); expect(popup, "never two at once").not.toContain("Title of first-card");
     expect(events()).toEqual([]);
     press("Not now"); await flush();
     const after = await settle();
-    expect(after, "right after What's new closes").toContain("Title of first-card"); expect(after).not.toContain("Meet the new Nela Cloud");
+    expect(after, "right after What's new closes").toContain("Title of first-card"); expect(after).not.toContain("Meet the new Unelora Cloud");
     expect(launchNotice(), "What's new keeps the launch").toBe(WHATS_NEW_NOTICE);
     expect(await launch(), "a reload in the same launch").toContain("Title of first-card");
     press("Not now"); await flush();
@@ -1472,10 +1472,10 @@ describe("cards from the announcements file", () => {
 
   it("a card left up keeps the corner: a card that arrives meanwhile waits for it to close", async () => {
     returning(); storage.delete(STAR_NOTICE); storage.set(CLOUD_INTRO, "1"); feed = [];
-    expect(await launch()).toContain("Enjoying Nela?");
+    expect(await launch()).toContain("Enjoying Unelora?");
     feed = [card("phone-app")]; forgetAnnouncementCards();
     const still = await settle();
-    expect(still, "the star took the launch and is still up").toContain("Enjoying Nela?"); expect(still).not.toContain("Title of phone-app");
+    expect(still, "the star took the launch and is still up").toContain("Enjoying Unelora?"); expect(still).not.toContain("Title of phone-app");
     press("Not now"); await flush();
     expect(await settle()).toContain("Title of phone-app");
   });
@@ -1551,8 +1551,8 @@ describe("cards from the announcements file", () => {
   });
 });
 
-describe("Update Nela on your phone", () => {
-  const TITLE = "Update Nela on your phone", WHATS_NEW = "Your apps have a home";
+describe("Update Unelora on your phone", () => {
+  const TITLE = "Update Unelora on your phone", WHATS_NEW = "Your apps have a home";
   const OLD = { id: "0f8c2a41-1111-4222-8333-444455556666", name: "Ada's iPhone", createdAt: 1, lastSeenAt: 1, cloudDesktopAccess: false };
   const NEW = { id: "5b5b5b5b-1111-4222-8333-444455556666", name: "Work phone", createdAt: 1, lastSeenAt: 1, cloudDesktopAccess: false, e2eAt: 2 };
   const OTHER = { ...OLD, id: "7c7c7c7c-1111-4222-8333-444455556666", name: "Old Android" };
@@ -1569,7 +1569,7 @@ describe("Update Nela on your phone", () => {
   it("shows once this computer's link ended and a paired phone has an older app: the phone, what to do, Open Devices and Not now", async () => {
     const shown = await launch();
     expect(shown).toContain(TITLE); expect(shown).toContain('data-notice="phone-update"');
-    for (const text of ["Ada&#x27;s iPhone has an older version of the Nela app, which can no longer connect to this computer away from your Wi-Fi.",
+    for (const text of ["Ada&#x27;s iPhone has an older version of the Unelora app, which can no longer connect to this computer away from your Wi-Fi.",
       "Update the app on that phone, then open it once on the same Wi-Fi as this computer. If that doesn&#x27;t reconnect it, pair it again.",
       "Open Devices", "Not now"]) expect(shown).toContain(text);
     expect(shown).not.toContain("Work phone");
@@ -1596,7 +1596,7 @@ describe("Update Nela on your phone", () => {
 
   it("names how many phones when more than one has an older app", async () => {
     devices = [OLD, OTHER]; bridgesOn();
-    expect(await launch()).toContain("2 of your phones have an older version of the Nela app");
+    expect(await launch()).toContain("2 of your phones have an older version of the Unelora app");
   });
 
   it("never when no paired phone has an older app, nor when this computer's link was not ended", async () => {
@@ -1653,7 +1653,7 @@ describe("Update Nela on your phone", () => {
 });
 
 describe("the Teams What's new", () => {
-  const TITLE = "Nela is better with your team";
+  const TITLE = "Unelora is better with your team";
   const POINTS = ["One shared bot for everyone: set it up once, everyone uses it.", "Team files and templates everyone&#x27;s bots can use.",
     "Private chats stay private, even from admins.", "$40 a month for 2 people, $20 for each extra person."];
   const TEAM = { id: "team-acme", name: "Acme", cloudPage: "https://admin.unelora.com/cloud" };
@@ -1802,7 +1802,7 @@ describe("bots together by default", () => {
     expect(html).not.toContain(CORNER);
     expect(html).toContain("Your bots are in one list now");
     expect(html).toContain("Let your Clouds&#x27; bots run commands on this computer");
-    expect(html).toContain("What&#x27;s new in Nela Cloud");
+    expect(html).toContain("What&#x27;s new in Unelora Cloud");
     expect(html).toContain("What&#x27;s new for your team");
     expect(html, "nothing sold to someone with a plan and a team").not.toContain("Get Pro");
     expect(html).not.toContain("Start a Team");
@@ -1858,7 +1858,7 @@ describe("bots together by default", () => {
     install();
     const html = await launch();
     expect(slidesOf(html)).toEqual(["apps", "publish", "pro", "team", "together"]);
-    expect(html).toContain("Meet the new Nela Cloud");
+    expect(html).toContain("Meet the new Unelora Cloud");
     expect(html).toContain("Start a Team");
   });
 
@@ -1937,7 +1937,7 @@ describe("bots together by default", () => {
 });
 
 describe("ModelGo's sponsor card, once more on its own", () => {
-  const TITLE = "ModelGo is now in Nela", LINE = "One API key, every model.", CARD = 'data-notice="modelgo-offer"';
+  const TITLE = "ModelGo is now in Unelora", LINE = "One API key, every model.", CARD = 'data-notice="modelgo-offer"';
   const URL_EXACT = "https://modelgo.ai/?utm_source=unelora&utm_medium=sponsorship&utm_content=app&campaign_id=unelora&ad_group_id=app";
   const due = () => { storage.delete(MODELGO_CARD_NOTICE); };
   const events = () => vi.mocked(track).mock.calls.filter(([name]) => name === "modelgo_offer").map(([, props]) => props);

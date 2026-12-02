@@ -9,11 +9,11 @@ import en from "./en.json";
 import { locales } from "./index";
 
 const RETIRED: ReadonlyArray<readonly [string, RegExp, string]> = [
-  ["OMB Cloud", /OMB Cloud/i, "Nela Cloud"],
-  ["Unelora Cloud", /Unelora Cloud/i, "Nela Cloud"],
-  ["Nela Pro", /Nela Pro\b/, "Nela Cloud"],
+  ["OMB Cloud", /OMB Cloud/i, "Unelora Cloud"],
+  ["Unelora Cloud", /Unelora Cloud/i, "Unelora Cloud"],
+  ["Unelora Pro", /Unelora Pro\b/, "Unelora Cloud"],
   // \b before "_" fails, so environment names such as OMB_PUBLIC_IPV4 pass.
-  ["OMB", /\bOMB\b/, "Nela"],
+  ["OMB", /\bOMB\b/, "Unelora"],
   ["Cloud box", /Cloud box/i, "cloud desktop"],
   ["Hosted desktop", /Hosted desktop/i, "cloud desktop"],
   ["Cloud VM", /Cloud VM/i, "cloud desktop"],
@@ -105,7 +105,7 @@ const allows = (entry: (typeof ALLOWED)[number], finding: { file: string; text: 
   entry.file === finding.file && (entry.snippet === undefined || finding.text.includes(entry.snippet));
 
 describe("one name per thing", () => {
-  it("English copy uses Nela Cloud, the Cloud, Cloud desktop, This computer and Plan page", () => {
+  it("English copy uses Unelora Cloud, the Cloud, Cloud desktop, This computer and Plan page", () => {
     const offending = Object.entries(en as Record<string, string>)
       .filter(([key]) => !PENDING_KEY_PREFIXES.some((prefix) => key.startsWith(prefix)) && !Object.hasOwn(EN_ALLOWED, key))
       // English keys are UI copy, so lower-case "boat" counts too.
@@ -113,13 +113,13 @@ describe("one name per thing", () => {
     expect(offending).toEqual([]);
   });
 
-  const productNames = RETIRED.filter(([, , use]) => use === "Nela Cloud");
-  it("translations never show OMB, T3 or an old name for Nela Cloud, keep its name as it is, and say Boat only where the English does", () => {
+  const productNames = RETIRED.filter(([, , use]) => use === "Unelora Cloud");
+  it("translations never show OMB, T3 or an old name for Unelora Cloud, keep its name as it is, and say Boat only where the English does", () => {
     const offending = Object.entries(locales).filter(([code]) => code !== "en").flatMap(([code, pack]) =>
       Object.entries(pack)
         .filter(([key]) => !PENDING_KEY_PREFIXES.some((prefix) => key.startsWith(prefix)))
         .filter(([key, value]) => /\bOMB\b|\bT3\b/.test(value!) || productNames.some(([, pattern]) => pattern.test(value!))
-          || (/Nela Cloud/.test((en as Record<string, string>)[key]!) && !/Nela Cloud/.test(value!))
+          || (/Unelora Cloud/.test((en as Record<string, string>)[key]!) && !/Unelora Cloud/.test(value!))
           || (/boat/i.test(value!) && !/\bboats?\b/i.test((en as Record<string, string>)[key]!)))
         .map(([key]) => `${code}: ${key}`));
     expect([...new Set(offending)]).toEqual([]);
@@ -138,8 +138,8 @@ describe("one name per thing", () => {
     expect(staleKeys).toEqual([]);
   });
 
-  it("the public docs name Nela Cloud and the Cloud as the app does", () => {
-    const names = new Set(["OMB Cloud", "Unelora Cloud", "Nela Pro", "Connect to my Cloud", "your Cloud", "my Cloud"]);
+  it("the public docs name Unelora Cloud and the Cloud as the app does", () => {
+    const names = new Set(["OMB Cloud", "Unelora Cloud", "Unelora Pro", "Connect to my Cloud", "your Cloud", "my Cloud"]);
     const cloudNames = RETIRED.filter(([word]) => names.has(word));
     const pages = (dir: string): string[] => readdirSync(dir).flatMap((name) => {
       const path = join(dir, name);
@@ -186,14 +186,14 @@ describe("one name per thing", () => {
 
   it("the check catches each retired word, and lets own-key Boat and env names through", () => {
     for (const bad of [
-      "Sign in to OMB Cloud", "Sign in to Unelora Cloud", "Get Unelora Pro", "Nela Pro plans",
+      "Sign in to OMB Cloud", "Sign in to Unelora Cloud", "Get Unelora Pro", "Unelora Pro plans",
       "restart OMB", "Cloud box", "Hosted desktop", "Run it in its cloud VM", "Boat cloud runner",
       "Open your Cloud dashboard", "Connect to my Cloud", "Your Cloud is ready", "Let my Cloud use this Mac",
       "Local (this computer)", "Choose Cloud to wake", "Auto, Cloud or Browser", "including one from T3",
       "Auto uses this Boat", "New Boat computer",
     ]) expect(retiredIn(bad), bad).not.toEqual([]);
     for (const good of [
-      "Sign in to Nela Cloud", "Pro active · verified by Nela Cloud", "Restart Unelora", "locked by another Unelora process",
+      "Sign in to Unelora Cloud", "Pro active · verified by Unelora Cloud", "Restart Unelora", "locked by another Unelora process",
       "set OMB_PUBLIC_IPV4", "Open My Cloud", "Open the Cloud", "Choose Cloud desktop to wake", "Auto, Cloud desktop or Browser",
       "Included with your Cloud plan", "Add a Boat API key in Settings → API keys", "Connect Boat", "Check boat.dev",
       "Bots here can get their own cloud desktops from Boat, a paid service", "Cloud desktops by Boat",

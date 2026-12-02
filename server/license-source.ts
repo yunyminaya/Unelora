@@ -1,6 +1,6 @@
 // Where the enterprise licence comes from: `<data>/license.key`, OMB_LICENSE_KEY, and `<data>/license.last-good` (the
 // last licence this server accepted, so a restart with a broken or missing file keeps a licence still in its paid period).
-// A pasted licence and one the Nela connector refreshes land in license.key and take effect without a restart: on a
+// A pasted licence and one the Unelora connector refreshes land in license.key and take effect without a restart: on a
 // server install the file is checked once a minute (size, change time, inode; never its folder, where the databases
 // write constantly) and read every hour. Reading never throws or hangs; which licence wins is decided in enterprise.ts.
 import { constants } from "node:fs";

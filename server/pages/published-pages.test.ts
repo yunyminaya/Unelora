@@ -57,11 +57,11 @@ function setup(options: { home?: boolean; quota?: number; selfHosted?: boolean; 
 const ownerUrl = (pageId: string) => `https://cloud.example.test/api/published-pages/${pageId}/`;
 
 describe("publishing a page", () => {
-  it("asks the person to sign in to Nela when this app has no account, and publishes nothing", async () => {
+  it("asks the person to sign in to Unelora when this app has no account, and publishes nothing", async () => {
     const f = setup();
     writeSite(join(f.work, "site"));
     const outcome = await f.publish({ path: "site" });
-    expect(outcome).toEqual({ status: 403, text: "Publishing a page needs a Nela account. Sign in to Nela in the app's Settings, then ask again." });
+    expect(outcome).toEqual({ status: 403, text: "Publishing a page needs a Unelora account. Sign in to Unelora in the app's Settings, then ask again." });
     expect(f.service.minted).toEqual([]);
     expect(f.cards).toEqual([]);
   });
@@ -84,7 +84,7 @@ describe("publishing a page", () => {
     expect(f.service.minted).toEqual([]);
     expect(f.cards).toEqual([]);
     applyIncludedPagesMessage({ type: "unelora:included-pages", access: null });
-    expect((await f.publish({ path: "site" })).text).toMatch(/^Publishing a page needs a Nela account/u);
+    expect((await f.publish({ path: "site" })).text).toMatch(/^Publishing a page needs a Unelora account/u);
   });
 
   it("publishes a folder to a new link with a card showing the link and the usage, and remembers it", async () => {
@@ -97,7 +97,7 @@ describe("publishing a page", () => {
     const url = `https://${page}.nela.page/`;
     expect(outcome.text).toContain(`Published “Bake sale” at ${url}`);
     expect(outcome.text).toContain("This account now has 1 of 5 pages.");
-    expect(outcome.text.split("\n").at(-1)).toBe("Free pages carry a small “Made with Nela” badge.");
+    expect(outcome.text.split("\n").at(-1)).toBe("Free pages carry a small “Made with Unelora” badge.");
     expect(f.cards).toEqual([{ threadId: "thread-1", id: "m1", text: `Published “Bake sale”: ${url} (1 of 5 pages)`,
       card: { state: "live", title: "Bake sale", pageId: page, url, usage: { pages: 1, limit: 5 } } }]);
     expect(Object.fromEntries(f.service.pages.get(page!)!.files)).toEqual(SITE);
@@ -180,8 +180,8 @@ describe("publishing a page", () => {
     await f.publish({ path: "one" });
     const refused = await f.publish({ path: "two", title: "Second" });
     expect(refused.status).toBe(402);
-    expect(refused.text).toBe("You’ve used your 1 free pages. Nela Cloud gives you more, and pages without the badge. Tell the person this in your reply.");
-    expect(f.cards.at(-1)).toMatchObject({ text: "You’ve used your 1 free pages. Nela Cloud gives you more, and pages without the badge.",
+    expect(refused.text).toBe("You’ve used your 1 free pages. Unelora Cloud gives you more, and pages without the badge. Tell the person this in your reply.");
+    expect(f.cards.at(-1)).toMatchObject({ text: "You’ve used your 1 free pages. Unelora Cloud gives you more, and pages without the badge.",
       card: { state: "limit", title: "Second", upgrade: true, plan: "free", usage: { pages: 1, limit: 1 } } });
   });
 
@@ -292,7 +292,7 @@ describe("publishing a page", () => {
 });
 
 describe("an owner-only published page", () => {
-  it("is kept on this server without asking the pages service for anything, even with no Nela account", async () => {
+  it("is kept on this server without asking the pages service for anything, even with no Unelora account", async () => {
     const f = setup();
     writeSite(join(f.work, "report"), { "index.html": "<!doctype html><h1>Traffic</h1>", "data.csv": "day,hits\nmon,3\n" });
     const outcome = await f.publish({ path: "report", title: "Traffic", visibility: "owner" });

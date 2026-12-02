@@ -1,17 +1,17 @@
 #!/bin/sh
-# Nela on a server of your own: checks the server, installs the bot box's two security profiles, starts the Nela
-# connector and connects it to Nela with the one-time code Nela shows. Running it again repairs the install.
+# Unelora on a server of your own: checks the server, installs the bot box's two security profiles, starts the Unelora
+# connector and connects it to Unelora with the one-time code Unelora shows. Running it again repairs the install.
 #
 #   curl -fsSL https://cloud.unelora.com/install.sh | sudo sh -s -- <code>
 #
-# On a server where you already installed Nela yourself (deploy/install.sh, in /opt/unelora) it connects that
-# Nela instead of starting another: the connector then runs in customer-run mode, where Nela may only start,
+# On a server where you already installed Unelora yourself (deploy/install.sh, in /opt/unelora) it connects that
+# Unelora instead of starting another: the connector then runs in customer-run mode, where Unelora may only start,
 # stop, update and back up your server and learns only its versions, health and seat count (connector/src/customer-run.ts).
 #
 #   curl -fsSL https://cloud.unelora.com/install.sh | sudo sh -s -- uninstall               (keeps your data)
 #   curl -fsSL https://cloud.unelora.com/install.sh | sudo sh -s -- uninstall --delete-data (deletes it too)
 #
-# Nela serves this file with its own address and the connector's image (pinned by digest) filled in below.
+# Unelora serves this file with its own address and the connector's image (pinned by digest) filled in below.
 set -eu
 
 ADMIN_URL="${NELA_ADMIN_URL:-@NELA_ADMIN_URL@}"
@@ -58,10 +58,10 @@ need_root() {
 
 need_settings() {
   case "$ADMIN_URL" in
-    @*) fail "This installer was not downloaded from Nela. Copy the install command from Nela and run that." ;;
+    @*) fail "This installer was not downloaded from Unelora. Copy the install command from Unelora and run that." ;;
   esac
   case "$CONNECTOR_IMAGE" in
-    @*) fail "This installer was not downloaded from Nela. Copy the install command from Nela and run that." ;;
+    @*) fail "This installer was not downloaded from Unelora. Copy the install command from Unelora and run that." ;;
   esac
 }
 
@@ -71,7 +71,7 @@ tty_available() {
 }
 
 check_os() {
-  [ -r /etc/os-release ] || fail "This server's operating system can't be identified. Nela runs on Ubuntu 22.04 or 24.04, or Debian 12."
+  [ -r /etc/os-release ] || fail "This server's operating system can't be identified. Unelora runs on Ubuntu 22.04 or 24.04, or Debian 12."
   os_id=$(. /etc/os-release && printf '%s' "${ID:-}")
   os_version=$(. /etc/os-release && printf '%s' "${VERSION_ID:-}")
   os_name=$(. /etc/os-release && printf '%s' "${PRETTY_NAME:-$os_id $os_version}")
@@ -79,9 +79,9 @@ check_os() {
     "ubuntu 22.04" | "ubuntu 24.04" | "debian 12") note "operating system: $os_name" ;;
     *)
       if [ "${NELA_ALLOW_UNTESTED_OS:-}" = 1 ]; then
-        note "operating system: $os_name (not one Nela is tested on; going on as asked)"
+        note "operating system: $os_name (not one Unelora is tested on; going on as asked)"
       else
-        fail "Nela runs on Ubuntu 22.04 or 24.04, or Debian 12. This server runs $os_name. Please pick one of those, or run again with NELA_ALLOW_UNTESTED_OS=1 to try anyway."
+        fail "Unelora runs on Ubuntu 22.04 or 24.04, or Debian 12. This server runs $os_name. Please pick one of those, or run again with NELA_ALLOW_UNTESTED_OS=1 to try anyway."
       fi
       ;;
   esac
@@ -89,7 +89,7 @@ check_os() {
 
 check_arch() {
   arch=$(uname -m)
-  [ "$arch" = x86_64 ] || fail "This server has an ARM processor ($arch). Nela runs on Intel or AMD (x86-64) servers for now. Please pick an x86-64 server."
+  [ "$arch" = x86_64 ] || fail "This server has an ARM processor ($arch). Unelora runs on Intel or AMD (x86-64) servers for now. Please pick an x86-64 server."
   note "processor: x86-64"
 }
 
@@ -132,13 +132,13 @@ check_docker() {
   docker_server
   # Debian 12's own Docker is 20.10: Docker's script replaces it with the current one, keeping its containers and volumes.
   if [ "$major" -lt "$MIN_DOCKER" ]; then
-    offer_docker "Docker $server is too old; Nela needs Docker $MIN_DOCKER or newer."
+    offer_docker "Docker $server is too old; Unelora needs Docker $MIN_DOCKER or newer."
     docker_server
     [ "$major" -ge "$MIN_DOCKER" ] || fail "Docker is still $server after the update (Docker's output is above). Fix that, then run this command again."
   fi
   security=$(docker info --format '{{json .SecurityOptions}}' 2>/dev/null || true)
   case "$security" in
-    *rootless*) fail "Docker runs in rootless mode here. Nela needs the standard Docker service: run curl -fsSL https://get.docker.com | sudo sh" ;;
+    *rootless*) fail "Docker runs in rootless mode here. Unelora needs the standard Docker service: run curl -fsSL https://get.docker.com | sudo sh" ;;
   esac
   note "Docker: $server"
 }
@@ -171,15 +171,15 @@ check_userns() {
 
 check_resources() {
   cpus=$(nproc 2>/dev/null || echo 1)
-  [ "$cpus" -ge "$MIN_CPUS" ] || fail "This server has $cpus processor core. Nela needs at least $MIN_CPUS. Please pick a bigger server."
+  [ "$cpus" -ge "$MIN_CPUS" ] || fail "This server has $cpus processor core. Unelora needs at least $MIN_CPUS. Please pick a bigger server."
   memory_mb=$(awk '/^MemTotal:/ { print int($2 / 1024) }' /proc/meminfo)
   memory_gb=$(awk -v m="$memory_mb" 'BEGIN { printf "%.1f", m / 1024 }')
-  [ "$memory_mb" -ge "$MIN_MEMORY_MB" ] || fail "This server has $memory_gb GB of memory. Nela needs at least 4 GB (and 32 GB for a team of five). Please pick a bigger server."
+  [ "$memory_mb" -ge "$MIN_MEMORY_MB" ] || fail "This server has $memory_gb GB of memory. Unelora needs at least 4 GB (and 32 GB for a team of five). Please pick a bigger server."
   root=$(docker info --format '{{.DockerRootDir}}' 2>/dev/null || echo /var/lib/docker)
   [ -d "$root" ] || root=/
   free_gb=$(df -Pk "$root" | awk 'NR == 2 { print int($4 / 1048576) }')
   used_pct=$(df -Pk "$root" | awk 'NR == 2 { sub("%", "", $5); print $5 }')
-  [ "$free_gb" -ge "$MIN_DISK_GB" ] || fail "Your server has only $free_gb GB free. Nela needs at least $MIN_DISK_GB GB: free some space or add a disk."
+  [ "$free_gb" -ge "$MIN_DISK_GB" ] || fail "Your server has only $free_gb GB free. Unelora needs at least $MIN_DISK_GB GB: free some space or add a disk."
   note "size: $cpus cores, $memory_gb GB memory, $free_gb GB free disk"
   if [ "$memory_mb" -lt 7500 ]; then note "note: with $memory_gb GB of memory, bots will be slow when several work at once. We suggest at least 8 GB."; fi
   if [ "${used_pct:-0}" -ge 85 ]; then note "note: the disk is $used_pct% full. Free some space or add a disk before it fills up."; fi
@@ -199,11 +199,11 @@ check_network() {
   done
   if [ -n "$blocked" ]; then
     if [ -n "${https_proxy:-}${HTTPS_PROXY:-}" ]; then
-      fail "This server reaches the internet only through a web proxy, and Nela can't use a web proxy yet. It needs direct outbound HTTPS (port 443) to:$blocked"
+      fail "This server reaches the internet only through a web proxy, and Unelora can't use a web proxy yet. It needs direct outbound HTTPS (port 443) to:$blocked"
     fi
     fail "Your network blocks outbound HTTPS (port 443) to:$blocked. Ask your IT team to allow it, then run this command again."
   fi
-  note "network: Nela, ghcr.io and Cloudflare reachable"
+  note "network: Unelora, ghcr.io and Cloudflare reachable"
 }
 
 check_clock() {
@@ -214,7 +214,7 @@ check_clock() {
       skew=$(( $(date +%s) - theirs ))
       [ "$skew" -lt 0 ] && skew=$(( -skew ))
       if [ "$skew" -gt 300 ]; then
-        fail "Your server's clock is $(( skew / 60 )) minutes off, so it can't check Nela's messages. Run: sudo timedatectl set-ntp true  and then run this command again."
+        fail "Your server's clock is $(( skew / 60 )) minutes off, so it can't check Unelora's messages. Run: sudo timedatectl set-ntp true  and then run this command again."
       fi
     fi
   fi
@@ -225,7 +225,7 @@ check_clock() {
 
 pull_connector() {
   if ! docker image inspect "$CONNECTOR_IMAGE" >/dev/null 2>&1; then
-    docker pull -q "$CONNECTOR_IMAGE" >/dev/null || fail "The Nela connector could not be downloaded from ghcr.io. Check that this server can reach https://ghcr.io, then run this command again."
+    docker pull -q "$CONNECTOR_IMAGE" >/dev/null || fail "The Unelora connector could not be downloaded from ghcr.io. Check that this server can reach https://ghcr.io, then run this command again."
   fi
 }
 
@@ -244,7 +244,7 @@ install_profiles() {
   fi
 }
 
-# A Nela its owner installed is here: the connector attaches to it and never starts a second one.
+# A Unelora its owner installed is here: the connector attaches to it and never starts a second one.
 own_server_here() {
   [ -f "$INSTALL_DIR/compose.yaml" ]
 }
@@ -255,7 +255,7 @@ install_updater() {
   install -d -m 0700 "$UPDATE_DIR"
   rm -f "$UPDATE_DIR/runner"
   if ! command -v systemctl >/dev/null 2>&1 || [ ! -d "$SYSTEMD_DIR" ]; then
-    note "note: this server has no systemd, so Nela cannot update it for you. Update it yourself with: $INSTALL_DIR/update.sh"
+    note "note: this server has no systemd, so Unelora cannot update it for you. Update it yourself with: $INSTALL_DIR/update.sh"
     return
   fi
   install -d -m 0755 "$SBIN_DIR"
@@ -265,7 +265,7 @@ install_updater() {
   mv "$SBIN_DIR/$UPDATE_RUNNER.tmp" "$SBIN_DIR/$UPDATE_RUNNER"
   cat >"$SYSTEMD_DIR/$UPDATE_UNIT.path" <<UNIT
 [Unit]
-Description=Runs Nela's updater when the Nela connector asks for an update
+Description=Runs Unelora's updater when the Unelora connector asks for an update
 
 [Path]
 PathExists=$UPDATE_DIR/request
@@ -275,7 +275,7 @@ WantedBy=multi-user.target
 UNIT
   cat >"$SYSTEMD_DIR/$UPDATE_UNIT.service" <<UNIT
 [Unit]
-Description=Nela's updater ($INSTALL_DIR/update.sh), for an update the Nela connector asked for
+Description=Unelora's updater ($INSTALL_DIR/update.sh), for an update the Unelora connector asked for
 
 [Service]
 Type=oneshot
@@ -286,10 +286,10 @@ UNIT
   if systemctl enable --now "$UPDATE_UNIT.path" >/dev/null 2>&1; then
     echo 1 >"$UPDATE_DIR/runner"
   else
-    note "note: the updater could not be switched on, so Nela cannot update this server for you. Update it yourself with: $INSTALL_DIR/update.sh"
+    note "note: the updater could not be switched on, so Unelora cannot update this server for you. Update it yourself with: $INSTALL_DIR/update.sh"
   fi
   if [ ! -f "$INSTALL_DIR/update.sh" ]; then
-    note "note: there is no update.sh in $INSTALL_DIR yet. Until it is there, Nela's updates are refused and nothing is changed."
+    note "note: there is no update.sh in $INSTALL_DIR yet. Until it is there, Unelora's updates are refused and nothing is changed."
   fi
 }
 
@@ -301,10 +301,10 @@ remove_updater() {
 }
 
 start_connector() {
-  say "Starting the Nela connector..."
+  say "Starting the Unelora connector..."
   docker volume create "$STATE_VOLUME" >/dev/null
   install -d -m 0755 "$ETC_DIR"
-  # The audit log: every job Nela runs here, root's, for you to read (nela-connector audit).
+  # The audit log: every job Unelora runs here, root's, for you to read (nela-connector audit).
   install -d -m 0750 "$AUDIT_DIR"
   docker rm -f "$CONNECTOR" "$CONNECTOR_NEXT" >/dev/null 2>&1 || true
   instance=$(cat /proc/sys/kernel/random/uuid)
@@ -321,12 +321,12 @@ start_connector() {
     --security-opt no-new-privileges=true --cap-drop ALL --read-only --tmpfs /tmp \
     -v /var/run/docker.sock:/var/run/docker.sock -v "$STATE_VOLUME:/state" -v "$ETC_DIR:/etc/nela:ro" -v "$AUDIT_DIR:/var/log/nela" \
     --log-opt max-size=10m --log-opt max-file=3 \
-    "$@" "$CONNECTOR_IMAGE" run >/dev/null || fail "The Nela connector could not be started (Docker's message is above). Run this command again."
+    "$@" "$CONNECTOR_IMAGE" run >/dev/null || fail "The Unelora connector could not be started (Docker's message is above). Run this command again."
   for _ in 1 2 3 4 5 6 7 8 9 10; do
     if docker exec "$CONNECTOR" nela-connector version >/dev/null 2>&1; then return; fi
     sleep 1
   done
-  fail "The Nela connector did not start. Its log: $(docker logs --tail 5 "$CONNECTOR" 2>&1 | tr '\n' ' ')"
+  fail "The Unelora connector did not start. Its log: $(docker logs --tail 5 "$CONNECTOR" 2>&1 | tr '\n' ' ')"
 }
 
 check_box() {
@@ -342,13 +342,13 @@ check_box() {
 connect() {
   code=$1
   if [ -n "$code" ]; then
-    say "Connecting to Nela..."
+    say "Connecting to Unelora..."
     # The code works once: its refusal is read from this one attempt.
     if ! refusal=$(printf '%s\n' "$code" | docker exec -i -e "NELA_ADMIN_URL=$ADMIN_URL" "$CONNECTOR" nela-connector enroll 2>&1 >/dev/null); then
       fail "$(printf '%s\n' "$refusal" | tail -n 1)"
     fi
   elif ! docker exec "$CONNECTOR" nela-connector status | grep -q '"enrolled":true'; then
-    fail "Add the one-time code Nela shows next to the install command, like this: $(command_line '<code>')"
+    fail "Add the one-time code Unelora shows next to the install command, like this: $(command_line '<code>')"
   fi
   waited=0
   while [ "$waited" -lt 60 ]; do
@@ -356,7 +356,7 @@ connect() {
     sleep 1
     waited=$((waited + 1))
   done
-  fail "The connector could not reach Nela at $ADMIN_URL. Its log: $(docker logs --tail 5 "$CONNECTOR" 2>&1 | tr '\n' ' ')"
+  fail "The connector could not reach Unelora at $ADMIN_URL. Its log: $(docker logs --tail 5 "$CONNECTOR" 2>&1 | tr '\n' ' ')"
 }
 
 install_connector() {
@@ -370,21 +370,21 @@ install_connector() {
     esac
   done
   case "$code" in
-    *[!A-Za-z0-9-]*) fail "That code doesn't look right. Copy the install command from Nela again." ;;
+    *[!A-Za-z0-9-]*) fail "That code doesn't look right. Copy the install command from Unelora again." ;;
   esac
   need_root "${code:-<code>}"
   need_settings
   if own_server_here; then
     MODE=customer-run
   elif [ "$MODE" = customer-run ]; then
-    fail "Nela isn't installed in $INSTALL_DIR yet. Install it first with the server's install command, then run this again to connect it."
+    fail "Unelora isn't installed in $INSTALL_DIR yet. Install it first with the server's install command, then run this again to connect it."
   fi
   say "Checking this server..."
   check_os
   check_arch
   check_docker
   if [ "$MODE" = customer-run ]; then
-    note "Nela is already installed in $INSTALL_DIR: connecting that server, as it is"
+    note "Unelora is already installed in $INSTALL_DIR: connecting that server, as it is"
     check_resources
     check_network
     check_clock
@@ -393,8 +393,8 @@ install_connector() {
     start_connector
     connect "$code"
     say ""
-    say "Connected. Your server shows up in Nela in a minute, for your team's Owner to accept."
-    say "You run this server: Nela can start, stop, update and back it up, and sees its versions, health and seat count."
+    say "Connected. Your server shows up in Unelora in a minute, for your team's Owner to accept."
+    say "You run this server: Unelora can start, stop, update and back it up, and sees its versions, health and seat count."
     say "  What it was asked to do:  sudo docker exec $CONNECTOR nela-connector audit"
     say "  Pause remote management:  sudo docker exec $CONNECTOR nela-connector pause"
     say "Only you can replace the connector or restore a backup: sudo docker exec $CONNECTOR nela-connector job <self-update|restore>"
@@ -411,7 +411,7 @@ install_connector() {
   check_box
   connect "$code"
   say ""
-  say "Connected. Your server shows up in Nela in a minute, for your team's Owner to accept."
+  say "Connected. Your server shows up in Unelora in a minute, for your team's Owner to accept."
 }
 
 # Removal never deletes the data, its safety copy or its backups unless --delete-data is typed.
@@ -424,9 +424,9 @@ uninstall() {
     esac
   done
   need_root uninstall
-  command -v docker >/dev/null 2>&1 || fail "Docker isn't installed here, so Nela isn't either."
+  command -v docker >/dev/null 2>&1 || fail "Docker isn't installed here, so Unelora isn't either."
   if own_server_here; then
-    say "Disconnecting this server from Nela..."
+    say "Disconnecting this server from Unelora..."
     docker rm -f "$CONNECTOR" "$CONNECTOR_NEXT" >/dev/null 2>&1 || true
     for container in $(docker ps -aq --filter "label=$ROLE_LABEL=helper" 2>/dev/null); do
       docker rm -f "$container" >/dev/null 2>&1 || true
@@ -438,14 +438,14 @@ uninstall() {
         docker volume rm "$volume" >/dev/null 2>&1 || true
       done
       rm -rf "$AUDIT_DIR"
-      say "This server is disconnected. The backups Nela made and the audit log are deleted."
+      say "This server is disconnected. The backups Unelora made and the audit log are deleted."
     else
-      say "This server is disconnected. The backups Nela made are kept as Docker volumes, and the audit log in $AUDIT_DIR."
+      say "This server is disconnected. The backups Unelora made are kept as Docker volumes, and the audit log in $AUDIT_DIR."
     fi
-    say "Your Nela in $INSTALL_DIR and its data were not touched, and it keeps running."
+    say "Your Unelora in $INSTALL_DIR and its data were not touched, and it keeps running."
     return
   fi
-  say "Stopping Nela on this server..."
+  say "Stopping Unelora on this server..."
   docker rm -f "$CONNECTOR" "$CONNECTOR_NEXT" >/dev/null 2>&1 || true
   docker stop -t 30 "$HOME_CONTAINER" >/dev/null 2>&1 || true
   for container in "$HOME_CONTAINER" $(docker ps -aq --filter "label=$ROLE_LABEL=helper" 2>/dev/null); do
@@ -461,9 +461,9 @@ uninstall() {
       docker volume rm "$volume" >/dev/null 2>&1 || true
     done
     rm -rf "$AUDIT_DIR"
-    say "Nela is removed from this server, and so is its data."
+    say "Unelora is removed from this server, and so is its data."
   else
-    say "Nela is removed from this server. Your data is kept in the Docker volume $DATA_VOLUME, with its backups, and the audit log in $AUDIT_DIR."
+    say "Unelora is removed from this server. Your data is kept in the Docker volume $DATA_VOLUME, with its backups, and the audit log in $AUDIT_DIR."
     say "To delete the data too, run: $(command_line uninstall --delete-data)"
   fi
 }

@@ -373,7 +373,7 @@ describe("bounded scheduled overlap and run health", () => {
     const alerts: unknown[] = [];
     h.options.onRunFailed = (_run, alert) => alerts.push(alert);
     const routine = h.manager.create({ ...input(), schedule: { type: "interval", everyMinutes: 60, anchorAt: start + 3_600_000 } });
-    const noStart = "Vela's cloud desktop didn't start. Change where this routine runs.";
+    const noStart = "Unelora's cloud desktop didn't start. Change where this routine runs.";
     let thread = 0;
     const attempt = async (error: string) => {
       h.manager.runNow(routine.id); await h.manager.tick();
@@ -396,7 +396,7 @@ describe("bounded scheduled overlap and run health", () => {
   });
 
   it("does not count a run that started before the routine was last changed toward spacing its runs out", () => {
-    const error = "Vela's cloud desktop didn't start. Change where this routine runs.";
+    const error = "Unelora's cloud desktop didn't start. Change where this routine runs.";
     const run = (id: string, createdAt: number) => ({ id, routineId: "r", status: "failed", error, createdAt, finishedAt: createdAt + 50 });
     const afterEdit = [run("a", 150), run("b", 160)];
     const routine = { id: "r", updatedAt: 100 };

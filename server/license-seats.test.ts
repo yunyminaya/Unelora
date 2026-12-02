@@ -115,7 +115,7 @@ describe("seats on a licensed server install", () => {
     expect(replies).toEqual([{
       status: 409,
       body: {
-        error: "This server's plan has 2 seats, and 2 people can already sign in. Add seats from your Nela account, then invite again.",
+        error: "This server's plan has 2 seats, and 2 people can already sign in. Add seats from your Unelora account, then invite again.",
         errorKey: "serverError.seats.full", errorParams: { seats: "2", used: "2" }, code: "seats_full",
       },
     }]);

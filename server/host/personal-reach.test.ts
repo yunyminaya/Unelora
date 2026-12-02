@@ -6,8 +6,8 @@ import { createPersonalReach } from "./personal-reach.ts";
 
 const MIRA = "mira@acme.test";
 const key = (email: string) => `p_${email.replace(/\W/g, "").padEnd(22, "x").slice(0, 22)}`;
-const nela: RosterMember = { id: "vela", name: "Nela", defaultBot: { person: MIRA }, visibility: { people: [MIRA] } };
-const bensNela: RosterMember = { id: "ben-vela", name: "Nela", defaultBot: { person: "ben@acme.test" }, visibility: { people: ["ben@acme.test"] } };
+const nela: RosterMember = { id: "vela", name: "Unelora", defaultBot: { person: MIRA }, visibility: { people: [MIRA] } };
+const bensNela: RosterMember = { id: "ben-vela", name: "Unelora", defaultBot: { person: "ben@acme.test" }, visibility: { people: ["ben@acme.test"] } };
 const sales: RosterMember = { id: "sales", name: "Sales" };
 const archive: RosterMember = { id: "archive", name: "Archive" };
 const payroll: RosterMember = { id: "payroll", name: "Payroll", visibility: { people: ["ben@acme.test"] } };
@@ -26,7 +26,7 @@ function world(acting: string | null = key(MIRA), behind = true) {
   });
 }
 
-describe("a person's own Nela reaching the team's bots", () => {
+describe("a person's own Unelora reaching the team's bots", () => {
   it("reaches only the bots its person may chat with, from a chat private to them", () => {
     expect(world().peers(bots, nela, "mine").map((bot) => bot.id)).toEqual(["sales"]);
     expect(world().reaches(nela, sales, "shared")).toBe(false);
@@ -40,7 +40,7 @@ describe("a person's own Nela reaching the team's bots", () => {
     expect(world().handOnProblem(nela, sales, "mine", "turn")).toBeUndefined();
   });
 
-  it("never names a bot its person cannot see, nor another person's Nela", () => {
+  it("never names a bot its person cannot see, nor another person's Unelora", () => {
     for (const hidden of [payroll, bensNela]) {
       expect(world().hides(nela, hidden)).toBe(true);
       expect(world().refusal(nela, hidden, "mine")).toBe(`No bot with id "${hidden.id}" — call list_bots and copy the exact id from the result`);

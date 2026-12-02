@@ -69,7 +69,7 @@ describe("the managed Caddy", () => {
   });
 
   it("takes a bare public hostname for --domain", () => {
-    expect(normalizeDomainOption(" HTTPS://Vela.Example.com/ ")).toBe("vela.example.com");
+    expect(normalizeDomainOption(" HTTPS://Unelora.Example.com/ ")).toBe("vela.example.com");
     expect(normalizeDomainOption("vela.example.com:443")).toEqual({ error: expect.stringContaining("bare hostname") });
     expect(normalizeDomainOption("localhost")).toEqual({ error: expect.stringContaining("bare hostname") });
     expect(normalizeDomainOption("box.internal")).toEqual({ error: expect.stringContaining("public domain") });

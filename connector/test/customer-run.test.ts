@@ -141,15 +141,15 @@ function desk(fixture: Awaited<ReturnType<typeof server>>, options: { mode?: "cu
   return { desk: made, ran, lines };
 }
 
-describe("a customer-run server: the jobs Nela may run", () => {
-  it("lists seven kinds for Nela and two more for the server's own root, and for neither the two that move the data", () => {
+describe("a customer-run server: the jobs Unelora may run", () => {
+  it("lists seven kinds for Unelora and two more for the server's own root, and for neither the two that move the data", () => {
     expect([...CUSTOMER_RUN_JOBS].sort()).toEqual(["backup", "host-health", "restart", "start", "status", "stop", "update"]);
     expect([...CUSTOMER_RUN_LOCAL_JOBS].sort()).toEqual(["restore", "self-update"]);
     expect(JOB_TYPES.filter((type) => customerRunRefusal(type, "admin") !== null)).toEqual(["restore", "export-disk", "import-disk", "self-update"]);
     expect(JOB_TYPES.filter((type) => customerRunRefusal(type, "local") !== null)).toEqual(["export-disk", "import-disk"]);
   });
 
-  it("refuses Nela replacing the connector or putting old data back, at each of the three checks, and lets the server's own root do both", async () => {
+  it("refuses Unelora replacing the connector or putting old data back, at each of the three checks, and lets the server's own root do both", async () => {
     const jobs = [{ id: "c1", type: "self-update", args: { image: CONNECTOR } }, { id: "r1", type: "restore", args: { backupId: "20261028-104512-3fa9" } }] as Job[];
     const fixture = await server();
     await fixture.install();
@@ -186,7 +186,7 @@ describe("a customer-run server: the jobs Nela may run", () => {
     expect(checkCustomerRunJob({ id: "j2", type: "shell", args: { command: "cat /data" } }, "admin")).toMatchObject({ ok: false, code: "refused_by_mode" });
   });
 
-  it("refuses a start that names an image or settings, and an update to anything but Nela's server image by digest", () => {
+  it("refuses a start that names an image or settings, and an update to anything but Unelora's server image by digest", () => {
     const env = { OMB_CLOUD_ROLE: "team", OMB_CLOUD_MACHINE_ID: "m", OMB_CLOUD_ADMIN_URL: "https://cloud.example.test", OMB_PUBLIC_URL: "https://acme.example.test", OMB_CLOUD_BOOTSTRAP_SECRET: "s".repeat(40) };
     expect(checkJob({ id: "s1", type: "start", args: { image: CLOUD_HOME, env } })).toMatchObject({ ok: true });
     expect(checkCustomerRunJob({ id: "s1", type: "start", args: { image: CLOUD_HOME, env } }, "admin")).toMatchObject({ ok: false, id: "s1", code: "refused_by_mode" });
@@ -236,7 +236,7 @@ describe("a customer-run server: the jobs Nela may run", () => {
 });
 
 describe("a customer-run server: pausing remote management", () => {
-  it("refuses every job from Nela while paused, logs each, and still runs the admin's own", async () => {
+  it("refuses every job from Unelora while paused, logs each, and still runs the admin's own", async () => {
     const fixture = await server();
     await fixture.install();
     let paused = true;
@@ -370,7 +370,7 @@ describe("a customer-run server: its licence", () => {
     return { ...fixture, audit, delivery, writes, licenceExecs, onDisk, audits, said, later: (ms: number) => { clock += ms; } };
   }
 
-  it("saves a licence from Nela's config once, as license.key in the server's data folder, from inside the server's container", async () => {
+  it("saves a licence from Unelora's config once, as license.key in the server's data folder, from inside the server's container", async () => {
     const fixture = await delivering();
     await fixture.delivery.offer(LICENCE);
     expect(fixture.onDisk()).toBe(`${LICENCE}\n`);
@@ -408,7 +408,7 @@ describe("a customer-run server: its licence", () => {
     expect(checkLicence(LICENCE)).toBe(LICENCE);
     expect(fixture.licenceExecs()).toBe(0);
     expect(fixture.onDisk()).toBeUndefined();
-    expect(fixture.lines.some((line) => line.startsWith("ignored the licence in Nela's config: it is not a licence"))).toBe(true);
+    expect(fixture.lines.some((line) => line.startsWith("ignored the licence in Unelora's config: it is not a licence"))).toBe(true);
     expect(fixture.said().length).toBeGreaterThan(0);
     expect(fixture.said().every((what) => what === "refused")).toBe(true);
     expect(JSON.stringify(fixture.audits())).not.toContain("rm -rf");
@@ -446,7 +446,7 @@ describe("a customer-run server: its licence", () => {
     await fixture.delivery.offer(LICENCE);
     expect(fixture.writes()).toBe(0);
     expect(fixture.onDisk()).toBeUndefined();
-    expect(fixture.lines.some((line) => line.startsWith("could not save the licence Nela sent: the audit log cannot be written") && line.endsWith("trying again in 5 minutes"))).toBe(true);
+    expect(fixture.lines.some((line) => line.startsWith("could not save the licence Unelora sent: the audit log cannot be written") && line.endsWith("trying again in 5 minutes"))).toBe(true);
     const checks = fixture.licenceExecs();
     fixture.later(60_000);
     await fixture.delivery.tick();
@@ -524,7 +524,7 @@ describe("a customer-run server: its licence", () => {
     fixture.home.readOnly = true;
     await fixture.delivery.tick();
     expect(fixture.onDisk()).toBeUndefined();
-    expect(fixture.lines.filter((line) => line.startsWith("could not save the licence Nela sent: the home could not save its licence (exit 1"))).toHaveLength(1);
+    expect(fixture.lines.filter((line) => line.startsWith("could not save the licence Unelora sent: the home could not save its licence (exit 1"))).toHaveLength(1);
     expect(fixture.said()).toEqual(["writing", "failed"]);
     fixture.home.readOnly = false;
     await fixture.delivery.tick();
@@ -546,7 +546,7 @@ describe("a customer-run server: its licence", () => {
     expect(fixture.said()).toEqual(["writing", "failed", "writing", "writing"]);
   });
 
-  it("leaves a licence someone pasted in the last few minutes for the server to read first, then writes Nela's", async () => {
+  it("leaves a licence someone pasted in the last few minutes for the server to read first, then writes Unelora's", async () => {
     const fixture = await delivering();
     fixture.docker.folder(fixture.dataDir).files.set(LICENCE_PATH, `${licenceOf("pasted")}\n`);
     fixture.home.pastedJustNow = true;
@@ -576,7 +576,7 @@ describe("a customer-run server: its licence", () => {
     expect(homeReadsCommand("not a digest; rm -rf /").at(-1)).toBe("");
   });
 
-  it("takes the licence from a config Nela signed, through the connection, and from the kept config after a restart", async () => {
+  it("takes the licence from a config Unelora signed, through the connection, and from the kept config after a restart", async () => {
     const fixture = await delivering();
     const admin = new FakeAdmin();
     await admin.listen();
@@ -612,7 +612,7 @@ describe("a customer-run server: the home its owner installed", () => {
   it("attaches to the Compose install, and says in plain words why it cannot when there is none or it was built here", async () => {
     const fixture = await server();
     expect(await standaloneServerPresent(fixture.docker)).toBe(false);
-    expect(await findInstall(fixture.docker)).toEqual({ ok: false, why: "Nela is not installed on this server yet. Install it first with the server's install command, then connect it." });
+    expect(await findInstall(fixture.docker)).toEqual({ ok: false, why: "Unelora is not installed on this server yet. Install it first with the server's install command, then connect it." });
     await fixture.install();
     expect(await standaloneServerPresent(fixture.docker)).toBe(true);
     expect(await findInstall(fixture.docker)).toMatchObject({ ok: true, install: { dataDir: fixture.dataDir } });
@@ -621,13 +621,13 @@ describe("a customer-run server: the home its owner installed", () => {
     expect(await findInstall(built.docker)).toMatchObject({ ok: false, why: expect.stringContaining("was built here") });
   });
 
-  it("will not be enrolled as a server Nela runs where its owner's Nela is already installed: that would start a second one", async () => {
+  it("will not be enrolled as a server Unelora runs where its owner's Unelora is already installed: that would start a second one", async () => {
     const fixture = await server();
     expect(await enrolmentRefusal("operated", fixture.docker)).toBeNull();
-    expect(await enrolmentRefusal("customer-run", fixture.docker)).toContain("Nela is not installed on this server yet.");
+    expect(await enrolmentRefusal("customer-run", fixture.docker)).toContain("Unelora is not installed on this server yet.");
     await fixture.install();
     expect(await enrolmentRefusal("operated", fixture.docker)).toBe(
-      "Nela already runs on this server, installed by its owner. Connecting it this way would start a second Nela beside it. Run the install command again and it connects the one that is here, keeping its data.",
+      "Unelora already runs on this server, installed by its owner. Connecting it this way would start a second Unelora beside it. Run the install command again and it connects the one that is here, keeping its data.",
     );
     expect(await enrolmentRefusal("customer-run", fixture.docker)).toBeNull();
   });
@@ -672,7 +672,7 @@ describe("a customer-run server: the home its owner installed", () => {
     await expect(fixture.adopted.restore("r2", "20200101-000000-aaaa")).rejects.toMatchObject({ code: "not_found" });
   });
 
-  it("keeps three backups for each sender, so Nela's backups never push out one the owner made", async () => {
+  it("keeps three backups for each sender, so Unelora's backups never push out one the owner made", async () => {
     const fixture = await server();
     await fixture.install();
     const mine = (await fixture.adopted.backup("mine", "local")).backup.id;
@@ -768,7 +768,7 @@ describe("a customer-run server: updates go to the server's own updater", () => 
     expect(fixture.docker.calls.filter((call) => !call.startsWith("pull "))).toEqual([]);
   });
 
-  it("maps each way the updater ends to a code, and refuses when the server has no updater or the image is not Nela's", async () => {
+  it("maps each way the updater ends to a code, and refuses when the server has no updater or the image is not Unelora's", async () => {
     for (const [code, expected] of [[1, "update_rolled_back"], [2, "rollback_failed"], [3, "busy"], [4, "update_not_started"], [5, "older_version"], [127, "update_unavailable"], [9, "docker"]] as const) {
       const fixture = await server();
       await fixture.install();
@@ -794,7 +794,7 @@ describe("a customer-run server: updates go to the server's own updater", () => 
   });
 });
 
-describe("a customer-run server: Nela's requests", () => {
+describe("a customer-run server: Unelora's requests", () => {
   async function connected(options: { paused?: () => boolean } = {}) {
     const admin = new FakeAdmin();
     await admin.listen();
@@ -825,7 +825,7 @@ describe("a customer-run server: Nela's requests", () => {
   }
   const bodyOf = (answer: { body: string }) => JSON.parse(answer.body) as unknown;
 
-  it("tells Nela its mode when it enrols and in every heartbeat, and an operated server's enrolment is unchanged", async () => {
+  it("tells Unelora its mode when it enrols and in every heartbeat, and an operated server's enrolment is unchanged", async () => {
     const { admin, record } = await connected();
     expect(admin.boxes.get(record.boxId)!.enroll.mode).toBe("customer-run");
     expect(record.mode).toBe("customer-run");
@@ -882,7 +882,7 @@ describe("a customer-run server: Nela's requests", () => {
 
   it("refuses a pairing, the team summary, the home's own routes and anything with a body, and logs each refusal", async () => {
     const { admin, audits } = await connected();
-    const pairing = JSON.stringify({ label: "Nela dashboard", member: { email: EMAIL, role: "admin" } });
+    const pairing = JSON.stringify({ label: "Unelora dashboard", member: { email: EMAIL, role: "admin" } });
     const refused: [string, string, string?][] = [
       ["POST", "/api/cloud/pairing", pairing], ["GET", "/api/cloud/team/admin"], ["GET", "/api/cloud/health"], ["GET", "/api/health"], ["GET", "/api/seats"],
       ["GET", "/api/bots"], ["GET", "/v1/seats?who=1"], ["POST", "/v1/seats", "{}"], ["GET", "/v1/seats", "{}"], ["DELETE", "/v1/health"], ["GET", "/"],
@@ -909,7 +909,7 @@ describe("a customer-run server: Nela's requests", () => {
     const { admin, record, refusals, handled } = await connected();
     admin.send({ job: admin.signJob(record.boxId, { id: "x1", type: "export-disk", args: {} }) });
     expect(await admin.replyTo("x1", 5_000)).toEqual({
-      id: "x1", ok: false, error: { code: "refused_by_mode", message: "This server is run by its owner, and this is not a job Nela may run on it. The server's admin can read the reason with: nela-connector audit" },
+      id: "x1", ok: false, error: { code: "refused_by_mode", message: "This server is run by its owner, and this is not a job Unelora may run on it. The server's admin can read the reason with: nela-connector audit" },
     });
     admin.send({ job: admin.signJob(record.boxId, { id: "x2", type: "import-disk", args: { url: "https://storage.example.test/d.tar.gz" } }) });
     expect(await admin.replyTo("x2", 5_000)).toMatchObject({ ok: false, error: { code: "refused_by_mode" } });
@@ -929,7 +929,7 @@ describe("a customer-run server: Nela's requests", () => {
     expect(handled.map((job) => job.type)).toEqual(["stop"]);
   });
 
-  it("leaves a server Nela runs as it was: export-disk reaches the desk, and replies and heartbeats pass as made", async () => {
+  it("leaves a server Unelora runs as it was: export-disk reaches the desk, and replies and heartbeats pass as made", async () => {
     const admin = new FakeAdmin();
     await admin.listen();
     cleanups.push(() => admin.close());
@@ -943,7 +943,7 @@ describe("a customer-run server: Nela's requests", () => {
       identity: () => record, log: () => {}, heartbeatMs: 100, random: () => 0, nextCount: () => ++count, heartbeat: async () => beat,
       handle: async (job) => {
         handled.push(job);
-        return { id: job.id, ok: false, error: { code: "transfer_failed", message: `The data could not be sent to Nela (${WRITTEN}).` } };
+        return { id: job.id, ok: false, error: { code: "transfer_failed", message: `The data could not be sent to Unelora (${WRITTEN}).` } };
       },
       refused: (refusal) => refusals.push(refusal),
     });
@@ -951,7 +951,7 @@ describe("a customer-run server: Nela's requests", () => {
     agent.start();
     await until(() => agent.connected);
     admin.send({ job: admin.signJob(record.boxId, { id: "x1", type: "export-disk", args: {} }) });
-    expect(await admin.replyTo("x1", 5_000)).toEqual({ id: "x1", ok: false, error: { code: "transfer_failed", message: `The data could not be sent to Nela (${WRITTEN}).` } });
+    expect(await admin.replyTo("x1", 5_000)).toEqual({ id: "x1", ok: false, error: { code: "transfer_failed", message: `The data could not be sent to Unelora (${WRITTEN}).` } });
     expect(handled.map((job) => job.type)).toEqual(["export-disk"]);
     expect(refusals).toEqual([]);
     await until(() => admin.heartbeats.length >= 1);

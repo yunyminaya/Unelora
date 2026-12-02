@@ -195,8 +195,8 @@ describe.skipIf(!posix)("deploy/install.sh", () => {
   });
 
   it("--check passes a ready server, names every check, and changes nothing", () => {
-    const result = run(["--check", "--domain", "Vela.Example.com"], { env: { FAKE_UID: "1000" } });
-    expect(result.all).toContain("This server is ready for Nela. Nothing was changed.");
+    const result = run(["--check", "--domain", "Unelora.Example.com"], { env: { FAKE_UID: "1000" } });
+    expect(result.all).toContain("This server is ready for Unelora. Nothing was changed.");
     expect(result.status).toBe(0);
     expect(result.fixes).toEqual([]);
     for (const line of [
@@ -210,17 +210,17 @@ describe.skipIf(!posix)("deploy/install.sh", () => {
   });
 
   it.each<[string, Server, RegExp]>([
-    ["Debian", { osRelease: 'PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"\nVERSION_ID="12"\nID=debian\n' }, /^This server runs Debian GNU\/Linux 12 \(bookworm\)\. Nela's installer runs on Ubuntu 22\.04 or 24\.04/],
+    ["Debian", { osRelease: 'PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"\nVERSION_ID="12"\nID=debian\n' }, /^This server runs Debian GNU\/Linux 12 \(bookworm\)\. Unelora's installer runs on Ubuntu 22\.04 or 24\.04/],
     ["an old Ubuntu", { osRelease: 'PRETTY_NAME="Ubuntu 20.04.6 LTS"\nVERSION_ID="20.04"\nID=ubuntu\n' }, /^This server runs Ubuntu 20\.04\.6 LTS\./],
     ["no os-release", { osRelease: null }, /operating system can't be identified/],
     ["an ARM processor", { env: { FAKE_ARCH: "aarch64" } }, /^This server's processor is aarch64\..*pick an x86-64 server\.$/],
-    ["one core", { env: { FAKE_CPUS: "1" } }, /^This server has 1 processor core\. Nela needs at least 2/],
-    ["2 GB of memory", { memoryKb: 2_000_000 }, /^This server has 1\.9 GB of memory\. Nela needs at least 4 GB/],
-    ["a full disk", { env: { FAKE_FREE_GB: "5" } }, /^This server has only 5 GB free at .*Nela needs at least 20 GB/],
+    ["one core", { env: { FAKE_CPUS: "1" } }, /^This server has 1 processor core\. Unelora needs at least 2/],
+    ["2 GB of memory", { memoryKb: 2_000_000 }, /^This server has 1\.9 GB of memory\. Unelora needs at least 4 GB/],
+    ["a full disk", { env: { FAKE_FREE_GB: "5" } }, /^This server has only 5 GB free at .*Unelora needs at least 20 GB/],
     ["no curl", { without: ["curl"] }, /^curl isn't installed\. Run: sudo apt-get install -y curl/],
     ["no Docker", { without: ["docker"] }, /^Docker isn't installed\. Run this again with --install-docker/],
     ["Docker stopped", { env: { FAKE_DOCKER: "" } }, /^Docker is installed but not running\. Start it with: sudo systemctl enable --now docker/],
-    ["an old Docker", { env: { FAKE_DOCKER: "20.10.24" } }, /^Docker 20\.10\.24 is too old; Nela needs Docker 24 or newer/],
+    ["an old Docker", { env: { FAKE_DOCKER: "20.10.24" } }, /^Docker 20\.10\.24 is too old; Unelora needs Docker 24 or newer/],
     ["rootless Docker", { env: { FAKE_SECURITY: '["name=seccomp","name=rootless"]' } }, /^Docker runs in rootless mode here/],
     ["Docker without Compose", { env: { FAKE_COMPOSE: "1" } }, /^Docker is here without its Compose plugin\. Run: sudo apt-get install -y docker-compose-plugin/],
     ["port 80 taken", { env: { FAKE_SS_80: 'LISTEN 0 511 0.0.0.0:80 0.0.0.0:* users:(("nginx",pid=812,fd=6))' } }, /^Port 80 is already in use by nginx\. Stop what uses it \(for example: sudo systemctl disable --now nginx\)/],
@@ -235,8 +235,8 @@ describe.skipIf(!posix)("deploy/install.sh", () => {
     ["AppArmor without its tools", { without: ["apparmor_parser"] }, /^This server is missing AppArmor or its tools/],
     ["this repository's files blocked", { env: { FAKE_BLOCKED: "raw.githubusercontent.com" } }, /^This server can't reach raw\.githubusercontent\.com over HTTPS/],
     ["a clock an hour off", { env: { FAKE_THEIRS: "1794265200" } }, /^This server's clock is 60 minutes off, so HTTPS certificates will be refused\. Run: sudo timedatectl set-ntp true/],
-    ["a release without an image", { env: { FAKE_RELEASE_STATUS: "404" } }, /^Nela v0\.1\.151 has no server image yet/],
-    ["a registry that is throttling", { env: { FAKE_RELEASE_STATUS: "429" } }, /^The image registry ghcr\.io did not say whether it has Nela v0\.1\.151 \(it answered 429\)\. Run this again in a few minutes\.$/],
+    ["a release without an image", { env: { FAKE_RELEASE_STATUS: "404" } }, /^Unelora v0\.1\.151 has no server image yet/],
+    ["a registry that is throttling", { env: { FAKE_RELEASE_STATUS: "429" } }, /^The image registry ghcr\.io did not say whether it has Unelora v0\.1\.151 \(it answered 429\)\. Run this again in a few minutes\.$/],
     ["the latest tag asked for", { env: { OMB_INSTALL_IMAGE: "ghcr.io/yunyminaya/unelora:latest" } }, /^OMB_INSTALL_IMAGE names the latest tag/],
   ])("--check on %s prints the one thing to fix", (_name, server, sentence) => {
     const result = run(["--check", "--domain", "vela.example.com"], server);
@@ -308,7 +308,7 @@ describe.skipIf(!posix)("deploy/install.sh", () => {
 
   it("installs under one folder, pinned to the newest release, and says how the first admin signs in", () => {
     const result = run(["--domain", "vela.example.com", "--email", "owner@example.com"]);
-    expect(result.all).toContain("Nela is running at https://vela.example.com");
+    expect(result.all).toContain("Unelora is running at https://vela.example.com");
     expect(result.status).toBe(0);
     expect(readFileSync(join(result.install, ".env"), "utf8")).toContain("DOMAIN=vela.example.com\nOMB_IMAGE=ghcr.io/yunyminaya/unelora:v0.1.151\nOMB_SIGNIN_EMAILS=owner@example.com\n");
     expect(statSync(join(result.install, ".env")).mode & 0o777).toBe(0o600);
@@ -413,7 +413,7 @@ describe.skipIf(!posix)("deploy/install.sh", () => {
     expect(readFileSync(join(connector, "code"), "utf8")).toBe(CODE);
   });
 
-  it("with a code, checks that Nela is reachable and hands the code to the connector's own installer, unchanged", () => {
+  it("with a code, checks that Unelora is reachable and hands the code to the connector's own installer, unchanged", () => {
     const blocked = run(["--check", "--domain", "vela.example.com", CODE], { env: { FAKE_BLOCKED: "admin.example.test" } });
     expect(blocked.fixes).toEqual(["This server can't reach admin.example.test over HTTPS (port 443). Allow outbound HTTPS to them in your firewall, then run this again."]);
     const connectorScript = readFileSync(join(ROOT, "connector", "install.sh"), "utf8");
@@ -423,7 +423,7 @@ describe.skipIf(!posix)("deploy/install.sh", () => {
     expect(script).toContain('curl -fsSL --max-time 60 "$ADMIN_URL/install.sh"');
     const missing = run(["--domain", "vela.example.com", CODE]);
     expect(missing.status).toBe(1);
-    expect(missing.stderr).toContain("Nela is installed and running here, but the connector's installer could not be downloaded from https://admin.example.test. Nothing needs reinstalling");
+    expect(missing.stderr).toContain("Unelora is installed and running here, but the connector's installer could not be downloaded from https://admin.example.test. Nothing needs reinstalling");
     expect(existsSync(join(missing.install, "data"))).toBe(true);
   });
 
@@ -464,7 +464,7 @@ describe.skipIf(!posix)("deploy/install.sh", () => {
     for (const bad of ["not-a-licence", "omb1.only-one-part", "omb1.a.b; rm -rf /", "omb1.a.b\nOMB_IMAGE=evil"]) {
       const result = run(["--domain", "vela.example.com"], { env: { OMB_LICENSE_KEY: bad } });
       expect(result.status, bad).toBe(1);
-      expect(result.stderr).toContain("OMB_LICENSE_KEY doesn't look like a Nela licence.");
+      expect(result.stderr).toContain("OMB_LICENSE_KEY doesn't look like a Unelora licence.");
       expect(result.all).not.toContain(bad);
       expect(existsSync(result.install), bad).toBe(false);
     }
@@ -480,7 +480,7 @@ describe.skipIf(!posix)("deploy/install.sh", () => {
     const before = statSync(join(first.install, "data"));
     const listening = 'LISTEN 0 4096 0.0.0.0:80 0.0.0.0:* users:(("docker-proxy",pid=9,fd=4))';
     const second = run([], { env: { FAKE_SS_80: listening, FAKE_SS_443: listening, FAKE_OURS: "c1", FAKE_RELEASE: "v0.1.152" } }, { dir: first.dir });
-    expect(second.all).toContain("Nela is running at https://vela.example.com");
+    expect(second.all).toContain("Unelora is running at https://vela.example.com");
     expect(second.status).toBe(0);
     expect(readFileSync(env, "utf8").split("\n").filter((line) => /^[A-Z_]+=/.test(line))).toEqual([
       "OMB_SIGNIN_SMTP_URL=smtps://mail.example.com", "DOMAIN=vela.example.com", "OMB_IMAGE=ghcr.io/yunyminaya/unelora:v0.1.152", "COMPOSE_FILE=compose.yaml:compose.box.yaml",
@@ -495,11 +495,11 @@ describe.skipIf(!posix)("deploy/install.sh", () => {
   it("says so when the server does not come up, or HTTPS does not answer", () => {
     const sick = run(["--domain", "vela.example.com"], { env: { FAKE_HEALTH: "starting", OMB_INSTALL_HEALTH_WAIT_S: "10" } });
     expect(sick.status).toBe(1);
-    expect(sick.stderr).toContain("Nela started but did not report healthy within 10 seconds.");
+    expect(sick.stderr).toContain("Unelora started but did not report healthy within 10 seconds.");
     const noCertificate = run(["--domain", "vela.example.com"], { env: { FAKE_HTTPS: "", OMB_INSTALL_HTTPS_WAIT_S: "10" } });
     expect(noCertificate.status).toBe(1);
-    expect(noCertificate.stderr).toContain("Nela is running, but https://vela.example.com did not answer within 10 seconds, usually because the certificate could not be issued.");
-    expect(noCertificate.all).not.toContain("Nela is running at");
+    expect(noCertificate.stderr).toContain("Unelora is running, but https://vela.example.com did not answer within 10 seconds, usually because the certificate could not be issued.");
+    expect(noCertificate.all).not.toContain("Unelora is running at");
   });
 
   it("gives what it makes fixed modes whatever the umask it is started with, and closes a folder others could change", () => {
@@ -536,7 +536,7 @@ describe.skipIf(!posix)("deploy/install.sh", () => {
 
   it("--uninstall stops the server and keeps the data, saying where it is", () => {
     const nothing = run(["--uninstall"]);
-    expect(nothing.stderr).toContain("Nela isn't installed in");
+    expect(nothing.stderr).toContain("Unelora isn't installed in");
     const installed = run(["--domain", "vela.example.com"]);
     writeFileSync(join(installed.install, "data", "messages.db"), "chats");
     const result = run(["--uninstall"], { env: { FAKE_CONNECTOR: "c9" } }, { dir: installed.dir });
@@ -547,7 +547,7 @@ describe.skipIf(!posix)("deploy/install.sh", () => {
     ]);
     expect(result.stdout).toContain(`Your data is kept in ${result.install}/data, your settings in ${result.install}/.env and the HTTPS certificates in ${result.install}/caddy.`);
     expect(result.stdout).toContain("This command never deletes your data.");
-    expect(result.stdout).toContain("This server is still connected to Nela.");
+    expect(result.stdout).toContain("This server is still connected to Unelora.");
     expect(readFileSync(join(result.install, "data", "messages.db"), "utf8")).toBe("chats");
     for (const file of [".env", "compose.yaml", "Caddyfile"]) expect(existsSync(join(result.install, file)), file).toBe(true);
     expect(script).not.toMatch(/down[^\n]*(-v\b|--volumes)/);
@@ -571,11 +571,11 @@ describe.skipIf(!posix)("deploy/install.sh", () => {
   it("says so, and does not finish, when the sandbox does not hold or the server cannot be prepared", () => {
     const failed = run(["--domain", "vela.example.com"], { env: { FAKE_BOX_CHECK: BOX_FAILED } });
     expect(failed.status).toBe(1);
-    expect(failed.stderr).toContain("Nela is running, but its sandbox self-check did not show that a bot cannot read the server's settings (config-hidden)");
-    expect(failed.all).not.toContain("Nela is running at");
+    expect(failed.stderr).toContain("Unelora is running, but its sandbox self-check did not show that a bot cannot read the server's settings (config-hidden)");
+    expect(failed.all).not.toContain("Unelora is running at");
     const silent = run(["--domain", "vela.example.com"], { env: { FAKE_BOX_CHECK: '{"box":"bwrap","failed":[],"results":[]}' } });
     expect(silent.status).toBe(1);
-    expect(silent.stderr).toContain("Nela is running, but its bots' sandbox gave no answer to its self-check");
+    expect(silent.stderr).toContain("Unelora is running, but its bots' sandbox gave no answer to its self-check");
     const off = run(["--domain", "vela.example.com"], { env: { FAKE_BOX_CHECK: '{"box":"off","reason":"userns-refused"}' } });
     expect(off.stderr).toContain("gave no answer to its self-check");
     const refused = run(["--domain", "vela.example.com"], { env: { FAKE_PREPARE: "1" } });
@@ -599,7 +599,7 @@ describe.skipIf(!posix)("deploy/install.sh", () => {
     expect(result.status).toBe(0);
     expect(result.stdout).toContain(`  note  The sandbox's self-check did not pass ${id} (exit null).`);
     expect(result.stdout).toContain("The bots' sandbox is on:");
-    expect(result.all).toContain("Nela is running at https://vela.example.com");
+    expect(result.all).toContain("Unelora is running at https://vela.example.com");
   });
 
   it.each([
@@ -611,9 +611,9 @@ describe.skipIf(!posix)("deploy/install.sh", () => {
   ])("stops when %s fails", (id) => {
     const result = run(["--domain", "vela.example.com"], { env: { FAKE_BOX_CHECK: box([{ id, ok: false, detail: "sees 4 entries" }, hidden, { id: "keyring-denied", ok: false, detail: "exit null" }]) } });
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain(`Nela is running, but its bots' sandbox failed its self-check: ${id} (sees 4 entries). Bots are not safely separated from the server.`);
+    expect(result.stderr).toContain(`Unelora is running, but its bots' sandbox failed its self-check: ${id} (sees 4 entries). Bots are not safely separated from the server.`);
     expect(result.stdout).toContain("  note  The sandbox's self-check did not pass keyring-denied (exit null).");
-    expect(result.all).not.toContain("Nela is running at");
+    expect(result.all).not.toContain("Unelora is running at");
   });
 
   it("stops when config.json is readable, and takes a check's own severity over its list", () => {
@@ -629,8 +629,8 @@ describe.skipIf(!posix)("deploy/install.sh", () => {
 
   it("takes the sandbox's files and update.sh from the installed version's tag, from main only when the tag has none, and says which", () => {
     const tagged = run(["--domain", "vela.example.com"]);
-    expect(tagged.stdout).toContain("  note  The sandbox's files are Nela v0.1.151's own.");
-    expect(tagged.stdout).toContain("  note  update.sh is Nela v0.1.151's own.");
+    expect(tagged.stdout).toContain("  note  The sandbox's files are Unelora v0.1.151's own.");
+    expect(tagged.stdout).toContain("  note  update.sh is Unelora v0.1.151's own.");
     expect(tagged.calls.some((call) => call.includes(`${FILES}/main/`))).toBe(false);
     const fallback = run(["--domain", "vela.example.com"], { env: { FAKE_SOURCE: "main-only" } });
     expect(fallback.status).toBe(0);
@@ -640,7 +640,7 @@ describe.skipIf(!posix)("deploy/install.sh", () => {
     expect(order).toEqual(["tag", "main"]);
     expect(fallback.calls.filter((call) => call.includes("/v0.1.151/") && call.includes("compose.box.yaml"))).toEqual([]);
     const stable = run(["--domain", "vela.example.com"], { env: { FAKE_STABLE: "200", FAKE_IMAGE_VERSION: "0.1.160" } });
-    expect(stable.stdout).toContain("  note  The sandbox's files are Nela v0.1.160's own.");
+    expect(stable.stdout).toContain("  note  The sandbox's files are Unelora v0.1.160's own.");
     const unlabelled = run(["--domain", "vela.example.com"], { env: { FAKE_IMAGE_VERSION: "" } });
     expect(unlabelled.stdout).toContain("  note  The sandbox's files are the newest in the repository.");
     const copy = run(["--domain", "vela.example.com"], { env: { OMB_INSTALL_SOURCE: "https://mirror.example.test/omb" } });
@@ -660,7 +660,7 @@ describe.skipIf(!posix)("deploy/install.sh", () => {
     expect(asked.docker.some((call) => call.includes("box-check"))).toBe(false);
     const old = run(["--domain", "vela.example.com"], { env: { FAKE_IMAGE_ENV: '["PATH=/usr/bin","HOME=/data"]' } });
     expect(old.status).toBe(0);
-    expect(old.stdout).toContain("note  This Nela version has no bots' sandbox yet. Run this command again after updating to a version that has it.");
+    expect(old.stdout).toContain("note  This Unelora version has no bots' sandbox yet. Run this command again after updating to a version that has it.");
     expect(readFileSync(join(old.install, ".env"), "utf8")).not.toContain("COMPOSE_FILE=");
     expect(old.calls.some((call) => call.includes("deploy/box/"))).toBe(false);
   });

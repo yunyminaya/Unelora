@@ -18,7 +18,7 @@ result picked by a marker in its prompt (`FAKE_CLAUDE_MARKER_REPLIES`).
 
 Expected:
 
-- Nela, hidden from the sidebar for the whole scenario, has the one default
+- Unelora, hidden from the sidebar for the whole scenario, has the one default
   routine, "Keep an eye on my day", with checks, `read-and-draft` and
   `deliver: brief`.
 - The first open of the day, with nothing for the person yet, posts no brief,
@@ -30,7 +30,7 @@ Expected:
   defused. It runs at `--permission-mode default`, and its system prompt has no
   recent work. Only Gmail and Calendar reads reach the service, and none names
   an account.
-- The 10-minute reminder, the prep card and the brief rows appear in Nela's
+- The 10-minute reminder, the prep card and the brief rows appear in Unelora's
   chat, and the brief's notification names that chat. The brief is edited in
   place, not posted twice.
 - The same mail again is nothing new: there is no second turn.
@@ -38,7 +38,7 @@ Expected:
   dismissed sender as records.
 - A Gmail error is a failed check, never "nothing new": the routine shows
   `checkTrouble` and the brief says to reconnect Gmail.
-- A Nela limited to some Gmail accounts names one of them in every Gmail
+- A Unelora limited to some Gmail accounts names one of them in every Gmail
   read. While the service's account list fails after the connected check, the
   reads name the first allowed account; once it answers again, the next check
   asks it afresh and reads the allowed account that is active.
@@ -51,7 +51,7 @@ Expected:
   and Unelora's answerer, and Gmail's answer reaches it as records. A later
   ordinary turn's conversation search does not find the run.
 
-## Nela as the owner
+## Unelora as the owner
 
 ```sh
 pnpm exec vitest run server/host/proactive-nela.test.ts
@@ -61,27 +61,27 @@ Each step starts the store, the routines and the proactive side from the files
 on disk, as a restart does, with a stand-in for connected apps and no model.
 Expected:
 
-- A new install's Nela is its Chief and gets the one watch. On an install
-  where Nela came after the Chief, the watch is made on Nela.
-- An existing install's watch moves from the Chief to Nela once: same id,
+- A new install's Unelora is its Chief and gets the one watch. On an install
+  where Unelora came after the Chief, the watch is made on Unelora.
+- An existing install's watch moves from the Chief to Unelora once: same id,
   paused if it was paused, the edited instructions, the checks' state file
-  unchanged, the day's run count kept. The brief's home becomes Nela's chat,
+  unchanged, the day's run count kept. The brief's home becomes Unelora's chat,
   its intro shows again, and the Chief keeps its past card. Starting again
   changes nothing, and a routine the person puts back on the Chief stays there.
   A `watch.json` from before the handover still hands over once.
 - A restart after the routine moved but before the brief and `watch.json`
   followed finishes the handover with no second watch.
-- With a watch already on Nela, the Chief's is kept and Nela's own is
+- With a watch already on Unelora, the Chief's is kept and Unelora's own is
   paused; a paused watch stays paused and nothing else is left on. A queued run
   holds the handover until it ends. A frozen computer hands nothing over.
-- Nela hidden from the sidebar gets the brief card, its notification, the
+- Unelora hidden from the sidebar gets the brief card, its notification, the
   first-open answer and the add-a-key card; today's earlier card stays in the
   Chief's chat.
 - On a Team Cloud there is no watch and nothing is handed over, and a member's
-  Nela is never the proactive bot, so its briefing routine reads nothing.
-- A move to My Cloud leaves an untouched Nela behind while its watch is
-  exactly as the server made it, and carries Nela with the watch once the
-  person changed it, even when nobody opened Nela. A send that carries no
+  Unelora is never the proactive bot, so its briefing routine reads nothing.
+- A move to My Cloud leaves an untouched Unelora behind while its watch is
+  exactly as the server made it, and carries Unelora with the watch once the
+  person changed it, even when nobody opened Unelora. A send that carries no
   routines is unchanged. On My Cloud the arrived watch is the only one on, and
   My Cloud's own is paused.
 
@@ -113,7 +113,7 @@ cap, busy bots, and Run now. The others:
 2. Serve the renderer against it:
    `OMB_PORT=<fixture port> pnpm exec vite --port 19872 --strictPort`.
 3. Open `http://127.0.0.1:19872/` in a headless Chromium. Dismiss the welcome
-   tour, then open Nela's chat and Automations. In the chat, the cards are
+   tour, then open Unelora's chat and Automations. In the chat, the cards are
    `[data-widget]` elements.
 
 Not verified this way: a real Google account. The Composio slugs and answer

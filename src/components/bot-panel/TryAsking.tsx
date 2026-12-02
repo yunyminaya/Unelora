@@ -5,7 +5,7 @@ import { HELPER_ASK_KEYS } from "../HelperIntro";
 import { Card } from "./rows";
 import { useStoreDispatch } from "@/state/store-select";
 
-/** Nela's example asks, in its panel (Simple mode): a tap sends one in the open conversation. */
+/** Unelora's example asks, in its panel (Simple mode): a tap sends one in the open conversation. */
 export function TryAsking({ bot }: { bot: Bot }) {
   const dispatch = useStoreDispatch();
   const advanced = useAdvancedMode();

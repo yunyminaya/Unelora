@@ -58,7 +58,7 @@ test("Files channels answer this computer's own window only, and share only a fo
   assert.equal(await handlers.get("files:pick")({}), null);
   await assert.rejects(handlers.get("files:check")({}, "not a list"));
   await handlers.get("files:open")({}, { outputs: true });
-  assert.deepEqual(opened, [join(dir, "documents", "Nela")]);
+  assert.deepEqual(opened, [join(dir, "documents", "Unelora")]);
   // before-quit runs twice when quitting: closing again must not throw.
   installed.close();
   assert.doesNotThrow(() => installed.close());
@@ -75,7 +75,7 @@ test("Files starts when the Documents folder can't be found, and keeps bot outpu
     cloudAccount: () => ({ openDashboard: async () => {} }), localDataDir: join(dir, "home", ".unelora"),
   });
   t.after(() => { installed.close(); rmSync(dir, { recursive: true, force: true }); });
-  const outputs = join(dir, "home", "Documents", "Nela");
+  const outputs = join(dir, "home", "Documents", "Unelora");
   assert.equal((await handlers.get("files:state")({})).outputs.dir, outputs);
   await handlers.get("files:open")({}, { outputs: true });
   assert.deepEqual(opened, [outputs]);

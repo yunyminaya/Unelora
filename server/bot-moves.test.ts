@@ -105,7 +105,7 @@ describe("My Cloud holding a bot while it moves into a team", () => {
 describe("a bot moving from this computer to My Cloud", () => {
   const MY_CLOUD = { id: MY_CLOUD_TEAM, name: "My Cloud" };
   function here() {
-    const bots = new Map<string, Record<string, unknown>>([["scout", { id: "scout", name: "Scout" }], ["pip", { id: "pip", name: "Pip" }], ["vela", { id: "vela", name: "Vela", defaultBot: { v: 1 } }]]);
+    const bots = new Map<string, Record<string, unknown>>([["scout", { id: "scout", name: "Scout" }], ["pip", { id: "pip", name: "Pip" }], ["vela", { id: "vela", name: "Unelora", defaultBot: { v: 1 } }]]);
     const groups = [{ id: "both", memberIds: ["scout", "pip"], dm: false }, { id: "alone", memberIds: ["scout", "vela"], dm: false }];
     const routines = [{ id: "brief", botId: "scout", enabled: true }];
     const removed: string[] = [];

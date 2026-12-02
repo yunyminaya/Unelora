@@ -180,7 +180,7 @@ describe("Show in folder for a file outside the workspace", () => {
     vi.stubGlobal("window", { ogb: { revealInFolder: vi.fn(), remoteClient: { active: false } } });
     try {
       expect(render("/Users/vela/_draft/ollama-gen.js")).toContain("Show in folder");
-      expect(render("C:\\Users\\Vela\\_draft\\ollama-gen.js")).toContain("Show in folder");
+      expect(render("C:\\Users\\Unelora\\_draft\\ollama-gen.js")).toContain("Show in folder");
       for (const filePath of ["_draft/ollama-gen.js", "\\\\server\\share\\ollama-gen.js"]) {
         expect(render(filePath)).not.toContain("Show in folder");
         expect(render(filePath)).toContain(`>${filePath}</code>`);

@@ -1,5 +1,5 @@
-// Installs a saved app as a launcher of its own on this computer: a bundle in ~/Applications/Nela Apps on macOS, a
-// Start menu shortcut in "Nela Apps" on Windows, a desktop entry in ~/.local/share/applications on Linux, and, when
+// Installs a saved app as a launcher of its own on this computer: a bundle in ~/Applications/Unelora Apps on macOS, a
+// Start menu shortcut in "Unelora Apps" on Windows, a desktop entry in ~/.local/share/applications on Linux, and, when
 // asked, a copy of it on the Desktop. Each one opens unelora://app/<id>?window=1: the app in a window of its own.
 //
 // Security invariants: nothing is written outside those folders, the Desktop folder, this app's own data folder and,
@@ -18,7 +18,7 @@ const MANIFEST = "installed.json";
 /**
  * `platform`, `path` (the platform's flavour), `home`, `userData` (this app's data folder), `appData` (Windows roaming
  * folder), `desktop` (the Desktop folder on macOS and Windows; Linux asks xdg-user-dir), `dataHome` (Linux XDG data
- * folder), `executable` (Nela's own executable or AppImage), `hostBundleId` (Nela's macOS bundle id), `enabled`
+ * folder), `executable` (Unelora's own executable or AppImage), `hostBundleId` (Unelora's macOS bundle id), `enabled`
  * (false in an unpackaged build), and the effects: `fs` (node:fs/promises shape), `run(file, args)` resolving
  * `{ code, stdout }`, `shell` (Electron's: `trashItem`, `writeShortcutLink`, `readShortcutLink`), `resizePng(png, side)`
  * returning a PNG or null, `log(line)`.
@@ -392,7 +392,7 @@ export function createAppInstaller(options) {
       return removed;
     }),
 
-    /** Windows and Linux launchers name Nela's executable: after it moved (a new AppImage, another install folder)
+    /** Windows and Linux launchers name Unelora's executable: after it moved (a new AppImage, another install folder)
      * each one is written again with the current one. */
     refreshTargets: () => serial(async () => {
       if (!enabled || platform === "darwin") return [];

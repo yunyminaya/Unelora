@@ -12,7 +12,7 @@ import type { TeamsAction } from "@/lib/teams-whats-new";
  * of "This computer and My Cloud together". */
 export type PlanSlide = "pro" | "team";
 export type WhatsNewSlide = PlanSlide | "apps" | "publish" | "cloudNews" | "teamNews" | "together";
-/** Who the account is to Nela Cloud: no plan, a plan of its own, in a team, or something else (being bought, needing
+/** Who the account is to Unelora Cloud: no plan, a plan of its own, in a team, or something else (being bought, needing
  * attention, not checked). Null until the sign-in is restored and checked. */
 export type WhatsNewAudience = "none" | "own" | "team" | "other";
 

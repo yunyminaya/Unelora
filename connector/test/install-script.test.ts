@@ -74,7 +74,7 @@ describe("install.sh", () => {
     for (const bashism of [/\[\[/, /\bfunction\s+\w+/, /\blocal\s/, /<<</, /\$\{[A-Za-z_]+\[/, /\bsource\s/, /&>/]) expect(script, String(bashism)).not.toMatch(bashism);
   });
 
-  it("names the same Docker objects, labels and profiles as the connector, and waits for Nela to fill in its address and image", () => {
+  it("names the same Docker objects, labels and profiles as the connector, and waits for Unelora to fill in its address and image", () => {
     const value = (name: string) => new RegExp(`^${name}=(\\S+)$`, "m").exec(script)?.[1];
     expect(value("CONNECTOR")).toBe(NAMES.connector);
     expect(value("CONNECTOR_NEXT")).toBe(NAMES.connectorNext);
@@ -87,7 +87,7 @@ describe("install.sh", () => {
     expect(value("SECCOMP")).toBe(SECCOMP_FILE);
     expect(script).toContain('ADMIN_URL="${NELA_ADMIN_URL:-@NELA_ADMIN_URL@}"');
     expect(script).toContain('CONNECTOR_IMAGE="${NELA_CONNECTOR_IMAGE:-@NELA_CONNECTOR_IMAGE@}"');
-    expect(script).toContain(`say "Connected. Your server shows up in Nela in a minute, for your team's Owner to accept."`);
+    expect(script).toContain(`say "Connected. Your server shows up in Unelora in a minute, for your team's Owner to accept."`);
     expect(script).toContain(`com.nela.instance=$instance`);
     expect(script).toContain("--restart unless-stopped --network host");
     expect(script).toContain("-v /var/run/docker.sock:/var/run/docker.sock -v \"$STATE_VOLUME:/state\" -v \"$ETC_DIR:/etc/nela:ro\" -v \"$AUDIT_DIR:/var/log/nela\"");
@@ -119,7 +119,7 @@ describe("install.sh", () => {
       `docker volume rm ${NAMES.dataVolume}`, `docker volume rm ${NAMES.snapshotVolume}`,
       "docker volume rm nela-backup-20261028-000000-ab12", "docker volume rm nela-backup-20261029-000000-cd34",
     ]));
-    expect(deleted.stdout).toContain("Nela is removed from this server, and so is its data.");
+    expect(deleted.stdout).toContain("Unelora is removed from this server, and so is its data.");
     expect(existsSync(deleted.audit)).toBe(false);
     for (const typo of [["uninstall", "--delete-dat"], ["uninstall", "--delete-data=yes"], ["uninstall", "-f"]]) {
       const refused = run(typo);
@@ -129,19 +129,19 @@ describe("install.sh", () => {
     }
   });
 
-  it.skipIf(!posix)("says in plain words what to run instead: as root, from Nela's own command, with a code as Nela shows it", () => {
+  it.skipIf(!posix)("says in plain words what to run instead: as root, from Unelora's own command, with a code as Unelora shows it", () => {
     const user = run(["MB-1A2B-3C4D"], { uid: 1000 });
     expect(user.status).toBe(1);
     expect(user.stderr).toContain("Please run this as root: put sudo before sh, like this: curl -fsSL https://cloud.example.test/install.sh | sudo sh -s -- MB-1A2B-3C4D");
     expect(run(["uninstall"], { uid: 1000 }).stderr).toContain("Please run this as root");
     const copied = run(["MB-1A2B-3C4D"], { env: { NELA_ADMIN_URL: "", NELA_CONNECTOR_IMAGE: "" } });
-    expect(copied.stderr).toContain("This installer was not downloaded from Nela. Copy the install command from Nela and run that.");
+    expect(copied.stderr).toContain("This installer was not downloaded from Unelora. Copy the install command from Unelora and run that.");
     const odd = run(["MB-1A2B;reboot"]);
-    expect(odd.stderr).toContain("That code doesn't look right. Copy the install command from Nela again.");
+    expect(odd.stderr).toContain("That code doesn't look right. Copy the install command from Unelora again.");
     expect(odd.calls).toEqual([]);
   });
 
-  it("starts a customer-run connector with its mode and the updater's folder, and only where Nela is already installed", () => {
+  it("starts a customer-run connector with its mode and the updater's folder, and only where Unelora is already installed", () => {
     expect(script).toContain('set -- "$@" -e NELA_MODE=customer-run -v "$UPDATE_DIR:/var/lib/nela/update"');
     expect(PATHS.update).toBe("/var/lib/nela/update");
     expect(script).toContain('INSTALL_DIR="${NELA_INSTALL_DIR:-/opt/unelora}"');
@@ -149,14 +149,14 @@ describe("install.sh", () => {
     expect(script).toContain("ExecStart=$SBIN_DIR/$UPDATE_RUNNER");
   });
 
-  it.skipIf(!posix)("refuses --customer-run where Nela is not installed, before touching a thing", () => {
+  it.skipIf(!posix)("refuses --customer-run where Unelora is not installed, before touching a thing", () => {
     const refused = run(["--customer-run", "MB-1A2B-3C4D"]);
     expect(refused.status).toBe(1);
-    expect(refused.stderr).toContain(`Nela isn't installed in ${refused.install} yet. Install it first with the server's install command, then run this again to connect it.`);
+    expect(refused.stderr).toContain(`Unelora isn't installed in ${refused.install} yet. Install it first with the server's install command, then run this again to connect it.`);
     expect(refused.calls).toEqual([]);
   });
 
-  it.skipIf(!posix)("disconnecting a server its owner installed removes the connector and the updater, and leaves that Nela and its data alone", () => {
+  it.skipIf(!posix)("disconnecting a server its owner installed removes the connector and the updater, and leaves that Unelora and its data alone", () => {
     const result = run(["uninstall", "--delete-data"], { ownServer: true });
     expect(result.status, result.stderr).toBe(0);
     expect(result.calls).toContain(`docker rm -f ${NAMES.connector} ${NAMES.connectorNext}`);
@@ -164,7 +164,7 @@ describe("install.sh", () => {
     expect(readFileSync(join(result.install, "data", "chats.json"), "utf8")).toBe("theirs");
     expect(existsSync(join(result.install, "compose.yaml"))).toBe(true);
     for (const gone of [result.update, join(result.sbin, "nela-update-runner"), join(result.systemd, "nela-update.path"), join(result.systemd, "nela-update.service")]) expect(existsSync(gone), gone).toBe(false);
-    expect(result.stdout).toContain(`Your Nela in ${result.install} and its data were not touched, and it keeps running.`);
+    expect(result.stdout).toContain(`Your Unelora in ${result.install} and its data were not touched, and it keeps running.`);
     expect(existsSync(join(result.apparmor, APPARMOR_PROFILE))).toBe(true);
   });
 });

@@ -3,7 +3,7 @@ import { initialState, reducer, type AppState, type Bot, type BotAnnouncement, t
 import { departmentUnread, folderUnreadThreadIds, markDepartmentRead, markFolderRead } from "./folder-read";
 
 const bot: Bot = {
-  id: "vela", threadId: "elsewhere", name: "Vela", title: "", description: "", notifications: true,
+  id: "vela", threadId: "elsewhere", name: "Unelora", title: "", description: "", notifications: true,
   color: "green", unread: true, messages: [], modelSelection: { instanceId: "fake", model: "test" },
   projects: [{ id: "archive", name: "Archived" }, { id: "work", name: "Work" }],
   tasks: [

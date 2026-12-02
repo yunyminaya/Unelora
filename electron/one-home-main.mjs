@@ -3,7 +3,7 @@
 // Cloud ends (one-home-again.mjs). The Admin's word decides: a move starts only for an account it lets move, to a Cloud
 // that is ready, and a Cloud it holds after it ended brings everything home, as does its word that the Cloud this computer
 // moved to is gone while My Cloud is another (`gone`). The person's own
-// choice to keep this computer's bots here (Settings → Nela Cloud, Advanced) is kept beside the journal.
+// choice to keep this computer's bots here (Settings → Unelora Cloud, Advanced) is kept beside the journal.
 import { createHash } from "node:crypto";
 import { createReadStream, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -129,7 +129,7 @@ async function answer(response) {
  *   clean?: import("./clean-workspace.mjs").CleanWorkspace | null,
  * }} deps `accountsHere`: how many accounts are signed in on this device: with more than one, which Cloud this computer's bots
  * belong in is the person's to say, so no first move starts by itself. `localRequest`: this computer's server, as its owner (main adds the owner's header), and only its own copy while `clean`
- * (the clean workspace) runs. `account`: the Nela
+ * (the clean workspace) runs. `account`: the Unelora
  * Cloud sign-in (cloud-account.mjs). `journal`: where the move's journal is kept, journalFile by default; `keep`: the
  * person's choice to keep this computer's bots here, one-home-keep.json beside it by default. `openTeam`:
  * shows a team's page, where a bot moved into it from My Cloud now lives (team-move-main.mjs, whose journal is
@@ -210,7 +210,7 @@ export function installOneHome({ localRequest: anyServer, clean = null, account,
   const again = createHomeAgain({
     async exportGrant() {
       const asked = await account()?.exportHome({ installation: (await installation()) ?? undefined });
-      if (!asked) throw new Error("Sign in to Nela Cloud first.");
+      if (!asked) throw new Error("Sign in to Unelora Cloud first.");
       // The code goes only to the Cloud this computer moved to.
       if ("grant" in asked && asked.grant.origin !== cloudOrigin()) throw new Error("This is not the Cloud this computer moved to.");
       return asked;
@@ -372,7 +372,7 @@ export function installOneHome({ localRequest: anyServer, clean = null, account,
      * session is read every minute for it, as when the window is in front (cloud-account.mjs `attended`). */
     underWay: () => { const moving = parseJournal(journal.read()); const bot = teamMove.view()?.phase;
       return Boolean(moving && !moving.paused && !["done", "back"].includes(moving.phase)) || Boolean(bot && !["done", "failed"].includes(bot)) || botMove.moving().length > 0; },
-    /** Goes on with the move, and with any bot moving into a team: at launch, and whenever the Nela Cloud sign-in changes. */
+    /** Goes on with the move, and with any bot moving into a team: at launch, and whenever the Unelora Cloud sign-in changes. */
     kick: () => {
       void teamMove.kick();
       void botMove.kick();

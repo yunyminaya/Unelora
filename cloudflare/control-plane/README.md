@@ -325,7 +325,7 @@ platform, the purpose, the environment and timestamps (`migrations/0008`, `0017`
 `0018`).
 
 **Cloud homes** (`src/push-cloud-homes.ts`; the design in `docs/phone-push.md`,
-"Cloud homes"). A Nela Cloud home has no installation credential; the Admin
+"Cloud homes"). A Unelora Cloud home has no installation credential; the Admin
 that runs it checks the home's own signature and relays its calls here, keyed
 by the home's machine id:
 
@@ -709,9 +709,9 @@ the same Cloudflare user share its 1,200 requests per five minutes. On
 Workers Free, three accounts with `OMB_CLEANUP_SWEEP_LIMIT` 3 use the whole
 50-subrequest budget; a fourth needs the limit at 2.
 
-### Nela Relay
+### Unelora Relay
 
-Phones reach a desktop through Nela Relay, end-to-end encrypted: the relay passes sealed bytes and can't open them
+Phones reach a desktop through Unelora Relay, end-to-end encrypted: the relay passes sealed bytes and can't open them
 (`companion/src/e2e/README.md`). This Worker only lets a computer onto the relay. It mints a 12-hour host token signed
 with Ed25519; the relay holds only the public key and checks tokens offline, so it can't mint one itself.
 

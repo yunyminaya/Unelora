@@ -11,7 +11,7 @@ import { lanAddresses } from "../src/listener.ts";
 
 describe("hostedCompanionUrl", () => {
   it("normalizes one explicit HTTPS origin", () => {
-    expect(hostedCompanionUrl("  https://Vela.Example/  ")).toBe("https://vela.example");
+    expect(hostedCompanionUrl("  https://Unelora.Example/  ")).toBe("https://vela.example");
     expect(hostedCompanionUrl(undefined)).toBeNull();
     expect(hostedCompanionUrl("  ")).toBeNull();
   });

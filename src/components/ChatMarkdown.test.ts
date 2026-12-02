@@ -714,7 +714,7 @@ describe("Markdown image metadata", () => {
     expect(markdownImageName("https://example.test/random.png", "Final render")).toBe("Final render");
     expect(markdownImageName("https://example.test/output/Launch%20art.webp")).toBe("Launch art.webp");
     expect(markdownImageName("")).toBe("Image");
-    expect(markdownImageName("C:\\Users\\Vela\\chart.png")).toBe("chart.png");
+    expect(markdownImageName("C:\\Users\\Unelora\\chart.png")).toBe("chart.png");
   });
 
   it("only offers an external action for HTTP sources", () => {
@@ -738,7 +738,7 @@ describe("message-scoped file targets", () => {
     expect(localFilePath("file://server/share/report.pdf")).toBe("//server/share/report.pdf");
     expect(localFilePath("//cdn.example.test/report.pdf")).toBeNull();
     expect(localFilePath("/C:/posix/report.pdf")).toBe("/C:/posix/report.pdf");
-    expect(localFilePath("file:///C:/Users/Vela/report.pdf")).toBe("C:/Users/Vela/report.pdf");
+    expect(localFilePath("file:///C:/Users/Unelora/report.pdf")).toBe("C:/Users/Unelora/report.pdf");
     expect(localFilePath("https://example.test/report.pdf")).toBeNull();
     expect(localFilePath("#section")).toBeNull();
     expect(localFilePath("javascript:alert(1)")).toBeNull();
@@ -746,9 +746,9 @@ describe("message-scoped file targets", () => {
 
   it("preserves supported local file spellings without widening unsafe protocols", () => {
     expect(chatUrlTransform("file:///Users/ana/report.md")).toBe("file:///Users/ana/report.md");
-    expect(chatUrlTransform("C:/Users/Vela/report.md")).toBe("C:/Users/Vela/report.md");
+    expect(chatUrlTransform("C:/Users/Unelora/report.md")).toBe("C:/Users/Unelora/report.md");
     expect(chatUrlTransform("\\\\server\\share\\report.md")).toBe("\\\\server\\share\\report.md");
-    expect(chatUrlTransform("C:%5CUsers%5CVela%5Crelease%20notes.md")).toBe("C:\\Users\\Vela\\release%20notes.md");
+    expect(chatUrlTransform("C:%5CUsers%5CVela%5Crelease%20notes.md")).toBe("C:\\Users\\Unelora\\release%20notes.md");
     expect(chatUrlTransform("javascript:alert(1)")).toBe("");
     expect(chatUrlTransform("https://example.test/report.md")).toBe("https://example.test/report.md");
   });
@@ -777,12 +777,12 @@ describe("ChatMarkdown attachments", () => {
 
   it("keeps host paths private while routing them through the scoped file handler", () => {
     const html = renderToStaticMarkup(createElement(ChatMarkdown, {
-      text: "[macOS](file:///Users/ana/report.md) [Windows](C:/Users/Vela/report.md)",
+      text: "[macOS](file:///Users/ana/report.md) [Windows](C:/Users/Unelora/report.md)",
       message: { threadId: "thread-1", messageId: "message-1" },
     }));
     expect(html).toContain('title="Preview: report.md"');
     expect(html).not.toContain("/Users/ana/report.md");
-    expect(html).not.toContain("C:/Users/Vela/report.md");
+    expect(html).not.toContain("C:/Users/Unelora/report.md");
   });
 
   it("says an image with no source is unavailable in the person's language", () => {
@@ -819,14 +819,14 @@ describe("ChatMarkdown attachments", () => {
     const preview = vi.spyOn(AttachmentPreview, "MarkdownImagePreview");
     try {
       const html = renderToStaticMarkup(createElement(ChatMarkdown, {
-        text: "[Report](C:\\Users\\Vela\\.unelora\\report.md)\n\n![Chart](C:\\Users\\Vela\\.unelora\\chart.png)",
+        text: "[Report](C:\\Users\\Unelora\\.unelora\\report.md)\n\n![Chart](C:\\Users\\Unelora\\.unelora\\chart.png)",
         message: { threadId: "thread-1", messageId: "message-1" },
       }));
       expect(html).toContain('title="Preview: report.md"');
       expect(html).not.toContain('href=""');
       expect(html).not.toContain("Image unavailable");
-      expect(save.mock.calls[0]?.[0]).toBe("C:\\Users\\Vela\\.unelora\\report.md");
-      expect(preview.mock.calls[0]?.[0].filePath).toBe("C:\\Users\\Vela\\.unelora\\chart.png");
+      expect(save.mock.calls[0]?.[0]).toBe("C:\\Users\\Unelora\\.unelora\\report.md");
+      expect(preview.mock.calls[0]?.[0].filePath).toBe("C:\\Users\\Unelora\\.unelora\\chart.png");
     } finally {
       save.mockRestore();
       preview.mockRestore();
@@ -834,8 +834,8 @@ describe("ChatMarkdown attachments", () => {
   });
 
   it("names a linked page by its real file name, not its percent-encoded spelling", () => {
-    const filePath = String.raw`C:\Users\Vela\Downloads\2026 AI视频分析报告.html`;
-    for (const text of [`[报告](<${filePath}>)`, "已保存到 `" + filePath + "`", "[报告](file:///C:/Users/Vela/Downloads/2026%20AI%E8%A7%86%E9%A2%91%E5%88%86%E6%9E%90%E6%8A%A5%E5%91%8A.html)"]) {
+    const filePath = String.raw`C:\Users\Unelora\Downloads\2026 AI视频分析报告.html`;
+    for (const text of [`[报告](<${filePath}>)`, "已保存到 `" + filePath + "`", "[报告](file:///C:/Users/Unelora/Downloads/2026%20AI%E8%A7%86%E9%A2%91%E5%88%86%E6%9E%90%E6%8A%A5%E5%91%8A.html)"]) {
       const html = renderToStaticMarkup(createElement(ChatMarkdown, { text, message: { threadId: "thread-1", messageId: "message-1" } }));
       expect(html).toContain('title="Preview page: 2026 AI视频分析报告.html"');
       expect(html).toContain('aria-label="Save a copy of 2026 AI视频分析报告.html"');
@@ -873,7 +873,7 @@ describe("ChatMarkdown attachments", () => {
 
   it("preserves dollar signs in Windows file destinations", () => {
     const save = vi.spyOn(AttachmentPreview, "useLocalFileSave");
-    const filePath = "C:\\Users\\Vela\\R$5\\receipt.pdf";
+    const filePath = "C:\\Users\\Unelora\\R$5\\receipt.pdf";
     try {
       renderToStaticMarkup(createElement(ChatMarkdown, {
         text: `[Receipt](${filePath})`, message: { threadId: "thread-1", messageId: "message-1" },
@@ -888,7 +888,7 @@ describe("ChatMarkdown attachments", () => {
     const cases: Array<[string, string]> = [
       ["I saved the report to /Users/vela/reports/q3.md, have a look.", "/Users/vela/reports/q3.md"],
       ["It's in `/Users/vela/My Reports/q3 final.md`.", "/Users/vela/My Reports/q3 final.md"],
-      [String.raw`Written to C:\Users\Vela\.unelora\report.md.`, String.raw`C:\Users\Vela\.unelora\report.md`],
+      [String.raw`Written to C:\Users\Unelora\.unelora\report.md.`, String.raw`C:\Users\Unelora\.unelora\report.md`],
       [String.raw`It's on \\fileserver\team\plans\roadmap.docx now.`, String.raw`\\fileserver\team\plans\roadmap.docx`],
       [String.raw`Saved /tmp/out/my\_notes.md`, "/tmp/out/my_notes.md"],
     ];
@@ -951,7 +951,7 @@ describe("ChatMarkdown attachments", () => {
   });
 
   describe("a file link outside the conversation's workspace", () => {
-    const filePath = "C:\\Users\\Vela\\_draft\\ollama-gen.js";
+    const filePath = "C:\\Users\\Unelora\\_draft\\ollama-gen.js";
     const render = (
       outsideWorkspace: boolean,
       href = filePath,
@@ -999,7 +999,7 @@ describe("ChatMarkdown attachments", () => {
       try {
         const html = render(true, filePath, null);
         expect(html).not.toContain('title="Show in folder"');
-        expect(html).toMatch(/<code[^>]*select-all[^>]*>C:\\Users\\Vela\\_draft\\ollama-gen\.js<\/code>/);
+        expect(html).toMatch(/<code[^>]*select-all[^>]*>C:\\Users\\Unelora\\_draft\\ollama-gen\.js<\/code>/);
       } finally {
         vi.unstubAllGlobals();
       }
@@ -1128,7 +1128,7 @@ describe("ChatMarkdown attachments", () => {
       });
       try {
         const html = renderToStaticMarkup(createElement(ChatMarkdown, {
-          text: "[report.html](C:\\Users\\Vela\\_draft\\report.html)", message: { threadId: "thread-1", messageId: "message-1" },
+          text: "[report.html](C:\\Users\\Unelora\\_draft\\report.html)", message: { threadId: "thread-1", messageId: "message-1" },
         }));
         expect(html).toContain("Save this file");
         expect(html).toContain("This file is outside this chat&#x27;s working folder, so it can&#x27;t be saved from here");

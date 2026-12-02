@@ -97,7 +97,7 @@ it("the Admin reads a Team Cloud's shared connections and AI by a signed request
 
 it("an Owner or Admin's paired session (as the Admin holds one) sets a team key and removes an MCP server through the app's own routes; a User's can't; the team's default language is the server's until it sets its own", async () => {
   const session = async (role: string) => {
-    const granted = await signed("POST", "/api/cloud/pairing", JSON.stringify({ label: "Team admin (Nela Cloud)", ttlSeconds: 300, team: TEAM, member: { email: `${role}@acme.test`, role } }));
+    const granted = await signed("POST", "/api/cloud/pairing", JSON.stringify({ label: "Team admin (Unelora Cloud)", ttlSeconds: 300, team: TEAM, member: { email: `${role}@acme.test`, role } }));
     const token = (await call("POST", "/api/auth/pair", { body: JSON.stringify({ code: granted.body.code }), headers: { "content-type": "application/json" } })).body.token as string;
     return (method: string, path: string, body?: unknown) => call(method, path, { ...(body === undefined ? {} : { body: JSON.stringify(body) }), headers: { authorization: `Bearer ${token}`, ...(body === undefined ? {} : { "content-type": "application/json" }) } });
   };
@@ -126,7 +126,7 @@ it("an Owner or Admin's paired session (as the Admin holds one) sets a team key 
 
 it("the signed read says who added a server, which bots use it and how it is doing, from the bots' own tool calls", async () => {
   const session = async (role: string) => {
-    const granted = await signed("POST", "/api/cloud/pairing", JSON.stringify({ label: "Team admin (Nela Cloud)", ttlSeconds: 300, team: TEAM, member: { email: `${role}@acme.test`, role } }));
+    const granted = await signed("POST", "/api/cloud/pairing", JSON.stringify({ label: "Team admin (Unelora Cloud)", ttlSeconds: 300, team: TEAM, member: { email: `${role}@acme.test`, role } }));
     const token = (await call("POST", "/api/auth/pair", { body: JSON.stringify({ code: granted.body.code }), headers: { "content-type": "application/json" } })).body.token as string;
     return (method: string, path: string, body?: unknown) => call(method, path, { ...(body === undefined ? {} : { body: JSON.stringify(body) }), headers: { authorization: `Bearer ${token}`, ...(body === undefined ? {} : { "content-type": "application/json" }) } });
   };

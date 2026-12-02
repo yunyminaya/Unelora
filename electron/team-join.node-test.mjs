@@ -19,9 +19,9 @@ test("a team link names a team by its id and nothing else; anything more is no l
 });
 
 test("a launch's team link is taken out of the command line, so a relaunch doesn't open it again", () => {
-  const argv = ["/Applications/Nela", "--flag", LINK, "unelora://cloud"];
+  const argv = ["/Applications/Unelora", "--flag", LINK, "unelora://cloud"];
   assert.equal(takeTeamLink(argv), ACME);
-  assert.deepEqual(argv, ["/Applications/Nela", "--flag", "unelora://cloud"]);
+  assert.deepEqual(argv, ["/Applications/Unelora", "--flag", "unelora://cloud"]);
   assert.equal(takeTeamLink(argv), null);
 });
 

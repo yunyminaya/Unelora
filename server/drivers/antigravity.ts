@@ -348,7 +348,7 @@ export const AntigravityDriver: ProviderDriver<AcpConfig> = {
   ...AcpAntigravityDriver,
   metadata: { ...AcpAntigravityDriver.metadata, signInAccount: "Google" },
   async create(input: DriverCreateInput<AcpConfig>): Promise<ProviderInstance> {
-    // A rebuilt instance may run another CLI, or the same one after a sign-in made outside Nela.
+    // A rebuilt instance may run another CLI, or the same one after a sign-in made outside Unelora.
     nativeSignIn.forget(input.instanceId);
     const base = await AcpAntigravityDriver.create(input);
     scheduleAntigravityTempSweep(input.instanceId);

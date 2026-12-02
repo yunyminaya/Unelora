@@ -93,7 +93,7 @@ describe("doctor --host", () => {
     expect(report.human.at(-1)).toBe("1 problem.");
   });
 
-  it("asks the Nela connector on a server that runs one: its home's own AppArmor profile stands in for the server-wide switch", async () => {
+  it("asks the Unelora connector on a server that runs one: its home's own AppArmor profile stands in for the server-wide switch", async () => {
     const connector = (box: boolean) => async (command: string, args: string[]): Promise<CommandResult> => {
       if (command === "docker" && args[0] === "exec") {
         const checks = [{ id: "profiles", ok: true }, box ? { id: "box", ok: true } : { id: "box", ok: false, fix: "Our bots' safety box can't start on this server yet. Run the install command again to repair it." }];
@@ -104,7 +104,7 @@ describe("doctor --host", () => {
     const stock = { files: { "/proc/sys/kernel/apparmor_restrict_unprivileged_userns": "1\n" } };
     const passing = await checkHost(probe({ ...stock, run: connector(true) }), OPTIONS);
     expect(byId(passing, "userns")).toMatchObject({ status: "ok", message: expect.stringContaining("its own AppArmor profile") });
-    expect(byId(passing, "connector")).toEqual({ id: "connector", status: "ok", message: "Nela connector: its 2 checks pass, the bots' box among them" });
+    expect(byId(passing, "connector")).toEqual({ id: "connector", status: "ok", message: "Unelora connector: its 2 checks pass, the bots' box among them" });
     expect(hostReport(passing).exitCode).toBe(0);
     const failing = await checkHost(probe({ ...stock, run: connector(false) }), OPTIONS);
     expect(byId(failing, "userns")).toMatchObject({ status: "FAIL", fix: expect.stringContaining("install command again") });
@@ -164,7 +164,7 @@ describe("doctor --host", () => {
     const watching = probe({ freeBytes: (path) => { seen.push(path); return 412 * GB; } });
     const ctx = (flags: Record<string, string | boolean>, env: NodeJS.ProcessEnv = {}) => ({ flags, env }) as unknown as VerbContext;
     await hostDoctor(ctx({ host: true }, { OMB_DATA_DIR: "/srv/from-env" }), watching);
-    const flagged = await hostDoctor(ctx({ host: true, "data-dir": "/srv/nela", port: "9000", domain: "Vela.Example.com" }), probe({
+    const flagged = await hostDoctor(ctx({ host: true, "data-dir": "/srv/nela", port: "9000", domain: "Unelora.Example.com" }), probe({
       freeBytes: (path) => { seen.push(path); return 412 * GB; }, files: { "/proc/net/tcp": tcp(443, 9000) } }));
     expect(seen).toEqual(["/srv/from-env", "/srv/nela"]);
     const homes = { under: () => "/fake-account/person", realHome: () => "/fake-account/person" };

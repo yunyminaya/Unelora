@@ -5,7 +5,7 @@ import { NELA_TOOL_DEFINITIONS } from "./agents-nela-tools.ts";
 
 const listed = (env: Record<string, string>) => availableTools(catalogProfileFromEnv({ OMB_BOT_ID: "vela", OMB_CHIEF_OF_STAFF: "1", ...env }));
 
-describe("Nela's two notification tools on the wire", () => {
+describe("Unelora's two notification tools on the wire", () => {
   const vela = listed({ OMB_NELA: "1" }).slice(-2) as Array<{ name: string; inputSchema: Record<string, any> }>;
 
   it("are listed last, in this order, only with OMB_NELA", () => {

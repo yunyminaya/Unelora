@@ -1,4 +1,4 @@
-// Nela Cloud's night card, cut like a linocut: the three bots ride a cloud under the moon while this computer's
+// Unelora Cloud's night card, cut like a linocut: the three bots ride a cloud under the moon while this computer's
 // laptop sleeps on the hill.
 import { memo, useRef, type ReactNode } from "react";
 import { VelaAvatar } from "@/components/Avatar";

@@ -70,7 +70,7 @@ describe("desktop companion endpoint", () => {
     expect(normalizeDesktopCompanionEndpoint(`https://${LABEL}.hosts.unelora.com`)).toBe(
       `https://${LABEL}.hosts.unelora.com`,
     );
-    expect(normalizeDesktopCompanionEndpoint(` ${LABEL.toUpperCase()}.Nela.SI/ `)).toBe(
+    expect(normalizeDesktopCompanionEndpoint(` ${LABEL.toUpperCase()}.Unelora.SI/ `)).toBe(
       `https://${LABEL}.hosts.unelora.com`,
     );
     for (const endpoint of [

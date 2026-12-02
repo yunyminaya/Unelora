@@ -59,7 +59,7 @@ export function GrokMoveLines({ paused, history = null, files = null, apps, move
 const NO_CONNECTOR: Pick<GrokConnector, "available" | "connectorUrl" | "stopped"> = { available: false, stopped: false };
 const POLL_MS = 3_000;
 
-/** The other way over: a link Grok Bot is given once, which the Nela bot there sends every Bot through. */
+/** The other way over: a link Grok Bot is given once, which the Unelora bot there sends every Bot through. */
 function ConnectGrokBot({ url, stopped, names, error, busy, onConnect, onUse }: {
   url: string | undefined; stopped: boolean; names: readonly string[]; error: boolean; busy: boolean; onConnect: () => void; onUse: () => void;
 }) {

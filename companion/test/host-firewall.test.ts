@@ -64,7 +64,7 @@ describe("ufw's files", () => {
     expect(ufwAllowsPort(rule("allow any 8810 0.0.0.0/0 any 192.168.0.0/16 in"), 8810)).toBe(true);
     expect(ufwAllowsPort(rule("limit tcp 8000:9000 0.0.0.0/0 any 0.0.0.0/0 in_wlan0"), 8810)).toBe(true);
     expect(ufwAllowsPort(rule("allow_log tcp 80,8810 0.0.0.0/0 any 0.0.0.0/0 in"), 8810)).toBe(true);
-    expect(ufwAllowsPort(rule("allow tcp 8810 0.0.0.0/0 any 0.0.0.0/0 Nela - in"), 8810)).toBe(true);
+    expect(ufwAllowsPort(rule("allow tcp 8810 0.0.0.0/0 any 0.0.0.0/0 Unelora - in"), 8810)).toBe(true);
     expect(ufwAllowsPort(rule("allow tcp any 0.0.0.0/0 any 192.168.1.0/24 in"), 8810)).toBe(true);
     expect(ufwAllowsPort(rule("allow udp 8810 0.0.0.0/0 any 0.0.0.0/0 in"), 8810)).toBe(false);
     expect(ufwAllowsPort(rule("deny tcp 8810 0.0.0.0/0 any 0.0.0.0/0 in"), 8810)).toBe(false);
@@ -72,7 +72,7 @@ describe("ufw's files", () => {
     expect(ufwAllowsPort(rule("allow tcp 8811 0.0.0.0/0 any 0.0.0.0/0 in"), 8810)).toBe(false);
     // Older lines with no direction (6 fields, or 8 with application names): ufw reads them as incoming.
     expect(ufwAllowsPort(rule("allow tcp 8810 0.0.0.0/0 any 0.0.0.0/0"), 8810)).toBe(true);
-    expect(ufwAllowsPort(rule("allow tcp 8810 0.0.0.0/0 any 0.0.0.0/0 Nela -"), 8810)).toBe(true);
+    expect(ufwAllowsPort(rule("allow tcp 8810 0.0.0.0/0 any 0.0.0.0/0 Unelora -"), 8810)).toBe(true);
     expect(ufwAllowsPort(rule("allow udp 8810 0.0.0.0/0 any 0.0.0.0/0"), 8810)).toBe(false);
     expect(ufwAllowsPort(rule("allow tcp 8810 0.0.0.0/0 any"), 8810)).toBe(false);
   });

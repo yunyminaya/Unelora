@@ -213,7 +213,7 @@ it("the chooser says what changes for the bots ticked, and sends the choice with
 });
 
 it("a bot's menu leaves it out for the helper, a bot on its way, and when My Cloud can't take bots", async () => {
-  await menu({ id: "vela", name: "Vela", defaultBot: { v: 1 } });
+  await menu({ id: "vela", name: "Unelora", defaultBot: { v: 1 } });
   expect(q("[data-item]")).toBeNull();
   await menu({ id: "moving-one", name: "Pip" });
   expect(q("[data-item]")).toBeNull();

@@ -12,7 +12,7 @@ vi.mock("@/state/store", async (original) => ({
 }));
 
 const bot: Bot = {
-  id: "vela", threadId: "current", name: "Vela", title: "", description: "", notifications: true,
+  id: "vela", threadId: "current", name: "Unelora", title: "", description: "", notifications: true,
   color: "green", unread: false, messages: [], modelSelection: { instanceId: "fake", model: "test" },
   projects: [{ id: "mail", name: "Email", emoji: "📬" }],
   tasks: [{ threadId: "current", title: "Inbox", projectId: "mail", createdAt: 1 }],

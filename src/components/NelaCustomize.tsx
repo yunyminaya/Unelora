@@ -35,7 +35,7 @@ export function NelaCustomize({ preview, name, nameRef, image, onName, onPatch }
           ref={nameRef}
           value={name}
           maxLength={BOT_PROFILE_LIMITS.name}
-          placeholder="Nela"
+          placeholder="Unelora"
           data-nela-welcome-name=""
           onChange={(event) => onName(event.target.value)}
           className="mt-1 w-full rounded-lg border border-hairline/40 bg-inset px-3 py-2 text-[14px] text-ink focus:outline-none"
@@ -103,7 +103,7 @@ export function NelaCustomize({ preview, name, nameRef, image, onName, onPatch }
         {image.error && <p role="alert" data-nela-welcome-error="" className="mt-1 px-2 text-[13px] text-danger">{image.error}</p>}
         {generating && (
           <div className="mt-2">
-            <AvatarImageGenerator botLabel={name || "Nela"} disabled={image.uploading} generating={image.generating} onGenerate={image.generate} />
+            <AvatarImageGenerator botLabel={name || "Unelora"} disabled={image.uploading} generating={image.generating} onGenerate={image.generate} />
           </div>
         )}
       </div>

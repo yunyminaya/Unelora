@@ -5,8 +5,8 @@ describe("macOS CUA permission recovery", () => {
   it("names only the grants the host reported missing", () => {
     expect(missingMacCuaPermissions("embedded host failed: Screen Recording required; restart Unelora")).toEqual(["screen"]);
     expect(missingMacCuaPermissions("Accessibility and Screen Recording required")).toEqual(["screen", "accessibility"]);
-    expect(macCuaPermissionMessage(["accessibility"])).toContain("Accessibility is required for Nela");
-    expect(macCuaPermissionMessage(["screen"])).toContain("relaunch Nela");
+    expect(macCuaPermissionMessage(["accessibility"])).toContain("Accessibility is required for Unelora");
+    expect(macCuaPermissionMessage(["screen"])).toContain("relaunch Unelora");
   });
 
   it("does not diagnose missing or malformed status as a grant failure", () => {

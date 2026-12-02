@@ -382,7 +382,7 @@ describe("on a Team Cloud", () => {
     fixture.services = { apollo: { connected: true, accounts: [{ id: "ca_old", status: "ACTIVE" }] } };
     await open();
     await click(button(tile(), "Which bots can use Apollo?"));
-    expect(switchOf("Vela")).toBeNull();
+    expect(switchOf("Unelora")).toBeNull();
     expect(switchOf("Scout")).not.toBeNull();
   });
 });

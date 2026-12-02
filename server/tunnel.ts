@@ -133,7 +133,7 @@ export function createTunnelAccount(options: {
   fetchImpl?: typeof fetch;
   machineName?: string;
   recovery?: TunnelRecovery;
-  /** `login --relay`: sign in without reserving a public address; phones reach this machine through Nela Relay. */
+  /** `login --relay`: sign in without reserving a public address; phones reach this machine through Unelora Relay. */
   relayOnly?: boolean;
   log?: (line: string) => void;
   clock?: {

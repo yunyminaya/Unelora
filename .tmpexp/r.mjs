@@ -1,8 +1,8 @@
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { toHast } from "../node_modules/.pnpm/mdast-util-to-hast@13.2.1/node_modules/mdast-util-to-hast/index.js";
 import { windowsPathDestinations } from "./ext.mjs";
-const md = String.raw`[Report](C:\Users\Vela\.unelora\release notes.md) ![c](C:\Users\Vela\chart.png)`;
-const md2 = String.raw`[Report](<C:\Users\Vela\.unelora\release notes.md>)`;
+const md = String.raw`[Report](C:\Users\Unelora\.unelora\release notes.md) ![c](C:\Users\Unelora\chart.png)`;
+const md2 = String.raw`[Report](<C:\Users\Unelora\.unelora\release notes.md>)`;
 for (const m of [md, md2]) {
   const tree = fromMarkdown(m, { mdastExtensions: [windowsPathDestinations] });
   const h = toHast(tree);
@@ -15,6 +15,6 @@ for (const m of [md, md2]) {
 const name = (src) => {
   try { const p = decodeURIComponent(new URL(src, "https://unelora.invalid").pathname); return [p, p.split(/[\\/]/).filter(Boolean).at(-1), p.split("/").filter(Boolean).at(-1)]; } catch (e) { return ["THREW", String(e)]; }
 };
-console.log("name C:\\..\\chart.png ->", name("C:\\Users\\Vela\\chart.png"));
-console.log("name C:\\..\\my chart.png ->", name("C:\\Users\\Vela\\my%20chart.png"));
+console.log("name C:\\..\\chart.png ->", name("C:\\Users\\Unelora\\chart.png"));
+console.log("name C:\\..\\my chart.png ->", name("C:\\Users\\Unelora\\my%20chart.png"));
 console.log("name D:\\.hidden\\a.png ->", name("D:\\.hidden\\a.png"));

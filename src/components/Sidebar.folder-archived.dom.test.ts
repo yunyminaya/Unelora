@@ -13,7 +13,7 @@ const { BotThreadList, botRowProps } = await import("./Sidebar");
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const makeBot = (tasks: NonNullable<Bot["tasks"]>): Bot => ({
-  id: "vela", threadId: "open-main", name: "Vela", title: "", description: "", notifications: true,
+  id: "vela", threadId: "open-main", name: "Unelora", title: "", description: "", notifications: true,
   color: "green", unread: true, messages: [], modelSelection: { instanceId: "fake", model: "test" },
   projects: [{ id: "taxes", name: "Taxes" }],
   tasks,

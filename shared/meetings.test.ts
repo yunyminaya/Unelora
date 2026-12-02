@@ -25,7 +25,7 @@ describe("meeting links", () => {
   });
 
   it("names the bot and the person it takes notes for", () => {
-    expect(consentLine("Ada", "Ana")).toBe("Hi, I'm Ada (notes) from Nela, taking notes for Ana. Ask me with @notes. Type \"@notes stop\" and I'll leave.");
+    expect(consentLine("Ada", "Ana")).toBe("Hi, I'm Ada (notes) from Unelora, taking notes for Ana. Ask me with @notes. Type \"@notes stop\" and I'll leave.");
     expect(consentLine("Ada", undefined)).toContain("taking notes for the person who invited me");
   });
 });

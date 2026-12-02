@@ -11,7 +11,7 @@ import { RoutineManager, type RoutineManagerOptions, type RoutineRun } from "./r
 
 const MINUTE = 60_000, HOUR = 60 * MINUTE;
 const START = Date.parse("2026-11-16T08:00:00Z");
-const NO_START = "Vela's cloud desktop didn't start. Change where this routine runs.";
+const NO_START = "Unelora's cloud desktop didn't start. Change where this routine runs.";
 const dirs: string[] = [];
 
 function harness(start = START, file?: string) {
@@ -338,10 +338,10 @@ describe("deliberate pauses still hold", () => {
 
   it("lets a bot the person paused drop its scheduled runs quietly", async () => {
     const h = harness();
-    h.options.pausedText = () => "Vela is paused, so it takes no new work."; h.options.held = () => true;
+    h.options.pausedText = () => "Unelora is paused, so it takes no new work."; h.options.held = () => true;
     h.manager.create(every(60));
     await h.tickAt(START + HOUR);
-    expect(h.runs().map((run) => [run.status, run.error])).toEqual([["cancelled", "Vela is paused, so it takes no new work."]]);
+    expect(h.runs().map((run) => [run.status, run.error])).toEqual([["cancelled", "Unelora is paused, so it takes no new work."]]);
     expect([h.started, h.failed]).toEqual([[], []]);
     expect(h.routine().enabled).toBe(true);
   });

@@ -521,7 +521,7 @@ describe("Pi MCP extension registration", () => {
           if (!line.trim()) continue;
           const msg = JSON.parse(line);
           if (msg.id === undefined) continue;
-          if (msg.method === "initialize") send({ jsonrpc: "2.0", id: msg.id, result: { capabilities: { tools: {} }, serverInfo: { name: "voicenote", title: "Nela Voice" } } });
+          if (msg.method === "initialize") send({ jsonrpc: "2.0", id: msg.id, result: { capabilities: { tools: {} }, serverInfo: { name: "voicenote", title: "Unelora Voice" } } });
           else if (msg.method === "tools/list") send({ jsonrpc: "2.0", id: msg.id, result: { tools: [
             { name: "show_voice_note", description: "play", inputSchema: { type: "object" }, _meta: { ui: { resourceUri: "ui://voicenote/player.html" } } },
             { name: "app_only", inputSchema: { type: "object" }, _meta: { ui: { resourceUri: "ui://voicenote/other", visibility: ["app"] } } }

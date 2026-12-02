@@ -119,7 +119,7 @@ export function announcementPlatform(userAgent: string | undefined): Announcemen
   return null;
 }
 
-/** The desktop app's own page, a Nela Cloud's page, or any other server's. */
+/** The desktop app's own page, a Unelora Cloud's page, or any other server's. */
 export function announcementSurface(local: boolean, cloudHome: boolean): AnnouncementSurface {
   return local ? "desktop" : cloudHome ? "cloud" : "server";
 }

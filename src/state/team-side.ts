@@ -16,7 +16,7 @@ type SideGroup = { id: string; unread?: boolean };
 
 /**
  * Security invariant: a conversation is "Just me" only when the server marked it private, or this page made it through
- * the server's private new-conversation route, or it is a chat with the person's own Nela, which the server sends to
+ * the server's private new-conversation route, or it is a chat with the person's own Unelora, which the server sends to
  * nobody else. Anything else, a conversation this page knows nothing of included, is the team's. So nothing ever says
  * "only you" over a composer whose words others can read.
  */
@@ -40,14 +40,14 @@ export function sharedWithOthers(bot: SharedBot): boolean {
 }
 
 /** Whether the bot is on the Team map: anywhere but a Team Cloud every bot is; on one the map is the team's, so a bot
- * nobody else can use (a person's own Nela, one not shared yet) stays under "Just me". */
+ * nobody else can use (a person's own Unelora, one not shared yet) stays under "Just me". */
 export const onTeamMap = (bot: SharedBot, teamCloud: boolean): boolean => !teamCloud || sharedWithOthers(bot);
 
 /** The side a conversation is listed on. A bot nobody else can use is under "Just me" whole, its main chat included:
  * "Team" lists only what is shared with someone. What the conversation says of its readers stays `sideOfThread`'s. */
 export const listedSide = (bot: SharedBot & Pick<SideBot, "tasks">, threadId: string): TeamSide => (sharedWithOthers(bot) ? sideOfThread(bot, threadId) : "me");
 
-/** The bot's shared chat, as the server names it; null for a bot that has none (a person's own Nela). */
+/** The bot's shared chat, as the server names it; null for a bot that has none (a person's own Unelora). */
 export const teamThreadOf = (bot: Pick<SideBot, "tasks" | "defaultBot">): string | null =>
   bot.defaultBot?.person ? null : bot.tasks?.find((task) => task.sharedChat === true && task.private !== true)?.threadId ?? null;
 

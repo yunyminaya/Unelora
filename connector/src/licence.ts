@@ -1,4 +1,4 @@
-// A customer-run server's licence, from Nela's signed config to license.key in the server's data folder. What may be
+// A customer-run server's licence, from Unelora's signed config to license.key in the server's data folder. What may be
 // written, and how, is customer-run.ts section 5; this is only when. The licence the config carries is offered here
 // (each config the connector accepts, and the kept one at start); it is written once the home runs, checked again every
 // hour (a restore or a rollback can put an older file back), and never removed.
@@ -7,7 +7,7 @@ import type { AuditEvent } from "./audit.ts";
 import { checkLicence, licenceFingerprint, licenceProof } from "./customer-run.ts";
 import { errorText, type Log } from "./log.ts";
 
-/** How often the licence on the server is compared with the one Nela sent last, to put it back if it was replaced. */
+/** How often the licence on the server is compared with the one Unelora sent last, to put it back if it was replaced. */
 export const LICENCE_RECHECK_MS = 60 * 60_000;
 /** After a write that failed, or an audit log that could not be written, the next try waits this long. */
 export const LICENCE_RETRY_MS = 5 * 60_000;
@@ -30,7 +30,7 @@ export interface LicenceDeliveryOptions {
 export class LicenceDelivery {
   private readonly options: LicenceDeliveryOptions;
   private readonly now: () => number;
-  /** The newest well-formed licence Nela sent. */
+  /** The newest well-formed licence Unelora sent. */
   private wanted: string | null = null;
   /** The licence the server's folder is known to hold, and when that was last checked. */
   private settled: { licence: string; at: number } | null = null;
@@ -53,7 +53,7 @@ export class LicenceDelivery {
       const why = typeof value === "string" ? `it is not a licence (${value.length} characters)` : "it is not text";
       if (this.refused !== why) {
         this.refused = why;
-        this.options.log(`ignored the licence in Nela's config: ${why}`);
+        this.options.log(`ignored the licence in Unelora's config: ${why}`);
         try { this.options.record({ event: "licence", what: "refused", by: "admin", why }); } catch { /* logged above */ }
       }
       return this.tick();
@@ -84,7 +84,7 @@ export class LicenceDelivery {
   private failed(licence: string, why: string): void {
     if (this.wanted !== licence) return;
     this.retryAt = this.now() + (this.options.retryMs ?? LICENCE_RETRY_MS);
-    this.options.log(`could not save the licence Nela sent: ${why}; trying again in ${Math.round((this.options.retryMs ?? LICENCE_RETRY_MS) / 60_000)} minutes`);
+    this.options.log(`could not save the licence Unelora sent: ${why}; trying again in ${Math.round((this.options.retryMs ?? LICENCE_RETRY_MS) / 60_000)} minutes`);
   }
 
   private settle(licence: string, state: LicenceFileState): boolean {
@@ -95,7 +95,7 @@ export class LicenceDelivery {
     }
     if (state === "recent" && this.waitingSaid !== licence) {
       this.waitingSaid = licence;
-      this.options.log("license.key on the server was changed in the last few minutes, by hand or by the server's owner; the licence Nela sent waits until the server has read it");
+      this.options.log("license.key on the server was changed in the last few minutes, by hand or by the server's owner; the licence Unelora sent waits until the server has read it");
     }
     return state !== "differs";
   }
@@ -126,6 +126,6 @@ export class LicenceDelivery {
       if (state === "written" || state === "same") this.settled = { licence, at: this.now() };
       return;
     }
-    if (this.settle(licence, state) && state === "written") this.options.log(`saved the licence Nela sent (${fingerprint}) to the server's data folder`);
+    if (this.settle(licence, state) && state === "written") this.options.log(`saved the licence Unelora sent (${fingerprint}) to the server's data folder`);
   }
 }

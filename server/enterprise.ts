@@ -410,7 +410,7 @@ export function licenseFilesUsed(): boolean {
 }
 
 /** Which licence `proof` (licenseStateProof) is of: the one in force, another this server accepted at its last read, or
- * none it knows. The Nela connector presents it to read the licence state on a server where loopback is a service. */
+ * none it knows. The Unelora connector presents it to read the licence state on a server where loopback is a service. */
 export function licenseProofMatch(proof: string | undefined): "in-force" | "accepted" | null {
   if (!proof || !/^[0-9a-f]{64}$/.test(proof)) return null;
   const same = (known: string) => timingSafeEqual(Buffer.from(known), Buffer.from(proof));

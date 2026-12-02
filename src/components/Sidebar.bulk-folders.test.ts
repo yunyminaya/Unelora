@@ -24,7 +24,7 @@ vi.mock("@/lib/interface-mode", async (original) => ({ ...await original<typeof 
 const { BotThreadList, botRowProps } = await import("./Sidebar");
 
 const bot: Bot = {
-  id: "vela", threadId: "loose", name: "Vela", title: "", description: "", notifications: true,
+  id: "vela", threadId: "loose", name: "Unelora", title: "", description: "", notifications: true,
   color: "green", unread: false, messages: [], modelSelection: { instanceId: "fake", model: "test" },
   projects: [{ id: "folder", name: "Taxes" }],
   tasks: [

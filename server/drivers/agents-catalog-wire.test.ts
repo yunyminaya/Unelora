@@ -58,7 +58,7 @@ function profiles(): Record<string, Profile> {
   all["default+legacy-switches"] = {
     env: { ...all.default!.env, OMB_ROOM_TURN: "1", OMB_OWN_THREAD_CREATION: "1", OMB_EXTERNAL_RUNTIME: "1", OMB_ACTIVE_WAITS: "0" },
   };
-  // The person's Nela holds a Chief's powers and adds its notification pair; NELA_ADDS bounds what that costs.
+  // The person's Unelora holds a Chief's powers and adds its notification pair; NELA_ADDS bounds what that costs.
   for (const name of ["default", "skills+shared+voice"]) all[`${name}+nela`] = { env: { ...all[name]!.env, OMB_NELA: "1" } };
   // A chat that can never pick its computer: its Works on is Off, or it works on its team's computer. A room is one too.
   all["default+no-computer-pick"] = { env: { ...all.default!.env, OMB_COMPUTER_SELECTION: "0" } };
@@ -86,7 +86,7 @@ const CHIEF_SKILLS_TARGET = " A Chief of Staff may switch teammates' skills in o
 const TEAMWORK_TOOLS = ["list_room_targets", "coordinate_bots", "assignment_status", "list_bots", "list_rooms", "list_threads", "close_thread", "start_thread", "post_to_room"];
 const NELA_TOOLS = ["list_unread_notifications", "mark_notifications_read"];
 const BOARD_TOOLS = ["board_add", "board_list", "board_update"];
-/** Nela's tools may make its list at most this much longer than the same Chief's without them. */
+/** Unelora's tools may make its list at most this much longer than the same Chief's without them. */
 const NELA_ADDS = 0.02;
 const RESEARCH_TOOLS = ["x_search", "research_search", "research_endpoint", "research_call"];
 /** Only on the person's own Cloud: never on the fullest profile, a Team Cloud's. */

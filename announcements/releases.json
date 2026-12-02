@@ -231,7 +231,7 @@
           "title": "Looks and chat",
           "items": [
             "**Suggested replies.** After a bot replies, the empty message box shows one faded line you might send next; Tab fills it. On by default in Settings → Features.",
-            "**What's new, in one place.** A short centred tour with three slides shows the new Nela Cloud, Team plans and ModelGo, each with a short clip of the app. Everyone sees it once.",
+            "**What's new, in one place.** A short centred tour with three slides shows the new Unelora Cloud, Team plans and ModelGo, each with a short clip of the app. Everyone sees it once.",
             "**Antigravity accounts sit on one card** in Settings → AI, like Claude's and ChatGPT's.",
             "**The thread switcher** shows for every bot with two open threads, including threads another bot opened and the main thread.",
             "**Thread tabs** (Settings → Features) show for every bot, even with one thread, so the tab strip's + is always there.",
@@ -278,7 +278,7 @@
           ]
         },
         {
-          "title": "Nela Cloud",
+          "title": "Unelora Cloud",
           "items": [
             "**While your Cloud is being updated the app says so,** instead of failing to load.",
             "A Cloud whose clock fell behind after sleeping corrects it by itself.",
@@ -336,7 +336,7 @@
           ]
         },
         {
-          "title": "Nela Cloud",
+          "title": "Unelora Cloud",
           "items": [
             "**A busy Cloud no longer looks unset.** When a Cloud is under heavy load, a check that can't finish no longer shows the \"connect an AI\" setup page; it says plainly that the Cloud is too busy right now.",
             "**A new Cloud's first look at your apps tries again** if it fails, and a bot that moved in from your computer is greeted as itself instead of being offered the inbox setup.",
@@ -410,7 +410,7 @@
         {
           "title": "Models and providers",
           "items": [
-            "**Antigravity can now run on Google's own CLI.** New setups use it. If you already use Antigravity, nothing changes until you choose **Switch to Google Antigravity CLI** on its card in Settings → AI; you then sign in with Google once more. Where Antigravity is in use, Nela now installs Google's CLI by itself.",
+            "**Antigravity can now run on Google's own CLI.** New setups use it. If you already use Antigravity, nothing changes until you choose **Switch to Google Antigravity CLI** on its card in Settings → AI; you then sign in with Google once more. Where Antigravity is in use, Unelora now installs Google's CLI by itself.",
             "**OpenRouter bots in Advanced mode** can choose the model their memory upkeep uses.",
             "**Codex:** the \"ultra\" reasoning level on models that offer it, and every fast service tier.",
             "**Grok:** memory upkeep runs on the bot's own model (no more payment errors from Grok's default).",
@@ -421,7 +421,7 @@
           ]
         },
         {
-          "title": "Nela Cloud",
+          "title": "Unelora Cloud",
           "items": [
             "**Settings → Storage** shows what is filling your Cloud's disk, by kind and by bot, and a quiet line in the sidebar tells you when it passes 80% and 90%. Owners and admins only.",
             "**A browser that uses too much memory no longer freezes the whole Cloud.** When memory is nearly gone, that one browser is closed and its task stops with a clear message; everything else keeps running.",
@@ -754,7 +754,7 @@
           ]
         },
         {
-          "title": "Nela Cloud",
+          "title": "Unelora Cloud",
           "items": [
             "**Clearer Cloud sign-in:** when a saved sign-in on this computer can't be used, the app says so and offers to clear it and sign in again, instead of showing \"couldn't reach\". A browser sign-in that is still open can be cancelled from the same sheet to use the email code.",
             "**When this computer can't connect to your Cloud's address,** the app names the address and suggests checking a VPN, firewall or DNS filter. It also waits between tries instead of asking again at once."
@@ -817,7 +817,7 @@
         {
           "title": "Getting started",
           "items": [
-            "**Claude, ChatGPT and OpenCode are all first choices** when you set up Nela, on desktop and in the Cloud welcome. OpenCode installs in one click and has free models that need no account.",
+            "**Claude, ChatGPT and OpenCode are all first choices** when you set up Unelora, on desktop and in the Cloud welcome. OpenCode installs in one click and has free models that need no account.",
             "**The Teams popup links to Team plans,** and everyone sees it once more."
           ]
         },
@@ -1138,7 +1138,7 @@
           "items": [
             "**Pairing no longer gets stuck on \"Secure access needs attention\".** If your computer had saved a secure address that is no longer in use, pairing waited 30 seconds and gave up. It now pairs through the encrypted relay straight away and repairs the address in the background.",
             "**A computer that lost its sign-in details for remote access gets them back automatically.**",
-            "**A step-by-step connection check.** When pairing fails, and in Settings → Phone & devices, you see which step is the problem (this computer, your Nela account, the relay, your phone's way in) and what to do. **Copy diagnostics** gives you a summary to send us, with nothing private in it.",
+            "**A step-by-step connection check.** When pairing fails, and in Settings → Phone & devices, you see which step is the problem (this computer, your Unelora account, the relay, your phone's way in) and what to do. **Copy diagnostics** gives you a summary to send us, with nothing private in it.",
             "**Steadier connection to the relay:** it reconnects when your network changes and after sleep, and notices a connection that has gone quiet."
           ]
         },
@@ -1218,7 +1218,7 @@
           "title": "Bots can change app settings for you",
           "items": [
             "**Ask a bot to change a setting and it does it,** with an **Undo** in the chat.",
-            "**You can make Nela a regular bot** if you don't want it as your helper."
+            "**You can make Unelora a regular bot** if you don't want it as your helper."
           ]
         },
         {

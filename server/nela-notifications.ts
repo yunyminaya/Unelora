@@ -56,7 +56,7 @@ export type NotificationsResult = { ok: true; text: string } | { ok: false; erro
 /** The feed is the personal install's alone. */
 function refusal(host: NotificationsHost, botId: string): string | null {
   const bot = host.bot(botId);
-  if (!holdsNelaTools(bot)) return "Only Nela reads notifications in chat.";
+  if (!holdsNelaTools(bot)) return "Only Unelora reads notifications in chat.";
   return bot.defaultBot?.person || host.team() ? "Where several people share this workspace, notifications are read in the app; I cannot go through them for you." : null;
 }
 

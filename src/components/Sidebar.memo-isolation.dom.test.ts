@@ -83,7 +83,7 @@ describe("row memoization in BotConversations and BotListItem", () => {
       })),
     ];
     const bot: Bot = {
-      id: "vela", threadId: "open", name: "Vela", title: "", description: "", notifications: true,
+      id: "vela", threadId: "open", name: "Unelora", title: "", description: "", notifications: true,
       color: "green", unread: false, messages: [{ id: "m-1", role: "bot", kind: "text", text: "Hello", at: 1_000 }],
       modelSelection: { instanceId: "fake", model: "test" },
       tasks,

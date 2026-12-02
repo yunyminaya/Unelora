@@ -38,7 +38,7 @@ export interface LocalApp {
   manifest: LocalAppManifest;
   /** The conversation it came from is still there, so "Go to chat" has somewhere to go. */
   chat: boolean;
-  /** A sample app that came with Nela: no bot made it and it has no chat (`botId`, `threadId` are empty). */
+  /** A sample app that came with Unelora: no bot made it and it has no chat (`botId`, `threadId` are empty). */
   sample?: true;
   /** Whether the person asking may rename it, keep a version of it or remove it. Absent from a server that doesn't say. */
   canChange?: boolean;

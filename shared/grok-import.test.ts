@@ -148,7 +148,7 @@ describe("what an export may never bring", () => {
     expect(() => parsePackageDocument(document, { trust: "file" })).not.toThrow();
   });
   it("writes back a document that reads as the same Bots, with nothing the parser does not read", () => {
-    const bots = parseGrokExport(JSON.stringify({ ...EXPORT, stray: "x", bots: [{ ...BOT, extra: { anything: 1 } }, { name: "Vela", memories: ["likes cheese"] }] }));
+    const bots = parseGrokExport(JSON.stringify({ ...EXPORT, stray: "x", bots: [{ ...BOT, extra: { anything: 1 } }, { name: "Unelora", memories: ["likes cheese"] }] }));
     const written = JSON.stringify(grokExportDocument(bots));
     expect(parseGrokExport(written)).toEqual(bots);
     expect(written).not.toMatch(/stray|anything|real-secret-value|sk-abcdefghij/);

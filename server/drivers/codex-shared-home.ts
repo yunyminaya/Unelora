@@ -1,7 +1,7 @@
-// Nela's Codex turns run in Codex homes of its own. A ChatGPT-plan instance signs in there, so its login never mixes
+// Unelora's Codex turns run in Codex homes of its own. A ChatGPT-plan instance signs in there, so its login never mixes
 // with the person's; a turn on the person's own Codex sign-in links their login in. Everything else the person set up for
 // Codex (config.toml, skills, plugins, MCP sign-ins) is linked in from their own home, so a turn works like their own
-// Codex, but Nela's chats stay in its own home: the Codex and ChatGPT apps list every session in the person's home as
+// Codex, but Unelora's chats stay in its own home: the Codex and ChatGPT apps list every session in the person's home as
 // their history. Company Codex homes never come here: they stay fully separate.
 import { createHash } from "node:crypto";
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, unlinkSync } from "node:fs";
@@ -75,10 +75,10 @@ function linkEntry(target: string, link: string, name: string): boolean {
   return true;
 }
 
-/** Whose login a Nela home uses: its own (a ChatGPT plan's) or the person's, linked in. */
+/** Whose login a Unelora home uses: its own (a ChatGPT plan's) or the person's, linked in. */
 export type CodexHomeLogin = "own" | "person";
 
-/** Makes Nela's Codex home and links the person's own Codex home into it. Linking never fails the turn: an entry
+/** Makes Unelora's Codex home and links the person's own Codex home into it. Linking never fails the turn: an entry
  * that cannot be linked (a file link Windows refuses without Developer Mode) stays as the home had it. True when the
  * home has the login it should: its own, or the person's (none when they have none). */
 export function linkSharedCodexHome(sharedHome: string | null, velaHome: string, login: CodexHomeLogin = "own"): boolean {
@@ -101,7 +101,7 @@ export function linkSharedCodexHome(sharedHome: string | null, velaHome: string,
     for (const name of SHARED_FOLDERS) mkdirSync(join(shared, name), { recursive: true, mode: 0o700 });
     names = readdirSync(shared);
   } catch (error) {
-    note(shared, `could not share your Codex home with Nela's: ${(error as Error).message}`);
+    note(shared, `could not share your Codex home with Unelora's: ${(error as Error).message}`);
     return false;
   }
   const kept: string[] = [];
@@ -110,10 +110,10 @@ export function linkSharedCodexHome(sharedHome: string | null, velaHome: string,
     try {
       if (!linkEntry(join(shared, name), join(own, name), name)) kept.push(name);
     } catch (error) {
-      note(join(own, name), `could not link ${JSON.stringify(name)} of your Codex home into Nela's: ${(error as Error).message}`);
+      note(join(own, name), `could not link ${JSON.stringify(name)} of your Codex home into Unelora's: ${(error as Error).message}`);
     }
   }
-  if (kept.length) note(own, `Nela's Codex home keeps its own ${kept.join(", ")} from earlier turns; the rest of your Codex home is shared`);
+  if (kept.length) note(own, `Unelora's Codex home keeps its own ${kept.join(", ")} from earlier turns; the rest of your Codex home is shared`);
   return login === "own" || personLogin(shared, own);
 }
 
@@ -138,14 +138,14 @@ function keyringLogin(home: string, managedConfigs: readonly string[]): boolean 
   return /^\s*cli_auth_credentials_store\s*=\s*["'](?:keyring|auto)["']/m.test(topLevel);
 }
 
-/** Where a turn's chats stay: Nela's own Codex home, the person's by design, or the person's because their login could
- * not be shared into a home of Nela's ("unlinked"). A Windows file link refused without Developer Mode is unlinked. */
+/** Where a turn's chats stay: Unelora's own Codex home, the person's by design, or the person's because their login could
+ * not be shared into a home of Unelora's ("unlinked"). A Windows file link refused without Developer Mode is unlinked. */
 export type CodexHomePlacement = "isolated" | "person" | "unlinked";
 
-/** A turn on the person's own Codex sign-in runs in Nela's Codex home for this instance, so its chats stay out of their
- * Codex and ChatGPT apps. It keeps their home when that is Nela's already (a Team Cloud's engine homes, anything in
+/** A turn on the person's own Codex sign-in runs in Unelora's Codex home for this instance, so its chats stay out of their
+ * Codex and ChatGPT apps. It keeps their home when that is Unelora's already (a Team Cloud's engine homes, anything in
  * the data folder), when their home has no login file or their login may be in the keyring, or when their login cannot
- * be linked or Nela's home cannot be made: the turn still runs. Returns where its chats stay. */
+ * be linked or Unelora's home cannot be made: the turn still runs. Returns where its chats stay. */
 export function keepChatsOutOfCodexHistory(env: Record<string, string | undefined>, instanceId: string, dataDir = DATA_DIR,
   teamCloud = engineHomes.active(), managedConfigs: readonly string[] = MANAGED_CODEX_CONFIGS): CodexHomePlacement {
   const person = codexHome(env);
@@ -155,11 +155,11 @@ export function keepChatsOutOfCodexHistory(env: Record<string, string | undefine
     if (!linkSharedCodexHome(person, home, "person")) {
       // Never copy or hard-link auth.json instead: Codex saves a login by renaming a new file over it, so the copies
       // would split refresh tokens.
-      note(home, "your Codex sign-in is not in Nela's Codex home, so this turn uses your own home and its chats keep reaching your Codex history");
+      note(home, "your Codex sign-in is not in Unelora's Codex home, so this turn uses your own home and its chats keep reaching your Codex history");
       return "unlinked";
     }
   } catch (error) {
-    note(home, `could not make Nela's Codex home, so this turn uses yours: ${(error as Error).message}`);
+    note(home, `could not make Unelora's Codex home, so this turn uses yours: ${(error as Error).message}`);
     return "unlinked";
   }
   env.CODEX_HOME = home;

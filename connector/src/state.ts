@@ -23,7 +23,7 @@ export interface AgentRecord {
   mode?: ServerMode;
 }
 
-/** The server's admin paused remote management (`nela-connector pause`): every job and request from Nela is refused. */
+/** The server's admin paused remote management (`nela-connector pause`): every job and request from Unelora is refused. */
 export interface PauseRecord {
   paused: boolean;
   at: number;

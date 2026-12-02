@@ -21,7 +21,7 @@ const filed = [
   { threadId: "filed-plain", title: "Filed plain", createdAt: 1_001, projectId: "folder" },
 ];
 const bot: Bot = {
-  id: "vela", threadId: "loose-8", name: "Vela", title: "", description: "", notifications: true,
+  id: "vela", threadId: "loose-8", name: "Unelora", title: "", description: "", notifications: true,
   color: "green", unread: false, messages: [], modelSelection: { instanceId: "fake", model: "test" },
   projects: [{ id: "folder", name: "Taxes" }],
   tasks: [...loose, ...filed],
@@ -223,7 +223,7 @@ describe("a collapsed bot's pinned thread", () => {
     const html = renderToStaticMarkup(createElement(SidebarBotActivity, {
       bot, rowThreadId: bot.threadId, density: "comfortable", pendingQueued: {}, dispatch: vi.fn(),
     }));
-    expect(html).toContain('aria-label="Vela: Filed pinned · Pinned"');
+    expect(html).toContain('aria-label="Unelora: Filed pinned · Pinned"');
     expect(html).not.toContain("Unread");
   });
 });

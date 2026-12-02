@@ -44,7 +44,7 @@ which answers `--version` with its own banner. Settings' CLI test refuses such a
 the same way. A missing login shows as
 unauthenticated rather than crashing the fleet.
 
-## Nela Cloud
+## Unelora Cloud
 
 A Cloud has no terminal, so on Linux Cursor's card installs Cursor's own build itself
 (**Install Cursor here**): the build `https://cursor.com/install` downloads, pinned to the

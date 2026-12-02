@@ -28,13 +28,13 @@ export function useViewerEmail(): string | null | undefined {
   }, () => email, () => undefined);
 }
 
-/** Someone else's Nela on a Team Cloud: an Admin may open it, but it is never in their sidebar. */
+/** Someone else's Unelora on a Team Cloud: an Admin may open it, but it is never in their sidebar. */
 export function someoneElsesDefaultBot(bot: DefaultBotFields, viewer: string | null | undefined): boolean {
   const person = defaultBotPerson(bot);
   return Boolean(bot.defaultBot && person && person !== (viewer ?? ""));
 }
 
-/** Nela with its Show switch off, or someone else's. The switch is Nela's alone: a bot demoted while it was off
+/** Unelora with its Show switch off, or someone else's. The switch is Unelora's alone: a bot demoted while it was off
  * stays listed. */
 export function hiddenFromSidebar(bot: DefaultBotFields, viewer: string | null | undefined): boolean {
   return Boolean(bot.defaultBot && bot.sidebarHidden) || someoneElsesDefaultBot(bot, viewer);
@@ -46,19 +46,19 @@ export function myDefaultBot<T extends DefaultBotFields>(bots: readonly T[], vie
 
 type ChiefCandidate = DefaultBotFields & OwnedBot & { id: string; hidden?: boolean };
 
-/** The Chief of Staff in Nela's scope (its department, or its person on a Team Cloud), if one is there to see. */
+/** The Chief of Staff in Unelora's scope (its department, or its person on a Team Cloud), if one is there to see. */
 export function chiefFor<T extends ChiefCandidate>(bots: readonly T[], vela: T | undefined): T | undefined {
   const scope = chiefScope(vela ?? {});
   return bots.find((bot) => bot.chiefOfStaff && !bot.hidden && chiefScope(bot) === scope);
 }
 
-/** The bots a person may make their Chief instead of Nela: their own, in Nela's scope, in their sidebar. */
+/** The bots a person may make their Chief instead of Unelora: their own, in Unelora's scope, in their sidebar. */
 export function chiefChoices<T extends ChiefCandidate>(bots: readonly T[], vela: T | undefined, viewer: string | null | undefined): T[] {
   const scope = chiefScope(vela ?? {});
   return bots.filter((bot) => !bot.defaultBot && !bot.hidden && !hiddenFromSidebar(bot, viewer) && chiefScope(bot) === scope);
 }
 
-/** The first run shows its Chief step only for a Nela not yet introduced, where no other bot is the Chief in its
+/** The first run shows its Chief step only for a Unelora not yet introduced, where no other bot is the Chief in its
  * scope; otherwise the first run ends in the chat. */
 export function chiefStepFits<T extends ChiefCandidate>(bots: readonly T[], vela: (T & { welcomed?: boolean }) | undefined): boolean {
   if (!vela || vela.welcomed || vela.hidden) return false;
@@ -83,7 +83,7 @@ export function useChiefStepOpen(): boolean {
   }, () => chiefStep, () => false);
 }
 
-/** What Create saves on Nela: seen, in the sidebar, and the Chief only where there is none, so a Chief someone
+/** What Create saves on Unelora: seen, in the sidebar, and the Chief only where there is none, so a Chief someone
  * already has is never replaced. */
 export function createChiefPatch(vela: DefaultBotFields, chief: { id: string } | undefined): { welcomed: true; sidebarHidden?: false; chiefOfStaff?: true } {
   return { welcomed: true, ...(vela.sidebarHidden ? { sidebarHidden: false as const } : {}), ...(chief ? {} : { chiefOfStaff: true as const }) };
@@ -91,7 +91,7 @@ export function createChiefPatch(vela: DefaultBotFields, chief: { id: string } |
 
 export type SetupStep = "ai" | "bots" | "apps" | "phone" | "cloud";
 
-/** What Nela's intro offers to set up in Advanced mode, each optional: only what is still to do, and on a place with
+/** What Unelora's intro offers to set up in Advanced mode, each optional: only what is still to do, and on a place with
  * bots of the person's own only an AI, which nothing works without. On a Team Cloud the team's admins set those up. */
 export function setupSteps(input: { aiReady: boolean; ownBots: number; onCloud: boolean; team: boolean; remote: boolean }): SetupStep[] {
   if (input.team) return [];
@@ -118,10 +118,10 @@ export interface IntroFacts {
   importFound?: boolean;
 }
 
-/** At most this many chips under Nela's look around: a step done or tapped leaves, and the next takes its place. */
+/** At most this many chips under Unelora's look around: a step done or tapped leaves, and the next takes its place. */
 export const INTRO_CHIPS = 3;
 
-/** The chips under Nela's look around (Simple mode), in order, before the cap: what is still missing, and on a place
+/** The chips under Unelora's look around (Simple mode), in order, before the cap: what is still missing, and on a place
  * with bots of the person's own only an AI. Adding a bot lives on the sidebar's +. */
 export function introChips(input: IntroFacts): IntroChip[] {
   if (input.team) return [];
@@ -138,7 +138,7 @@ export function introChips(input: IntroFacts): IntroChip[] {
 let welcoming: string | null = null;
 const welcomingListeners = new Set<() => void>();
 
-/** The Nela being introduced (its first-launch card, or the first run's Chief screen): kept out of the sidebar and
+/** The Unelora being introduced (its first-launch card, or the first run's Chief screen): kept out of the sidebar and
  * its chat says nothing yet, until it lands. */
 export function setWelcomingBot(id: string | null): void {
   if (welcoming === id) return;

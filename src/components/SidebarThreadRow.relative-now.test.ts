@@ -108,7 +108,7 @@ describe("relative clock tick", () => {
   it("runs the shared clock from the production thread list: one timer for every row", () => {
     const now = Date.now();
     const bot: Bot = {
-      id: "vela", threadId: "current", name: "Vela", title: "", description: "", notifications: true,
+      id: "vela", threadId: "current", name: "Unelora", title: "", description: "", notifications: true,
       color: "green", unread: false, busy: false, messages: [], modelSelection: { instanceId: "fake", model: "fake" },
       tasks: [
         { threadId: "current", title: "Current chat", createdAt: now - 10_000, busy: false, activity: "idle" },

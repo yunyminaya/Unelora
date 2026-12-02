@@ -40,11 +40,11 @@ describe("t", () => {
     // A dynamic call site that names a key a later build removed must not unmount the view it renders.
     const unknown = "engines.inventedLater" as Parameters<typeof t>[0];
     expect(t(unknown)).toBe("engines.inventedLater");
-    expect(t(unknown, { name: "Vela" })).toBe("engines.inventedLater");
+    expect(t(unknown, { name: "Unelora" })).toBe("engines.inventedLater");
   });
 
   it("fills {app} with the product's name, a white-label brand's own name, or the name a caller passes", () => {
-    expect(t("routines.runsOn.localHint")).toBe("Starts while Nela is open here.");
+    expect(t("routines.runsOn.localHint")).toBe("Starts while Unelora is open here.");
     expect(t("routines.runsOn.localHint", { app: "Acme" })).toBe("Starts while Acme is open here.");
     applyBrand({ brand: { name: "Acme Bots" }, source: "file", file: "/brand.json" });
     try {
@@ -137,9 +137,9 @@ describe("t", () => {
     // A raw template, so the test doesn't depend on which catalog keys use params.
     const template = "Hello {name}, {missing}!";
     const rendered = template.replace(/\{(\w+)\}/g, (match, name: string) =>
-      name in { name: "Vela" } ? String({ name: "Vela" }[name as "name"]) : match,
+      name in { name: "Unelora" } ? String({ name: "Unelora" }[name as "name"]) : match,
     );
-    expect(rendered).toBe("Hello Vela, {missing}!");
+    expect(rendered).toBe("Hello Unelora, {missing}!");
   });
 });
 

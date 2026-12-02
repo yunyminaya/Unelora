@@ -1,5 +1,5 @@
 // The agents tools' internal calls that need only the capability's bot and conversation, its body and its folders: research,
-// the helper models' decide and extract, what_changed, Nela's notifications, the usage limits and publishing an app.
+// the helper models' decide and extract, what_changed, Unelora's notifications, the usage limits and publishing an app.
 // Runs inside index.ts's /api/internal/ block, after the capability bearer is checked; each route answers its own paths
 // and passes the rest on.
 import type { AppPublisher } from "../host/app-publisher.ts";

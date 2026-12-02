@@ -129,7 +129,7 @@ logs, developer or CLI errors, emails sent by the control plane, the docs site
 
 ### Grammatical gender of product nouns
 
-Masculine: `o bot`, `o app`, `o Cloud`, `o Nela Cloud`, `o desktop`, `o
+Masculine: `o bot`, `o app`, `o Cloud`, `o Unelora Cloud`, `o desktop`, `o
 navegador`, `o backup`, `o login`, `o webhook`, `o playbook`, `o plugin`, `o
 Marketplace`, `o gatilho`, `o modelo`, `o provedor`, `o plano`, `o
 servidor`.
@@ -160,7 +160,7 @@ English avoids an internal word, the Portuguese avoids it too:
 
 Everyday screens are the key prefixes listed in `everyday-words.test.ts`:
 chat, composer, approvals, sign-in, Today, notifications, the sidebar, the bot
-panel, the Screen panel, Nela Cloud flows, routines and automations, the
+panel, the Screen panel, Unelora Cloud flows, routines and automations, the
 team map, Apps, and the Settings pages that Simple mode shows. On technical
 screens, translate faithfully whatever the English says. For example,
 `servidor` and `VM local` are correct there.
@@ -183,11 +183,11 @@ These stay unchanged in every pt-BR string.
 
 | Name | Why |
 |---|---|
-| Unelora, Nela | Product names. Never write `OMB` or `T3` (`vocabulary.test.ts`). |
-| Nela Cloud | Product name. `vocabulary.test.ts` requires it verbatim in every translation whose English contains it. Never write `Unelora Cloud` or `Nela Pro`. Treat it as masculine: “o Nela Cloud”. |
-| Cloud (short for Nela Cloud) | Product name, masculine: “o Cloud”, “no Cloud”. The generic sky-and-servers cloud is `nuvem`: “desktop na nuvem”. |
+| Unelora, Unelora | Product names. Never write `OMB` or `T3` (`vocabulary.test.ts`). |
+| Unelora Cloud | Product name. `vocabulary.test.ts` requires it verbatim in every translation whose English contains it. Never write `Unelora Cloud` or `Unelora Pro`. Treat it as masculine: “o Unelora Cloud”. |
+| Cloud (short for Unelora Cloud) | Product name, masculine: “o Cloud”, “no Cloud”. The generic sky-and-servers cloud is `nuvem`: “desktop na nuvem”. |
 | Boat | Name of a third-party provider. Write it only where the English says Boat; the test fails otherwise. |
-| Jev, Vela, Grok Bot | Names of product features or characters. |
+| Jev, Unelora, Grok Bot | Names of product features or characters. |
 | Claude, Claude Code, ChatGPT, Codex, Grok, Gemini, Cursor, OpenCode, Antigravity, OpenAI, Anthropic, xAI, OpenRouter, Ollama, Groq, Cerebras | Third-party product and company names. |
 | Slack, Discord, Telegram, WhatsApp, Gmail, Notion, GitHub, Chrome, Tailscale, Cloudflare Tunnel, Docker, Podman, Whop, Product Hunt | Third-party product names. |
 | Admin, and labels inside the Admin console | The Admin console is not localized, so pointers keep its English labels. |
@@ -223,7 +223,7 @@ the whole catalog in the same change.
 | call (voice) | chamada | “tool call” → “chamada de ferramenta”. Not “ligação”. |
 | chat (the screen) | chat | The chat surface: “no chat”, “Abrir o chat”. A single thread is a `conversa`. |
 | Chief of Staff | chefe de gabinete | Role label: “Chefe de gabinete”; “Make Chief of Staff” → “Tornar chefe de gabinete”. |
-| Cloud (Nela Cloud) | Cloud | Masculine: “o Cloud”. Generic cloud → `nuvem`. |
+| Cloud (Unelora Cloud) | Cloud | Masculine: “o Cloud”. Generic cloud → `nuvem`. |
 | cloud desktop | desktop na nuvem | Never “computador na nuvem”. |
 | company | empresa | Organization → `organização`. |
 | computer | computador | “This computer” (place) → “Este computador”; “this Mac” → “este Mac”. |

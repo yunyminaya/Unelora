@@ -18,9 +18,9 @@ import {
 const frame: NotifyFrame = {
   kind: "done",
   botId: "bot-1",
-  botName: "Vela",
+  botName: "Unelora",
   threadId: "thread-1",
-  title: "Vela finished",
+  title: "Unelora finished",
   body: "All done",
 };
 
@@ -90,7 +90,7 @@ describe("desktop notifications", () => {
 
   it("keeps scheduled reports on their own switch, apart from chat replies", () => {
     const { notices } = installNotification("granted");
-    const report: NotifyFrame = { ...frame, routine: true, title: "Vela finished: Daily digest" };
+    const report: NotifyFrame = { ...frame, routine: true, title: "Unelora finished: Daily digest" };
     sounds.finished = false;
     showNotification(frame, vi.fn());
     showNotification(report, vi.fn());
@@ -269,7 +269,7 @@ describe("notification titles", () => {
   it.each(["en", "pt-br"] as const)("displays the server's title unchanged with client language %s", (language) => {
     const { notices } = installNotification("granted");
     setLocale(language);
-    for (const title of ["Vela em Launch tem uma pergunta", "Vela in Launch has a question", "Vela in Launch hat eine Frage"]) {
+    for (const title of ["Unelora em Launch tem uma pergunta", "Unelora in Launch has a question", "Unelora in Launch hat eine Frage"]) {
       showNotification({ ...frame, kind: "question", groupId: "g1", title }, vi.fn());
       expect(notices.at(-1)?.title).toBe(title);
     }

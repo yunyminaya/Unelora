@@ -255,7 +255,7 @@ export function createCloudPairing(options: {
       }
       const opened = sessions.openPairing({
         scopes: member ? teamRoleScopes(member.role) : ["admin", "client"],
-        label: typeof label === "string" && label.trim() ? label.trim() : "Nela Cloud",
+        label: typeof label === "string" && label.trim() ? label.trim() : "Unelora Cloud",
         ttlMs: ttl * 1000,
         browser,
         ...(browser ? { owner: owner as string } : {}),

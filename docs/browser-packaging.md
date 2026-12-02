@@ -95,7 +95,7 @@ default and dropped when lending is turned off; Chrome then travels over the
 device link, to the DevTools port the computer finds itself, and only the
 person's own conversations and routines use it. My Chrome works only on a
 personal Cloud home when connecting over the device link. Details: [the browser
-engine plan, step 5](plans/browser-engine.md) and [Nela Cloud](cloud-pro.md#your-chrome).
+engine plan, step 5](plans/browser-engine.md) and [Unelora Cloud](cloud-pro.md#your-chrome).
 
 On a self-hosted server, add a `cdpUrl` to each My Chrome profile that needs
 its own running browser. Set it in the server’s `config.json` and restart
@@ -136,7 +136,7 @@ using the person's own Chrome settings. The built-in browser also follows the
 app's language setting for its Chrome locale and `Accept-Language`; an explicit
 `OMB_BROWSER_LANG` environment value takes precedence.
 
-| Destination | Desktop | Self-hosted server | Nela Cloud |
+| Destination | Desktop | Self-hosted server | Unelora Cloud |
 |---|---|---|---|
 | Public internet | yes | yes | yes |
 | Unelora's own ports (loopback and this machine's addresses) | no | no | no |
@@ -175,7 +175,7 @@ Each entry is an address or CIDR range with an optional `:port` (IPv6 in
 brackets for a port: `[fd12::1]:443`). `localhost` resolves to both loopback
 addresses, so `127.0.0.1:9000` also allows `[::1]:9000` and the other way
 round, on that port only. Unelora's own ports, metadata and
-link-local addresses stay closed whatever it lists, and Nela Cloud and shared
+link-local addresses stay closed whatever it lists, and Unelora Cloud and shared
 company workspaces ignore it.
 
 Settings > Computer > "Open sites on this server" (`browserEngine.egress.localNetwork: true`, off by default and
@@ -223,7 +223,7 @@ same rules hold on the desktop, a server and Cloud:
   read from `/proc`, so an image without `ps` works the same.
 - **Unused browsers close.** A browser nothing has used for
   `browserEngine.idleTimeoutMinutes` in `config.json` (1 to 60; 10 when
-  unset, 3 on a Nela Cloud home, whose 4 GB fits few browsers) is closed: no bot call (a tool listing counts, and so do a call
+  unset, 3 on a Unelora Cloud home, whose 4 GB fits few browsers) is closed: no bot call (a tool listing counts, and so do a call
   waiting behind another, its page-health reads and recorded step, and
   fill_login's typing; a preview frame only holds off a close while it is
   taken), no turn that has used it and is still running, and no person
@@ -240,7 +240,7 @@ same rules hold on the desktop, a server and Cloud:
 - **Leftovers are swept.** A crash or a kill closes nothing, so the server
   sweeps when it starts, every minute, and at shutdown. It closes only this
   data dir's browsers: each bot's own, each built-in profile's, and its
-  temporary browsers, whose names carry a tag of the data dir. On a Nela
+  temporary browsers, whose names carry a tag of the data dir. On a Unelora
   Cloud home, whose HOME is the server's alone, it also closes the browser
   of any bot that no longer exists (a `bot-` session), within a minute.
   Deleting a bot or profile closes its browser and erases its saved

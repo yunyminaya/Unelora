@@ -1,15 +1,15 @@
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { windowsPathDestinations } from "./ext.mjs";
 const cases = [
-  String.raw`[a](C:\Users\Vela\.unelora\report.md)`,
+  String.raw`[a](C:\Users\Unelora\.unelora\report.md)`,
   String.raw`![b](<D:\.hidden\chart one.png>)`,
   String.raw`[c]: C:\.cache\notes.md`,
   String.raw`[a](C:\Apps\x\(1\).md)`,
   String.raw`[u](\\nas\share\.private\report.md)`,
   String.raw`[t](C:\a\b.md "C:\.title")`,
-  String.raw`[s](C:\Users\Vela\report.md) and prose C:\Users\Vela\.x`,
-  String.raw`[q](C:\Users\Vela\"quoted".md)`,
-  String.raw`[n](C:\Users\Vela\.a\.b\.c.md)`,
+  String.raw`[s](C:\Users\Unelora\report.md) and prose C:\Users\Unelora\.x`,
+  String.raw`[q](C:\Users\Unelora\"quoted".md)`,
+  String.raw`[n](C:\Users\Unelora\.a\.b\.c.md)`,
   String.raw`[e](C:\)`,
   String.raw`[f](C:\.\rel.md)`,
   String.raw`[g](c:\users\x\_y\-z\!w.md)`,

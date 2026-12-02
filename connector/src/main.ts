@@ -115,7 +115,7 @@ async function run(): Promise<void> {
   const state = new StateStore(PATHS.state);
   const docker = new SocketDocker(PATHS.docker);
   const instance = process.env.NELA_INSTANCE || "unknown";
-  log(`Nela connector ${CONNECTOR_VERSION} starting`);
+  log(`Unelora connector ${CONNECTOR_VERSION} starting`);
   const audit = auditLog();
   const note = (event: Parameters<AuditLog["append"]>[0]) => {
     try { audit.append(event); } catch (error) { log(`could not write the audit log ${audit.file}: ${errorText(error)}`); }
@@ -129,7 +129,7 @@ async function run(): Promise<void> {
     await sleep(10 * 60_000);
   }
   let record: AgentRecord | null = state.agent();
-  if (!record) log("waiting for this server to be connected: run the install command with the code Nela shows");
+  if (!record) log("waiting for this server to be connected: run the install command with the code Unelora shows");
   const enrolledNow = !record;
   while (!record) {
     await sleep(2_000);
@@ -139,15 +139,15 @@ async function run(): Promise<void> {
   let current: AgentRecord = record;
   const mode = serverMode(record);
   if (enrolledNow) note({ event: "connector", what: "enrolled", version: CONNECTOR_VERSION, image: identity().image, boxId: record.boxId, mode });
-  if (mode === "customer-run") log("this server is run by its owner: Nela may only do what connector/src/customer-run.ts lists");
+  if (mode === "customer-run") log("this server is run by its owner: Unelora may only do what connector/src/customer-run.ts lists");
   const kept = savedConfig(state.adminConfig(), current);
-  if (kept) log(`going by Nela's schedule and policy kept on this server (version ${kept.version}) until Nela answers`);
+  if (kept) log(`going by Unelora's schedule and policy kept on this server (version ${kept.version}) until Unelora answers`);
   const host = hostReporter(docker, () => current.admin, mode);
   const adopted = mode === "customer-run" ? new AdoptedHome({
     docker, state, log, diskFree: () => reader.disk().free, updateDir: PATHS.update,
     onStep: ({ id, type, step, detail }) => note({ event: "step", id, type, step, ...(detail ? { detail } : {}) }),
   }) : null;
-  // The licence in Nela's config goes to the server's data folder, paused or not (customer-run.ts, section 5).
+  // The licence in Unelora's config goes to the server's data folder, paused or not (customer-run.ts, section 5).
   const licence = adopted ? new LicenceDelivery({ home: adopted, log, record: (event) => audit.append(event) }) : null;
   void licence?.offer(kept?.licence);
   const home = adopted ?? new Home({
@@ -186,11 +186,11 @@ async function run(): Promise<void> {
     saveAdminKeys: (keys) => {
       current = { ...current, adminKeys: keys };
       state.saveAgent(current);
-      log(`Nela's signing keys are now ${Object.keys(keys).join(", ")}`);
+      log(`Unelora's signing keys are now ${Object.keys(keys).join(", ")}`);
     },
     config: { saved: () => state.adminConfig(), save: (config) => state.saveAdminConfig(config) },
     onConfig: (config) => {
-      log(`Nela's schedule and policy (version ${config.version}) are kept on this server`);
+      log(`Unelora's schedule and policy (version ${config.version}) are kept on this server`);
       void licence?.offer(config.licence);
     },
     stream: (stream, accept) => (adopted
@@ -285,7 +285,7 @@ async function enrollCommand(): Promise<void> {
   state.saveAgent(record);
   // Connected again only once the service has connected with this token.
   state.saveStatus({ connected: false, unauthorized: false, lastError: null });
-  console.log(`This server is connected to Nela (server ${record.boxId}).`);
+  console.log(`This server is connected to Unelora (server ${record.boxId}).`);
 }
 
 function statusCommand(): void {
@@ -360,19 +360,19 @@ function auditCommand(): void {
   for (const line of audit.tail(Number.isInteger(count) && count > 0 ? count : 50)) console.log(line);
 }
 
-/** `pause` and `resume`: the server's admin stops and allows Nela's jobs and requests. The running connector reads it before each one. */
+/** `pause` and `resume`: the server's admin stops and allows Unelora's jobs and requests. The running connector reads it before each one. */
 function pauseCommand(paused: boolean): void {
   const state = new StateStore(PATHS.state);
   if (serverMode(state.agent()) !== "customer-run") {
-    throw new Error("Nela runs this server, so there is no remote management to pause here. To cut the connection: docker stop nela-connector");
+    throw new Error("Unelora runs this server, so there is no remote management to pause here. To cut the connection: docker stop nela-connector");
   }
   if (state.paused() !== paused) {
     state.savePause(paused);
     auditLog().append({ event: "management", what: paused ? "paused" : "resumed", by: "local" });
   }
   console.log(paused
-    ? "Remote management is paused: this server refuses every job and request from Nela, and logs each one. It still reports its health. To allow them again: nela-connector resume"
-    : "Remote management is on again: Nela may run the jobs this server allows.");
+    ? "Remote management is paused: this server refuses every job and request from Unelora, and logs each one. It still reports its health. To allow them again: nela-connector resume"
+    : "Remote management is on again: Unelora may run the jobs this server allows.");
 }
 
 const commands: Record<string, () => Promise<void> | void> = {

@@ -739,39 +739,39 @@ describe("team setup below Full access", () => {
   });
 });
 
-describe("Nela's Chief-level team setup", () => {
+describe("Unelora's Chief-level team setup", () => {
   const plan = (operations: unknown[]) => ({ reason: "Requested specialist setup", operations, newTeams: [] });
 
-  it("lets the person's Nela add a specialist like a Chief, without making it the Chief", () => {
+  it("lets the person's Unelora add a specialist like a Chief, without making it the Chief", () => {
     const h = harness();
-    const vela = h.bot("Vela", { defaultBot: {} });
+    const vela = h.bot("Unelora", { defaultBot: {} });
     const request = h.service.propose({ botId: vela.id, threadId: vela.threadId, plan: plan([specialist("Scout", "Work")]) });
     expect(request.detail).toContain("Scout");
     expect(vela.chiefOfStaff).toBeUndefined();
     expect(h.chief.chiefOfStaff).toBe(true);
   });
 
-  it("never lets Nela change who the Chief is", () => {
+  it("never lets Unelora change who the Chief is", () => {
     const h = harness();
-    const vela = h.bot("Vela", { defaultBot: {} });
+    const vela = h.bot("Unelora", { defaultBot: {} });
     for (const target of [vela.id, h.peer.id, h.chief.id]) {
       expect(() => h.service.propose({ botId: vela.id, threadId: vela.threadId,
         plan: plan([{ action: "update", botId: target, fields: { chiefOfStaff: target !== h.chief.id } }]) })).toThrow(/Only the Chief of Staff changes who the Chief is/);
     }
   });
 
-  it("refuses a Team Cloud User's Nela, which holds no more than its member", () => {
+  it("refuses a Team Cloud User's Unelora, which holds no more than its member", () => {
     const h = harness();
-    const vela = h.bot("Vela", { defaultBot: { person: "user@example.com" } });
+    const vela = h.bot("Unelora", { defaultBot: { person: "user@example.com" } });
     expect(() => h.service.propose({ botId: vela.id, threadId: vela.threadId, plan: plan([specialist("Scout", "Work")]) }))
       .toThrow(/Only an active Chief of Staff can propose team setup/);
   });
 
-  it("never lets a Chief delete Nela", () => {
+  it("never lets a Chief delete Unelora", () => {
     const h = harness();
-    const vela = h.bot("Vela", { defaultBot: {} });
+    const vela = h.bot("Unelora", { defaultBot: {} });
     expect(() => h.service.proposeDeletion({ botId: h.chief.id, threadId: h.chief.threadId, targetBotId: vela.id, reason: "remove" }))
-      .toThrow(/Vela can't be deleted or archived/);
+      .toThrow(/Unelora can't be deleted or archived/);
   });
 });
 

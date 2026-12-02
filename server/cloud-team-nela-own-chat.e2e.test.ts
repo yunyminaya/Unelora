@@ -1,5 +1,5 @@
-// A Team Cloud member's own Nela: its main chat is theirs alone, on a Team Cloud with the synthetic Claude CLI. No
-// admin or other member reads it through any route, and its notes go to the person's own layer. A Nela made before
+// A Team Cloud member's own Unelora: its main chat is theirs alone, on a Team Cloud with the synthetic Claude CLI. No
+// admin or other member reads it through any route, and its notes go to the person's own layer. A Unelora made before
 // this gets the same at the next start, its earlier notes moved out of the bot's own folder.
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -56,7 +56,7 @@ afterAll(async () => {
 it("is the person's own: private on the wire, its notes in their layer, and nobody else reads it through any route", async () => {
   const vela = await ownNela(mira);
   expect(vela.tasks!.find((task) => task.threadId === vela.threadId)?.private, "her main chat is marked hers").toBe(true);
-  expect((vela as Bot & { mainThreadId?: string }).mainThreadId, "and it is still her Nela's main chat").toBe(vela.threadId);
+  expect((vela as Bot & { mainThreadId?: string }).mainThreadId, "and it is still her Unelora's main chat").toBe(vela.threadId);
   const other = await team.as(mira, "POST", `/api/bots/${vela.id}/tasks`, { title: "Another chat" });
   expect(other.status).toBe(201);
   expect(((await botsOf(mira)).find((bot) => bot.id === vela.id) as Bot & { mainThreadId?: string }).mainThreadId, "a newer chat of hers doesn't become it").toBe(vela.threadId);
