@@ -2,6 +2,7 @@ import type { Components } from 'react-markdown';
 import ReactMarkdown from 'react-markdown';
 
 const RELEASE_REPOSITORIES = [
+  'yunyminaya/Unelora',
   'milind-soni/OpenMausBot',
   'milind-soni/openmausbot-releases',
 ] as const;
@@ -76,7 +77,7 @@ async function fetchPublishedReleases(repository: string): Promise<GitHubRelease
       const response = await fetch(endpoint, {
         headers: {
           Accept: 'application/vnd.github+json',
-          'User-Agent': 'OpenMausBot-docs',
+          'User-Agent': 'Unelora-docs',
           'X-GitHub-Api-Version': '2022-11-28',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
@@ -99,12 +100,12 @@ async function fetchPublishedReleases(repository: string): Promise<GitHubRelease
 }
 
 async function publishedReleases(): Promise<GitHubRelease[]> {
-  const [canonical, legacy] = await Promise.all(
+  const sources = await Promise.all(
     RELEASE_REPOSITORIES.map((repository) => fetchPublishedReleases(repository)),
   );
   const byTag = new Map<string, GitHubRelease>();
 
-  for (const release of [...canonical, ...legacy]) {
+  for (const release of sources.flat()) {
     const tag = release.tag_name.trim().toLowerCase();
     if (!byTag.has(tag)) byTag.set(tag, release);
   }
@@ -129,7 +130,7 @@ export async function ReleaseChangelog() {
     return (
       <p>
         The live release history is temporarily unavailable.{' '}
-        <a href="https://github.com/milind-soni/OpenMausBot/releases">Browse releases on GitHub</a>.
+        <a href="https://github.com/yunyminaya/Unelora/releases">Browse Unelora releases on GitHub</a>.
       </p>
     );
   }

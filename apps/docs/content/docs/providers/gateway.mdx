@@ -11,7 +11,7 @@ you connect it decides what a bot on it can do.
 ## An OpenAI-compatible server is a chat runtime
 
 Adding the gateway as an **OpenAI-compatible server** (the Chat engine) gives a
-bot chat completions and MausBot's own tools: browser, computer, connected
+bot chat completions and Unelora's own tools: browser, computer, connected
 apps, agents and data. It does not give the bot a terminal or workspace files,
 and each tool call follows the bot's approval level. This is the right
 connection for chat, research and tool-using bots that do not need a shell.
@@ -26,7 +26,7 @@ If the gateway also speaks the Anthropic Messages API (`POST /v1/messages`)
 with tool use, connect it as a **Claude custom endpoint** instead:
 **Settings → AI → Providers → Claude → Add endpoint**. The bot then runs Claude
 Code's native tools — `Bash`, `Read`, `Edit` and the rest — against the
-gateway, together with MausBot's own tools.
+gateway, together with Unelora's own tools.
 
 - **Base URL:** the gateway's root, without `/v1/messages`. For a local
   OmniRoute that is `http://localhost:20128`; for a hosted gateway it is
