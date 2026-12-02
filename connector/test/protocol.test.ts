@@ -38,7 +38,7 @@ describe("the connector protocol", () => {
       "ghcr.io/yunyminaya/unelora-cloud-home:latest", "ghcr.io/yunyminaya/unelora-cloud-home:v0.1.130",
       `ghcr.io/someone-else/unelora-cloud-home@sha256:${"a".repeat(64)}`, `docker.io/library/ubuntu@sha256:${"a".repeat(64)}`,
       `ghcr.io/yunyminaya/unelora-cloud-home@sha256:${"A".repeat(64)}`, `ghcr.io/yunyminaya/unelora-cloud-home@sha256:${"a".repeat(63)}`,
-      `ghcr.io/yunyminaya/unelora-cloud-home@sha256:${"a".repeat(64)} --privileged`, `ghcr.io/yunyminaya/unelora@sha256:${"a".repeat(64)}`,
+      `ghcr.io/yunyminaya/unelora-cloud-home@sha256:${"a".repeat(64)} --privileged`, `ghcr.io/yunyminaya/unelora-server@sha256:${"a".repeat(64)}`,
     ]) {
       expect(image("start", value), value).toBe(false);
       expect(image("update", value), value).toBe(false);

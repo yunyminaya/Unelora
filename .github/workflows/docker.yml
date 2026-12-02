@@ -95,7 +95,7 @@ jobs:
         run: |
           set -euo pipefail
           docker rm -f omb >/dev/null
-          docker tag unelora:ci ghcr.io/yunyminaya/unelora:latest
+          docker tag unelora:ci ghcr.io/yunyminaya/unelora-server:latest
           printf 'DOMAIN=localhost\nENGINES=\n' > deploy/.env
           docker compose -f deploy/docker-compose.yml up -d --no-build
           for i in $(seq 1 45); do
@@ -520,7 +520,7 @@ jobs:
       - id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
-          images: ghcr.io/${{ github.repository }}
+          images: ghcr.io/${{ github.repository }}-server
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
             type=sha,format=long

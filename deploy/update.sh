@@ -37,8 +37,8 @@ umask 022
 # update half-way. Output to a terminal that has gone is lost; .update/update.log keeps it.
 trap '' HUP PIPE
 
-REPO="ghcr.io/yunyminaya/unelora"
-PINNED="^ghcr\.io/yunyminaya/unelora@sha256:[0-9a-f]{64}$"
+REPO="ghcr.io/yunyminaya/unelora-server"
+PINNED="^ghcr\.io/yunyminaya/unelora-server@sha256:[0-9a-f]{64}$"
 STABLE_URL=${OMB_STABLE_URL:-https://raw.githubusercontent.com/yunyminaya/Unelora/channels/stable.json}
 NEWEST_URL=${OMB_NEWEST_URL:-https://api.github.com/repos/yunyminaya/Unelora/releases/latest}
 SERVICE=${OMB_UPDATE_SERVICE:-omb}

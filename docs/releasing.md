@@ -78,7 +78,7 @@ The workflow builds nothing. It:
    and reads its digest and the Cloud home image's;
 3. refuses to move stable back to an older version unless `allow_older` is
    ticked;
-4. moves the `stable` tag of `ghcr.io/yunyminaya/unelora` and of
+4. moves the `stable` tag of `ghcr.io/yunyminaya/unelora-server` and of
    `ghcr.io/yunyminaya/unelora-cloud-home` to those digests;
 5. commits `stable.json` (version, both images by digest, and every version
    that was stable in the last 90 days) to the `channels` branch. When that

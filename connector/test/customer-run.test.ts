@@ -20,10 +20,10 @@ import { StateStore, type AgentRecord, type ConfigRecord } from "../src/state.ts
 import { FakeAdmin } from "./fake-admin.ts";
 import { FakeDocker } from "./fake-docker.ts";
 
-const digest = (letter: string) => `ghcr.io/yunyminaya/unelora@sha256:${letter.repeat(64)}`;
+const digest = (letter: string) => `ghcr.io/yunyminaya/unelora-server@sha256:${letter.repeat(64)}`;
 const CLOUD_HOME = `ghcr.io/yunyminaya/unelora-cloud-home@sha256:${"c".repeat(64)}`;
 const CONNECTOR = `ghcr.io/yunyminaya/unelora-connector@sha256:${"1".repeat(64)}`;
-const RUNNING = "ghcr.io/yunyminaya/unelora:v0.1.151";
+const RUNNING = "ghcr.io/yunyminaya/unelora-server:v0.1.151";
 const NEXT = digest("b");
 const OLDER = digest("a");
 const UNNAMED = digest("d");

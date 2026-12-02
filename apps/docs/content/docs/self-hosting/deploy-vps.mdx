@@ -179,7 +179,7 @@ The [installer](#quick-start-one-command-on-your-own-domain) does these steps fo
    version on [the releases page](https://github.com/yunyminaya/Unelora/releases/latest):
 
    ```sh
-   echo "OMB_IMAGE=ghcr.io/yunyminaya/unelora:vX.Y.Z" >> .env
+   echo "OMB_IMAGE=ghcr.io/yunyminaya/unelora-server:vX.Y.Z" >> .env
    docker compose pull omb && docker compose up -d
    docker compose ps        # omb "healthy", caddy "running"
    ```
@@ -511,7 +511,7 @@ every file's owner and mode either way. The script then:
    changed. The copy from the update before is removed only after this one
    has matched. The server is down from here until step 4; how long depends
    on how much data there is.
-3. Writes the image into `.env` (`OMB_IMAGE=ghcr.io/yunyminaya/unelora@sha256:…`)
+3. Writes the image into `.env` (`OMB_IMAGE=ghcr.io/yunyminaya/unelora-server@sha256:…`)
    and starts it. An install the installer made while Caddy still shared the
    server's network gets the installer's current `compose.yaml` and
    `Caddyfile` here, as a run of the installer would write them (the rollback

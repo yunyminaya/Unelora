@@ -505,7 +505,7 @@ docker compose pull omb && docker compose up -d
 ```
 
 That starts the image CI publishes on every `main` push
-(`ghcr.io/yunyminaya/unelora:latest`; each release is also tagged `v…`,
+(`ghcr.io/yunyminaya/unelora-server:latest`; each release is also tagged `v…`,
 and the one our own Clouds have run for 48 hours is `stable`). Move to the
 stable version right away with `./update.sh`, which pins it by digest in
 `.env`. To build from your checkout instead: `docker compose up -d --build`. The
@@ -567,7 +567,7 @@ docker compose build --build-arg CHROME_CACHE_TAG=$(date +%F) omb && docker comp
 
 These platforms run the image's own command, with no `--init`, and usually
 with a 64 MB `/dev/shm` and a limit on how many processes the container may
-hold. The server image (`ghcr.io/yunyminaya/unelora`) is built for that:
+hold. The server image (`ghcr.io/yunyminaya/unelora-server`) is built for that:
 
 - **It brings its own init.** tini is the image's entrypoint and collects
   the processes that bots' engines, browsers and shell commands leave behind.
@@ -579,7 +579,7 @@ hold. The server image (`ghcr.io/yunyminaya/unelora`) is built for that:
   init of the platform's own on top (`docker run --init`, Compose's
   `init: true`) does no harm. A command you give the container runs as
   written, so start it with `unelora …` or `node …`
-  (`docker run --rm ghcr.io/yunyminaya/unelora unelora --version`):
+  (`docker run --rm ghcr.io/yunyminaya/unelora-server unelora --version`):
   a bare `--version` or `dist-server/unelora.js`, which older images
   passed on to Node, no longer starts.
 - **Chrome does not need a larger `/dev/shm`.** Where `/dev/shm` is under

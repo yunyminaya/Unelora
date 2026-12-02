@@ -1,4 +1,4 @@
-ARG BASE_IMAGE=ghcr.io/yunyminaya/unelora:latest
+ARG BASE_IMAGE=ghcr.io/yunyminaya/unelora-server:latest
 FROM ${BASE_IMAGE}
 USER root
 ARG ENGINES="@anthropic-ai/claude-code @openai/codex"

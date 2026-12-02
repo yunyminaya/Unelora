@@ -20,7 +20,7 @@ set -eu
 settings() {
   SYSROOT="${OMB_INSTALL_SYSROOT:-}"
   INSTALL_DIR="${OMB_INSTALL_DIR:-/opt/unelora}"
-  IMAGE_REPO=yunyminaya/unelora
+  IMAGE_REPO=yunyminaya/unelora-server
   RELEASES_URL=https://api.github.com/repos/yunyminaya/Unelora/releases/latest
   ADMIN_URL="${NELA_ADMIN_URL:-https://cloud.unelora.com}"
   SCRIPT_URL=https://raw.githubusercontent.com/yunyminaya/Unelora/main/deploy/install.sh
