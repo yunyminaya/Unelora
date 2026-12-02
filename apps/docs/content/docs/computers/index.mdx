@@ -6,8 +6,6 @@ icon: Monitor
 
 A bot can work without a computer, use the computer running Unelora, or work inside an isolated desktop.
 
-<ProductScreenshot name="docs-computer-panel" alt="Unelora computer panel offering cloud, local VM, host computer, and off modes" caption="Computer placement is explicit per bot and can be changed without changing its model." />
-
 | Backend | Isolation | Best for |
 |---|---|---|
 | This computer | None | Working with local apps and files you explicitly approve |
@@ -79,7 +77,7 @@ Each device shows whether it is online, when it was last seen, or the one thing 
 
 - **Phone** opens Pair a phone.
 - **Computer** makes a pairing link over your private network. It shows the link and code, and says when the other computer has connected. A Cloud's page says to sign in on the other computer instead.
-- **Your own server** gives you one line to run on that machine. `npx unelora account login && npx unelora serve --tunnel` makes it reachable from anywhere; `npx unelora serve --tailscale` keeps it on your private network. Then **Paste the link it shows**.
+- **Your own server** gives you one line to run on that machine. `unelora account login && unelora serve --tunnel` makes it reachable from anywhere; `unelora serve --tailscale` keeps it on your private network. Then **Paste the link it shows**.
 - **Cloud** opens Get a Cloud.
 
 ### Private network (Tailscale)

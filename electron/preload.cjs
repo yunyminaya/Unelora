@@ -127,9 +127,9 @@ const remoteKeys = isLocalPage ? REMOTE_SAFE : new Set([...REMOTE_SAFE, ...(upda
 // Keep in parity with shared/workspace-backup-client.ts (a sandboxed preload cannot import it).
 const COMPANY_BACKUP_CLIENT_KEYS = [
   "omb-drafts", "omb-draft-attachments", "omb-draft-send-ids", "omb-draft-channel-modes",
-  "omb-skin", "omb-show-threads", "omb-show-run-card", "omb-send-key", "omb-color-user-bubbles", "omb-chat-width", "si.unelora.comdebarDensity",
-  "si.unelora.comdebarToolsLayout",
-  "si.unelora.comdebarCollapsedSections.v1", "si.unelora.comdebarSectionOrder.v1",
+  "omb-skin", "omb-show-threads", "omb-show-run-card", "omb-send-key", "omb-color-user-bubbles", "omb-chat-width", "unelora.sidebarDensity",
+  "unelora.sidebarToolsLayout",
+  "unelora.sidebarCollapsedSections.v1", "unelora.sidebarSectionOrder.v1",
   "omb-analytics-opt-out", "unelora.remote-voice.v1",
 ];
 if (isLocalPage && !desktopRemoteClient && process.argv.includes("--omb-company-desktop=1")) {

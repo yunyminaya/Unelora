@@ -8,7 +8,7 @@ const iconTarget = fileURLToPath(new URL('../public/app-icon.svg', import.meta.u
 
 await mkdir(screenshotsTarget, { recursive: true });
 
-for (const name of await readdir(screenshotsSource)) {
+for (const name of await readdir(screenshotsSource).catch(() => [])) {
   if (!/\.(png|jpe?g|webp)$/i.test(name)) continue;
   await copyFile(`${screenshotsSource}/${name}`, `${screenshotsTarget}/${name}`);
 }

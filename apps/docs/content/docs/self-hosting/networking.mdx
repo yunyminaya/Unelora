@@ -21,7 +21,7 @@ Never forward the harness port yourself. A self-hosted server is reached through
 - `--domain HOST`: a managed Caddy that gets the certificate;
 - `--tailscale`: your tailnet, with Tailscale's HTTPS when the tailnet has certificates turned on, otherwise plain http on this machine's own tailnet address;
 - `--lan`: this network only, plain http. It listens on every address, but answers only connections whose two ends are both private;
-- `--tunnel`: a free web address provided by the upstream Unelora service.
+- `--tunnel`: a free web address from Unelora's hosted service (not running yet).
 
 Each prints one pairing link; paste it into the desktop app under **＋ → Connect to another computer**. The app accepts plain http only on private networks: LAN addresses, Tailscale's 100.64/10 and `*.ts.net`, and `*.local`. The phone app is stricter. Over plain http it takes LAN addresses, `*.ts.net` and `*.local`, but not a 100.64/10 address, a bare machine name or a `*.home.arpa` name, so the server shows no phone QR for those. On a tailnet, use `--tailscale`, which links to the machine's `.ts.net` name.
 

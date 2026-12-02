@@ -19,10 +19,10 @@ async function boot(simpleOnly = true) {
 }
 
 const ADVANCED_PREFS = {
-  "omb-font": "serif", "omb-chat-width": "full", "omb-show-threads": "1", "si.unelora.comdebarToolsLayout": "toolbar",
+  "omb-font": "serif", "omb-chat-width": "full", "omb-show-threads": "1", "unelora.sidebarToolsLayout": "toolbar",
   "unelora.pinnedCircles": "1", "unelora.universalPins": "1", "omb-show-run-card": "0", "omb-web-panels": "[]",
 };
-const KEPT = { "omb-skin": "lagoon", "si.unelora.comdebarDensity": "avatars", "omb-drafts": "{}" };
+const KEPT = { "omb-skin": "lagoon", "unelora.sidebarDensity": "avatars", "omb-drafts": "{}" };
 
 beforeEach(() => {
   values.clear();

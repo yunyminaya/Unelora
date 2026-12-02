@@ -6,14 +6,14 @@ export type SidebarToolsLayout = "rows" | "toolbar";
 
 export const SIDEBAR_TOOLS_LAYOUTS: readonly SidebarToolsLayout[] = ["rows", "toolbar"];
 
-export const SIDEBAR_DENSITY_KEY = "si.unelora.comdebarDensity";
-export const SIDEBAR_TOOLS_LAYOUT_KEY = "si.unelora.comdebarToolsLayout";
-export const SIDEBAR_WIDTH_KEY = "si.unelora.comdebarWidth";
-export const SIMPLE_SIDEBAR_WIDTH_KEY = "si.unelora.comdebarWidth.simple";
-export const SIDEBAR_ATTENTION_PINNED_KEY = "si.unelora.comdebarAttentionPinned.v1";
-export const SIDEBAR_COLLAPSED_SECTIONS_KEY = "si.unelora.comdebarCollapsedSections.v1";
-export const SIDEBAR_SECTION_ORDER_KEY = "si.unelora.comdebarSectionOrder.v1";
-export const SIMPLE_SIDEBAR_SECTION_ORDER_KEY = "si.unelora.comdebarSectionOrder.simple.v1";
+export const SIDEBAR_DENSITY_KEY = "unelora.sidebarDensity";
+export const SIDEBAR_TOOLS_LAYOUT_KEY = "unelora.sidebarToolsLayout";
+export const SIDEBAR_WIDTH_KEY = "unelora.sidebarWidth";
+export const SIMPLE_SIDEBAR_WIDTH_KEY = "unelora.sidebarWidth.simple";
+export const SIDEBAR_ATTENTION_PINNED_KEY = "unelora.sidebarAttentionPinned.v1";
+export const SIDEBAR_COLLAPSED_SECTIONS_KEY = "unelora.sidebarCollapsedSections.v1";
+export const SIDEBAR_SECTION_ORDER_KEY = "unelora.sidebarSectionOrder.v1";
+export const SIMPLE_SIDEBAR_SECTION_ORDER_KEY = "unelora.sidebarSectionOrder.simple.v1";
 export const PINNED_CIRCLES_KEY = "unelora.pinnedCircles";
 export const UNIVERSAL_PINS_KEY = "unelora.universalPins";
 export const PINNED_CIRCLE_ORDER_KEY = "unelora.pinnedCircleOrder.v1";
@@ -458,7 +458,7 @@ export function saveSimpleSectionOrder(
 }
 
 /** Bots whose sidebar thread list stays at "Show all N threads" until the person picks "Show fewer". */
-export const SIDEBAR_SHOW_ALL_KEY = "si.unelora.comdebarShowAllThreads.v1";
+export const SIDEBAR_SHOW_ALL_KEY = "unelora.sidebarShowAllThreads.v1";
 
 let showAllBots: ReadonlySet<string> | null = null;
 const showAllListeners = new Set<() => void>();

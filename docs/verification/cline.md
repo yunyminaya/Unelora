@@ -96,6 +96,4 @@ fake provider CLIs; it does not claim another native Cline execution.
 | --- | --- |
 | ![Original engine settings](assets/cline/before.png) | ![Cline in engine settings](assets/cline/after.png) |
 
-![Cline settings in a narrow viewport](assets/cline/after-mobile.png)
 
-![Configured Cline model in the real chat picker with fake provider CLIs](assets/cline/after-picker.png)

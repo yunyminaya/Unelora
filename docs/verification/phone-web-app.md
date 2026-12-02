@@ -77,9 +77,6 @@ The keyboard check caught Safari's automatic zoom of the original 15px editor.
 The touch editor and its mention mirror now use 16px; user zoom is still enabled.
 A production-renderer regression test failed at 15px and passed after this fix.
 
-![Safari Home Screen installation](assets/phone-web-app/installed-ios.png)
-![Standalone chat after keyboard dismissal](assets/phone-web-app/chat-ios.png)
-![Standalone landscape chat](assets/phone-web-app/landscape-ios.png)
 
 This was a simulator, not a physical iPhone. Physical iPhone and Android
 installation, remote HTTPS pairing/revocation and interrupted-network recovery

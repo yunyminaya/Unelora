@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { t } from "@/lib/i18n";
 
-const HEIGHT_KEY = "si.unelora.comdebarPinnedHeight";
+const HEIGHT_KEY = "unelora.sidebarPinnedHeight";
 const MIN_HEIGHT = 64;
 const LIST_SPACE = 96;
 const scrollArea = "shrink-0 overflow-y-auto px-2 pb-2";

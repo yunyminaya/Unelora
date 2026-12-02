@@ -42,9 +42,9 @@ test("tools layout persists in the backup client keys", () => {
   const f = fixture();
   const preloadKeys = JSON.parse(vm.runInContext("JSON.stringify(COMPANY_BACKUP_CLIENT_KEYS)", f.context));
   for (const keys of [preloadKeys, WORKSPACE_BACKUP_CLIENT_KEYS]) {
-    const density = keys.indexOf("si.unelora.comdebarDensity");
+    const density = keys.indexOf("unelora.sidebarDensity");
     assert.ok(density >= 0, "density key is allowlisted");
-    assert.equal(keys[density + 1], "si.unelora.comdebarToolsLayout");
+    assert.equal(keys[density + 1], "unelora.sidebarToolsLayout");
   }
 });
 

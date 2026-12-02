@@ -10,8 +10,7 @@ export function baseOptions(): BaseLayoutProps {
       transparentMode: 'none',
     },
     links: [
-      { text: 'Changelog', url: '/docs/changelog' },
-      { type: 'button', text: 'Upstream releases', url: 'https://github.com/yunyminaya/Unelora/releases/latest', external: true },
+      { type: 'button', text: 'Downloads', url: 'https://www.unelora.com/#descargas', external: true },
     ],
     githubUrl: `https://github.com/${gitConfig.user}/${gitConfig.repo}`,
   };
