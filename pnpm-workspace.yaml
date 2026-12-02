@@ -23,6 +23,7 @@ onlyBuiltDependencies:
 # ajv an older fast-uri, and PostCSS and Tailwind an older source-map-js. Force the patched releases.
 overrides:
   dompurify: 3.4.17
+  katex: "^0.18.2"
   fast-uri: 3.1.9
   source-map-js: 1.2.2
   "@xmldom/xmldom@0.8": "^0.8.15"
