@@ -4,8 +4,8 @@ import { PACKAGE_V1_VERSION } from "../shared/package-format.ts";
 import { fetchGithubFolder } from "./share-github.ts";
 import { parseTeamManifest, type ParsedTeamManifest } from "./team-manifest.ts";
 
-export const TEAM_LIBRARY_REPOSITORY = "https://github.com/yunyminaya/unelora-teams";
-export const TEAM_LIBRARY_RAW_ROOT = "https://raw.githubusercontent.com/yunyminaya/unelora-teams/main";
+export const TEAM_LIBRARY_REPOSITORY = "https://github.com/yunyminaya/Unelora";
+export const TEAM_LIBRARY_RAW_ROOT = "https://raw.githubusercontent.com/yunyminaya/Unelora/main/library";
 export const TEAM_LIBRARY_CATALOG_URL = `${TEAM_LIBRARY_RAW_ROOT}/catalog.json`;
 
 // Templates published from Unelora are merged into the catalog automatically, so it grows by several a day.

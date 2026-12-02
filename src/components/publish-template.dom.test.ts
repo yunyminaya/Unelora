@@ -43,7 +43,7 @@ const card: TemplateCard = {
   id: "tpl1", scope: "bot", name: "Scout", tagline: "Finds things.", avatars: [{ key: "scout", name: "Scout", color: "green" }],
   counts: { bots: 1, skills: 2, routines: 0, apps: 0 }, redacted: 0, skipped: [], status: "draft", scrubbed: { paths: 1, emails: 0, phones: 0, names: 0 },
 };
-const PR = "https://github.com/yunyminaya/unelora-teams/pull/12";
+const PR = "https://github.com/yunyminaya/Unelora/pull/12";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -87,7 +87,7 @@ describe("Publish in the chat's ⋯", () => {
 
   it("lists the publish choices in a submenu, and Publish to community makes the card and publishes it with no message", async () => {
     fixture.api.mockImplementation(async (path: string) => path === "/api/share/export" ? card
-      : { ...card, status: "published", link: "https://github.com/yunyminaya/unelora-teams/tree/abc/teams/scout", prUrl: PR, publishedBy: "Sam Rivera" });
+      : { ...card, status: "published", link: "https://github.com/yunyminaya/Unelora/tree/abc/teams/scout", prUrl: PR, publishedBy: "Sam Rivera" });
     const menu = openMenu(bot);
     const publish = menu?.querySelector('[data-menu-key="publish"]');
     expect(publish?.getAttribute("aria-haspopup")).toBe("menu");

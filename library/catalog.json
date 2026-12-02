@@ -1,0 +1,217 @@
+{
+  "format": "unelora.catalog",
+  "version": 1,
+  "teams": [
+    {
+      "slug": "atencion-al-cliente",
+      "name": "Atención al cliente",
+      "summary": "Responde dudas, ordena reclamos y aprende de cada caso.",
+      "category": "Clientes",
+      "outcome": "Respuestas listas para revisar y reclamos ordenados por urgencia.",
+      "setupMinutes": 3,
+      "featured": true,
+      "manifest": "teams/atencion-al-cliente/team.velateam.json",
+      "readme": "teams/atencion-al-cliente/README.md",
+      "members": 3,
+      "skills": [],
+      "requires": {
+        "apps": [
+          "Gmail"
+        ]
+      },
+      "author": "Unelora",
+      "avatars": [
+        {
+          "key": "recepcion",
+          "name": "Lía",
+          "color": "green"
+        },
+        {
+          "key": "casos",
+          "name": "Bruno",
+          "color": "blue"
+        },
+        {
+          "key": "calidad",
+          "name": "Noa",
+          "color": "orange"
+        }
+      ]
+    },
+    {
+      "slug": "ventas",
+      "name": "Ventas",
+      "summary": "Investiga prospectos, escribe propuestas y no deja seguimientos sueltos.",
+      "category": "Ventas",
+      "outcome": "Prospectos investigados, correos en borrador y un plan de seguimiento.",
+      "setupMinutes": 3,
+      "featured": true,
+      "manifest": "teams/ventas/team.velateam.json",
+      "readme": "teams/ventas/README.md",
+      "members": 3,
+      "skills": [],
+      "requires": {
+        "apps": [
+          "Gmail",
+          "Google Calendar"
+        ]
+      },
+      "author": "Unelora",
+      "avatars": [
+        {
+          "key": "prospectos",
+          "name": "Iker",
+          "color": "green"
+        },
+        {
+          "key": "propuestas",
+          "name": "Vera",
+          "color": "blue"
+        },
+        {
+          "key": "seguimiento",
+          "name": "Teo",
+          "color": "orange"
+        }
+      ]
+    },
+    {
+      "slug": "contenido-y-redes",
+      "name": "Contenido y redes",
+      "summary": "Planifica, escribe y revisa publicaciones con tu voz.",
+      "category": "Marketing",
+      "outcome": "Un calendario semanal con textos listos para aprobar.",
+      "setupMinutes": 3,
+      "featured": false,
+      "manifest": "teams/contenido-y-redes/team.velateam.json",
+      "readme": "teams/contenido-y-redes/README.md",
+      "members": 3,
+      "skills": [],
+      "requires": {
+        "apps": []
+      },
+      "author": "Unelora",
+      "avatars": [
+        {
+          "key": "plan",
+          "name": "Mara",
+          "color": "green"
+        },
+        {
+          "key": "texto",
+          "name": "Elio",
+          "color": "blue"
+        },
+        {
+          "key": "datos",
+          "name": "Uma",
+          "color": "orange"
+        }
+      ]
+    },
+    {
+      "slug": "tienda-en-linea",
+      "name": "Tienda en línea",
+      "summary": "Cuida fichas, existencias y pedidos de tu tienda.",
+      "category": "Comercio",
+      "outcome": "Fichas mejoradas, alertas de existencias y pedidos vigilados.",
+      "setupMinutes": 3,
+      "featured": false,
+      "manifest": "teams/tienda-en-linea/team.velateam.json",
+      "readme": "teams/tienda-en-linea/README.md",
+      "members": 3,
+      "skills": [],
+      "requires": {
+        "apps": []
+      },
+      "author": "Unelora",
+      "avatars": [
+        {
+          "key": "catalogo",
+          "name": "Sol",
+          "color": "green"
+        },
+        {
+          "key": "pedidos",
+          "name": "Gael",
+          "color": "blue"
+        },
+        {
+          "key": "precios",
+          "name": "Inés",
+          "color": "orange"
+        }
+      ]
+    },
+    {
+      "slug": "desarrollo",
+      "name": "Desarrollo de software",
+      "summary": "Planifica, programa y revisa con pruebas.",
+      "category": "Tecnología",
+      "outcome": "Cambios pequeños, probados y explicados.",
+      "setupMinutes": 3,
+      "featured": false,
+      "manifest": "teams/desarrollo/team.velateam.json",
+      "readme": "teams/desarrollo/README.md",
+      "members": 3,
+      "skills": [],
+      "requires": {
+        "apps": [
+          "GitHub"
+        ]
+      },
+      "author": "Unelora",
+      "avatars": [
+        {
+          "key": "arquitectura",
+          "name": "Dana",
+          "color": "green"
+        },
+        {
+          "key": "codigo",
+          "name": "Leo",
+          "color": "blue"
+        },
+        {
+          "key": "revision",
+          "name": "Kira",
+          "color": "orange"
+        }
+      ]
+    },
+    {
+      "slug": "servidores",
+      "name": "Servidores y respaldos",
+      "summary": "Vigila tus servidores y comprueba los respaldos.",
+      "category": "Tecnología",
+      "outcome": "Un parte diario y alertas con causa y solución propuesta.",
+      "setupMinutes": 3,
+      "featured": true,
+      "manifest": "teams/servidores/team.velateam.json",
+      "readme": "teams/servidores/README.md",
+      "members": 3,
+      "skills": [],
+      "requires": {
+        "apps": []
+      },
+      "author": "Unelora",
+      "avatars": [
+        {
+          "key": "guardia",
+          "name": "Ares",
+          "color": "green"
+        },
+        {
+          "key": "respaldos",
+          "name": "Alma",
+          "color": "blue"
+        },
+        {
+          "key": "arreglos",
+          "name": "Max",
+          "color": "orange"
+        }
+      ]
+    }
+  ]
+}
