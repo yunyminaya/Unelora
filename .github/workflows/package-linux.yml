@@ -91,9 +91,11 @@ jobs:
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - name: Empaquetar con firma ad hoc
-        env: { CSC_IDENTITY_AUTO_DISCOVERY: "false" }
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: "false", NODE_OPTIONS: "--max-old-space-size=6144" }
         run: |
-          pnpm package:prepare && pnpm build:speech && pnpm build:cua
+          pnpm package:prepare
+          pnpm build:speech
+          pnpm build:cua
           pnpm exec electron-builder --mac --publish never -c.mac.identity=- -c.mac.hardenedRuntime=false -c.dmg.sign=false
       - name: Montar, comprobar firma y abrir
         run: |
@@ -101,8 +103,8 @@ jobs:
           cp -R /tmp/u/Unelora.app /tmp/Unelora.app
           codesign --verify --deep --strict --verbose=2 /tmp/Unelora.app
           /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' /tmp/Unelora.app/Contents/Info.plist
-          /tmp/Unelora.app/Contents/MacOS/Unelora > /tmp/app.log 2>&1 & pid=$!
-          sleep 30; kill -0 $pid || { tail -50 /tmp/app.log; exit 1; }
+          /tmp/Unelora.app/Contents/MacOS/Unelora --use-mock-keychain > /tmp/app.log 2>&1 & pid=$!
+          sleep 30; kill -0 $pid && curl -sf http://127.0.0.1:8799/api/health || { tail -50 /tmp/app.log; exit 1; }
           tail -20 /tmp/app.log; kill $pid
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: ${{ !cancelled() }}
