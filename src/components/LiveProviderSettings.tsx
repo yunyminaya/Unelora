@@ -39,6 +39,11 @@ export function LiveProviderSettings({ locked = false, onSaving }: { locked?: bo
 
   return (
     <div className="flex flex-col gap-2">
+      {offerCodex && provider === "openai" && !live.configured && (
+        <button type="button" className="ui-button ui-button-primary self-start" disabled={saving || locked} onClick={() => void save({ provider: "codex" })}>
+          {t("call.live.useChatGpt")}
+        </button>
+      )}
       <label className="flex items-center justify-between gap-2">
         <span className="text-[13px] font-medium leading-[18px] text-ink">{t("call.live.provider")}</span>
         <Select

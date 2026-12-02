@@ -7231,6 +7231,7 @@
   "call.live.openApiKeys": "Abrir IA › Otros servicios",
   "call.live.provider": "Servicio",
   "call.live.provider.openai": "OpenAI",
+  "call.live.useChatGpt": "Usar tu cuenta de ChatGPT, sin clave",
   "call.live.provider.codex": "Codex (inicio de sesión con ChatGPT)",
   "call.live.disclosureCodex": "Esta llamada de escritorio usa tu inicio de sesión de Codex CLI y envía a OpenAI el audio de tu micrófono, las respuestas habladas del bot y breves actualizaciones del trabajo. Aprueba las acciones en el chat.",
   "call.live.provider.azure": "Azure OpenAI",

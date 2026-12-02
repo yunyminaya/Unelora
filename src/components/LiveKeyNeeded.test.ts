@@ -6,6 +6,11 @@ const f = vi.hoisted(() => ({ dispatch: vi.fn(), dismiss: vi.fn(), cloudHome: fa
 vi.mock("react", async (original) => ({ ...await original<typeof import("react")>(), useId: () => "live-key-title" }));
 vi.mock("@/state/store", () => ({ useStore: () => ({ state: { config: { cloudHome: f.cloudHome, live: f.live } }, dispatch: f.dispatch }), api: vi.fn() }));
 vi.mock("@/lib/live-call-media", () => ({ dismissLiveNotice: f.dismiss }));
+const desktop = vi.hoisted(() => ({ platform: "linux" }));
+vi.mock("@/lib/desktop", async (original) => {
+  const real = await original<typeof import("@/lib/desktop")>();
+  return { ...real, desktopCapabilitiesNow: () => ({ ...real.desktopCapabilitiesNow(), host: { platform: desktop.platform }, dictation: { available: true } }) };
+});
 import { LiveKeyNeeded } from "./LiveKeyNeeded";
 import { finishKeyFocus, useKeyFocus } from "./keys/key-focus";
 
@@ -13,6 +18,14 @@ beforeEach(() => {
   vi.clearAllMocks();
   f.cloudHome = false;
   f.live = undefined;
+  desktop.platform = "linux";
+});
+
+it("on a Mac, offers the ChatGPT sign-in first, for a call without a key", () => {
+  desktop.platform = "darwin";
+  expect(renderToStaticMarkup(createElement(LiveKeyNeeded))).toContain("Use your ChatGPT sign-in, no key");
+  f.live = { configured: false, provider: "codex", voice: "", readTypedReplies: true, idleMinutes: 5 };
+  expect(renderToStaticMarkup(createElement(LiveKeyNeeded))).not.toContain("Use your ChatGPT sign-in, no key");
 });
 
 type Node = ReactElement<{ children?: ReactNode; onClick?: () => void }>;
