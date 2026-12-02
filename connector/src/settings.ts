@@ -5,11 +5,11 @@ export const CONNECTOR_VERSION = "1.0.0";
 
 /** Docker objects the connector owns. */
 export const NAMES = {
-  connector: "nela-connector",
-  connectorNext: "nela-connector-next",
+  connector: "unelora-connector",
+  connectorNext: "unelora-connector-next",
   home: "nela-home",
   dataVolume: "nela-data",
-  stateVolume: "nela-connector",
+  stateVolume: "unelora-connector",
   snapshotVolume: "nela-snapshot",
   backupPrefix: "nela-backup-",
 } as const;
@@ -35,7 +35,7 @@ export const PATHS = {
   profiles: process.env.NELA_PROFILES_DIR || "/app/profiles",
   /** /var/log/nela on the host, mounted read-write: the audit log the server's owner reads. */
   audit: process.env.NELA_AUDIT_DIR || "/var/log/nela",
-  /** In the container's own /tmp: `nela-connector job` reaches the running connector here. */
+  /** In the container's own /tmp: `unelora-connector job` reaches the running connector here. */
   jobs: process.env.NELA_JOBS_SOCKET || "/tmp/nela-jobs.sock",
   /** /var/lib/nela/update on the host, on a customer-run server only: where an update is handed to the server's own updater. */
   update: process.env.NELA_UPDATE_DIR || "/var/lib/nela/update",

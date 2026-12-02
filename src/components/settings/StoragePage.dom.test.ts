@@ -106,7 +106,7 @@ describe("who gets Settings → Storage", () => {
     const answers = { ...REPORT, storage: storageReport({ bots: [{ id: "mine", bytes: 7 * GB, files: 1 }, { id: "theirs", bytes: 3 * GB, files: 1 }] }) };
     await openSettings({ storage: answers, section: "storage", config: { ...CONFIG, team: { id: "team-1", name: "Studio" } },
       bots: [{ id: "mine", name: "Unelora", threadId: "t1", defaultBot: { person: "ada@example.com" } }] });
-    expect([...document.querySelectorAll("[data-storage-bot]")].map((row) => row.textContent)).toEqual(["Nela7 GB", "Private bot3 GB", "Deleted bots1.5 GB", "Other bots512 MB"]);
+    expect([...document.querySelectorAll("[data-storage-bot]")].map((row) => row.textContent)).toEqual(["Unelora7 GB", "Private bot3 GB", "Deleted bots1.5 GB", "Other bots512 MB"]);
   });
 
   it("a team member who is not an admin: no Storage page, and the route is never asked", async () => {

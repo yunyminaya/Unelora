@@ -157,7 +157,6 @@ the refusal case replaces only that disposable page's clipboard writer.
 
 | Before: small icon-only actions | After: labeled touch controls |
 | --- | --- |
-| ![Before at 390px](assets/mobile-code-blocks/before-390.png) | ![After at 390px](assets/mobile-code-blocks/after-390.png) |
 
 ## Thinking timer across thread switches
 

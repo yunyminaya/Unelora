@@ -14,7 +14,7 @@ mkdir -p "$OUT"
 # Two published homes with the same 32-check bot box (v0.1.129 and v0.1.130).
 HOME_A=ghcr.io/yunyminaya/unelora-cloud-home@sha256:2909b6a9e02565f524db94d9ea5759f0290c8c90fc9d6e753d7f284ca5e5ba75
 HOME_B=ghcr.io/yunyminaya/unelora-cloud-home@sha256:495c1bd14a5677a1f9e8b6f8560e4971093e64bb07934fb8e8920de9f66da9d6
-CONNECTOR_IMAGE=nela-connector:e2e
+CONNECTOR_IMAGE=unelora-connector:e2e
 PORT=18990
 ADMIN="http://127.0.0.1:$PORT"
 CODE="MB-E2E-$(openssl rand -hex 4 | tr a-f A-F)"
@@ -25,7 +25,7 @@ INSTALL_ENV=(NELA_ADMIN_URL="$ADMIN" NELA_CONNECTOR_IMAGE="$CONNECTOR_IMAGE" NEL
 step() { printf '\n== %s\n' "$*"; }
 fail() {
   printf 'FAILED: %s\n' "$*" >&2
-  docker logs nela-connector >"$OUT/connector.log" 2>&1 || true
+  docker logs unelora-connector >"$OUT/connector.log" 2>&1 || true
   docker logs nela-home 2>&1 | tail -n 80 >"$OUT/home.log" || true
   exit 1
 }
@@ -75,8 +75,8 @@ sudo env "${INSTALL_ENV[@]}" sh "$ROOT/connector/install.sh" "$CODE" | tee "$OUT
 state=$(control state)
 expect '.connected and (.servers | length) == 1' "$state" "enrolled once"
 expect '.servers[0].host | .arch == "x86_64" and .apparmor and .userns and .cpus >= 2 and .diskGb >= 20 and (.docker | length) > 0' "$state" "enrolled with the host's facts"
-expect '.servers[0].connector.protocol == 2 and .servers[0].connector.image == "nela-connector:e2e" and .servers[0].state == "pending"' "$state" "enrolled with its identity, waiting to be accepted"
-state_dir=/var/lib/docker/volumes/nela-connector/_data
+expect '.servers[0].connector.protocol == 2 and .servers[0].connector.image == "unelora-connector:e2e" and .servers[0].state == "pending"' "$state" "enrolled with its identity, waiting to be accepted"
+state_dir=/var/lib/docker/volumes/unelora-connector/_data
 [ "$(sudo stat -c %a "$state_dir")" = 700 ] || fail "the connector's state folder is not root's alone"
 [ "$(sudo stat -c %a "$state_dir/agent.json")" = 600 ] || fail "the box key is not root's alone"
 
@@ -102,7 +102,7 @@ step "the team's Owner accepts the server; until then it takes no job that chang
 expect '.ok == false and .error.code == "pending_box"' "$(job stop '{}')" "a stop before the Owner accepted"
 curl -sS --max-time 30 -X POST "$ADMIN/control/accept" >/dev/null
 for _ in $(seq 1 30); do
-  if docker exec nela-connector nela-connector status | jq -e '.accepted' >/dev/null; then break; fi
+  if docker exec unelora-connector unelora-connector status | jq -e '.accepted' >/dev/null; then break; fi
   sleep 1
 done
 
@@ -138,7 +138,7 @@ for _ in $(seq 1 60); do
   sleep 2
 done
 expect '.result.home.state == "running" and .result.home.health.ok' "$(job status '{}')" "the home after a SIGKILL"
-docker logs nela-connector >"$OUT/connector.log" 2>&1
+docker logs unelora-connector >"$OUT/connector.log" 2>&1
 grep -q "the home stopped on its own (exit 137); starting it again" "$OUT/connector.log" || fail "the connector did not start the killed home again"
 grep -q "cleared the data-directory lease records a stopped home left" "$OUT/connector.log" || fail "the connector did not clear the lease the killed home left"
 [ "$(docker exec -u vela nela-home cat /data/e2e-marker)" = kept ] || fail "the data did not survive the kill"
@@ -175,17 +175,17 @@ status=$(box_checks)
 expect '.result.home.health.box.checks == "32/32"' "$status" "the box after the rollback"
 
 step "nothing secret in the connector's log"
-docker logs nela-connector >"$OUT/connector.log" 2>&1
+docker logs unelora-connector >"$OUT/connector.log" 2>&1
 if grep -qF "$SECRET" "$OUT/connector.log"; then fail "the bootstrap secret reached the connector's log"; fi
 if grep -qF "$(sudo jq -r .privateKey "$state_dir/agent.json")" "$OUT/connector.log"; then fail "the box's private key reached the connector's log"; fi
 
 step "the audit log: every job, its steps and its result, each line linked to the one before, nothing secret"
-local_status=$(docker exec nela-connector nela-connector job status '{}')
+local_status=$(docker exec unelora-connector unelora-connector job status '{}')
 expect '.ok and .result.home.state == "running"' "$local_status" "a job from root on this server"
-expect '.ok == false and .error.code == "unknown_job"' "$(docker exec nela-connector nela-connector job shell '{}' || true)" "a job outside the list"
+expect '.ok == false and .error.code == "unknown_job"' "$(docker exec unelora-connector unelora-connector job shell '{}' || true)" "a job outside the list"
 [ "$(sudo stat -c %a /var/log/nela/audit.jsonl)" = 600 ] || fail "the audit log is not root's alone"
 sudo cat /var/log/nela/audit.jsonl >"$OUT/audit.jsonl"
-docker exec nela-connector nela-connector audit --verify | tee "$OUT/audit-verify.txt"
+docker exec unelora-connector unelora-connector audit --verify | tee "$OUT/audit-verify.txt"
 grep -q "each linked to the one before it" "$OUT/audit-verify.txt" || fail "the audit log's chain is broken"
 audit=$(jq -cs . "$OUT/audit.jsonl")
 expect 'any(.[]; .event == "job" and .by == "admin" and .id == "start-1" and (.args.env | index("OMB_CLOUD_BOOTSTRAP_SECRET")))' "$audit" "the start, with its environment's names"
@@ -198,7 +198,7 @@ if grep -qF "$SECRET" "$OUT/audit.jsonl"; then fail "the bootstrap secret reache
 
 step "uninstall stops everything and keeps the data; --delete-data deletes it"
 sudo env "${INSTALL_ENV[@]}" sh "$ROOT/connector/install.sh" uninstall | tee "$OUT/uninstall.txt"
-for container in nela-connector nela-home; do
+for container in unelora-connector nela-home; do
   if docker inspect "$container" >/dev/null 2>&1; then fail "$container is still there after uninstall"; fi
 done
 [ ! -e /etc/apparmor.d/omb-home-narrow ] || fail "the AppArmor profile is still installed"

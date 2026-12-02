@@ -93,7 +93,7 @@ export function scrubbedLine(card: Pick<TemplateCard, "scrubbed">): string {
 }
 
 /** Credits that name nobody: what templates carried before "Published by", and the community's own. */
-const NOBODY = new Set(["community", "nela community", "nela user", "unelora user", "a nela user"]);
+const NOBODY = new Set(["community", "unelora community", "unelora user", "a unelora user"]);
 
 /** The name a "Published by" line shows, or null when the credit names nobody. */
 export function creditShown(name: string | undefined): string | null {

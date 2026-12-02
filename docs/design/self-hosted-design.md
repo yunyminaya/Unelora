@@ -116,7 +116,7 @@ Decided: the server installer brings Unelora; the connector attaches to that ins
   to has no code path for it (`AdoptedHome`). Each refusal is a line in the audit log.
 - **We cannot replace the connector.** `self-update` from the Admin is refused in this mode: any older connector image
   is still in our registry, and one from before the mode would run as `operated`. Only root on the server replaces
-  it (`nela-connector job self-update`), and even then not with an older version or one that names none
+  it (`unelora-connector job self-update`), and even then not with an older version or one that names none
   (`images.ts neverOlder`, on the image's version label).
 - **Updates only move forward.** An `update` to an image older than the one running, or without a version label, is
   refused by the connector after it pulls the image and again by `nela-update-runner` on the host, which is the
@@ -143,7 +143,7 @@ Decided: the server installer brings Unelora; the connector attaches to that ins
 - **Seat count.** The home answers `GET /api/seats` with a number, to an admin session or its own loopback. The
   connector reads it with one fixed command run inside the home's container, together with `/api/health` and the
   version.
-- **Pause.** `nela-connector pause` writes a file in the connector's state; the running connector reads it before
+- **Pause.** `unelora-connector pause` writes a file in the connector's state; the running connector reads it before
   every job and request.
 
 ### What the Admin must know
@@ -192,7 +192,7 @@ Read at the commit that adds the customer-run mode. "Built" means the code is in
   In review), so until then the `update` job is refused with `update_unavailable` and nothing changes.
 - **Backups stay on the server.** `backup` copies the data to a Docker volume on the same server. A bucket the
   customer configures is phase 2.
-- **Pausing is a command.** `nela-connector pause`; a switch in Settings is planned. The heartbeat keeps going
+- **Pausing is a command.** `unelora-connector pause`; a switch in Settings is planned. The heartbeat keeps going
   while paused.
 - **Emailed sign-in codes pass through us unless the customer sets a mail server.** Pairing codes never do. So
   principle 2 holds for sign-in by pairing code always, and by emailed code only with `OMB_SIGNIN_SMTP_URL`.

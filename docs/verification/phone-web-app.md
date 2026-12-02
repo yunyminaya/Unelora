@@ -54,7 +54,6 @@ phone screenshot.
 
 | Before: no explicit phone safe areas | After: controls inside the usable area |
 | --- | --- |
-| ![Original phone layout](assets/phone-web-app/before-390.png) | ![Phone layout with safe-area padding](assets/phone-web-app/after-390.png) |
 
 ## iOS simulator qualification
 

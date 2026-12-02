@@ -13,11 +13,11 @@ COPY profiles ./profiles
 COPY host ./host
 COPY install.sh ./install.sh
 COPY src ./src
-RUN printf '#!/bin/sh\nexec node --disable-warning=ExperimentalWarning /app/src/main.ts "$@"\n' > /usr/local/bin/nela-connector \
-  && chmod 0755 /usr/local/bin/nela-connector \
+RUN printf '#!/bin/sh\nexec node --disable-warning=ExperimentalWarning /app/src/main.ts "$@"\n' > /usr/local/bin/unelora-connector \
+  && chmod 0755 /usr/local/bin/unelora-connector \
   && chmod -R go-w /app \
-  && nela-connector version
+  && unelora-connector version
 ENV NODE_ENV=production
 USER root
-ENTRYPOINT ["nela-connector"]
+ENTRYPOINT ["unelora-connector"]
 CMD ["run"]

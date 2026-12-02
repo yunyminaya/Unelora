@@ -26,7 +26,7 @@ describe("a template's words", () => {
 
   it("shows a credit only when it names somebody", () => {
     expect(creditShown(" Jane Doe ")).toBe("Jane Doe");
-    for (const nobody of [undefined, "", " ", "Community", "Unelora community", "Unelora user", "nela USER"]) expect(creditShown(nobody)).toBeNull();
+    for (const nobody of [undefined, "", " ", "Community", "Unelora community", "Unelora user", "unelora USER"]) expect(creditShown(nobody)).toBeNull();
   });
 });
 

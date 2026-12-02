@@ -92,7 +92,7 @@ const PROMPT_BUDGET_BASELINE: Record<string, number> = {
   "codex:direct-chat": 8718,
   "codex:setup-chat": 11114,
   "codex:resumed-instructions": 213,
-  "codex:volatile-note": 97,
+  "codex:volatile-note": 93,
 };
 
 describe("Unelora's prompt text per turn", () => {

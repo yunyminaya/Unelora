@@ -23,7 +23,7 @@ export interface AgentRecord {
   mode?: ServerMode;
 }
 
-/** The server's admin paused remote management (`nela-connector pause`): every job and request from Unelora is refused. */
+/** The server's admin paused remote management (`unelora-connector pause`): every job and request from Unelora is refused. */
 export interface PauseRecord {
   paused: boolean;
   at: number;
@@ -211,7 +211,7 @@ export class StateStore {
     this.write(FILES.status, { ...this.status(), ...patch });
   }
 
-  /** Read from the disk each time: `nela-connector pause` is another process. */
+  /** Read from the disk each time: `unelora-connector pause` is another process. */
   paused(): boolean {
     return this.read<PauseRecord>(FILES.pause)?.paused === true;
   }

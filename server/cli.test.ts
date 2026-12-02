@@ -65,14 +65,14 @@ describe("unelora command line", () => {
     expect(parseArgs(["access", "list"], {})).toMatchObject({ command: "access", accessAction: "list" });
     expect(parseArgs(["access"], {})).toEqual({ error: "access needs one of: list, add EMAIL [--chat-only], remove EMAIL" });
     expect(parseArgs(["access", "add"], {})).toEqual({ error: "add needs a value" });
-    expect(parseArgs(["service", "install", "--domain", "vela.example.com", "--port", "8799"], {})).toMatchObject({ command: "service", serviceAction: "install", domain: "vela.example.com", port: 8799 });
+    expect(parseArgs(["service", "install", "--domain", "unelora.example.com", "--port", "8799"], {})).toMatchObject({ command: "service", serviceAction: "install", domain: "unelora.example.com", port: 8799 });
     expect(parseArgs(["service", "uninstall"], {})).toMatchObject({ command: "service", serviceAction: "uninstall" });
     expect(parseArgs(["service", "install", "--sentinel"], {})).toMatchObject({ command: "service", serviceAction: "install", sentinel: true });
     expect(parseArgs(["serve", "--sentinel"], {})).toEqual({ error: expect.stringContaining("--sentinel") });
     expect(parseArgs(["service"], {})).toEqual({ error: expect.stringContaining("service needs one of") });
-    expect(parseArgs(["serve", "--domain", "Unelora.Example.com"], {})).toMatchObject({ command: "serve", domain: "vela.example.com" });
+    expect(parseArgs(["serve", "--domain", "Unelora.Example.com"], {})).toMatchObject({ command: "serve", domain: "unelora.example.com" });
     expect(parseArgs(["serve", "--domain", "localhost"], {})).toEqual({ error: expect.stringContaining("bare hostname") });
-    expect(parseArgs(["serve", "--domain", "vela.example.com", "--tunnel"], {})).toEqual({ error: expect.stringContaining("--domain already gives") });
+    expect(parseArgs(["serve", "--domain", "unelora.example.com", "--tunnel"], {})).toEqual({ error: expect.stringContaining("--domain already gives") });
   });
 
   it("takes the phone kind non-interactively; --phone alone is a chat-only code for any phone", () => {
@@ -87,9 +87,9 @@ describe("unelora command line", () => {
   });
 
   it("--public-url takes https, or http on a private network only", () => {
-    expect(parseArgs(["serve", "--public-url", "https://vela.example.com"], {})).toMatchObject({ publicUrl: "https://vela.example.com" });
+    expect(parseArgs(["serve", "--public-url", "https://unelora.example.com"], {})).toMatchObject({ publicUrl: "https://unelora.example.com" });
     expect(parseArgs(["serve", "--public-url", "http://192.168.1.20:8799"], {})).toMatchObject({ publicUrl: "http://192.168.1.20:8799" });
-    expect(parseArgs(["serve", "--public-url", "http://vela.example.com"], {})).toEqual({ error: expect.stringContaining("plain http isn't encrypted") });
+    expect(parseArgs(["serve", "--public-url", "http://unelora.example.com"], {})).toEqual({ error: expect.stringContaining("plain http isn't encrypted") });
     expect(parseArgs(["serve", "--lan"], {})).toMatchObject({ lan: true });
     expect(parseArgs(["serve", "--lan", "--local"], {})).toEqual({ error: expect.stringContaining("--local") });
   });
@@ -441,16 +441,16 @@ describe("phone endpoint identity", () => {
     const fetcher = vi.fn().mockResolvedValueOnce(Response.json({ environmentId: "fixture" }))
       .mockResolvedValueOnce(Response.json({ environmentId: "fixture" }));
     vi.stubGlobal("fetch", fetcher);
-    expect(await verifyPhoneEndpoint(18451, "https://vela.example.com")).toBe(true);
+    expect(await verifyPhoneEndpoint(18451, "https://unelora.example.com")).toBe(true);
     expect(fetcher.mock.calls[1]![1]).toMatchObject({ redirect: "error" });
     expect(fetcher.mock.calls[1]![1]).not.toHaveProperty("headers");
   });
   it("refuses another server or unreachable origin", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json({ environmentId: "ours" }))
       .mockResolvedValueOnce(Response.json({ environmentId: "other" })));
-    expect(await verifyPhoneEndpoint(18451, "https://vela.example.com")).toBe(false);
+    expect(await verifyPhoneEndpoint(18451, "https://unelora.example.com")).toBe(false);
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
-    expect(await verifyPhoneEndpoint(18451, "https://vela.example.com")).toBe(false);
+    expect(await verifyPhoneEndpoint(18451, "https://unelora.example.com")).toBe(false);
     expect(await verifyPhoneEndpoint(18451, "https://localhost")).toBe(false);
   });
 });

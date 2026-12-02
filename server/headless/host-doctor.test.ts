@@ -131,9 +131,9 @@ describe("doctor --host", () => {
 
   it("needs ports 80 and 443 for --domain, unless this server already answers", async () => {
     const taken = { files: { "/proc/net/tcp": tcp(22, 80, 8799), "/proc/net/tcp6": tcp(443) } };
-    expect(byId(await checkHost(probe(taken), { ...OPTIONS, domain: "vela.example.com" }), "web-ports"))
-      .toMatchObject({ status: "FAIL", message: "Ports 80 and 443 are taken, and --domain vela.example.com needs 80 and 443" });
-    const ours = await checkHost(probe({ ...taken, serverAnswers: async () => true }), { ...OPTIONS, domain: "vela.example.com" });
+    expect(byId(await checkHost(probe(taken), { ...OPTIONS, domain: "unelora.example.com" }), "web-ports"))
+      .toMatchObject({ status: "FAIL", message: "Ports 80 and 443 are taken, and --domain unelora.example.com needs 80 and 443" });
+    const ours = await checkHost(probe({ ...taken, serverAnswers: async () => true }), { ...OPTIONS, domain: "unelora.example.com" });
     expect(byId(ours, "port")).toMatchObject({ status: "ok", message: "Unelora already answers on port 8799" });
     expect(byId(ours, "web-ports")!.status).toBe("warn");
   });
@@ -174,13 +174,13 @@ describe("doctor --host", () => {
     await hostDoctor(ctx({ host: true, "data-dir": "/srv/given" }, { NODE_ENV: "test" }), watching, homes);
     expect(seen.at(-1)).toBe("/srv/given");
     expect((flagged.result as { checks: HostCheck[] }).checks.filter((check) => check.status === "FAIL").map((check) => check.message))
-      .toEqual(["Port 9000 is taken by another program", "Port 443 is taken, and --domain vela.example.com needs 80 and 443"]);
+      .toEqual(["Port 9000 is taken by another program", "Port 443 is taken, and --domain unelora.example.com needs 80 and 443"]);
     await expect(hostDoctor(ctx({ host: true, port: "99999" }), probe())).rejects.toMatchObject({ exitCode: 2 });
   });
 
   it("is doctor --host on the command line, and its flags belong to it", async () => {
     const io: HeadlessIo = { out: () => undefined, err: () => undefined, readStdin: async () => "" };
-    expect(await runHeadless(["doctor", "--domain", "vela.example.com"], { io, env: {} })).toBe(2);
+    expect(await runHeadless(["doctor", "--domain", "unelora.example.com"], { io, env: {} })).toBe(2);
     expect(await runHeadless(["doctor", "--host", "--wait", "1m"], { io, env: {} })).toBe(2);
   });
 

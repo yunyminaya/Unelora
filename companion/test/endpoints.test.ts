@@ -11,18 +11,18 @@ import { lanAddresses } from "../src/listener.ts";
 
 describe("hostedCompanionUrl", () => {
   it("normalizes one explicit HTTPS origin", () => {
-    expect(hostedCompanionUrl("  https://Unelora.Example/  ")).toBe("https://vela.example");
+    expect(hostedCompanionUrl("  https://Unelora.Example/  ")).toBe("https://unelora.example");
     expect(hostedCompanionUrl(undefined)).toBeNull();
     expect(hostedCompanionUrl("  ")).toBeNull();
   });
 
   it("refuses insecure or ambiguous hosted routes", () => {
     for (const value of [
-      "http://vela.example",
-      "https://user:secret@vela.example",
-      "https://vela.example/companion",
-      "https://vela.example?device=one",
-      "https://vela.example#pair",
+      "http://unelora.example",
+      "https://user:secret@unelora.example",
+      "https://unelora.example/companion",
+      "https://unelora.example?device=one",
+      "https://unelora.example#pair",
       "not a URL",
     ]) {
       expect(() => hostedCompanionUrl(value)).toThrow(/OMB_COMPANION_HOSTED_URL/);

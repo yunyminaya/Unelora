@@ -29,6 +29,7 @@ const ph = vi.hoisted(() => ({
   }),
 }));
 vi.mock("posthog-js", () => ph.module());
+import.meta.env.VITE_POSTHOG_KEY = "phc_test";
 
 const storage = new Map<string, string>();
 const memoryStorage = {

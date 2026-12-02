@@ -12,7 +12,7 @@ import { PhonePush, PhonePushAccessSource, RELAY_UNAVAILABLE_PAUSE_MS, phonePush
 /** The bodies and the signature vector the Admin's tests read from their own copy of this file (unelora-cloud
  * tests/fixtures/cloud-home-push.json): both copies must hash to this. */
 const FIXTURE_FILE = new URL("../cloudflare/control-plane/test/fixtures/cloud-home-push.json", import.meta.url);
-const FIXTURE_SHA256 = "1cac2c96498e57fb2527813f84be74d453f77d058a4499674afab69f5c3da47d";
+const FIXTURE_SHA256 = "a06db4cff2d66e8b2a4efb2c329ef2128c091153176148733c14d2799d9b66c8";
 
 const ADMIN = "https://cloud.nela.test";
 const SECRET = "home-bootstrap-secret-0123456789abcdefghijklmnopq";

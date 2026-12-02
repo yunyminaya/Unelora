@@ -92,7 +92,7 @@ describe("making a template", () => {
     expect(lone.card.tagline).toBe("");
     const loneSummary = quiet.share.get(lone.card.id).details.summary ?? "";
     expect(loneSummary).toMatch(/^Shared from Unelora\. The bot arrives as a new copy/);
-    expect(loneSummary).not.toMatch(/group chats|Unelora/);
+    expect(loneSummary).not.toMatch(/group chats/);
     const titled = share.export({ scope: "bot", bot: bot() }, []);
     expect(titled.card.tagline).toBe("Inbox helper");
     expect(share.get(titled.card.id).details.summary).toBe("Keeps the inbox tidy.");

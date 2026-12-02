@@ -1,5 +1,5 @@
 {
-  "name": "nela-connector",
+  "name": "unelora-connector",
   "private": true,
   "type": "module",
   "description": "Runs a Unelora Cloud home on a server of its owner's, under Unelora's control, over one outbound connection.",

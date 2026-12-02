@@ -94,6 +94,5 @@ fake provider CLIs; it does not claim another native Cline execution.
 
 | Before: Cline absent from the engine catalog | After: Cline setup and configured default |
 | --- | --- |
-| ![Original engine settings](assets/cline/before.png) | ![Cline in engine settings](assets/cline/after.png) |
 
 

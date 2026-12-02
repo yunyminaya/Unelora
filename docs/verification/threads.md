@@ -134,7 +134,6 @@ Stop. These screenshots show the actual offline fixture, not mockups:
 
 | Threads shown | Threads hidden |
 | --- | --- |
-| ![Threads shown](images/optional-threads/threads-shown.jpg) | ![Threads hidden](images/optional-threads/threads-hidden.jpg) |
 
 
 The offline CLI may report an interrupted subprocess when stopped; the checks

@@ -70,7 +70,7 @@ describe("desktop companion endpoint", () => {
     expect(normalizeDesktopCompanionEndpoint(`https://${LABEL}.hosts.unelora.com`)).toBe(
       `https://${LABEL}.hosts.unelora.com`,
     );
-    expect(normalizeDesktopCompanionEndpoint(` ${LABEL.toUpperCase()}.Unelora.SI/ `)).toBe(
+    expect(normalizeDesktopCompanionEndpoint(` ${LABEL.toUpperCase()}.Hosts.Unelora.COM/ `)).toBe(
       `https://${LABEL}.hosts.unelora.com`,
     );
     for (const endpoint of [
@@ -127,7 +127,7 @@ describe("desktop companion endpoint", () => {
         expect(normalizeDesktopCompanionEndpoint(near), near).toBe("");
       }
     }
-    for (const unlisted of ["example.net", "unelora.net", "unelora.com", "si", "com", ""]) {
+    for (const unlisted of ["example.net", "unelora.net", "si", "com", ""]) {
       expect(normalizeDesktopCompanionEndpoint(`https://${LABEL}.${unlisted}`), unlisted).toBe("");
     }
   });

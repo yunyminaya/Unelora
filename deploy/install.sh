@@ -1052,7 +1052,7 @@ connect_server() {
       fail "Unelora is installed and running here, but the connector's installer could not be downloaded from $ADMIN_URL. Nothing needs reinstalling: run this again with your code once that address answers."
     fi
   fi
-  if ! grep -q 'nela-connector' "$connector_script" 2>/dev/null; then
+  if ! grep -q 'unelora-connector' "$connector_script" 2>/dev/null; then
     [ -z "$fetched" ] || rm -f "$fetched"
     fail "Unelora is installed and running here, but what $ADMIN_URL sent is not the connector's installer. Nothing needs reinstalling: copy the install command from Unelora again."
   fi
@@ -1163,7 +1163,7 @@ run_uninstall() {
   if [ -f "$SYSROOT/etc/nela/$SECCOMP" ]; then
     say "The sandbox's two profiles stay on this server: /etc/nela/$SECCOMP and /etc/apparmor.d/$APPARMOR_PROFILE."
   fi
-  if [ -n "$(docker ps -aq --filter name=nela-connector 2>/dev/null || true)" ]; then
+  if [ -n "$(docker ps -aq --filter name=unelora-connector 2>/dev/null || true)" ]; then
     say "This server is still connected to Unelora. To disconnect it, run the uninstall command Unelora shows for the connector."
   fi
 }

@@ -219,7 +219,7 @@ and 100 GB for a Team server), disk encryption, CPUs and memory (a Team needs
 network time (signed requests allow 300 seconds). It changes nothing.
 
 On a server that runs Unelora's own connector (a team on its own server), it
-also asks the connector for its checks (`nela-connector probe --json`,
+also asks the connector for its checks (`unelora-connector probe --json`,
 which starts the bots' box once under the home's own security settings) and
 lists any that fail. There the home runs under its own AppArmor profile, so
 AppArmor's server-wide switch can stay on: the user-namespace check passes

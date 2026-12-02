@@ -69,14 +69,14 @@ finish the first-run welcome and its tour, then:
 3. Its sidebar menu offers **Hide from sidebar**, not Archive or Delete; the
    switch in Settings → General brings it back.
 
-Evidence: [popup, light](evidence/nela/welcome-light.png),
-[popup, dark](evidence/nela/welcome-dark.png),
-[customise panel](evidence/nela/welcome-customize-light.png),
-[uploaded picture](evidence/nela/welcome-upload-light.png),
-[the fly-in](evidence/nela/fly-in.gif), [slowed](evidence/nela/fly-in-slow.gif),
-[compact, icon rail and reduced motion](evidence/nela/fly-in-compact-rail-reduced.png),
-[intro and setup](evidence/nela/added-light.png),
-[menu](evidence/nela/menu-light.png),
-[Settings, switched off](evidence/nela/settings-off.png),
-[chrome picture, light](evidence/nela/chrome-picture-daylight.png),
-[chrome picture, dark](evidence/nela/chrome-picture-midnight.png).
+Evidence: popup, light,
+popup, dark,
+customise panel,
+uploaded picture,
+the fly-in, slowed,
+compact, icon rail and reduced motion,
+intro and setup,
+menu,
+Settings, switched off,
+chrome picture, light,
+chrome picture, dark.

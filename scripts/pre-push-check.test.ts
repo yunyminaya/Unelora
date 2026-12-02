@@ -60,7 +60,7 @@ describe("the hook in a checkout without dependencies", () => {
 
   it.skipIf(process.platform === "win32")("lets the push go and says CI will check it", () => {
     const { dir, hook } = checkout();
-    const run = spawnSync(hook, { cwd: dir, encoding: "utf8", input: "", timeout: 10_000 });
+    const run = spawnSync(hook, { cwd: dir, encoding: "utf8", input: "", timeout: 10_000, env: { ...process.env, OMB_SKIP_HOOKS: "" } });
     expect(run.status).toBe(0);
     expect(run.stdout).toContain("no dependencies in this checkout");
   });

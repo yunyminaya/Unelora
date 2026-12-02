@@ -268,7 +268,7 @@ describe("canonical form", () => {
     expect(canonicalJson({ a: [3, { c: "x" }], b: 1 })).toBe(canonicalJson({ b: 1, a: [3, { c: "x" }] }));
     expect(canonicalJson({ "é": 1, Z: 2, a: 3 })).toBe('{"Z":2,"a":3,"é":1}');
     expect(sha256(canonicalJson({ format: "unelora.package", version: 2, package: { id: "x", tags: ["b", "a"] } })))
-      .toBe("8d50ccbf67f4efca8c5de1159b4cf6ab4368f7b1335316a8f8896a75aab8b71e");
+      .toBe("cef01ce347fc380d47a8891651fc03cede489d448fb87e4617d408e66c1e0b02");
   });
 
   it("hashes a reordered copy of a fixture to the same release bytes", () => {

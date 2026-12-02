@@ -108,5 +108,5 @@ synthetic. These images establish renderer behavior, not provider acceptance.
 
 | Control | Before | After |
 | --- | --- | --- |
-| Conversation | ![Conversation before](evidence/opencode-variants/conversation-before.png) | ![Conversation after](evidence/opencode-variants/conversation-after.png) |
-| Profile | ![Profile before](evidence/opencode-variants/profile-before.png) | ![Profile after](evidence/opencode-variants/profile-after.png) |
+| Conversation |  |  |
+| Profile |  |  |
