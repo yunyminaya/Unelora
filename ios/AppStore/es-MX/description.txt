@@ -1,0 +1,25 @@
+Unelora es la app privada para iPhone que acompaña a Unelora en tu computadora.
+
+Tu equipo de agentes sigue trabajando cuando te alejas del escritorio:
+
+• Responde aprobaciones y preguntas
+• Habla en vivo por voz con tus agentes
+• Sigue las respuestas mientras se escriben
+• Envía mensajes a bots y salas
+• Cambia y gestiona hilos
+• Busca en todo el historial
+• Mira la computadora de un bot cuando lo necesites
+
+TU COMPUTADORA MANDA
+
+Unelora se conecta al servicio de tu propia computadora. Tus conversaciones se guardan en ella.
+
+ENLAZA UNA VEZ, REVOCA CUANDO QUIERAS
+
+Enlaza con un código de corta duración. La computadora guarda solo una huella de la credencial y puedes quitar el dispositivo cuando quieras.
+
+EN CASA O FUERA
+
+En tu red local, Unelora encuentra tu computadora. Fuera de casa, usa Tailscale en ambos dispositivos.
+
+Requiere Unelora en una computadora Mac, Windows o Linux. Las llamadas en vivo requieren un proveedor de voz configurado en la computadora. Tailscale es opcional y no está afiliado a Unelora.

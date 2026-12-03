@@ -1179,10 +1179,10 @@ struct UpdatesPill: View {
     }
 
     private var subline: String {
-        guard let first = updates.first else { return "Nothing needs you" }
+        guard let first = updates.first else { return String(localized: "Nothing needs you") }
         let rest = updates.count - 1
         if rest == 0 { return first.line.isEmpty ? " " : first.line }
-        return rest == 1 ? "1 more update" : "\(rest) more updates"
+        return rest == 1 ? String(localized: "1 more update") : String(localized: "\(rest) more updates")
     }
 }
 
