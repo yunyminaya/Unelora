@@ -13,7 +13,7 @@ import { installTalk, isTalkPanel } from "./talk-main.mjs";
 import { openBlankTerminal } from "./terminal-launch.mjs";
 import { disableWaylandColorManager, linuxDisablesGpu, SOFTWARE_RENDERING_ARG } from "./linux-gpu.mjs";
 import { contextMenuTemplate, createMediaDownloads } from "./context-menu.mjs";
-import { offerWritableLocation } from "./mac-app-location.mjs";
+import { prepareStartup } from "./prepare-startup-main.mjs";
 import { attachUpdaterWindow, startUpdater, registerUpdaterIpc, sendUpdaterState, reopenedOutOfSight, quietSignals, unattendedUpdates } from "./updater.mjs"; import { installAlwaysOnHome } from "./always-on-home.mjs";
 import {
   appendDesktopCrashRecord,
@@ -24,7 +24,7 @@ import {
   readSafeLogTail,
 } from "./diagnostics.mjs";
 import { migrateWorkspaceConfigFile, workspaceCredentialEnv } from "./workspace-credentials.mjs";
-import { evictStartupCacheOnce } from "./startup-cache-eviction.mjs"; import { analyticsSilenced, desktopLaunchAnalytics } from "./launch-analytics.mjs"; import { installDesktopActive } from "./desktop-active.mjs";
+import { analyticsSilenced, desktopLaunchAnalytics } from "./launch-analytics.mjs"; import { installDesktopActive } from "./desktop-active.mjs";
 import { activateExistingWindow, releaseSingleInstanceLock } from "./single-instance.mjs";
 import { bootFailureMessage, listeningSignal, pollServerIdentity, SERVER_BOOT_TIMEOUT_MS, SERVER_LISTENING_GRACE_MS } from "./server-boot-probe.mjs";
 import { createServerSupervisor } from "./server-supervisor.mjs";
@@ -2779,15 +2779,7 @@ setCuaStateListener((connection) => {
 });
 
 app.whenReady().then(async () => { launchRecord.mark("ready");
-  const location = await offerWritableLocation({ platform: process.platform, packaged: app.isPackaged, execPath: process.execPath, exists: fs.existsSync, app, dialog, shell, t: nativeT, log: slog,
-    hidden: loginItem.startedHidden() || reopenedOutOfSight() });
-  if (location === "moved") return;
-  await evictStartupCacheOnce({
-    userData: app.getPath("userData"),
-    currentVersion: app.getVersion(),
-    clearCache: () => session.defaultSession.clearCache(),
-    log: slog,
-  });
+  if (!(await prepareStartup({ t: nativeT, log: slog, hidden: loginItem.startedHidden() || reopenedOutOfSight() }))) return;
   if (process.platform === "win32" || process.platform === "linux") {
     try {
       const tray = createSystemTray({ Tray, Menu, nativeImage, iconPath: APP_ICON, t: nativeT,
