@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { BrowserHostError } from "../browser/chrome/host-setup.ts";
 import { createBrowserInputLog, type BrowserInputLog } from "../browser/input-log.ts";
+import { TeachError } from "../browser/teach.ts";
 import { BrowserLiveError } from "../browser-live.ts";
 import type { Audience } from "../audience.ts";
 import type { Download } from "../browser/cdp/downloads.ts";
@@ -77,12 +78,13 @@ afterEach(async () => {
   for (const folder of folders.splice(0)) await removeTempDir(folder);
 });
 
-async function serve({ attach, current = () => true, download, audience = () => "team", action = async () => ({ ok: true }), inputLog, desktopView = true, hold = () => null, authorize = async () => null }: {
+async function serve({ attach, current = () => true, download, audience = () => "team", action = async () => ({ ok: true }), inputLog, desktopView = true, hold = () => null, teach, authorize = async () => null }: {
   desktopView?: boolean;
   attach?: (options: ViewerOptions, push: (output: ViewerOutput) => void) => Promise<Viewer>;
   current?: () => boolean;
   download?: (id: string) => Download | undefined;
   hold?: (tab: string, held: boolean) => string | null;
+  teach?: NonNullable<BrowserViewerRouteDeps["viewers"]["teach"]>;
   authorize?: BrowserViewerRouteDeps["authorize"];
   audience?: (threadId: string | null) => Audience | null;
   action?: (body: unknown) => Promise<unknown>;
@@ -136,6 +138,7 @@ async function serve({ attach, current = () => true, download, audience = () => 
       },
       download: (_browser, id) => download?.(id),
       hold: (_browser, tab, held) => hold(tab, held),
+      ...(teach ? { teach } : {}),
     },
     audience: (_auth, threadId) => audience(threadId),
     browser: async (botId, opened) => {
@@ -630,5 +633,35 @@ describe("the person's hold on a desktop pane tab", () => {
     const refused = await post(fixture, { held: true, tab: "t1" });
     expect(refused.status).toBe(409);
     expect((await refused.json() as { error: string }).error).toContain("desktop app");
+  });
+});
+
+describe("showing the bot's browser a task", () => {
+  const post = (fixture: Fixture, body: unknown, bot = "pepper") =>
+    fetch(`http://${fixture.origin}/api/bots/${bot}/browser/teach`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
+  it("begins and ends for the person watching", async () => {
+    const asked: unknown[] = [];
+    const fixture = await serve({ teach: async (_browser, person, action) => { asked.push([person, action]); return { recording: action === "start", ...(action === "finish" ? { request: "/learn x" } : {}) }; } });
+    expect(await (await post(fixture, { action: "start" })).json()).toEqual({ recording: true });
+    expect(await (await post(fixture, { action: "finish" })).json()).toEqual({ recording: false, request: "/learn x" });
+    expect(asked).toEqual([["local-owner", "start"], ["local-owner", "finish"]]);
+  });
+
+  it("reaches no browser the person may not see", async () => {
+    let asked = 0;
+    const teach = async () => { asked++; return { recording: true }; };
+    expect((await post(await serve({ teach, audience: () => null }), { action: "start" })).status).toBe(404);
+    expect((await post(await serve({ teach, authorize: async () => ({ status: 403, error: "Sign in again." }) }), { action: "start" })).status).toBe(403);
+    expect((await post(await serve({ teach, current: () => false }), { action: "start" })).status).toBe(409);
+    expect((await post(await serve({ teach }), { action: "start" }, "other")).status).toBe(404);
+    expect((await post(await serve({ teach }), { action: "eval" })).status).toBe(400);
+    expect((await post(await serve(), { action: "start" })).status).toBe(409);
+    expect(asked).toBe(0);
+  });
+
+  it("answers a refusal as it was given", async () => {
+    const answer = await post(await serve({ teach: async () => { throw new TeachError(422, "No steps were recorded."); } }), { action: "finish" });
+    expect([answer.status, await answer.json()]).toEqual([422, { error: "No steps were recorded." }]);
   });
 });

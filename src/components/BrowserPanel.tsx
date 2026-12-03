@@ -8,6 +8,7 @@ import { BrowserProfilesManager } from "./BrowserProfilesManager";
 import { ChromeRow, type BrowserNav, type BrowserTab } from "./browser/ChromeRow";
 import { ExtensionsMenu, extensionsOf, type BrowserExtension } from "./browser/ExtensionsMenu";
 import { MoreMenu } from "./browser/MoreMenu";
+import { TeachBar } from "./browser/TeachBar";
 import { PasskeyNotice } from "./browser/PasskeyNotice";
 import { useBrowserPageSize } from "./browser/page-size";
 import { StreamSurface, type StreamSurfaceHandle, type SurfaceConnect } from "./browser/StreamSurface";
@@ -19,6 +20,8 @@ import { browserStreamAccess, createPreviewStreamClient, type PreviewStreamClien
 import { createLiveStreamClient, type LiveResume, type LiveStreamClient } from "@/lib/browser-stream-v1";
 import { BROWSER_HELD_ELSEWHERE } from "../../shared/browser-held";
 import { passkeyWallAt } from "../../shared/passkey-wall";
+import { useBrowserTeach } from "@/lib/use-browser-teach";
+import { skillAuthoringEnabled } from "@/lib/feature-flags";
 import { browserScope, withBrowserScope } from "@/lib/team-browser";
 import { followBounds } from "@/lib/follow-bounds";
 import { useNativeViewObscured } from "@/lib/native-view-obscured";
@@ -244,6 +247,7 @@ export function LiveBrowser({ bot, signIn, page }: { bot: Bot; signIn?: BrowserS
   const paneHold = usePaneHold(bot.id, scopedThread ?? null, paneMode, signInOpen);
   const takeControl = () => { setKept(true); browserControl.current?.keep(true); browserControl.current?.takeControl(); paneHold.set(true); };
   const handBack = () => { setKept(false); browserControl.current?.handBack(); paneHold.set(false); };
+  const teach = useBrowserTeach({ botId: bot.id, threadId: bot.threadId, scope: browserScope(state.config?.team, scopedThread), onError: setError });
   const openSignInPage = () => {
     const url = signInPage.current;
     if (!url || pageNow.current === null) return;
@@ -399,6 +403,7 @@ export function LiveBrowser({ bot, signIn, page }: { bot: Bot; signIn?: BrowserS
     : "flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-hairline/40 bg-card text-ink"} data-browser-transport={stream ? "stream" : "live"}>
     {(error || (notReaching && connected)) && <div role="alert" className="flex shrink-0 items-center justify-between gap-2 border-b border-hairline/30 px-3 py-2 text-[12px] text-danger"><span>{notReaching && connected ? t("browser.input.notReaching") : error}</span>{(!connected || notReaching) && <button className="shrink-0 underline" onClick={reconnect}>{t("browser.panel.reconnect")}</button>}</div>}
     {takeStatus === "stale" && <div role="status" className="shrink-0 border-b border-hairline/30 px-3 py-1.5 text-[12px] text-accent-text">{t("browser.control.stale", { name: bot.name })}</div>}
+    {teach.recording && <TeachBar busy={teach.busy} onFinish={() => { teach.finish(); handBack(); }} onCancel={teach.cancel} />}
     {passkeyWall && passkeyDismissed !== nav.url && <PasskeyNotice wall={passkeyWall} botName={bot.name} onDismiss={() => setPasskeyDismissed(nav.url)} />}
     <div ref={pageSize.ref} className="flex min-h-0 flex-1 items-center justify-center bg-inset/40">
     <div ref={pageArea} data-browser-page {...(paneMode ? { "data-native-view-host": "" } : {})} style={pageSize.size ?? undefined} className={`relative flex min-h-0 min-w-0 flex-col overflow-hidden ${pageSize.size ? "" : "size-full"}`}>
@@ -485,6 +490,7 @@ export function LiveBrowser({ bot, signIn, page }: { bot: Bot; signIn?: BrowserS
         onPip={togglePip}
         onType={() => { setMasked(false); setShowTyping(true); }}
         onSecret={() => { setMasked(true); setShowTyping(true); }}
+        {...(stream && commandsReady && skillAuthoringEnabled(state.config) && !teach.recording ? { onTeach: () => { takeControl(); teach.start(); } } : {})}
         {...(importable ? { onImport: () => setShowImport(true) } : {})}
         onReconnect={reconnect}
         onRestart={restart}

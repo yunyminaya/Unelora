@@ -19,6 +19,7 @@ import { displayScreen, parseDisplay } from "./display.ts";
 import { DESKTOP_SIZE, DisplaySupervisor, findXvnc } from "./desktop/displays.ts";
 import { findBwrap } from "./desktop/policy.ts";
 import { DesktopViews, type DesktopRequest } from "./desktop/views.ts";
+import { TeachError, TeachSessions, type TeachAnswer } from "./teach.ts";
 import { botReason, browserInputLog, pageAction, type BotReason, type BrowserInputLog } from "./input-log.ts";
 import type { PaneBackend } from "./pane/backend.ts";
 import type { CookieSink } from "./cookies/importer.ts";
@@ -399,6 +400,7 @@ type SessionSpec = { session: string; spec: { command: string; args?: readonly s
 export class LiveRouter {
   readonly #old: BrowserLive;
   readonly #chrome: ChromeEngine;
+  readonly #teaching = new TeachSessions();
 
   constructor(old: BrowserLive, chrome: ChromeEngine) {
     this.#old = old;
@@ -444,6 +446,19 @@ export class LiveRouter {
   /** The person takes a tab of a desktop pane from the bot, or hands it back; null where there is no such pane tab. */
   hold({ session, spec }: SessionSpec, tab: string, held: boolean): string | null {
     return chromeTarget(session, spec) ? this.#chrome.service.holdTab(session, tab, held) : null;
+  }
+
+  /** A person shows this browser a task; its steps come back as a request when they finish. */
+  teach({ session, spec }: SessionSpec, person: string, action: "start" | "finish" | "cancel"): Promise<TeachAnswer> {
+    const target = chromeTarget(session, spec);
+    if (!target) return Promise.reject(new TeachError(409, "Showing a task needs Unelora's own browser engine."));
+    if (action !== "start") return this.#teaching[action](session, person);
+    const profile = this.#chrome.service.profile(target);
+    const run = profile.run;
+    return this.#teaching.begin(session, person, run && {
+      pages: () => run.browser.pages(), onPage: (listener) => run.browser.onPage(listener),
+      botActing: () => profile.control.agents > 0, alive: () => profile.run === run,
+    });
   }
 
   download({ session, spec }: SessionSpec, id: string): Download | undefined {

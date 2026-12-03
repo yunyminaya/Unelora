@@ -17299,7 +17299,10 @@
       "native.update.location.move": "851958ec6b95ffccacfbc533e52ea875275da2308d32092e34be67b213d0ec05",
       "native.update.location.installed": "655a9f77153adfa19242d497ac13e94ec4712872380fe55032081f396ba72577",
       "native.update.location.moveButton": "830a1041dac7dbddcb11826d95557c3200ccce9a0119a288e1967321536d6566",
-      "native.update.location.show": "c2a9c77acf9b329f25b32c6f220d6865751207f04940986a2efd337ced518f36"
+      "native.update.location.show": "c2a9c77acf9b329f25b32c6f220d6865751207f04940986a2efd337ced518f36",
+      "browser.teach.start": "5c1da3d3768a00f4a1a7e924845aab8f0b1dcee3fe896e8a4540e417eba60534",
+      "browser.teach.recording": "1f7bff8d7752140f2f7cfeb3f558f5ce8fa3bc45fa134d33810c09c99ccdd0bb",
+      "browser.teach.finish": "8ef81aad247460edf87b1101ce032631c963c29f2ccdc98126503cb6add282c6"
     },
     "fr": {
       "decider.jobs.turnEffort": "8b804811264677dfc4654be1b156c2a87f82826a816ab6c78b6a585c7b836875",
@@ -46673,7 +46676,10 @@
       "native.update.location.move": "851958ec6b95ffccacfbc533e52ea875275da2308d32092e34be67b213d0ec05",
       "native.update.location.installed": "655a9f77153adfa19242d497ac13e94ec4712872380fe55032081f396ba72577",
       "native.update.location.moveButton": "830a1041dac7dbddcb11826d95557c3200ccce9a0119a288e1967321536d6566",
-      "native.update.location.show": "c2a9c77acf9b329f25b32c6f220d6865751207f04940986a2efd337ced518f36"
+      "native.update.location.show": "c2a9c77acf9b329f25b32c6f220d6865751207f04940986a2efd337ced518f36",
+      "browser.teach.start": "5c1da3d3768a00f4a1a7e924845aab8f0b1dcee3fe896e8a4540e417eba60534",
+      "browser.teach.recording": "1f7bff8d7752140f2f7cfeb3f558f5ce8fa3bc45fa134d33810c09c99ccdd0bb",
+      "browser.teach.finish": "8ef81aad247460edf87b1101ce032631c963c29f2ccdc98126503cb6add282c6"
     },
     "zh": {
       "decider.jobs.turnEffort": "8b804811264677dfc4654be1b156c2a87f82826a816ab6c78b6a585c7b836875",

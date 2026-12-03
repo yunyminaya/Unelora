@@ -16,6 +16,7 @@ import { storeUploads } from "../browser-upload.ts";
 import type { BrowserLive } from "../browser-live.ts";
 import { chromeTarget, type LiveRouter } from "../browser/engines.ts";
 import { browserInputLog, type BrowserInputLog, type PersonReason } from "../browser/input-log.ts";
+import { TeachError } from "../browser/teach.ts";
 import { requestedSize } from "../browser/viewers/viewport.ts";
 import { messageFileDisposition } from "../message-file.ts";
 import { isSameOrigin, type RequestAuth } from "../request-auth.ts";
@@ -27,6 +28,7 @@ const STREAM = /^\/api\/bots\/([\w-]+)\/browser\/(stream|desktop)$/;
 const UPLOAD = /^\/api\/bots\/([\w-]+)\/browser\/upload$/;
 const DOWNLOAD = /^\/api\/bots\/([\w-]+)\/browser\/download\/([\w-]{1,64})$/;
 const HOLD = /^\/api\/bots\/([\w-]+)\/browser\/hold$/;
+const TEACH = /^\/api\/bots\/([\w-]+)\/browser\/teach$/;
 const TAB_ID = /^t\d{1,9}$/;
 const CHOOSER = /^[\w-]{1,64}$/;
 const UPLOAD_MAX_FILES = 20;
@@ -37,7 +39,7 @@ type Failure = { status: number; error: string };
 
 export interface BrowserViewerRouteDeps {
   upgrades: Upgrades;
-  viewers: Pick<LiveRouter, "open" | "action" | "stream" | "desktop" | "fileChooserOffered" | "answerFileChooser" | "download"> & Partial<Pick<LiveRouter, "hold">>;
+  viewers: Pick<LiveRouter, "open" | "action" | "stream" | "desktop" | "fileChooserOffered" | "answerFileChooser" | "download"> & Partial<Pick<LiveRouter, "hold" | "teach">>;
   /** Who is watching, as a hold of the browser knows them: every view and device of one person shares their hold. */
   person(auth: RequestAuth): string;
   /** Whose browser of the bot this person's view shows (`threadId` names the conversation they look at); null when
@@ -119,7 +121,8 @@ export function createBrowserViewerRoutes(deps: BrowserViewerRouteDeps): RouteHa
     const upload = live || stream ? null : UPLOAD.exec(path);
     const download = live || stream || upload ? null : DOWNLOAD.exec(path);
     const hold = live || stream || upload || download ? null : HOLD.exec(path);
-    const botId = (live ?? stream ?? upload ?? download ?? hold)?.[1];
+    const teach = live || stream || upload || download || hold ? null : TEACH.exec(path);
+    const botId = (live ?? stream ?? upload ?? download ?? hold ?? teach)?.[1];
     if (!botId) return PASS;
     res.setHeader("cache-control", "no-store");
     const pending = stream ? deps.upgrades.pending(req) : undefined;
@@ -210,6 +213,19 @@ export function createBrowserViewerRoutes(deps: BrowserViewerRouteDeps): RouteHa
       const tab = deps.viewers.hold?.(browser, body.tab, body.held) ?? null;
       if (!tab) return json(res, 409, { error: "Only a browser shown in the desktop app's panel can be held." });
       return json(res, 200, { tab, held: body.held });
+    }
+
+    if (teach) {
+      if (method !== "POST") return json(res, 405, { error: "method not allowed" });
+      const action = (await readBody(req, 1_024))?.action;
+      if (action !== "start" && action !== "finish" && action !== "cancel") return json(res, 400, { error: "Pass action: start, finish or cancel." });
+      if (!isCurrent()) return json(res, 409, { error: "This browser session changed. Reopen the browser panel." });
+      if (!deps.viewers.teach) return json(res, 409, { error: "This browser cannot be shown a task." });
+      try { return json(res, 200, await deps.viewers.teach(browser, person, action)); }
+      catch (error) {
+        if (error instanceof TeachError) return json(res, error.status, { error: error.message });
+        throw error;
+      }
     }
 
     if (upload) {
