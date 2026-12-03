@@ -1,6 +1,7 @@
 // Apps no bot works on the person's own computer, whatever its approval level. Security: it stops the screen tools by the
 // app they name or the process they aim at; a click by bare screen position names neither, and a shell is not covered.
 import { execFileSync } from "node:child_process";
+import { readlinkSync } from "node:fs";
 
 /** In force until config.json's `blockedApps` says otherwise: where passwords and their keys live. */
 export const DEFAULT_BLOCKED_APPS: readonly string[] = [
@@ -13,7 +14,9 @@ const MAX_TARGET = 600;
 function processPath(pid: number): string | undefined {
   if (process.platform === "win32") return undefined;
   try {
-    return execFileSync("/bin/ps", ["-p", String(pid), "-o", "comm="], { encoding: "utf8", timeout: 1_000, stdio: ["ignore", "pipe", "ignore"] }).trim() || undefined;
+    // Linux ps names the main thread, which a program may rename; its executable is what it is.
+    if (process.platform === "linux") return readlinkSync(`/proc/${pid}/exe`);
+    return execFileSync("/bin/ps", ["-p", String(pid), "-o", "comm="], { encoding: "utf8", timeout: 1_000, windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }).trim() || undefined;
   } catch {
     return undefined;
   }

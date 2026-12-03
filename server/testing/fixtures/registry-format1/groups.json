@@ -34,9 +34,9 @@
     "tasks": [
       {
         "threadId": "<id-11>",
+        "title": "Room follow-up",
         "createdAt": 1794819604000,
         "updatedAt": 1794819604000,
-        "title": "Room follow-up",
         "pinned": true
       },
       {

@@ -15,7 +15,7 @@ export async function callGoalTool(args: Json, context: ToolCallContext): Promis
 export const GOAL_TOOL_DEFINITIONS = [
   {
     name: "goal",
-    description: "Goals reached over days: you are woken here to move each forward. No args lists them and says what more takes; title+outcome creates; id updates.",
+    description: "Keep here what the person wants reached over days and start on it: you are woken to move it forward. No args lists goals and what more takes; title+outcome creates (more.propose: your own idea); id updates.",
     inputSchema: {
       type: "object",
       additionalProperties: false,

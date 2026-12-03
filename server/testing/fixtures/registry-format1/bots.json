@@ -51,9 +51,9 @@
     "tasks": [
       {
         "threadId": "<id-4>",
+        "title": "Third thread",
         "createdAt": 1794819603000,
         "updatedAt": 1794819603000,
-        "title": "Third thread",
         "resumeCursors": {
           "claude": "session-a"
         },
@@ -67,9 +67,9 @@
       },
       {
         "threadId": "<id-5>",
+        "title": "Renamed thread",
         "createdAt": 1794819602000,
         "updatedAt": 1794819602000,
-        "title": "Renamed thread",
         "resumeCursors": {},
         "approvalMode": "full",
         "autoApprove": false,
