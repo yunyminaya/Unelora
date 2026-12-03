@@ -15,12 +15,19 @@ struct CompanionApp: App {
     /// and observing it here re-created the root view on every publish —
     /// a second full Home render each time a busy fleet sent a batch. The
     /// views that draw from the session observe it themselves.
-    @State private var session = Session()
+    @State private var session: Session
     @StateObject private var liveCall = LiveCallController.forThisLaunch()
     @Environment(\.scenePhase) private var scenePhase
     @State private var liveActivities = LiveActivityBridge()
     @State private var widgetSync = WidgetSyncBridge.makeAppGroupBridge()
     @AppStorage(PrefKey.language) private var language = AppLanguage.system.rawValue
+
+    /// iOS wakes the app for a watch order without showing a scene, so the relay attaches here.
+    init() {
+        let session = Session()
+        _session = State(initialValue: session)
+        WatchRelay.shared.attach(to: session)
+    }
 
     var body: some Scene {
         WindowGroup {
