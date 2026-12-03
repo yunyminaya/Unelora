@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { ServerText } from "../../shared/server-text.ts";
 // The main agent's brief: one server-built card a day in a fixed chat of the proactive bot's, edited in place, rendered
 // with no AI from what the checks found and what the watch run sorted. It exists only once it has something for the person, opens
@@ -21,7 +22,7 @@ import type { RoutineRun } from "../routines.ts";
 import type { BotRecord, Message, Store } from "../store.ts";
 import { answered, automatedSender, localDate, qualifies, repliedEarlier, validZone } from "./check-plan.ts";
 import { parseWatchResult } from "./check-prompts.ts";
-import { briefCard, clockTime, DISMISS_ACTION, DRAFT_ACTION, moment, prepCard, reminderCard, words, type BriefEmail, type BriefFacts, type BriefRow, type BuiltCard, type NeedRow } from "./brief-cards.ts";
+import { briefCard, clockTime, DISMISS_ACTION, DISMISS_IDEA_ACTION, DRAFT_ACTION, START_IDEA_ACTION, moment, prepCard, reminderCard, words, type BriefEmail, type BriefFacts, type BriefRow, type BuiltCard, type IdeaRow, type NeedRow } from "./brief-cards.ts";
 import { briefWords, type BriefWords } from "./brief-words.ts";
 import { proactiveOwner } from "./proactive-owner.ts";
 import type { CheckReport } from "./routine-checks.ts";
@@ -36,6 +37,8 @@ const PERSIST_EVERY_MS = MINUTE;
 const CLOCK_SKEW_MS = 5 * MINUTE;
 const IMPORTANT_DAYS_MS = 7 * DAY;
 const DISMISSED_MS = 14 * DAY;
+const PASSED_IDEA_MS = 60 * DAY;
+const MAX_PASSED_IDEAS = 30;
 const MAX_ROWS = 60;
 const EARLIER_CARDS = 14;
 /** A watch run still sorting the night's mail at the morning time gets this long before the brief goes without it. */
@@ -66,6 +69,7 @@ const stateSchema = z.object({
   important: z.array(z.object({ messageId: id, threadId: id, at, judgedAt: at, needsReply: z.boolean(), app: z.enum(["gmail", "outlook"]).optional() })).max(MAX_ROWS),
   dismissed: z.array(z.object({ messageId: id, from: z.string().max(320), at })).max(MAX_ROWS),
   preps: z.array(z.object({ key: id, at })).max(MAX_ROWS),
+  passedIdeas: z.array(z.object({ id, text: z.string().max(300), at })).max(MAX_PASSED_IDEAS).optional(),
   notified: z.array(z.string().max(600)).max(200).optional(),
   /** The last day the morning brief went out, and that morning's first line. */
   morningOn: z.string().max(10).optional(),
@@ -134,11 +138,15 @@ function atLocalMinutes(guess: number, minutes: number, zone: string): number {
   return at;
 }
 
+const ideaId = (text: string): string => createHash("sha256").update(text.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim()).digest("hex").slice(0, 24);
+
 export interface PresenceAnswer {
   returned: boolean;
   /** The brief's chat, when this arrival is the moment to show it. */
   open?: { botId: string; threadId: string };
 }
+
+export const START_IDEA_PROMPT = "The person pressed Start on this idea of yours. Do it now, as far as you can on your own: set it up and prepare the work. Ask only for what you cannot find out, in one message, with ready-made choices. Leave anything that sends, pays, publishes or deletes for the person to decide.";
 
 export const WATCH_FAILURE = {
   "brief.row.watchUnreadable": "The watch's answer could not be read, so nothing was posted. Its emails and meetings wait for the next check.",
@@ -309,7 +317,8 @@ export function createBrief(deps: BriefDeps) {
         ...(row.app === "outlook" ? { app: "outlook" as const, ...(header.link ? { link: header.link } : {}) } : {}) }] : [];
     });
     const dreamt = deps.ideas?.(chiefBot.id);
-    const ideas = (dreamt?.ideas ?? []).map((idea): BriefRow => ({ text: idea, note: w.noticedAcross(dreamt!.conversations), said: { note: words("brief.row.noticedAcross", { count: String(dreamt!.conversations) }) } }));
+    const passed = new Set(livePassedIdeas().map((one) => one.id));
+    const ideas = (dreamt?.ideas ?? []).filter((idea) => !passed.has(ideaId(idea))).map((idea): IdeaRow => ({ id: ideaId(idea), text: idea, note: w.noticedAcross(dreamt!.conversations), said: { note: words("brief.row.noticedAcross", { count: String(dreamt!.conversations) }) } }));
     return {
       now: at, ...(zone ? { timeZone: zone } : {}), ...(language ? { language } : {}), intro: state.introducedOn === undefined || state.introducedOn === day,
       ...(state.morningLine?.day === day ? { overnight: state.morningLine.text } : {}),
@@ -572,15 +581,33 @@ export function createBrief(deps: BriefDeps) {
     return next - MORNING_WAKE_EARLY_MS;
   }
 
+  const livePassedIdeas = () => (state.passedIdeas ?? []).filter((one) => now() - one.at <= PASSED_IDEA_MS);
+
   const briefRow = (threadId: string, messageId: string): boolean =>
     [state.card, ...(state.earlier ?? [])].some((card) => card?.threadId === threadId && card.messageId === messageId);
+
+  const offeredIdea = (botId: string, target: unknown): string | undefined =>
+    (typeof target === "string" ? deps.ideas?.(botId).ideas.find((idea) => ideaId(idea) === target) : undefined);
+
+  function passIdea(botId: string, target: unknown): void {
+    const idea = offeredIdea(botId, target);
+    if (!idea) return;
+    const passed = { id: ideaId(idea), text: clip(idea, 300), at: now() };
+    state.passedIdeas = [...livePassedIdeas().filter((one) => one.id !== passed.id), passed].slice(-MAX_PASSED_IDEAS);
+    save();
+    void render({ create: false, notify: false });
+  }
 
   /** Security invariant: only the owner or an admin dismisses, only on the brief card itself, and the press starts no
    * turn. Null for any other press, which goes to the bot as usual. */
   function serverPress(bot: Pick<BotRecord, "id">, threadId: string, messageId: string, action: WidgetAction, auth: RequestAuth): "handled" | "refused" | null {
-    if (deps.hosted || action.type !== DISMISS_ACTION || !briefRow(threadId, messageId) || state.card?.botId !== bot.id) return null;
+    if (deps.hosted || (action.type !== DISMISS_ACTION && action.type !== DISMISS_IDEA_ACTION) || !briefRow(threadId, messageId) || state.card?.botId !== bot.id) return null;
     if (deps.store.messagesFor(threadId).find((row) => row.id === messageId)?.serverCard !== true) return null;
     if (!ownerOrAdmin(auth)) return "refused";
+    if (action.type === DISMISS_IDEA_ACTION) {
+      passIdea(bot.id, isRecord(action.payload) ? action.payload.ideaId : undefined);
+      return "handled";
+    }
     const target = isRecord(action.payload) && typeof action.payload.messageId === "string" ? action.payload.messageId : null;
     if (!target) return "handled";
     const header = headers.get(target);
@@ -592,7 +619,12 @@ export function createBrief(deps: BriefDeps) {
 
   /** What a press on the brief is about, from the server's own records by id: a press carries only an id. */
   function pressRecords(bot: Pick<BotRecord, "id">, action: WidgetAction): string | null {
-    if (deps.hosted || action.type !== DRAFT_ACTION || state.card?.botId !== bot.id || !isRecord(action.payload)) return null;
+    if (deps.hosted || state.card?.botId !== bot.id || !isRecord(action.payload)) return null;
+    if (action.type === START_IDEA_ACTION) {
+      const idea = offeredIdea(bot.id, action.payload.ideaId);
+      return idea ? [recordsBlock("the idea the person chose", [clean(idea, 300)]), START_IDEA_PROMPT].join("\n") : null;
+    }
+    if (action.type !== DRAFT_ACTION) return null;
     const messageId = action.payload.messageId;
     const row = typeof messageId === "string" ? state.important.find((one) => one.messageId === messageId) : undefined;
     if (!row) return null;
@@ -612,6 +644,7 @@ export function createBrief(deps: BriefDeps) {
     chief, report, consume, active, serverPress, pressRecords, timeZone,
     /** Something the brief shows changed outside a check (a watch run failed): edit today's card in place. */
     refresh: (): Promise<unknown> => render({ create: false, notify: true }),
+    passedIdeas: (): string[] => livePassedIdeas().map((one) => one.text),
     dismissedFrom: (): string[] => [...new Set(state.dismissed.filter((one) => one.from && now() - one.at <= DISMISSED_MS).reverse().map((one) => one.from))].slice(0, 20),
     /** Each minute: the morning brief when it is due, else an edit a busy chat held back. */
     tick: (): void => {

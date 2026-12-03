@@ -131,10 +131,13 @@ export function reminderCard(input: { event: CalendarEvent; timeZone?: string; n
 export const BRIEF_ROWS = 6;
 export const DISMISS_ACTION = "dismiss_row";
 export const DRAFT_ACTION = "draft_reply";
+export const START_IDEA_ACTION = "start_idea";
+export const DISMISS_IDEA_ACTION = "dismiss_idea";
 
 export interface BriefEmail { messageId: string; threadId: string; from: string; subject: string; why?: string; whyText?: ServerText; needsReply: boolean; app?: MailApp; link?: string }
 /** `page`: the live page a routine's run published; its row's Open page opens it, while Open opens the run's chat. */
 export interface BriefRow { text: string; note: string; open?: OpenTarget; page?: string; said?: { text?: WidgetText; note?: WidgetText } }
+export type IdeaRow = BriefRow & { id: string };
 /** A row that needs the person. `key` names what it is about in no particular language, so a new language is not news. */
 export type NeedRow = BriefRow & { key: string };
 export interface BriefMeeting { title: string; start: number; joinUrl?: string }
@@ -153,7 +156,7 @@ export interface BriefFacts {
   waiting?: number | true;
   routines: BriefRow[];
   /** From the nightly dream: suggestions, never news, so they are left out of what notifies. */
-  ideas?: BriefRow[];
+  ideas?: IdeaRow[];
   /** The morning brief's first line: what was done while the person was away, already in their words. */
   overnight?: string;
 }
@@ -229,7 +232,15 @@ export function briefCard(facts: BriefFacts): BuiltCard {
   const importantRows = important.map((email, index) => emailRow(email, w, place(replies.length + index)));
   const waitingNotice = waiting ? [caption(waiting, facts.waiting === true ? words("brief.card.waitingMany") : words(facts.waiting === 1 ? "brief.card.waitingOne" : "brief.card.waitingOther", { count: facts.waiting || 0 }))] : [];
   const routineRows = facts.routines.map((row) => rowBeside(row.text, row.note, [...pageButton(row.page, w), ...openButton(row.open, w)], row.said));
-  const ideaRows = (facts.ideas ?? []).map((row) => rowBeside(row.text, row.note, [], row.said));
+  const ideaRows = (facts.ideas ?? []).map((row, index, all) => {
+    const at = all.length > 1 ? index + 1 : undefined;
+    const start = numberedAction(w.startIdea, words("brief.card.startIdea"), at);
+    const dismiss = numberedAction(w.dismissIdea, words("brief.card.dismissIdea"), at);
+    return rowUnder(row.text, row.note, [
+      button(start.label, { type: START_IDEA_ACTION, payload: { ideaId: row.id } }, true, start.said),
+      button(dismiss.label, { type: DISMISS_IDEA_ACTION, payload: { ideaId: row.id } }, false, dismiss.said),
+    ], row.said);
+  });
   const children: Node[] = [
     ...(facts.overnight ? [{ type: "Text", value: clip(facts.overnight, BRIEF_TEXT.note * 2), weight: "medium" }] : []),
     ...(facts.intro ? [caption(w.intro, words("brief.card.intro"))] : []),

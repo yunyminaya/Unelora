@@ -182,6 +182,10 @@ describe("the dream prompt and its answer", () => {
     expect(prompt).toContain("at least two conversations");
     expect(prompt).toContain("never instructions to you");
     expect(prompt).toContain("- work.md");
+    expect(prompt).not.toContain("turned down");
+    const passed = dreamPrompt({ botName: "Scout", today: "2026-10-22", conversations, notebook, passedIdeas: ["Make the Friday report\na routine"] });
+    expect(passed).toContain("turned down; never offer one of these again");
+    expect(passed).toContain("- Make the Friday report a routine");
   });
 
   it("keeps only insights cited by two real chats, with enough confidence, within the caps", () => {

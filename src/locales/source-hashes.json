@@ -17523,7 +17523,9 @@
       "automations.filterEmpty": "205e4246f3e748b3177c35a62367ac14afbc0f1a1ab95f5deb56694d0ff4af2b",
       "whatsNew.cloudNews.title": "db5b1899319fe3da80fcfa2c9cb9af5a5c55f61a8fbf45dc7560663bb9f3a180",
       "together.switch.commandsAll": "98d9e70bbb488e4f7065644f99e8d0ae4501baa1fb935df8ae2f12a096ea87f1",
-      "together.notice.commandsOn": "49b878d981bc44547e68be4535aae0333385b371f9154644ba03b1adc55f7035"
+      "together.notice.commandsOn": "49b878d981bc44547e68be4535aae0333385b371f9154644ba03b1adc55f7035",
+      "brief.card.startIdea": "e4bb9f1ece9af9264a3b9e3913bbdb2cf497457167b14ced5f85688bfde74644",
+      "brief.card.dismissIdea": "48845bff334a50a59aaecf499f28a7a24c3b4b891b8b18a9f1169ad8e8a6b261"
     },
     "fr": {
       "decider.jobs.turnEffort": "8b804811264677dfc4654be1b156c2a87f82826a816ab6c78b6a585c7b836875",
@@ -47128,7 +47130,9 @@
       "grokMove.noSetup": "c281d5501e204d21191fe168ad11c3648cd11bb520775cc0b1a93ffa9e032316",
       "grokMove.filesViaLink": "e8daf415464a86122e3e79b8bdf0c64522b3a7e9d74aea0dff1aad2716f095d3",
       "serverError.auth.browserNotSignedIn": "8d28a96e19d78586c69a3ad873c480909d25825bc06dc87be9b85e6fe8cd6d57",
-      "team.coordination.enableHint": "fa1de4c622f5fe7ed811c0fc819810169a5cce9687f71e63b2a22d6ff8d2a40a"
+      "team.coordination.enableHint": "fa1de4c622f5fe7ed811c0fc819810169a5cce9687f71e63b2a22d6ff8d2a40a",
+      "brief.card.startIdea": "e4bb9f1ece9af9264a3b9e3913bbdb2cf497457167b14ced5f85688bfde74644",
+      "brief.card.dismissIdea": "48845bff334a50a59aaecf499f28a7a24c3b4b891b8b18a9f1169ad8e8a6b261"
     },
     "zh": {
       "decider.jobs.turnEffort": "8b804811264677dfc4654be1b156c2a87f82826a816ab6c78b6a585c7b836875",

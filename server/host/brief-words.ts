@@ -54,6 +54,8 @@ export interface BriefWords {
   unpreparedNote: Name;
   isAsking: Name;
   ideas: string;
+  startIdea: string;
+  dismissIdea: string;
   noticedAcross: Count;
 }
 
@@ -113,6 +115,8 @@ const en: BriefWords = {
   unpreparedNote: (name) => `That needs a Claude model as ${name}'s AI. Your email is still sorted, and your day, reminders and clashes show here.`,
   isAsking: (bot) => `${bot} is asking you`,
   ideas: "Ideas",
+  startIdea: "Start",
+  dismissIdea: "Dismiss",
   noticedAcross: (n) => `Noticed across ${n} chats`,
 };
 
@@ -174,6 +178,8 @@ const ptBr: BriefWords = {
   unpreparedNote: (name) => `Para isso, a IA de ${name} precisa ser um modelo Claude. Seus e-mails continuam organizados, e a agenda do dia, os lembretes e os conflitos de horário aparecem aqui.`,
   isAsking: (bot) => `${bot} está perguntando a você`,
   ideas: "Ideias",
+  startIdea: "Começar",
+  dismissIdea: "Dispensar",
   noticedAcross: (n) => `Conversas em que isso foi percebido: ${n}`,
 };
 
@@ -235,6 +241,8 @@ const es: BriefWords = {
   unpreparedNote: (name) => `Para eso, la IA de ${name} debe ser un modelo Claude. Tu correo sigue ordenado, y tu día, los recordatorios y los solapamientos se muestran aquí.`,
   isAsking: (bot) => `${bot} te está preguntando algo`,
   ideas: "Ideas",
+  startIdea: "Empezar",
+  dismissIdea: "Descartar",
   noticedAcross: (n) => `Visto en ${n} chats`,
 };
 
@@ -296,6 +304,8 @@ const de: BriefWords = {
   unpreparedNote: (name) => `Dafür braucht ${name} ein Claude-Modell als KI. Deine E-Mails werden weiterhin sortiert, und dein Tag, deine Erinnerungen und Terminüberschneidungen werden hier angezeigt.`,
   isAsking: (bot) => `${bot} fragt dich etwas`,
   ideas: "Ideen",
+  startIdea: "Starten",
+  dismissIdea: "Ausblenden",
   noticedAcross: (n) => `In ${n} Chats bemerkt`,
 };
 
@@ -357,6 +367,8 @@ const fr: BriefWords = {
   unpreparedNote: (name) => `${name} doit utiliser un modèle Claude comme IA. Vos e-mails restent triés, et votre journée, vos rappels et les chevauchements s'affichent ici.`,
   isAsking: (bot) => `${bot} vous pose une question`,
   ideas: "Idées",
+  startIdea: "Commencer",
+  dismissIdea: "Ignorer",
   noticedAcross: (n) => `Remarqué dans ${n} discussions`,
 };
 
@@ -416,6 +428,8 @@ const ja: BriefWords = {
   unpreparedNote: (name) => `${name}のAIにはClaudeモデルが必要です。メールは引き続き整理され、今日の予定、リマインダー、重なりはここに表示されます。`,
   isAsking: (bot) => `${bot}が質問しています`,
   ideas: "アイデア",
+  startIdea: "始める",
+  dismissIdea: "非表示にする",
   noticedAcross: (n) => `${n}件のチャットから気づいたこと`,
 };
 
@@ -475,6 +489,8 @@ const zh: BriefWords = {
   unpreparedNote: (name) => `需要将 ${name} 的 AI 设为 Claude 模型。你的邮件仍会整理，你的日程、提醒和时间冲突会显示在这里。`,
   isAsking: (bot) => `${bot} 正在向你提问`,
   ideas: "想法",
+  startIdea: "开始",
+  dismissIdea: "忽略",
   noticedAcross: (n) => `从 ${n} 个对话中发现`,
 };
 
@@ -534,6 +550,8 @@ const zhTw: BriefWords = {
   unpreparedNote: (name) => `需要將 ${name} 的 AI 設為 Claude 模型。你的郵件仍會整理，你的行程、提醒和時間重疊會顯示在這裡。`,
   isAsking: (bot) => `${bot} 正在問你問題`,
   ideas: "想法",
+  startIdea: "開始",
+  dismissIdea: "略過",
   noticedAcross: (n) => `從 ${n} 個對話中發現`,
 };
 
@@ -595,6 +613,8 @@ const hi: BriefWords = {
   unpreparedNote: (name) => `इसके लिए ${name} के AI के रूप में Claude मॉडल चाहिए। आपके ईमेल अब भी छाँटे जा रहे हैं, और आपका दिन, रिमाइंडर और टकराव यहाँ दिखते हैं।`,
   isAsking: (bot) => `${bot} आपसे कुछ पूछ रहा है`,
   ideas: "सुझाव",
+  startIdea: "शुरू करें",
+  dismissIdea: "अनदेखा करें",
   noticedAcross: (n) => `${n} चैट में देखा गया`,
 };
 
@@ -659,6 +679,8 @@ const uk: BriefWords = {
   unpreparedNote: (name) => `Для цього потрібна модель Claude як ШІ бота «${name}». Пошта й далі розбирається, а ваш день, нагадування та накладання подій показуються тут.`,
   isAsking: (bot) => `${bot} ставить вам запитання`,
   ideas: "Ідеї",
+  startIdea: "Почати",
+  dismissIdea: "Приховати",
   noticedAcross: (n) => `Помічено в ${n} чатах`,
 };
 
@@ -718,6 +740,8 @@ const vi: BriefWords = {
   unpreparedNote: (name) => `Để làm việc đó, AI của ${name} phải là mô hình Claude. Email của bạn vẫn được sắp xếp, còn lịch hôm nay, lời nhắc và lịch trùng hiện ở đây.`,
   isAsking: (bot) => `${bot} đang hỏi bạn`,
   ideas: "Ý tưởng",
+  startIdea: "Bắt đầu",
+  dismissIdea: "Bỏ qua",
   noticedAcross: (n) => `Nhận thấy qua ${n} cuộc trò chuyện`,
 };
 
@@ -777,6 +801,8 @@ const tr: BriefWords = {
   unpreparedNote: (name) => `Bunun için ${name} adlı botun yapay zekâsı bir Claude modeli olmalı. E-postaların ayıklanmaya devam ediyor; bugünkü programın, hatırlatıcılar ve çakışmalar burada görünür.`,
   isAsking: (bot) => `${bot} sana bir şey soruyor`,
   ideas: "Fikirler",
+  startIdea: "Başlat",
+  dismissIdea: "Yoksay",
   noticedAcross: (n) => `${n} sohbette fark edildi`,
 };
 
@@ -836,6 +862,8 @@ const ko: BriefWords = {
   unpreparedNote: (name) => `그러려면 ${name}의 AI가 Claude 모델이어야 해요. 이메일은 계속 정리되고, 오늘 일정, 미리 알림, 일정 충돌은 여기에 표시돼요.`,
   isAsking: (bot) => `${bot}이(가) 묻고 있어요`,
   ideas: "아이디어",
+  startIdea: "시작",
+  dismissIdea: "닫기",
   noticedAcross: (n) => `채팅 ${n}개에서 발견`,
 };
 

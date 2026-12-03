@@ -96,11 +96,40 @@ describe("the brief", () => {
     expect(s.notified).toEqual([]);
   });
 
+  it("Start hands the bot the idea from the server's own list, and a forged one gives it nothing", async () => {
+    const s = setup({ ideas: ["Make the Friday report a routine"] });
+    await s.brief.active("desktop", "UTC");
+    const actions = widgetActions(s.card()!.widget!.root).map((entry) => entry.action);
+    const start = actions.find((action) => action.type === "start_idea")!;
+    expect(s.brief.serverPress(s.chief, s.thread(), s.card()!.id, start, owner)).toBeNull();
+    const records = s.brief.pressRecords(s.chief, start)!;
+    expect(records).toContain("Make the Friday report a routine");
+    expect(records).toContain("Leave anything that sends, pays, publishes or deletes");
+    expect(s.brief.pressRecords(s.chief, { type: "start_idea", payload: { ideaId: "forged" } })).toBeNull();
+    expect(s.brief.pressRecords({ id: "someone-else" }, start)).toBeNull();
+  });
+
+  it("Dismiss on an idea is the owner's, takes only that idea off, and is remembered for the next dream", async () => {
+    const s = setup({ ideas: ["Make the Friday report a routine", "Save the draft checklist as a skill"] });
+    await s.brief.active("desktop", "UTC");
+    const dismiss = widgetActions(s.card()!.widget!.root).map((entry) => entry.action).find((action) => action.type === "dismiss_idea")!;
+    const press = (auth: RequestAuth) => s.brief.serverPress(s.chief, s.thread(), s.card()!.id, dismiss, auth);
+    expect(press(guest)).toBe("refused");
+    expect(s.brief.passedIdeas()).toEqual([]);
+    expect(press(owner)).toBe("handled");
+    await vi.waitFor(() => expect(s.shown()).not.toContain("Friday report"));
+    expect(s.shown()).toContain("draft checklist");
+    s.restart();
+    expect(s.brief.passedIdeas()).toEqual(["Make the Friday report a routine"]);
+    s.advance(61 * 24 * 60 * MINUTE);
+    expect(s.brief.passedIdeas()).toEqual([]);
+  });
+
   it("shows ideas after routines, counts them in the summary, and leaves the section out when there are none", () => {
     const facts = { now: Date.parse("2026-10-22T08:00:00Z"), timeZone: "UTC", intro: false, needs: [], meetings: null, emails: [], routines: [] };
     const none = briefCard(facts);
     expect(JSON.stringify(none.card)).not.toContain(ENGLISH_BRIEF.ideas);
-    const many = briefCard({ ...facts, ideas: Array.from({ length: 7 }, (_, i) => ({ text: `Idea ${i}`, note: ENGLISH_BRIEF.noticedAcross(4) })) });
+    const many = briefCard({ ...facts, ideas: Array.from({ length: 7 }, (_, i) => ({ id: `i${i}`, text: `Idea ${i}`, note: ENGLISH_BRIEF.noticedAcross(4) })) });
     expect(JSON.stringify(many.card)).toContain("and 1 more");
     expect(JSON.stringify(many.summary)).toContain("7 ideas");
   });

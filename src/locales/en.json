@@ -10570,6 +10570,8 @@
   "browser.panel.restore": "Restore size",
   "browser.panel.maximize": "Maximize",
   "brief.card.ideas": "Ideas",
+  "brief.card.startIdea": "Start",
+  "brief.card.dismissIdea": "Dismiss",
   "routines.server.part.failed": "a failure",
   "native.menu.openAtLogin": "Open at Login",
   "serverError.setup.noTools": "This bot's AI can't set it up by itself. Tell the bot what you'd like it to do instead.",

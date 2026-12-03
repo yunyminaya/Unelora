@@ -10438,6 +10438,8 @@
   "browser.panel.restore": "Restaurar tamaño",
   "browser.panel.maximize": "Maximizar",
   "brief.card.ideas": "Ideas",
+  "brief.card.startIdea": "Empezar",
+  "brief.card.dismissIdea": "Descartar",
   "routines.server.part.failed": "un fallo",
   "native.menu.openAtLogin": "Abrir al iniciar sesión",
   "serverError.setup.noTools": "La IA de este bot no puede configurarlo por sí sola. Mejor dile al bot qué quieres que haga.",
