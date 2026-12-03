@@ -247,6 +247,9 @@ const ALLOWED: ReadonlyArray<{ method: string; path: RegExp }> = [
   { method: "PATCH", path: /^\/api\/routines\/[\w-]+$/ },
   { method: "DELETE", path: /^\/api\/routines\/[\w-]+$/ },
   { method: "POST", path: /^\/api\/routines\/[\w-]+\/run$/ },
+  { method: "GET", path: /^\/api\/bots\/[\w-]+\/goals$/ },
+  { method: "PATCH", path: /^\/api\/long-goals\/[\w-]+$/ },
+  { method: "DELETE", path: /^\/api\/long-goals\/[\w-]+$/ },
   { method: "POST", path: /^\/api\/routine-runs\/[\w-]+\/(?:cancel|seen)$/ },
   // The stopped turn's "Continue when your limit resets": a one-time automation in an existing
   // conversation, less than POST /api/routines already allows.

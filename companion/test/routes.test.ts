@@ -128,6 +128,9 @@ describe("what the app may do", () => {
     ["PATCH", "/api/routines/routine_1"],
     ["DELETE", "/api/routines/routine_1"],
     ["POST", "/api/routines/routine_1/run"],
+    ["GET", "/api/bots/bot_1/goals"],
+    ["PATCH", "/api/long-goals/goal_1"],
+    ["DELETE", "/api/long-goals/goal_1"],
     ["POST", "/api/routine-runs/run_1/cancel"],
     ["POST", "/api/routine-runs/run_1/seen"],
     // The stopped turn's "Continue when your limit resets" makes a one-time automation, like POST /api/routines.
@@ -241,6 +244,12 @@ describe("what it may not", () => {
     expect(ask("GET", "/api/companion/endpoints")).toBeNull();
     expect(ask("POST", "/api/companion/endpoints")?.status).toBe(403);
     expect(ask("GET", "/api/companion/endpoints/extra")?.status).toBe(403);
+  });
+
+  it("refuses any other goal operation", () => {
+    for (const [method, path] of [["POST", "/api/bots/bot_1/goals"], ["POST", "/api/long-goals/goal_1"], ["POST", "/api/internal/long-goals"]] as const) {
+      expect(ask(method, path), `${method} ${path}`).not.toBeNull();
+    }
   });
 
   it("describes only refused routine operations as computer-only", () => {
