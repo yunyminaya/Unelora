@@ -13,6 +13,7 @@ import { installTalk, isTalkPanel } from "./talk-main.mjs";
 import { openBlankTerminal } from "./terminal-launch.mjs";
 import { disableWaylandColorManager, linuxDisablesGpu, SOFTWARE_RENDERING_ARG } from "./linux-gpu.mjs";
 import { contextMenuTemplate, createMediaDownloads } from "./context-menu.mjs";
+import { offerWritableLocation } from "./mac-app-location.mjs";
 import { attachUpdaterWindow, startUpdater, registerUpdaterIpc, sendUpdaterState, reopenedOutOfSight, quietSignals, unattendedUpdates } from "./updater.mjs"; import { installAlwaysOnHome } from "./always-on-home.mjs";
 import {
   appendDesktopCrashRecord,
@@ -2778,6 +2779,9 @@ setCuaStateListener((connection) => {
 });
 
 app.whenReady().then(async () => { launchRecord.mark("ready");
+  const location = await offerWritableLocation({ platform: process.platform, packaged: app.isPackaged, execPath: process.execPath, exists: fs.existsSync, app, dialog, shell, t: nativeT, log: slog,
+    hidden: loginItem.startedHidden() || reopenedOutOfSight() });
+  if (location === "moved") return;
   await evictStartupCacheOnce({
     userData: app.getPath("userData"),
     currentVersion: app.getVersion(),

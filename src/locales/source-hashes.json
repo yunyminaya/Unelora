@@ -17294,7 +17294,12 @@
       "team.coordination.syncCreate": "2e52161112b8a01ab00fe8d680a9bdee3b016385632d1f24caf24bab28761e0c",
       "team.coordination.openTeamHub": "d2386ff7c2a98843af1aa3dd1c856255d25da54a79f86ca943daa6fbc105d50d",
       "team.coordination.needTwoDepartments": "75c75901aee005691a7b5018eff78263f7b46d5277397c6dd428d7054b918ccd",
-      "team.coordination.saved": "d9d639d44e57ddc3d5063e3ff4f9ace6d27385dc4c299ff3f947153cbc56eb47"
+      "team.coordination.saved": "d9d639d44e57ddc3d5063e3ff4f9ace6d27385dc4c299ff3f947153cbc56eb47",
+      "native.update.location.title": "ca904a63f13cd872a03aeeb4d7017e6b1b6207ad5887cb3128ba72acc04948af",
+      "native.update.location.move": "851958ec6b95ffccacfbc533e52ea875275da2308d32092e34be67b213d0ec05",
+      "native.update.location.installed": "655a9f77153adfa19242d497ac13e94ec4712872380fe55032081f396ba72577",
+      "native.update.location.moveButton": "830a1041dac7dbddcb11826d95557c3200ccce9a0119a288e1967321536d6566",
+      "native.update.location.show": "c2a9c77acf9b329f25b32c6f220d6865751207f04940986a2efd337ced518f36"
     },
     "fr": {
       "decider.jobs.turnEffort": "8b804811264677dfc4654be1b156c2a87f82826a816ab6c78b6a585c7b836875",
@@ -46663,7 +46668,12 @@
       "team.coordination.syncCreate": "2e52161112b8a01ab00fe8d680a9bdee3b016385632d1f24caf24bab28761e0c",
       "team.coordination.openTeamHub": "d2386ff7c2a98843af1aa3dd1c856255d25da54a79f86ca943daa6fbc105d50d",
       "team.coordination.needTwoDepartments": "75c75901aee005691a7b5018eff78263f7b46d5277397c6dd428d7054b918ccd",
-      "team.coordination.saved": "d9d639d44e57ddc3d5063e3ff4f9ace6d27385dc4c299ff3f947153cbc56eb47"
+      "team.coordination.saved": "d9d639d44e57ddc3d5063e3ff4f9ace6d27385dc4c299ff3f947153cbc56eb47",
+      "native.update.location.title": "ca904a63f13cd872a03aeeb4d7017e6b1b6207ad5887cb3128ba72acc04948af",
+      "native.update.location.move": "851958ec6b95ffccacfbc533e52ea875275da2308d32092e34be67b213d0ec05",
+      "native.update.location.installed": "655a9f77153adfa19242d497ac13e94ec4712872380fe55032081f396ba72577",
+      "native.update.location.moveButton": "830a1041dac7dbddcb11826d95557c3200ccce9a0119a288e1967321536d6566",
+      "native.update.location.show": "c2a9c77acf9b329f25b32c6f220d6865751207f04940986a2efd337ced518f36"
     },
     "zh": {
       "decider.jobs.turnEffort": "8b804811264677dfc4654be1b156c2a87f82826a816ab6c78b6a585c7b836875",
