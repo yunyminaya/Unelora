@@ -19,9 +19,9 @@ const STEP: Record<LongGoalStep["kind"], LocaleKey> = {
 };
 const ended = (goal: LongGoal) => goal.status === "done" || goal.status === "dropped";
 
-function GoalRow({ goal, change, remove, open }: { goal: LongGoal; change: (status: "paused" | "active" | "dropped") => void; remove: () => void; open: () => void }) {
+function GoalRow({ goal, change, remove, open, answer }: { goal: LongGoal; change: (status: "paused" | "active" | "dropped") => void; remove: () => void; open: () => void; answer: (option: string) => void }) {
   const percent = Math.round(goal.progress);
-  const detail = goal.question?.text ?? (goal.nextStep ? t("goalsPage.next", { step: goal.nextStep }) : goal.outcome);
+  const detail = goal.question?.text ?? (goal.nextStep && !ended(goal) ? t("goalsPage.next", { step: goal.nextStep }) : goal.outcome);
   return (
     <ColRow data-panel-row={`goal:${goal.id}`}>
       <div className={goal.parentId ? "flex items-start gap-2 ps-4" : "flex items-start gap-2"}>
@@ -31,13 +31,13 @@ function GoalRow({ goal, change, remove, open }: { goal: LongGoal; change: (stat
           <div className="break-words text-[13px] text-ink-secondary">{detail}</div>
           {goal.watch && <div className={goal.watch.down ? "break-words text-[13px] text-warning" : "break-words text-[13px] text-ink-secondary"}>{t(goal.watch.down ? "goalsPage.siteDown" : "goalsPage.siteUp", { site: new URL(goal.watch.url).host })}</div>}
           {goal.question && goal.question.options.length > 0 && (
-            <ul className="mt-1 list-disc ps-4 text-[13px] text-ink-secondary">{goal.question.options.map((option) => <li key={option}>{option}</li>)}</ul>
+            <div className="mt-2 flex flex-col items-start gap-2">{[...new Set(goal.question.options)].map((option) => <button key={option} type="button" className={`${buttonCls} !h-auto max-w-full whitespace-normal py-1.5 break-words text-start`} onClick={() => answer(option)}>{option}</button>)}</div>
           )}
         </div>
         <span className="shrink-0 text-[13px] text-ink-secondary">{t("goalsPage.progress", { percent })}</span>
         <TrashButton label={t("goalsPage.remove", { goal: goal.title })} onClick={remove} />
       </div>
-      <progress className="h-1 w-full" aria-label={t("goalsPage.progressLabel", { goal: goal.title })} max={100} value={percent} />
+      <progress className="h-1 w-full appearance-none overflow-hidden rounded-full bg-ink-secondary/25 [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:bg-accent" aria-label={t("goalsPage.progressLabel", { goal: goal.title })} max={100} value={percent} />
       <div className="flex flex-wrap gap-2">
         <button type="button" className={buttonCls} onClick={open}>{t("goalsPage.open")}</button>
         {goal.status !== "done" && (
@@ -98,6 +98,10 @@ export function GoalsPage({ bot }: { bot: Bot }) {
     <GoalRow key={goal.id} goal={goal}
       change={(status) => void act(api(`/api/long-goals/${encodeURIComponent(goal.id)}`, { method: "PATCH", body: JSON.stringify({ status }) }))}
       remove={() => void act(api(`/api/long-goals/${encodeURIComponent(goal.id)}`, ended(goal) ? { method: "DELETE" } : { method: "PATCH", body: JSON.stringify({ status: "dropped" }) }))}
+      answer={(option) => {
+        dispatch({ type: "send", botId: bot.id, threadId: goal.threadId, text: `${goal.title}: ${option}` });
+        openBotThread(dispatch, bot, goal.threadId, false);
+      }}
       open={() => openBotThread(dispatch, bot, goal.threadId, false)} />
   );
   const open = inOrder((goals ?? []).filter((goal) => !ended(goal))), past = (goals ?? []).filter(ended);

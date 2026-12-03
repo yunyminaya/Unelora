@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LongGoal } from "../../../shared/long-goals";
 import type { Bot } from "@/state/store";
 
+const sent: unknown[] = [];
 const calls: Array<{ path: string; method?: string; body?: string }> = [];
 let goals: LongGoal[] = [];
 let failing = false;
@@ -17,7 +18,7 @@ vi.mock("@/state/store", async (original) => ({
     return { goals };
   },
 }));
-vi.mock("@/state/store-select", async (original) => ({ ...(await original<typeof import("@/state/store-select")>()), useStoreDispatch: () => () => {} }));
+vi.mock("@/state/store-select", async (original) => ({ ...(await original<typeof import("@/state/store-select")>()), useStoreDispatch: () => (action: unknown) => { sent.push(action); } }));
 const { GoalsPage, inOrder } = await import("./GoalsPage");
 
 const bot = { id: "b1", name: "Nela", threadId: "t1", busy: false } as unknown as Bot;
@@ -53,7 +54,8 @@ describe("the Goals page", () => {
     await render();
     expect(host.querySelector("progress")!.getAttribute("aria-label")).toBe("Progress of Ten orders a day");
     expect(host.textContent).toContain("Which one?");
-    expect([...host.querySelectorAll("ul li")].map((one) => one.textContent)).toEqual(["A", "B"]);
+    await press("B");
+    expect(sent).toContainEqual({ type: "send", botId: "b1", threadId: "t1", text: "Pick a supplier: B" });
     await press("Pause");
     expect(calls.at(-2)).toMatchObject({ path: "/api/long-goals/g1", method: "PATCH", body: '{"status":"paused"}' });
     await press("Remove Ten orders a day");
