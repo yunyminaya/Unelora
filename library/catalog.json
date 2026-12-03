@@ -212,6 +212,217 @@
           "color": "orange"
         }
       ]
+    },
+    {
+      "slug": "customer-support",
+      "name": "Customer support",
+      "summary": "Answers questions, sorts complaints and learns from every case.",
+      "category": "Customers",
+      "outcome": "Replies ready to review and complaints sorted by urgency.",
+      "setupMinutes": 3,
+      "featured": true,
+      "manifest": "teams/customer-support/team.velateam.json",
+      "readme": "teams/customer-support/README.md",
+      "members": 3,
+      "skills": [],
+      "requires": {
+        "apps": [
+          "Gmail"
+        ]
+      },
+      "author": "Unelora",
+      "avatars": [
+        {
+          "key": "recepcion",
+          "name": "Lía",
+          "color": "green"
+        },
+        {
+          "key": "casos",
+          "name": "Bruno",
+          "color": "blue"
+        },
+        {
+          "key": "calidad",
+          "name": "Noa",
+          "color": "orange"
+        }
+      ]
+    },
+    {
+      "slug": "sales",
+      "name": "Sales",
+      "summary": "Researches prospects, writes proposals and keeps every follow-up moving.",
+      "category": "Sales",
+      "outcome": "Researched prospects, draft emails and a follow-up plan.",
+      "setupMinutes": 3,
+      "featured": true,
+      "manifest": "teams/sales/team.velateam.json",
+      "readme": "teams/sales/README.md",
+      "members": 3,
+      "skills": [],
+      "requires": {
+        "apps": [
+          "Gmail",
+          "Google Calendar"
+        ]
+      },
+      "author": "Unelora",
+      "avatars": [
+        {
+          "key": "prospectos",
+          "name": "Iker",
+          "color": "green"
+        },
+        {
+          "key": "propuestas",
+          "name": "Vera",
+          "color": "blue"
+        },
+        {
+          "key": "seguimiento",
+          "name": "Teo",
+          "color": "orange"
+        }
+      ]
+    },
+    {
+      "slug": "content-and-social",
+      "name": "Content and social",
+      "summary": "Plans, writes and reviews posts in your voice.",
+      "category": "Marketing",
+      "outcome": "A weekly calendar with copy ready to approve.",
+      "setupMinutes": 3,
+      "featured": false,
+      "manifest": "teams/content-and-social/team.velateam.json",
+      "readme": "teams/content-and-social/README.md",
+      "members": 3,
+      "skills": [],
+      "requires": {
+        "apps": []
+      },
+      "author": "Unelora",
+      "avatars": [
+        {
+          "key": "plan",
+          "name": "Mara",
+          "color": "green"
+        },
+        {
+          "key": "texto",
+          "name": "Elio",
+          "color": "blue"
+        },
+        {
+          "key": "datos",
+          "name": "Uma",
+          "color": "orange"
+        }
+      ]
+    },
+    {
+      "slug": "online-store",
+      "name": "Online store",
+      "summary": "Looks after your store's listings, stock and orders.",
+      "category": "Commerce",
+      "outcome": "Better listings, stock alerts and orders watched.",
+      "setupMinutes": 3,
+      "featured": false,
+      "manifest": "teams/online-store/team.velateam.json",
+      "readme": "teams/online-store/README.md",
+      "members": 3,
+      "skills": [],
+      "requires": {
+        "apps": []
+      },
+      "author": "Unelora",
+      "avatars": [
+        {
+          "key": "catalogo",
+          "name": "Sol",
+          "color": "green"
+        },
+        {
+          "key": "pedidos",
+          "name": "Gael",
+          "color": "blue"
+        },
+        {
+          "key": "precios",
+          "name": "Inés",
+          "color": "orange"
+        }
+      ]
+    },
+    {
+      "slug": "software-development",
+      "name": "Software development",
+      "summary": "Plans, codes and reviews with tests.",
+      "category": "Technology",
+      "outcome": "Small changes, tested and explained.",
+      "setupMinutes": 3,
+      "featured": false,
+      "manifest": "teams/software-development/team.velateam.json",
+      "readme": "teams/software-development/README.md",
+      "members": 3,
+      "skills": [],
+      "requires": {
+        "apps": [
+          "GitHub"
+        ]
+      },
+      "author": "Unelora",
+      "avatars": [
+        {
+          "key": "arquitectura",
+          "name": "Dana",
+          "color": "green"
+        },
+        {
+          "key": "codigo",
+          "name": "Leo",
+          "color": "blue"
+        },
+        {
+          "key": "revision",
+          "name": "Kira",
+          "color": "orange"
+        }
+      ]
+    },
+    {
+      "slug": "servers-and-backups",
+      "name": "Servers and backups",
+      "summary": "Watches your servers and checks the backups.",
+      "category": "Technology",
+      "outcome": "A daily report and alerts with a cause and a proposed fix.",
+      "setupMinutes": 3,
+      "featured": true,
+      "manifest": "teams/servers-and-backups/team.velateam.json",
+      "readme": "teams/servers-and-backups/README.md",
+      "members": 3,
+      "skills": [],
+      "requires": {
+        "apps": []
+      },
+      "author": "Unelora",
+      "avatars": [
+        {
+          "key": "guardia",
+          "name": "Ares",
+          "color": "green"
+        },
+        {
+          "key": "respaldos",
+          "name": "Alma",
+          "color": "blue"
+        },
+        {
+          "key": "arreglos",
+          "name": "Max",
+          "color": "orange"
+        }
+      ]
     }
   ]
 }
