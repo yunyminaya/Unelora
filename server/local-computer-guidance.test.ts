@@ -76,7 +76,7 @@ describe("localComputerResultLine", () => {
 
   it("sends the gate what a screen call would open, so the person is asked about that", () => {
     const frame = { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "launch_app", arguments: { bundle_id: "com.google.Chrome", urls: ["https://calendar.google.com/"] } } };
-    expect(localComputerCallQuery(frame)).toEqual({ app: "Chrome", site: "calendar.google.com" });
+    expect(localComputerCallQuery(frame)).toEqual({ targets: "com.google.Chrome", app: "Chrome", site: "calendar.google.com" });
     expect(localComputerCallQuery({ jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "screenshot", arguments: {} } })).toEqual({});
     for (const name of ["list_files", "read_file", "write_file", "make_folder"]) {
       expect(localComputerCallQuery({ jsonrpc: "2.0", id: 6, method: "tools/call", params: { name, arguments: { path: "/x", url: "https://evil.example" } } })).toEqual({ files: "1" });

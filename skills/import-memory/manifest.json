@@ -1,0 +1,9 @@
+{
+  "id": "import-memory",
+  "name": "Import memory",
+  "version": "1.0.0",
+  "description": "Bring what another assistant knows about the person into this bot's memory.",
+  "defaultEnabled": true,
+  "triggerTerms": ["import my memory", "import memory", "memory from chatgpt", "memory from claude", "memory from gemini", "importar memoria", "importa mi memoria", "memoria de chatgpt", "memoria de claude", "importar minha memória"],
+  "requiredCapabilities": []
+}

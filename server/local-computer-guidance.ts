@@ -2,6 +2,7 @@
 // --grant existing-profile or an authorization host, and its embedded host (SDK through 0.37.0) takes neither. The refusal
 // names only those two, so a bot relays them to the person, who has no way to act on either.
 import { typeOneCharacterAtATime, typesInOneBurst } from "../electron/paced-typing.mjs";
+import { callTargets } from "./blocked-apps.ts";
 import { describeComputerCall } from "../shared/your-computer.ts";
 import { HOST_FILE_TOOL_NAMES } from "./host-file-tools.ts";
 import type { ChildCalls, ToolCall } from "./mcp-bridge.ts";
@@ -68,7 +69,8 @@ export function localComputerCallQuery(frame: unknown): Record<string, string> {
   const name = (frame as { params?: { name?: unknown } } | null)?.params?.name;
   if (typeof name === "string" && HOST_FILE_TOOL_NAMES.has(name)) return { files: "1" };
   const { app, site } = describeComputerCall(frame);
-  return { ...(app ? { app } : {}), ...(site ? { site } : {}) };
+  const targets = callTargets(frame);
+  return { ...(targets ? { targets } : {}), ...(app ? { app } : {}), ...(site ? { site } : {}) };
 }
 
 /** The calls this computer's driver gets in a form of its own. Only on Windows: there foreground text is typed one

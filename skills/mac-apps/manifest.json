@@ -1,0 +1,9 @@
+{
+  "id": "mac-apps",
+  "name": "Mac apps",
+  "version": "1.0.0",
+  "description": "Read and add to Calendar, Reminders, Contacts and Messages on the person's own Mac.",
+  "defaultEnabled": true,
+  "triggerTerms": ["apple calendar", "mac calendar", "apple reminders", "mac reminders", "apple contacts", "imessage", "calendario de la mac", "calendario de apple", "recordatorios de la mac", "recordatorios de apple", "contactos de la mac"],
+  "requiredCapabilities": []
+}
