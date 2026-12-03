@@ -53,6 +53,7 @@ import { desktopPaneLink } from "../browser/pane/link.ts";
 import { cookieRequests } from "../browser/cookies/requests.ts";
 import { keyStoreFor, systemFiles } from "../browser/cookies/sources.ts";
 import { sweep as sweepCookieCopies } from "../browser/cookies/snapshot.ts";
+import { shieldResult } from "../mail-shield.ts";
 import { passkeyAnnotation } from "../browser/passkey-notice.ts";
 import { LentChromeDoors, lentChromeGuidance, type ChromeLender } from "../browser/lent-chrome.ts";
 import type { ChromeRoute } from "../device-links.ts";
@@ -287,7 +288,7 @@ export function createBrowserHost(deps: BrowserHostDeps) {
       if (!lender) return lentChromeGuidance("not-lent", null);
       return lender.online ? null : lentChromeGuidance("offline", lender);
     },
-    annotate: (spec, result) => passkeyAnnotation(chromeEngine.onPane(spec) ? "pane" : CLOUD_HOME ? "cloud" : DESKTOP_MANAGED ? "desktop" : "server")(spec, result),
+    annotate: (spec, result) => passkeyAnnotation(chromeEngine.onPane(spec) ? "pane" : CLOUD_HOME ? "cloud" : DESKTOP_MANAGED ? "desktop" : "server")(spec, shieldResult(result)),
     // A failed call in a session on the browser sandbox: a sandbox no longer there ends the session, so the next call reopens.
     failedCall: async (session) => { if (cloudBrowser?.attached(session)) await cloudBrowser.failed(session); },
     // agent-browser's own error names only the CDP connection; the door knows what went wrong on the way.
