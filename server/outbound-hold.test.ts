@@ -174,6 +174,25 @@ describe("createOutboundHold", () => {
   });
 });
 
+describe("work a bot started itself", () => {
+  it("prepares only: refuses before and at dispatch, whatever the bot may send", async () => {
+    const held = setup(bot({ policy: "allow" }));
+    await expect(held.hold.hold({ ...held.input, fullAccess: true, level: "prepare", active: () => true })).resolves.toEqual({ ok: false, text: expect.stringMatching(/prepare only/) });
+    expect(() => held.hold.beforeDispatch({ ...held.input, fullAccess: true, level: "prepare", approved: true })).toThrow(/prepare only/);
+    expect(held.appended).toEqual([]);
+  });
+
+  it("asks each time, even where the person allowed sending", async () => {
+    const held = setup(bot({ policy: "allow" }));
+    const pending = held.hold.hold({ ...held.input, fullAccess: true, level: "ask", active: () => true });
+    expect(held.appended).toHaveLength(1);
+    expect(held.appended[0].message.card).not.toHaveProperty("allowKey");
+    held.outboundRequests.resolve({ threadId: "t1", requestId: held.appended[0].message.card!.requestId as string, behavior: "allow" });
+    await expect(pending).resolves.toEqual({ ok: true, approved: true });
+    expect(() => held.hold.beforeDispatch({ ...held.input, fullAccess: true, level: "ask", approved: false })).toThrow(/outbound policy changed/);
+  });
+});
+
 describe("Full access with no sending rule of its own", () => {
   it("sends 40 in a day without a card or a refusal", async () => {
     const held = setup(bot(undefined));

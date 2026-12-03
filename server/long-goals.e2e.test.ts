@@ -59,6 +59,10 @@ it("wakes the bot for its goal after a restart, with nobody writing, and the per
     const theirs = await turnToken(token);
     await api("POST", "/api/internal/long-goals", { id: goal.id, status: "dropped" }, 404, theirs);
     await api("POST", "/api/internal/long-goals", { id: goal.id, progress: 10, note: "Looked at last week", nextStep: "Pick five products" }, 200, token);
+    await api("POST", "/api/internal/long-goals", { id: goal.id, everyHours: 1, level: "ask" }, 200, token);
+    await api("POST", "/api/internal/long-goals", { id: goal.id, level: "allowed" }, 403, token);
+    expect((await goals())[0]).toMatchObject({ everyHours: 1, level: "ask" });
+    await api("POST", "/api/internal/long-goals", { id: goal.id, try: "Photo first; compare orders in 7 days" }, 200, token);
     writeFileSync(gate, "finish");
     await expect.poll(async () => (await api("GET", "/api/bots?messages=0")).bots.some((one: any) => one.busy), { timeout: 20_000 }).toBe(false);
 
@@ -77,6 +81,7 @@ it("wakes the bot for its goal after a restart, with nobody writing, and the per
 
     await expect.poll(turnPrompt, { timeout: 60_000, interval: 500 }).toContain("[Goal: it is time");
     expect(turnPrompt()).toContain("Pick five products");
+    expect(turnPrompt()).toContain("Photo first; compare orders in 7 days");
     expect(turnPrompt()).toContain("Do not send, publish, pay, buy");
     const rows = (await api("GET", `/api/threads/${bot.threadId}/messages?limit=100`)).messages;
     expect(rows.filter((row: any) => row.role === "user").map((row: any) => row.text)).toEqual(["I want ten orders a day"]);
@@ -85,6 +90,8 @@ it("wakes the bot for its goal after a restart, with nobody writing, and the per
     expect((await api("PATCH", `/api/long-goals/${goal.id}`, { status: "paused" })).goal).toMatchObject({ status: "paused" });
     expect((await goals())[0].nextAt).toBeUndefined();
     await api("PATCH", `/api/long-goals/${goal.id}`, { status: "asking" }, 400);
+    await api("PATCH", `/api/long-goals/${goal.id}`, {}, 400);
+    expect((await api("PATCH", `/api/long-goals/${goal.id}`, { level: "allowed", everyHours: 24 })).goal).toMatchObject({ level: "allowed", everyHours: 24 });
     await api("DELETE", `/api/long-goals/${goal.id}`);
     expect(await goals()).toEqual([]);
   } finally {

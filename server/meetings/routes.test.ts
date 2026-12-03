@@ -35,7 +35,7 @@ function setup(current: MeetingRecord, over: Partial<MeetingRouteDeps> = {}) {
   const markOutside = vi.fn();
   const postNotes = vi.fn(async () => "notes-1");
   const routes = createMeetingRoutes({
-    meetings: () => meetings, computerOwner: () => "b1", personName: () => "Ana", sendsFreely: () => false,
+    meetings: () => meetings, computerOwner: () => "b1", personName: () => "Ana", sendsFreely: () => false, selfLevel: () => null,
     outbound: () => ({ hold, beforeDispatch }), markOutside, folder: () => mkdtempSync(join(tmpdir(), "omb-meeting-folder-")), postNotes,
     createRoutine: () => "Set up the routine.", dateLine: () => "Saturday, November 7, 2026", ...over,
   });

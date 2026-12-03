@@ -1116,6 +1116,7 @@ async function startServerOn(port, dataDir = runningDataDir ?? startupEnvironmen
     OMB_PORT: String(port),
     OMB_APP_VERSION: app.getVersion(),
     OMB_USER_DATA: app.getPath("userData"),
+    OMB_NEW_INSTALL_DESKTOPS: "per-bot",
     ...(secureCredentials.composioApiKey
       ? { COMPOSIO_API_KEY: secureCredentials.composioApiKey }
       : {}),

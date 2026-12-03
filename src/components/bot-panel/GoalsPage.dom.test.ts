@@ -50,14 +50,20 @@ describe("the Goals page", () => {
   });
 
   it("shows progress, a question with its options, and pauses, drops and then deletes a goal", async () => {
-    goals = [goal({}), goal({ id: "g2", title: "Pick a supplier", status: "asking", question: { text: "Which one?", options: ["A", "B"], at: 1 } }), goal({ id: "g3", title: "Old", status: "dropped" })];
+    goals = [goal({ trial: { text: "Shorter titles, compare clicks", at: 1 }, history: [{ at: 1, kind: "learned", text: "Photos first sells more" }] }), goal({ id: "g2", title: "Pick a supplier", status: "asking", question: { text: "Which one?", options: ["A", "B"], at: 1 } }), goal({ id: "g3", title: "Old", status: "dropped" })];
     await render();
     expect(host.querySelector("progress")!.getAttribute("aria-label")).toBe("Progress of Ten orders a day");
     expect(host.textContent).toContain("Which one?");
+    expect(host.textContent).toContain("Trying: Shorter titles, compare clicks");
+    expect(host.textContent).toContain("Learned · Photos first sells more");
     await press("B");
     expect(sent).toContainEqual({ type: "send", botId: "b1", threadId: "t1", text: "Pick a supplier: B" });
     await press("Pause");
     expect(calls.at(-2)).toMatchObject({ path: "/api/long-goals/g1", method: "PATCH", body: '{"status":"paused"}' });
+    await press("Every hour");
+    expect(calls.at(-2)).toMatchObject({ path: "/api/long-goals/g1", method: "PATCH", body: '{"everyHours":1}' });
+    await press("Only prepare");
+    expect(calls.at(-2)).toMatchObject({ path: "/api/long-goals/g1", body: '{"level":"prepare"}' });
     await press("Remove Ten orders a day");
     expect(calls.at(-2)).toMatchObject({ method: "PATCH", body: '{"status":"dropped"}' });
     await press("Remove Old");

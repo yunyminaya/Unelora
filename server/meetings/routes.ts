@@ -5,6 +5,7 @@ import type { ServerResponse } from "node:http";
 import { z } from "zod";
 import { END_REASON_TEXT, MEETING_PLATFORM_NAMES } from "../../shared/meetings.ts";
 import type { WidgetRoot } from "../../shared/widget.ts";
+import type { LongGoalLevel } from "../../shared/long-goals.ts";
 import type { OutboundHold, OutboundHoldBot } from "../outbound-hold.ts";
 import type { json } from "../harness/http.ts";
 import { recordsText } from "../records-block.ts";
@@ -31,6 +32,7 @@ export interface MeetingRouteDeps {
   personName(threadId: string): string | undefined;
   /** The run is at Full access (a room's delegated level included). */
   sendsFreely(botId: string, threadId: string): boolean;
+  selfLevel(botId: string, threadId: string): LongGoalLevel | null;
   outbound: () => Pick<OutboundHold, "hold" | "beforeDispatch">;
   /** Text written by people outside reaches this conversation. */
   markOutside(threadId: string): void;
@@ -98,10 +100,10 @@ export function createMeetingRoutes(deps: MeetingRouteDeps) {
         meetings.status(input.meeting_id, botId);
         const tool = "post_in_meeting_chat";
         const fullAccess = deps.sendsFreely(botId, ctx.threadId);
-        const held = await deps.outbound().hold({ bot: ctx.bot, threadId: ctx.threadId, tool, calls: [{ slug: tool, arguments: { text: input.text } }], opaque: false, fullAccess, active: ctx.active });
+        const held = await deps.outbound().hold({ bot: ctx.bot, threadId: ctx.threadId, tool, calls: [{ slug: tool, arguments: { text: input.text } }], opaque: false, fullAccess, level: deps.selfLevel(botId, ctx.threadId), active: ctx.active });
         if (!held.ok) return { status: 403, error: held.text };
         try {
-          deps.outbound().beforeDispatch({ bot: ctx.bot, threadId: ctx.threadId, tool, calls: [{ slug: tool, arguments: { text: input.text } }], opaque: false, fullAccess: fullAccess && deps.sendsFreely(botId, ctx.threadId), approved: held.approved });
+          deps.outbound().beforeDispatch({ bot: ctx.bot, threadId: ctx.threadId, tool, calls: [{ slug: tool, arguments: { text: input.text } }], opaque: false, fullAccess: fullAccess && deps.sendsFreely(botId, ctx.threadId), level: deps.selfLevel(botId, ctx.threadId), approved: held.approved });
         } catch (error) {
           return { status: 403, error: error instanceof Error ? error.message : String(error) };
         }

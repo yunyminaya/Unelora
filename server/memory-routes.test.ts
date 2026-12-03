@@ -62,7 +62,7 @@ describe("memory routes through an isolated HTTP fixture", () => {
   it("serves an overview with the budget, the folder, and the old whole-file fields", async () => {
     const overview = await api("GET", `/api/bots/${botId}/memory`);
     expect(overview.status).toBe(200);
-    expect(overview.body.index).toMatchObject({ maxLines: 200, maxBytes: 24_000, truncated: false });
+    expect(overview.body.index).toMatchObject({ maxLines: 400, maxBytes: 48_000, truncated: false });
     expect(overview.body.workspacePath).toBe(workspace());
     expect(overview.body.topics).toEqual([]);
     expect(overview.body.logs).toEqual([]);

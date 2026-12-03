@@ -1,9 +1,9 @@
-import { mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { createLongGoals, insideDay, LONG_GOALS_FILE, wireGoal, type LongGoalRecord } from "./long-goals.ts";
+import { createLongGoals, insideDay, LONG_GOAL_BUSY_MS, LONG_GOALS_FILE, wireGoal, type LongGoalRecord } from "./long-goals.ts";
 
 const HOUR = 60 * 60_000;
 const dirs: string[] = [];
@@ -47,6 +47,90 @@ describe("long goals", () => {
     expect(s.started.map((one) => one.id)).toEqual([goal.id]);
     expect(s.started[0]!.prompt).toContain("Do not send, publish, pay, buy");
     if (process.platform !== "win32") expect(statSync(join(s.dir, LONG_GOALS_FILE)).mode & 0o777).toBe(0o600);
+  });
+
+  it("holds its own work to the strictest level of the goals that woke it, until the person writes", async () => {
+    const s = setup();
+    const first = s.made({ everyHours: 0, level: "ask" });
+    s.made({ title: "Other", everyHours: 1 });
+    expect(first).toMatchObject({ everyHours: 1, level: "ask" });
+    expect(s.goals.selfLevel("b", "t")).toBeNull();
+    s.state.now += HOUR;
+    await s.goals.tick();
+    expect(s.started).toHaveLength(2);
+    expect(s.started[0]!.prompt).toContain("ask before each send");
+    expect(s.goals.selfLevel("b", "t")).toBe("ask");
+    s.goals.update("b", first.id, { level: "prepare" });
+    s.restart();
+    expect(s.goals.selfLevel("b", "t")).toBe("prepare");
+    s.goals.update("b", first.id, { status: "dropped" });
+    expect(s.goals.selfLevel("b", "t")).toBe("prepare");
+    s.state.wrote = s.state.now + 1;
+    expect(s.goals.selfLevel("b", "t")).toBeNull();
+  });
+
+  it("keeps what it tries and learns, and brings the lessons to its next wakes in that conversation only", async () => {
+    const s = setup();
+    const goal = s.made(), beside = s.made({ title: "Beside" }), far = s.made({ title: "Far", threadId: "t2" });
+    s.goals.update("b", goal.id, { trial: "Shorter titles; compare clicks after 7 days" });
+    s.restart();
+    s.state.now += 24 * HOUR;
+    await s.goals.tick();
+    const prompt = (id: string) => s.started.findLast((one) => one.id === id)!.prompt;
+    expect(prompt(goal.id)).toContain("Shorter titles; compare clicks after 7 days");
+    s.goals.update("b", goal.id, { learned: "Clicks went from 2% to 3%: keep short titles", status: "done" });
+    expect(s.goals.get(goal.id)).toMatchObject({ status: "done", lessons: ["Clicks went from 2% to 3%: keep short titles"] });
+    expect(s.goals.get(goal.id)!.trial).toBeUndefined();
+    s.state.now += 24 * HOUR;
+    await s.goals.tick();
+    expect(prompt(beside.id)).toContain("keep short titles");
+    expect(prompt(far.id)).not.toContain("keep short titles");
+    for (let i = 0; i < 20; i += 1) s.goals.update("b", beside.id, { learned: `lesson ${i}` });
+    expect(s.goals.get(beside.id)!.lessons).toHaveLength(12);
+  });
+
+  it("takes up again at once what a restart cut off, says so, and stops after three", async () => {
+    const s = setup();
+    const goal = s.made();
+    s.state.now += 24 * HOUR;
+    await s.goals.tick();
+    s.restart();
+    await s.goals.tick();
+    expect(s.started).toHaveLength(2);
+    expect([s.started[0]!.prompt.includes("A restart cut off"), s.started[1]!.prompt.includes("A restart cut off")]).toEqual([false, true]);
+    s.restart();
+    await s.goals.tick();
+    s.restart();
+    await s.goals.tick();
+    expect(s.started).toHaveLength(3);
+    expect(s.goals.get(goal.id)!.status).toBe("stalled");
+  });
+
+  it("does not repeat a run that ended before the restart, or that its bot reported on", async () => {
+    const s = setup();
+    const goal = s.made();
+    s.state.now += 24 * HOUR;
+    await s.goals.tick();
+    s.state.now += LONG_GOAL_BUSY_MS;
+    await s.goals.tick();
+    s.restart();
+    await s.goals.tick();
+    expect(s.started).toHaveLength(1);
+    s.state.now += 24 * HOUR;
+    await s.goals.tick();
+    s.goals.update("b", goal.id, { progress: 5 });
+    s.restart();
+    await s.goals.tick();
+    expect(s.started).toHaveLength(2);
+  });
+
+  it("comes back from its copy when the file is damaged, and keeps the damaged one", () => {
+    const s = setup();
+    s.made();
+    writeFileSync(join(s.dir, LONG_GOALS_FILE), "");
+    s.restart();
+    expect(s.goals.list("b")).toHaveLength(1);
+    expect(readdirSync(s.dir).some((name) => name.includes("unreadable"))).toBe(true);
   });
 
   it("never wakes at night in the person's zone", async () => {

@@ -114,6 +114,7 @@ export function createMeetingsHost(deps: MeetingsHostDeps, routeDeps: () => Meet
     folder: (botId, threadId) => routeDeps().folder(botId, threadId),
     outbound: () => routeDeps().outbound(),
     sendsFreely: (botId, threadId) => routeDeps().sendsFreely(botId, threadId),
+    selfLevel: (botId, threadId) => routeDeps().selfLevel(botId, threadId),
     markOutside: (threadId) => routeDeps().markOutside(threadId),
     meetings: () => meetings,
     computerOwner(botId) {

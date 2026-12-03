@@ -13,6 +13,8 @@ import {
 
 export const DEFAULT_LOCAL_VM_MODE = "shared" as const;
 export const DEFAULT_LOCAL_VM_MAX_INSTANCES = 2;
+/** What a new install of the desktop app starts with: a desktop for each bot. An install that already has bots keeps its own. */
+export const NEW_INSTALL_LOCAL_VM = { mode: "per-bot", maxInstances: 8 } as const;
 export const MIN_LOCAL_VM_MAX_INSTANCES = 1;
 export const MAX_LOCAL_VM_MAX_INSTANCES = 8;
 export const DEFAULT_LOCAL_VM_IDLE_TIMEOUT_MINUTES = 480;

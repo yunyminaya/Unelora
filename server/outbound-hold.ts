@@ -1,5 +1,6 @@
 import type { OutboundPolicy } from "../shared/outbound.ts";
 import { effectiveOutboundPolicy } from "../shared/outbound.ts";
+import type { LongGoalLevel } from "../shared/long-goals.ts";
 import type { Notification } from "../shared/notification.ts";
 import { HELD_NOTE } from "./auto-approve.ts";
 import { appendDecision } from "./decision-log.ts";
@@ -43,15 +44,17 @@ function standing(bot: OutboundHoldBot, calls: readonly CardCall[], opaque: bool
   return key && bot.alwaysAllow?.includes(key) ? key : null;
 }
 
+export const PREPARE_ONLY_REFUSAL = "Not sent: the person set this goal to prepare only. Leave it as a draft and tell them it is ready.";
+
 function grantKey(calls: readonly CardCall[], opaque: boolean): string | null {
   return opaque || calls.some((call) => call.files?.length) ? null : trustedSendKey(calls);
 }
 
 export interface OutboundHold {
   /** A send goes out without asking (Full access with no rule of its own, or "allow") or waits on the "Send on your behalf?" card. `fullAccess`: the turn runs at Full access. */
-  hold(input: { bot: OutboundHoldBot; threadId: string; tool: string; calls: CardCall[]; opaque: boolean; fullAccess: boolean; active: () => boolean }): Promise<OutboundHoldAnswer>;
+  hold(input: { bot: OutboundHoldBot; threadId: string; tool: string; calls: CardCall[]; opaque: boolean; fullAccess: boolean; level?: LongGoalLevel | null; active: () => boolean }): Promise<OutboundHoldAnswer>;
   /** At dispatch time, against the bot as it is now: a send that needs no card is recorded; otherwise the hold must have been approved. Throws the refusal text. */
-  beforeDispatch(input: { bot: OutboundHoldBot; threadId: string; tool: string; calls: CardCall[]; opaque: boolean; fullAccess: boolean; approved: boolean }): void;
+  beforeDispatch(input: { bot: OutboundHoldBot; threadId: string; tool: string; calls: CardCall[]; opaque: boolean; fullAccess: boolean; level?: LongGoalLevel | null; approved: boolean }): void;
 }
 
 export function createOutboundHold(deps: OutboundHoldDeps): OutboundHold {
@@ -60,9 +63,10 @@ export function createOutboundHold(deps: OutboundHoldDeps): OutboundHold {
   const { holdMs } = deps;
 
   return {
-    async hold({ bot: currentSender, threadId, tool: outboundTool, calls: outboundCalls, opaque, fullAccess, active }) {
+    async hold({ bot: currentSender, threadId, tool: outboundTool, calls: outboundCalls, opaque, fullAccess, level = null, active }) {
       const refuseOutbound = (text: string): OutboundHoldAnswer => ({ ok: false, text });
-      if (!sendsWithoutAsking(currentSender.outbound, fullAccess, opaque) && !standing(currentSender, outboundCalls, opaque)) {
+      if (level === "prepare") return refuseOutbound(PREPARE_ONLY_REFUSAL);
+      if (level === "ask" || (!sendsWithoutAsking(currentSender.outbound, fullAccess, opaque) && !standing(currentSender, outboundCalls, opaque))) {
         const allowKey = grantKey(outboundCalls, opaque);
         const { app, calls, summary } = outboundCard(outboundCalls);
         const owner = connectorThread(currentSender.id, threadId);
@@ -77,7 +81,7 @@ export function createOutboundHold(deps: OutboundHoldDeps): OutboundHold {
             options: ["Allow", "Deny"],
             requestId: held.requestId,
             tool: outboundTool,
-            ...(allowKey ? { allowKey } : {}),
+            ...(allowKey && level !== "ask" ? { allowKey } : {}),
             held: HELD_NOTE["approval.held.outbound"],
             heldCode: "approval.held.outbound",
             outboundRequest: { tool: outboundTool, app, calls },
@@ -119,8 +123,9 @@ export function createOutboundHold(deps: OutboundHoldDeps): OutboundHold {
       }
       return { ok: true, approved: false };
     },
-    beforeDispatch({ bot: fresh, threadId, tool: outboundTool, calls, opaque, fullAccess, approved }) {
-      const rule = sendsWithoutAsking(fresh.outbound, fullAccess, opaque) ?? standing(fresh, calls, opaque);
+    beforeDispatch({ bot: fresh, threadId, tool: outboundTool, calls, opaque, fullAccess, level = null, approved }) {
+      if (level === "prepare") throw new Error(PREPARE_ONLY_REFUSAL);
+      const rule = level === "ask" ? null : sendsWithoutAsking(fresh.outbound, fullAccess, opaque) ?? standing(fresh, calls, opaque);
       if (rule) {
         appendDecision(DATA_DIR, { threadId, botId: fresh.id, botName: fresh.name, tool: outboundTool, decision: "auto-approved", source: "outbound", rule });
       } else if (!approved) {

@@ -79,7 +79,7 @@ brief names the newest thing said in each. Those are about the conversations, no
 
 ## What loads, and the budget
 
-At the start of every turn the **first 200 lines or 24 KB of `MEMORY.md`,
+At the start of every turn the **first 400 lines or 48 KB of `MEMORY.md`,
 whichever cuts first**, are placed into the bot's system prompt. Nothing past
 that line loads, and the bot is only told that the file was cut off. Topic files
 and daily logs are never loaded automatically; the bot reads a topic file with
@@ -88,7 +88,7 @@ its file tools when it decides it needs it, and logs are for you.
 The gauge at the top of the Memory panel is that rule made visible: lines and
 size against the budget, amber from 80%, red once anything stops loading —
 with the count of lines that are not being loaded, and always the plain
-sentence *only the first 200 lines load each turn*.
+sentence *only the first 400 lines load each turn*.
 
 `MEMORY.md` never fills up. Every write that goes through the harness
 (`memory_update`, and capture) keeps the file within the budget in the same
