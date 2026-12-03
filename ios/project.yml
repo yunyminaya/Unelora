@@ -309,6 +309,7 @@ targets:
       - path: Watch
       - path: WatchShared
       - path: Shared/Robot.xcassets
+      - path: Shared/OptionLabel.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.unelora.mobile.watchkitapp

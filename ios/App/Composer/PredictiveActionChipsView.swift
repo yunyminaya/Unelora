@@ -56,7 +56,7 @@ public struct PredictiveActionChipsView: View {
                                 .font(.system(size: 10, weight: .bold))
                                 .foregroundColor(accentColor)
                             
-                            Text(chip.title)
+                            OptionLabel.quickReply(chip.title)
                                 .font(.caption2.weight(.semibold))
                                 .foregroundColor(isDark ? Color(hex: "#E2E8F0") : Color(hex: "#334155"))
                         }

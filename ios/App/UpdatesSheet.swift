@@ -117,7 +117,7 @@ private struct UpdateRow: View {
                                             answering = false
                                         }
                                     } label: {
-                                        Text(option)
+                                        OptionLabel.text(option)
                                             .font(.system(size: 13, weight: .semibold))
                                             .foregroundStyle(CardStyle.isRefusal(option) ? Color.primary : .white)
                                             .padding(.horizontal, 14)

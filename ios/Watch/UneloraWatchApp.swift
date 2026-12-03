@@ -90,7 +90,7 @@ struct AskView: View {
                 Text(ask.agent).font(.headline)
                 Text(ask.question)
                 ForEach(ask.options, id: \.self) { option in
-                    Button { answer(option) } label: { Text(LocalizedStringKey(option)).frame(maxWidth: .infinity) }
+                    Button { answer(option) } label: { OptionLabel.text(option).frame(maxWidth: .infinity) }
                 }
                 if let notice { Text(notice).font(.caption).foregroundStyle(.secondary) }
             }

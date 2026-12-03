@@ -144,7 +144,7 @@ struct NeedsYouIsland: View {
                                                     dismiss()
                                                 }
                                             } label: {
-                                                Text(option)
+                                                OptionLabel.text(option)
                                                     .font(.system(size: 15, weight: .semibold))
                                                     .foregroundStyle(.white)
                                                     .frame(maxWidth: .infinity)

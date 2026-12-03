@@ -3144,7 +3144,7 @@ struct CardView: View {
                 answering = false
             }
         } label: {
-            Text(option)
+            OptionLabel.text(option)
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(refusal ? Color.primary : .white)
                 .multilineTextAlignment(stacked ? .center : .leading)

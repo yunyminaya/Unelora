@@ -969,10 +969,10 @@ struct AttentionRow: View {
     private var queued: Bool { !waiting && !working && entry.task.activity == "queued" }
 
     private var statusText: String {
-        if waiting { return "Waiting on you" }
-        if working { return "Working" }
-        if queued { return "Queued" }
-        return "Unread"
+        if waiting { return String(localized: "Waiting on you") }
+        if working { return String(localized: "Working") }
+        if queued { return String(localized: "Queued") }
+        return String(localized: "Unread")
     }
 
     var body: some View {
