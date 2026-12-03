@@ -9,13 +9,13 @@ import { LONG_GOAL_LEVELS, type LongGoal, type LongGoalLevel, type LongGoalStep 
 import { buttonCls, Card, ColRow, chipCls, LinkRow, NoteRow, TrashButton } from "./rows";
 
 const STATUS: Record<LongGoal["status"], LocaleKey> = {
-  active: "goalsPage.status.active", asking: "goalsPage.status.asking", stalled: "goalsPage.status.stalled",
+  proposed: "goalsPage.status.proposed", active: "goalsPage.status.active", asking: "goalsPage.status.asking", stalled: "goalsPage.status.stalled",
   paused: "goalsPage.status.paused", done: "goalsPage.status.done", dropped: "goalsPage.status.dropped",
 };
 const STEP: Record<LongGoalStep["kind"], LocaleKey> = {
   created: "goalsPage.step.created", progress: "goalsPage.step.progress", asked: "goalsPage.step.asked", answered: "goalsPage.step.answered",
   resumed: "goalsPage.step.resumed", paused: "goalsPage.status.paused", stalled: "goalsPage.status.stalled", done: "goalsPage.status.done", dropped: "goalsPage.status.dropped",
-  down: "goalsPage.step.down", up: "goalsPage.step.up", tried: "goalsPage.step.tried", learned: "goalsPage.step.learned",
+  down: "goalsPage.step.down", up: "goalsPage.step.up", tried: "goalsPage.step.tried", learned: "goalsPage.step.learned", proposed: "goalsPage.status.proposed", checked: "goalsPage.step.checked", failed: "goalsPage.step.failed",
 };
 const LEVEL: Record<LongGoalLevel, LocaleKey> = { prepare: "goalsPage.level.prepare", ask: "goalsPage.level.ask", allowed: "goalsPage.level.allowed" };
 const PACES = [1, 4, 24, 168];
@@ -49,6 +49,11 @@ function GoalRow({ goal, change, remove, open, answer }: { goal: LongGoal; chang
           <div className={goal.status === "asking" ? "text-[13px] text-warning" : "text-[13px] text-ink-secondary"}>{t(STATUS[goal.status])}</div>
           <div className="break-words text-[13px] text-ink-secondary">{detail}</div>
           {goal.watch && <div className={goal.watch.down ? "break-words text-[13px] text-warning" : "break-words text-[13px] text-ink-secondary"}>{t(goal.watch.down ? "goalsPage.siteDown" : "goalsPage.siteUp", { site: new URL(goal.watch.url).host })}</div>}
+          {goal.plan && goal.plan.length > 0 && !ended(goal) && (
+            <ol className="mt-1 text-[13px] text-ink-secondary" aria-label={t("goalsPage.plan")}>
+              {goal.plan.map((entry, index) => <li key={`${index}-${entry.text}`} className={entry.done ? "break-words line-through" : "break-words"}>{index + 1}. {entry.text}{entry.done && <span className="sr-only"> ({t("goalsPage.status.done")})</span>}</li>)}
+            </ol>
+          )}
           {goal.trial && <div className="break-words text-[13px] text-ink-secondary">{t("goalsPage.trying", { trial: goal.trial.text })}</div>}
           {goal.question && goal.question.options.length > 0 && (
             <div className="mt-2 flex flex-col items-start gap-2">{[...new Set(goal.question.options)].map((option) => <button key={option} type="button" className={`${buttonCls} !h-auto max-w-full whitespace-normal py-1.5 break-words text-start`} onClick={() => answer(option)}>{option}</button>)}</div>
@@ -62,7 +67,7 @@ function GoalRow({ goal, change, remove, open, answer }: { goal: LongGoal; chang
         <button type="button" className={buttonCls} onClick={open}>{t("goalsPage.open")}</button>
         {goal.status !== "done" && (
           <button type="button" className={buttonCls} onClick={() => change({ status: goal.status === "active" || goal.status === "asking" ? "paused" : "active" })}>
-            {t(goal.status === "active" || goal.status === "asking" ? "goalsPage.pause" : "goalsPage.resume")}
+            {t(goal.status === "active" || goal.status === "asking" ? "goalsPage.pause" : goal.status === "proposed" ? "goalsPage.start" : "goalsPage.resume")}
           </button>
         )}
       </div>

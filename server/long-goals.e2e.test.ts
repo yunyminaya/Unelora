@@ -63,6 +63,10 @@ it("wakes the bot for its goal after a restart, with nobody writing, and the per
     await api("POST", "/api/internal/long-goals", { id: goal.id, level: "allowed" }, 403, token);
     expect((await goals())[0]).toMatchObject({ everyHours: 1, level: "ask" });
     await api("POST", "/api/internal/long-goals", { id: goal.id, try: "Photo first; compare orders in 7 days" }, 200, token);
+    await api("POST", "/api/internal/long-goals", { id: goal.id, status: "done" }, 409, token);
+    await api("POST", "/api/internal/long-goals", { title: "Faster site", outcome: "Under 2 s", propose: true }, 201, token);
+    expect((await goals()).find((one: any) => one.title === "Faster site")).toMatchObject({ status: "proposed" });
+    await api("DELETE", `/api/long-goals/${(await goals()).find((one: any) => one.title === "Faster site").id}`);
     writeFileSync(gate, "finish");
     await expect.poll(async () => (await api("GET", "/api/bots?messages=0")).bots.some((one: any) => one.busy), { timeout: 20_000 }).toBe(false);
 

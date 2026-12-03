@@ -70,6 +70,15 @@ describe("the Goals page", () => {
     expect(calls.at(-2)).toMatchObject({ path: "/api/long-goals/g3", method: "DELETE" });
   });
 
+  it("starts a proposed goal, and shows the plan", async () => {
+    goals = [goal({ status: "proposed", plan: [{ text: "Look at prices", done: true }, { text: "Write to suppliers", done: false }] })];
+    await render();
+    expect(host.textContent).toContain("Proposed: waits for you");
+    expect(host.textContent).toContain("2. Write to suppliers");
+    await press("Start");
+    expect(calls.at(-2)).toMatchObject({ path: "/api/long-goals/g1", body: '{"status":"active"}' });
+  });
+
   it("puts sub-goals under their parent, and keeps one whose parent is gone", () => {
     expect(inOrder([goal({ id: "c", parentId: "p" }), goal({ id: "x", parentId: "gone" }), goal({ id: "p" })]).map((one) => one.id)).toEqual(["x", "p", "c"]);
   });

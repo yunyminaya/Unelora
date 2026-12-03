@@ -133,6 +133,53 @@ describe("long goals", () => {
     expect(readdirSync(s.dir).some((name) => name.includes("unreadable"))).toBe(true);
   });
 
+  it("plans, checks itself, and comes back sooner when it chooses, at most eight times a day", async () => {
+    const s = setup();
+    s.state.now = Date.UTC(2026, 11, 3, 9);
+    const goal = s.made({ plan: ["[x] Look at prices", "Write"] });
+    expect(goal.plan).toEqual([{ text: "Look at prices", done: true }, { text: "Write", done: false }]);
+    s.goals.update("b", goal.id, { againHours: 0, evidence: "3 orders in the panel" });
+    for (let i = 0; i < 12; i += 1) {
+      s.state.now += 15 * 60_000;
+      await s.goals.tick();
+      s.goals.update("b", goal.id, { againHours: 0, note: "more" });
+    }
+    expect(s.started).toHaveLength(8);
+    expect(s.started[0]!.prompt).toContain("- [x] Look at prices");
+    expect(s.goals.get(goal.id)!.nextAt).toBeGreaterThan(s.state.now + 12 * HOUR);
+    expect(s.goals.get(goal.id)!.history.some((one) => one.kind === "checked")).toBe(true);
+  });
+
+  it("keeps a proposal asleep until the person starts it, and only three at a time", async () => {
+    const s = setup();
+    const idea = s.made({ proposed: true });
+    expect(s.made({ title: "Part", parentId: idea.id }).status).toBe("proposed");
+    for (const title of ["C"]) s.made({ title, proposed: true });
+    expect(s.create({ title: "D", proposed: true })).toMatchObject({ ok: false });
+    s.state.now += 48 * HOUR;
+    await s.goals.tick();
+    expect(s.started).toEqual([]);
+    s.goals.update("b", idea.id, { status: "active" });
+    s.state.now += 24 * HOUR;
+    await s.goals.tick();
+    expect(s.started).toHaveLength(1);
+  });
+
+  it("looks for the cause on its last run before stopping, and waits longer after each failed start", async () => {
+    const s = setup();
+    const goal = s.made();
+    for (let i = 0; i < 3; i += 1) { s.state.now += 24 * HOUR; await s.goals.tick(); }
+    expect(s.started.map((one) => one.prompt.includes("Find out why first"))).toEqual([false, false, true]);
+    s.goals.update("b", goal.id, { note: "found it" });
+    s.state.fail = true;
+    s.state.now += 24 * HOUR;
+    await s.goals.tick();
+    s.state.now += HOUR;
+    await s.goals.tick();
+    expect(s.goals.get(goal.id)!.history.filter((one) => one.kind === "failed")).toHaveLength(1);
+    expect(s.goals.get(goal.id)!.nextAt).toBe(s.state.now + 2 * HOUR);
+  });
+
   it("never wakes at night in the person's zone", async () => {
     expect(insideDay(Date.UTC(2026, 11, 3, 23), "UTC")).toBe(Date.UTC(2026, 11, 4, 8));
     expect(insideDay(Date.UTC(2026, 11, 3, 23), "America/New_York")).toBe(Date.UTC(2026, 11, 3, 23));

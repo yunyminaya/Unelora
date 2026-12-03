@@ -11,7 +11,7 @@ export async function callGoalTool(args: Json, context: ToolCallContext): Promis
 export const GOAL_TOOL_DEFINITIONS = [
   {
     name: "goal",
-    description: "Goals reached over days: you are woken here to move each forward. No args lists; title+outcome creates; id updates.",
+    description: "Goals reached over days: you are woken here to move each forward. No args lists; title+outcome creates (propose: your own idea); id updates.",
     inputSchema: {
       type: "object",
       additionalProperties: false,
@@ -24,11 +24,15 @@ export const GOAL_TOOL_DEFINITIONS = [
         progress: { type: "number" },
         note: { type: "string" },
         watch: { type: "string", description: "https site to wake you if down" },
-        everyHours: { type: "number", description: "pace, 1-336" },
-        level: { type: "string", description: "sends alone: prepare, ask, allowed" },
+        everyHours: { type: "number", description: "pace" },
+        level: { type: "string", description: "prepare, ask, allowed" },
         nextStep: { type: "string" },
-        try: { type: "string", description: "change being tried, how measured" },
-        learned: { type: "string", description: "its measured result" },
+        try: { type: "string" },
+        learned: { type: "string" },
+        plan: { type: "array", items: { type: "string" } },
+        evidence: { type: "string", description: "looked up; for done" },
+        againHours: { type: "number" },
+        propose: { type: "boolean" },
         ask: { type: "string" },
         options: { type: "array", items: { type: "string" } },
         status: { type: "string", description: "done, dropped, paused, active" },

@@ -19,6 +19,10 @@ const bodySchema = z.object({
   level: z.enum(LONG_GOAL_LEVELS).optional(),
   watch: z.string().max(LONG).optional(),
   nextStep: z.string().max(LONG).optional(),
+  plan: z.array(z.string().max(LONG)).max(20).optional(),
+  evidence: z.string().max(LONG).optional(),
+  againHours: z.number().finite().optional(),
+  propose: z.boolean().optional(),
   try: z.string().max(LONG).optional(),
   learned: z.string().max(LONG).optional(),
   ask: z.string().max(LONG).optional(),
@@ -45,7 +49,7 @@ export function createGoalToolRoutes(deps: GoalToolDeps): RouteHandler {
     if (!parsed.success) return json(res, 400, { error: `goal takes nothing (list), title and outcome (create; category: ${LONG_GOAL_CATEGORIES.join(", ")}; parent: a goal id; watch: a public https address to be woken for when it stops answering), or id and what changed (progress 0 to 99, note, nextStep, ask with options, status done, dropped, paused or active).` });
     const refused = deps.refusal();
     if (refused) return json(res, 403, { error: refused });
-    const { id, parent, try: trial, ...fields } = parsed.data;
+    const { id, parent, try: trial, propose, ...fields } = parsed.data;
     const botId = deps.botId(), threadId = deps.threadId();
     const here = () => deps.goals.list(botId).filter((goal) => goal.threadId === threadId);
     const listed = () => {
@@ -55,18 +59,25 @@ export function createGoalToolRoutes(deps: GoalToolDeps): RouteHandler {
     if (!Object.keys(parsed.data).length) return json(res, 200, { text: listed() });
     // Security: pace and level are the person's; a bot working by itself changes neither.
     if ((fields.everyHours !== undefined || fields.level) && deps.goals.selfStarted(botId, threadId)) return json(res, 403, { error: "You started this work yourself, so everyHours and level stay as they are. Ask the person." });
+    const alone = deps.goals.selfStarted(botId, threadId);
     if (!id) {
+      // A goal nobody asked for waits for the person; a part of one they started does not.
+      const proposed = propose === true || (alone && !parent);
       const made = deps.goals.create({
         botId, threadId, title: fields.title ?? "", outcome: fields.outcome ?? "", ...(fields.category ? { category: fields.category } : {}),
         ...(parent ? { parentId: parent } : {}), ...(fields.watch ? { watch: fields.watch } : {}), ...(fields.everyHours === undefined ? {} : { everyHours: fields.everyHours }), ...(fields.level ? { level: fields.level } : {}),
-        ...(fields.nextStep ? { nextStep: fields.nextStep } : {}), origin: deps.origin(),
+        ...(fields.nextStep ? { nextStep: fields.nextStep } : {}), ...(fields.plan ? { plan: fields.plan } : {}), proposed, origin: deps.origin(),
       });
       if (!made.ok) return json(res, 409, { error: made.error });
+      if (made.goal.status === "proposed") return json(res, 201, { text: `Proposed, id ${made.goal.id}. Nothing runs until the person starts it on your Goals page or says yes here; say in one line why it would help.` });
       return json(res, 201, { text: `Goal kept, id ${made.goal.id}. You are woken here about every ${made.goal.everyHours} hours, in the person's daytime. It is on your Goals page, where they can pause or remove it. Start on it now.` });
     }
     // Security: a conversation changes only the goals it holds, so one person's chat never reaches another's.
     if (!here().some((goal) => goal.id === id)) return json(res, 404, { error: `No goal here has that id. ${listed()}` });
     const current = here().find((goal) => goal.id === id)!;
+    // Security: a proposal starts on the person's word, never on the bot's own.
+    if (current.status === "proposed" && alone && fields.status === "active") return json(res, 403, { error: "The person has not started this proposal." });
+    if (fields.status === "done" && !fields.evidence?.trim()) return json(res, 409, { error: "Done needs evidence: what you looked up just now that shows the outcome is met." });
     // Security: only the person loosens a level, on the Goals page; the conversation can only tighten it.
     if (fields.level && stricter(current.level ?? "allowed", fields.level) !== fields.level) return json(res, 403, { error: "Only the person can loosen a goal's level, on your Goals page." });
     const done = deps.goals.update(botId, id, { ...fields, ...(trial ? { trial } : {}) });

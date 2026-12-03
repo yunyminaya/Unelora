@@ -6,12 +6,12 @@ export const LONG_GOAL_LEVELS = ["prepare", "ask", "allowed"] as const;
  * `allowed`: only what the person already allowed goes out without asking. */
 export type LongGoalLevel = (typeof LONG_GOAL_LEVELS)[number];
 
-/** `asking`: it waits for the person's answer. `stalled`: the bot kept waking without moving it. */
-export type LongGoalStatus = "active" | "asking" | "stalled" | "paused" | "done" | "dropped";
+/** `proposed`: the bot's own idea; nothing runs until the person starts it. `asking`: it waits for the person's answer. `stalled`: the bot kept waking without moving it. */
+export type LongGoalStatus = "proposed" | "active" | "asking" | "stalled" | "paused" | "done" | "dropped";
 
 export interface LongGoalStep {
   at: number;
-  kind: "created" | "progress" | "asked" | "answered" | "paused" | "resumed" | "stalled" | "done" | "dropped" | "down" | "up" | "tried" | "learned";
+  kind: "created" | "progress" | "asked" | "answered" | "paused" | "resumed" | "stalled" | "done" | "dropped" | "down" | "up" | "tried" | "learned" | "proposed" | "checked" | "failed";
   text?: string;
 }
 
@@ -37,6 +37,8 @@ export interface LongGoal {
   level?: LongGoalLevel;
   /** When the bot next works on it by itself, epoch ms; missing while it does not. */
   nextAt?: number;
+  /** Its own plan, in order. */
+  plan?: { text: string; done: boolean }[];
   /** What it is trying now and how it will tell whether that helped. */
   trial?: { text: string; at: number };
   /** What its trials taught, newest last. */
@@ -46,4 +48,4 @@ export interface LongGoal {
   updatedAt: number;
 }
 
-export const LONG_GOAL_LIMITS = { perBot: 20, history: 100, minHours: 1, maxHours: 24 * 14, idleWakes: 3, options: 4, lessons: 12 } as const;
+export const LONG_GOAL_LIMITS = { perBot: 20, history: 100, minHours: 1, maxHours: 24 * 14, idleWakes: 3, options: 4, lessons: 12, plan: 8, proposed: 3, wakesPerDay: 8 } as const;
