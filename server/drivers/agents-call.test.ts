@@ -347,8 +347,8 @@ describe("memory_update", () => {
     const result = await callTool("memory_update", { action: "append", text: "one more" }, context({ botId: bot, client: harness(bot) }));
     expect(result.isError).toBeFalsy();
     expect(result.text.split("\nTo stay")[1]).toBe(
-      " within what loads each session, moved 201 older entries to your archive (session_search finds them):\n" +
-      "- 2026-08-01 · Deploy command:\n- 2026-09-01 · old 1\n- 2026-09-01 · old 2\n- 2026-09-01 · old 3\n- 2026-09-01 · old 4\n…and 196 more",
+      " within what loads each session, moved 401 older entries to your archive (session_search finds them):\n" +
+      "- 2026-08-01 · Deploy command:\n- 2026-09-01 · old 1\n- 2026-09-01 · old 2\n- 2026-09-01 · old 3\n- 2026-09-01 · old 4\n…and 396 more",
     );
     expect(readMemoryTopic(bot, "archive.md")).toContain("- 2026-08-01 · Deploy command: · moved");
   });

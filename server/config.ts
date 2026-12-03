@@ -338,8 +338,7 @@ const appConfigSchema = z.object({
   /** Non-secret profile details; aboutMe is shared with every bot, and so are everyBotRules, ahead of each bot's own instructions. */
   everyBotRules: z.string().max(24_000).optional(), profile: z.object({ name: optionalText, email: optionalText, aboutMe: z.string().max(24_000).optional(), avatarUrl: z.union([z.literal(""), botAvatarUrlSchema]).optional() }).optional(),
   /** UI language override (BCP-47, lowercase), absent follows the system; what a paired phone calls this computer, "" for the default. */
-  blockedApps: z.array(z.string().trim().min(1).max(120)).max(200).optional(),
-  language: optionalText, computerName: z.string().trim().max(63).optional(),
+  language: optionalText, computerName: z.string().trim().max(63).optional(), blockedApps: z.array(z.string().trim().min(1).max(120)).max(200).optional(),
   rooms: roomConfigSchema.optional(),
   mcp: mcpConfigSchema.optional(),
   context: z.object({
@@ -403,9 +402,7 @@ export interface AppConfig extends HelperConfig, Pick<z.output<typeof appConfigS
     publicUrl?: string;
     phone?: "ios" | "android";
   };
-  mcpServers?: Record<string, unknown>;
-  /** Apps no bot works on this computer, by name or bundle id; unset keeps password managers closed. */
-  blockedApps?: string[];
+  mcpServers?: Record<string, unknown>; /** Apps no bot works on this computer, by name or bundle id; unset keeps password managers closed. */ blockedApps?: string[];
   language?: string; computerName?: string;
   xai?: { key?: string; url?: string };
   mistral?: { key?: string }; minimax?: { key?: string };

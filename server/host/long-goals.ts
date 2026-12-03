@@ -103,6 +103,8 @@ const LEVEL_PROMPT: Record<LongGoalLevel, string> = {
   allowed: "Sends the person already allowed go out; every other one waits for their yes.",
 };
 
+export const LONG_GOAL_FIELDS = "more takes: category, parent (goal id), everyHours (pace, 1-336), level (what is sent alone: prepare, ask, allowed), watch (https site, wakes you if down), propose (true: your own idea, waits for their yes), plan (steps, a done one starts with [x]), progress, note, nextStep, evidence (what you looked up; needed for done), try and learned (a trial and its measured result), againHours (once, sooner than the pace), ask with options, status (done, dropped, paused, active).";
+
 export function longGoalPrompt(goal: LongGoalRecord, children: readonly LongGoalRecord[], elsewhere: readonly string[] = [], resumed = false): string {
   const last = goal.history.filter((step) => step.text).slice(-5).map((step) => `- ${new Date(step.at).toISOString().slice(0, 10)} ${step.kind}: ${step.text}`);
   return [
@@ -125,7 +127,7 @@ export function longGoalPrompt(goal: LongGoalRecord, children: readonly LongGoal
     ...(goal.idleWakes >= LONG_GOAL_LIMITS.idleWakes ? ["Nothing moved in your last runs and this is the last before you stop. Find out why first (what failed, with its exact words), then change the way you work or ask the person for the one thing missing."] : []),
     "Work in a loop: check what is true now, keep a short plan (plan: the steps in order, a done one starting with [x]), do the next step, then judge it against what finished means with something you looked up, never from memory (evidence). When a step fails, find its cause and try another way before giving up. If more useful work can follow sooner than your pace, set againHours.",
     "Improve as you go: keep doing what worked and drop what did not. While nothing is being tried and the way forward is unclear or stuck, try one small change (try: what you change and how you will measure it). When its result can be read, read the real numbers and record learned: what you measured and what to do from now on; say so when it was inconclusive, and never claim a result you did not look up. A trial stays inside what you may already do: reversible, free, nothing sent to or changed for other people.",
-    "Before you end, call the goal tool with this id: progress, a one-line note of what you really did, and the next step; or status done, with evidence, when the outcome is met. If there was nothing useful to do, say so in the note. Keep your message to a few lines.",
+    "Before you end, call the goal tool with this id and, in more: progress, a one-line note of what you really did, and the next step; or status done, with evidence, when the outcome is met. If there was nothing useful to do, say so in the note. Keep your message to a few lines.",
   ].join("\n");
 }
 

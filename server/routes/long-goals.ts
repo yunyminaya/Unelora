@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { LONG_GOAL_CATEGORIES, LONG_GOAL_LEVELS, LONG_GOAL_LIMITS } from "../../shared/long-goals.ts";
-import { longGoalList, stricter, wireGoal, type LongGoals } from "../host/long-goals.ts";
+import { LONG_GOAL_FIELDS, longGoalList, stricter, wireGoal, type LongGoals } from "../host/long-goals.ts";
 import type { WorkOrigin } from "../peer-provenance.ts";
 import type { RequestAuth } from "../request-auth.ts";
 import { PASS, type RouteHandler } from "./table.ts";
@@ -46,7 +46,7 @@ export function createGoalToolRoutes(deps: GoalToolDeps): RouteHandler {
     if (method !== "POST") return json(res, 405, { error: "method not allowed" });
     deps.requireActive();
     const parsed = bodySchema.safeParse(await deps.readBody());
-    if (!parsed.success) return json(res, 400, { error: `goal takes nothing (list), title and outcome (create; category: ${LONG_GOAL_CATEGORIES.join(", ")}; parent: a goal id; watch: a public https address to be woken for when it stops answering), or id and what changed (progress 0 to 99, note, nextStep, ask with options, status done, dropped, paused or active).` });
+    if (!parsed.success) return json(res, 400, { error: `goal takes nothing (list), title and outcome (create) or id (update). Categories: ${LONG_GOAL_CATEGORIES.join(", ")}. ${LONG_GOAL_FIELDS}` });
     const refused = deps.refusal();
     if (refused) return json(res, 403, { error: refused });
     const { id, parent, try: trial, propose, ...fields } = parsed.data;
@@ -56,7 +56,7 @@ export function createGoalToolRoutes(deps: GoalToolDeps): RouteHandler {
       const goals = here();
       return goals.length ? `Goals in this conversation:\n${longGoalList(goals)}` : "No goals in this conversation.";
     };
-    if (!Object.keys(parsed.data).length) return json(res, 200, { text: listed() });
+    if (!Object.keys(parsed.data).length) return json(res, 200, { text: `${listed()}\n${LONG_GOAL_FIELDS}` });
     // Security: pace and level are the person's; a bot working by itself changes neither.
     if ((fields.everyHours !== undefined || fields.level) && deps.goals.selfStarted(botId, threadId)) return json(res, 403, { error: "You started this work yourself, so everyHours and level stay as they are. Ask the person." });
     const alone = deps.goals.selfStarted(botId, threadId);

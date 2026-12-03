@@ -312,7 +312,7 @@ describe("workspace", () => {
     expect(archive()).toContain("- 2026-09-01 · The staging host is kestrel · moved 2026-10-03\n");
     expect(searchMemoryFiles(BOT, "kestrel")).toEqual([expect.objectContaining({ file: "memory/archive.md" })]);
     expect(loadMemory(BOT, { now })).toMatchObject({ truncated: false, lines: MEMORY_MAX_LINES });
-    const big = Array.from({ length: 42 }, (_, i) => `- 2026-09-0${1 + (i % 9)} · big ${i} ${"x".repeat(1_150)}`);
+    const big = Array.from({ length: 21 }, (_, i) => `- 2026-09-0${1 + (i % 9)} · big ${i} ${"x".repeat(1_150)}`);
     writeMemoryFile(BOT, `${big.join("\n")}\n`);
     expect(withinBudget(readMemoryFile(BOT).text)).toBe(false);
     const bytes = updateMemory(BOT, { action: "append", text: "small fact" }, { now });
@@ -468,7 +468,7 @@ describe("workspace", () => {
     expect(memory).toMatchObject({ truncated: true, lines: MEMORY_MAX_LINES + 50 });
     const managed = memorySystemPrompt(BOT, { managedWrites: true });
     expect(managed).toContain(`[MEMORY.md is ${MEMORY_MAX_LINES + 50} lines and ${memory!.bytes} bytes; only the first ${MEMORY_MAX_LINES} lines / ${MEMORY_MAX_BYTES} bytes are shown above.]`);
-    expect(managed).toContain(`shown to you at the start of every session (up to ${MEMORY_MAX_LINES} lines / 48 KB).`);
+    expect(managed).toContain(`shown to you at the start of every session (up to ${MEMORY_MAX_LINES} lines / 24 KB).`);
     expect(managed).not.toContain("archive");
     expect(managed).not.toContain("Consolidate");
     expect(managed).not.toContain("short and curated");

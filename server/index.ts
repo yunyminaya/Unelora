@@ -2791,8 +2791,7 @@ const teamComputers = new TeamComputers(join(DATA_DIR, "team-computers.json"), E
 let followupsReady = false;
 const sendSequencer = new SendSequencer();
 // Before the new-bot default is read: a saved default may name the engine.
-await retryComputerEngineMove(); mcpServersHost.boot(); dataEngine.onInstalledChange(() => broadcast({ kind: "config", ...configStatus() }));
-if (process.env.OMB_NEW_INSTALL_DESKTOPS === "per-bot" && store.needsSeed() && !cfg.localVm && !CLOUD_HOME && !CLOUD_TEAM && !HOSTED_WORKSPACE) { saveConfig({ localVm: { ...NEW_INSTALL_LOCAL_VM } }); Object.assign(cfg, loadConfig()); }
+await retryComputerEngineMove(); mcpServersHost.boot(); dataEngine.onInstalledChange(() => broadcast({ kind: "config", ...configStatus() })); if (process.env.OMB_NEW_INSTALL_DESKTOPS === "per-bot" && store.needsSeed() && !cfg.localVm && !CLOUD_HOME && !CLOUD_TEAM && !HOSTED_WORKSPACE) { saveConfig({ localVm: { ...NEW_INSTALL_LOCAL_VM } }); Object.assign(cfg, loadConfig()); }
 if (store.needsSeed()) await Promise.race([cloudCreditStarted, new Promise(resolve => setTimeout(resolve, 15_000).unref())]);
 if (store.needsSeed()) { firstEngineRead(); await refreshUnsetModelSelections(); }
 else enginesRead = registry.readAtStart(enginesByUse([cfg.defaultModelSelection, ...store.bots.map((bot) => bot.modelSelection)]), firstEngineRead).then(async ({ engines, changed }) => {
@@ -8798,12 +8797,7 @@ ROUTES.push(createCalendarCallRoutes({
   roomView: (auth, group) => personRooms.groupForAuth(auth, publicGroupState(group)),
   messages: (threadId) => store.messagesFor(threadId),
 }));
-const longGoals = createLongGoals({
-  dataDir: DATA_DIR, alive: (botId, threadId) => directChatOf(botId, threadId), busy: (botId, threadId) => threadBusy(botId, threadId),
-  wroteAt: (botId, threadId) => store.taskByThread(botId, threadId)?.askedAt ?? 0, zone: () => proactive.brief.timeZone() ?? routineTimeZone(), probe: (url) => probeSite(url),
-  start: async (goal, prompt) => { await startTurn(goal.botId, prompt, { threadId: goal.threadId, cardContinuation: true, ownRoot: true, origin: goal.origin, checkBack: null }); },
-});
-const checkBacks = createCheckBacks({ dataDir: DATA_DIR, alive: (botId, threadId) => directChatOf(botId, threadId), busy: (botId, threadId) => threadBusy(botId, threadId), line: (record, line, messageId) => writeCheckBackLine(store, record, line, messageId, threadLanguage(record.threadId)), start: async (record, prompt) => { await startTurn(record.botId, prompt, { threadId: record.threadId, cardContinuation: true, ownRoot: true, origin: record.origin, checkBack: record.ownerLine ? { id: record.id, ownerLine: record.ownerLine } : null }); }, paused: (error) => [BOT_HELD_CODE, BOT_PAUSED_CODE].includes(String((error as { code?: unknown } | null)?.code)) }); const botWaits = new WaitManager({ ...createWaitHost({ store, directChat: directChatOf, threadBusy, wrote: markTaskContextExternallyUpdated, notify, enqueue: (input) => routines!.enqueueWebhook(input), cloudHome: Boolean(CLOUD_HOME) }), ended: (wait) => handedClose.look(wait.botId) }); store.onChange((change) => { if (change.type === "bot" && store.bot(change.botId)?.busy) botWaits.noteBotBusy(change.botId); });
+const longGoals = createLongGoals({ dataDir: DATA_DIR, alive: (botId, threadId) => directChatOf(botId, threadId), busy: (botId, threadId) => threadBusy(botId, threadId), wroteAt: (botId, threadId) => store.taskByThread(botId, threadId)?.askedAt ?? 0, zone: () => proactive.brief.timeZone() ?? routineTimeZone(), probe: (url) => probeSite(url), start: async (goal, prompt) => { await startTurn(goal.botId, prompt, { threadId: goal.threadId, cardContinuation: true, ownRoot: true, origin: goal.origin, checkBack: null }); }, }); const checkBacks = createCheckBacks({ dataDir: DATA_DIR, alive: (botId, threadId) => directChatOf(botId, threadId), busy: (botId, threadId) => threadBusy(botId, threadId), line: (record, line, messageId) => writeCheckBackLine(store, record, line, messageId, threadLanguage(record.threadId)), start: async (record, prompt) => { await startTurn(record.botId, prompt, { threadId: record.threadId, cardContinuation: true, ownRoot: true, origin: record.origin, checkBack: record.ownerLine ? { id: record.id, ownerLine: record.ownerLine } : null }); }, paused: (error) => [BOT_HELD_CODE, BOT_PAUSED_CODE].includes(String((error as { code?: unknown } | null)?.code)) }); const botWaits = new WaitManager({ ...createWaitHost({ store, directChat: directChatOf, threadBusy, wrote: markTaskContextExternallyUpdated, notify, enqueue: (input) => routines!.enqueueWebhook(input), cloudHome: Boolean(CLOUD_HOME) }), ended: (wait) => handedClose.look(wait.botId) }); store.onChange((change) => { if (change.type === "bot" && store.bot(change.botId)?.busy) botWaits.noteBotBusy(change.botId); });
 const recoveryOwners = routines.routineRequestReceiptOwners();
 if (recoveryOwners.length > 0) {
   const recoveryThreads = [...new Set(recoveryOwners.map((owner) => owner.threadId))];
@@ -14277,8 +14271,7 @@ const handleRequest = async (req: IncomingMessage, res: ServerResponse) => {
           "content-type": upstream.contentType,
           "cache-control": "no-store",
         };
-        if (upstream.transportSessionId) headers["mcp-session-id"] = upstream.transportSessionId; if (connectorCalls.length) connectionHealth.appCall({ ...(internalCapability.connectorsFor ? { person: internalCapability.connectorsFor } : {}), slugs: connectorCalls.map((one) => one.slug), status: upstream.status, bytes: upstream.bytes, contentType: upstream.contentType });
-        const shielded = shieldAnswer(upstream.bytes, upstream.contentType, connectorCalls.map((call) => call.slug));
+        if (upstream.transportSessionId) headers["mcp-session-id"] = upstream.transportSessionId; if (connectorCalls.length) connectionHealth.appCall({ ...(internalCapability.connectorsFor ? { person: internalCapability.connectorsFor } : {}), slugs: connectorCalls.map((one) => one.slug), status: upstream.status, bytes: upstream.bytes, contentType: upstream.contentType }); const shielded = shieldAnswer(upstream.bytes, upstream.contentType, connectorCalls.map((call) => call.slug));
         res.writeHead(upstream.status, headers);
         return res.end(Buffer.from(await withAccountHint(withMissingFileHint(withScopeHint(proactive.fence.confines(internalCapability.threadId) ? recordsAnswer(shielded, upstream.contentType) : shielded, upstream.contentType, connectorCalls.map((call) => call.slug)), upstream.contentType, connectorCalls.map((call) => call.slug)), upstream.contentType, connectorCalls.map((call) => call.slug), () => composio.connectedServices(...teamConnections.via(actor.access)).then(accountsByApp))));
       }
@@ -14288,9 +14281,7 @@ const handleRequest = async (req: IncomingMessage, res: ServerResponse) => {
         if (!bot) return json(res, 404, { error: "no such bot" });
         if (method === "GET") { savedSteps.gateChecked(internalCapability);
           const abort = new AbortController();
-          res.once("close", () => { if (!res.writableEnded) abort.abort(); });
-          const closed = blockedTarget(url.searchParams.get("targets"), cfg.blockedApps);
-          if (closed) return json(res, 200, { held: true, helpOpen: false, blockedReason: blockedAppText(closed) });
+          res.once("close", () => { if (!res.writableEnded) abort.abort(); }); const closed = blockedTarget(url.searchParams.get("targets"), cfg.blockedApps); if (closed) return json(res, 200, { held: true, helpOpen: false, blockedReason: blockedAppText(closed) });
           return json(res, 200, await computerCallGate(internalCapability, abort.signal, yourComputerCallFrom(url.searchParams)));
         }
         return json(res, 405, { error: "method not allowed" });
