@@ -42,9 +42,9 @@ it("lists what it remembers, its skills, its folder and its routines, and each o
   const opened: string[] = [];
   await render((page) => opened.push(page));
   const rows = [...host.querySelectorAll<HTMLButtonElement>("[data-panel-page]")];
-  expect(rows.map((row) => row.dataset.panelPage)).toEqual(["memory", "skills", "folder", "routines"]);
+  expect(rows.map((row) => row.dataset.panelPage)).toEqual(["memory", "skills", "folder", "goals", "routines"]);
   for (const row of rows) await act(async () => row.click());
-  expect(opened).toEqual(["memory", "skills", "folder", "routines"]);
+  expect(opened).toEqual(["memory", "skills", "folder", "goals", "routines"]);
 });
 
 it("values Routines by how many are on", async () => {

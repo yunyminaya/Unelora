@@ -1581,6 +1581,51 @@
       }
     },
     {
+      "name": "goal",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "parent": {
+            "type": "string"
+          },
+          "progress": {
+            "type": "number"
+          },
+          "note": {
+            "type": "string"
+          },
+          "nextStep": {
+            "type": "string"
+          },
+          "ask": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
       "name": "propose_profile",
       "inputSchema": {
         "type": "object",

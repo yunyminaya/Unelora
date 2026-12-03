@@ -1,4 +1,4 @@
-import { Brain, Calendar, Folder, Zap } from "lucide-react";
+import { Brain, Calendar, Folder, Target, Zap } from "lucide-react";
 
 import { t } from "@/lib/i18n";
 import { useFeature } from "@/lib/use-feature";
@@ -40,6 +40,7 @@ export function BotKeeps({ bot, routines, onOpen }: { bot: Bot; routines: readon
         value={bot.cwd ? shortPath(bot.cwd, capabilities.host?.homeDir) : t("botPanel.folder.private")}
         onClick={() => onOpen("folder")}
       />
+      <NavRow data-panel-page="goals" icon={Target} title={t("goalsPage.title")} onClick={() => onOpen("goals")} />
       <NavRow
         data-panel-page="routines"
         icon={Calendar}

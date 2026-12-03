@@ -91,6 +91,8 @@ const NELA_ADDS = 0.02;
 const RESEARCH_TOOLS = ["x_search", "research_search", "research_endpoint", "research_call"];
 /** Only on the person's own Cloud: never on the fullest profile, a Team Cloud's. */
 const OWN_CLOUD_TOOLS = ["ask_for_computer"];
+/** Everywhere but a Team Cloud, so never on the fullest profile. */
+const ONE_PERSON_TOOLS = ["goal"];
 /** The fullest profile, checked in whole; every other one is pinned by tool names, bytes and sha256. */
 const FULL = "skills+shared+voice+x+team+images+hosting";
 
@@ -108,12 +110,12 @@ const BUDGET_BASELINE: Record<string, number> = {
   "voice+non-chief": 56197,
   "shared+non-chief": 57681,
   "shared+voice+non-chief": 58462,
-  "skills+non-chief": 57839,
-  "skills+voice+non-chief": 58620,
-  "skills+shared+non-chief": 60104,
-  "skills+shared+voice+non-chief": 60885,
+  "skills+non-chief": 59117,
+  "skills+voice+non-chief": 59898,
+  "skills+shared+non-chief": 61382,
+  "skills+shared+voice+non-chief": 62163,
   "skills+shared+voice+cloud-home": 70281,
-  "skills+shared+voice+non-chief+cloud-home": 60641,
+  "skills+shared+voice+non-chief+cloud-home": 61919,
   "default+legacy-switches": 63964,
   "default+nela": 64615,
   "skills+shared+voice+nela": 71176,
@@ -231,6 +233,7 @@ describe("agents proxy tools/list golden", () => {
     for (const [name, profile] of Object.entries(PROFILES)) {
       for (const tool of toolsOf(wires[name]!)) {
         if (profile.env.OMB_CLOUD_HOME === "1" && (tool.name === "select_computer" || OWN_CLOUD_TOOLS.includes(tool.name))) continue;
+        if (profile.env.OMB_TEAM_PEOPLE !== "1" && ONE_PERSON_TOOLS.includes(tool.name)) continue;
         if (profile.env.OMB_CHIEF_OF_STAFF === "0" && (CHIEF_TARGET_TOOLS.includes(tool.name) || tool.name === "skill_manage")) continue;
         if (profile.env.OMB_NELA === "1" && NELA_TOOLS.includes(tool.name)) continue;
         if (profile.env.OMB_TEAMMATE_SKILLS === "0" && tool.name === "skill_manage") continue;
@@ -408,7 +411,7 @@ describe("agents proxy tools/list golden", () => {
     const names = (name: string) => toolsOf(wires[name]!).map((tool) => tool.name);
     expect(names("default+no-computer-pick")).toEqual(names("default").filter((tool) => tool !== "select_computer"));
     for (const name of ["default", "non-chief"]) {
-      expect(names(`${name}+room`), name).toEqual(names(name).filter((tool) => !["select_computer", "wait_until", "list_waits", "cancel_wait", "check_back", "burst", "rename_thread", "set_main_thread", "chat_folders"].includes(tool)));
+      expect(names(`${name}+room`), name).toEqual(names(name).filter((tool) => !["select_computer", "wait_until", "list_waits", "cancel_wait", "check_back", "goal", "burst", "rename_thread", "set_main_thread", "chat_folders"].includes(tool)));
     }
     for (const [name, profile] of Object.entries(PROFILES)) {
       expect(names(name).includes("select_computer"), name).toBe(profile.env.OMB_COMPUTER_SELECTION === "1");

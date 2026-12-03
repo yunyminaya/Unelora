@@ -33,6 +33,7 @@ import { LendingReviewNotice } from "../bot-settings/MemorySection";
 import { useTeamMemoryEntries } from "../conversation-share/conversation-share";
 import type { SimplePageId } from "./page-registry";
 import { BotSwitch, buttonCls, Card, ItemRow, LinkRow, NoteRow, RadioRow, RowIcon, rowCls, RowText, SwitchRow, TextRow, TrashButton } from "./rows";
+import { GoalsPage } from "./GoalsPage";
 import { useMemoryDoc } from "./use-memory-doc";
 import { sameFields, useStoreDispatch, useStoreSelector } from "@/state/store-select";
 
@@ -442,6 +443,8 @@ export function PageBody({ page, onOpen, editingInstructions, onEditInstructions
       return <WherePage {...context} />;
     case "apps":
       return <AppsPage {...context} />;
+    case "goals":
+      return <GoalsPage bot={context.bot} />;
     case "routines":
       return <RoutinesPage {...context} />;
     case "visibility":
