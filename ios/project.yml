@@ -17,6 +17,10 @@ options:
 
 # Build settings every target inherits.
 settings:
+  base:
+    REGISTER_APP_GROUPS: YES
+    DEVELOPMENT_TEAM: M3BE3Z63JE
+    CODE_SIGN_STYLE: Automatic
   configs:
     Debug:
       # The type checker warns, at the line, when it spends more than half a
