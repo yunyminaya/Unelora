@@ -98,7 +98,15 @@
       }
     },
     "Bot" : {
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot"
+          }
+        }
+      }
     },
     "Bots waiting on your answer, replyable right from the home screen." : {
       "extractionState" : "manual",
@@ -112,7 +120,15 @@
       }
     },
     "Chat" : {
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat"
+          }
+        }
+      }
     },
     "Choose the chat this widget watches." : {
       "extractionState" : "manual",
@@ -275,6 +291,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trabajando"
+          }
+        }
+      }
+    },
+    "Working…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trabajando…"
+          }
+        }
+      }
+    },
+    "Answer" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Responder"
+          }
+        }
+      }
+    },
+    "Request" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solicitud"
+          }
+        }
+      }
+    },
+    "Choice" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opción"
+          }
+        }
+      }
+    },
+    "Permission" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permiso"
+          }
+        }
+      }
+    },
+    "This request is no longer available. Open the chat to review it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta solicitud ya no está disponible. Abre el chat para revisarla."
+          }
+        }
+      }
+    },
+    "Thread" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hilo"
+          }
+        }
+      }
+    },
+    "Open Unelora to answer." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre Unelora para responder."
           }
         }
       }

@@ -19,6 +19,7 @@ options:
 settings:
   base:
     REGISTER_APP_GROUPS: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
     DEVELOPMENT_TEAM: M3BE3Z63JE
     CODE_SIGN_STYLE: Automatic
   configs:

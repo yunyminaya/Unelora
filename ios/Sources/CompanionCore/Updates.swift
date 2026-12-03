@@ -133,7 +133,7 @@ extension CompanionState {
            detail != .hidden || isStatusNotice(last) {
             return tool.label
         }
-        return "Working…"
+        return String(localized: "Working…", bundle: .main)
     }
 
     /// What the chat last said, read by the roster's rule.

@@ -1263,11 +1263,11 @@ struct ChatView: View {
     }
 
     private var composerPrompt: String {
-        if sendingMessage { return "Sending…" }
-        if dictation.isListening { return "Listening…" }
+        if sendingMessage { return String(localized: "Sending…") }
+        if dictation.isListening { return String(localized: "Listening…") }
         if let asker = composerQuestion?.asker { return String(localized: "Answer \(asker)…") }
-        if current.busy { return engineCanSteer ? "Sends into this turn" : "Sends after this turn" }
-        return "Ask \(current.name)"
+        if current.busy { return engineCanSteer ? String(localized: "Sends into this turn") : String(localized: "Sends after this turn") }
+        return String(localized: "Ask \(current.name)")
     }
 
     private func steerQueued(pendingApproval: Bool) -> (() -> Void)? {
