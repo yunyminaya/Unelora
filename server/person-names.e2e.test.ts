@@ -35,7 +35,12 @@ describe("names people choose on a self-hosted server", () => {
       for (const [headers, text] of [[grace, "from grace"], [guest, "from the guest"]] as const) {
         expect((await api("POST", `/api/bots/${bot.id}/messages`, { text }, headers)).status).toBe(202);
       }
-      const lines = (await api("GET", `/api/threads/${bot.threadId}/messages?limit=50`)).body.messages as Array<{ text?: string; sender?: { name: string } }>;
+      type Line = { text?: string; sender?: { name: string } };
+      let lines: Line[] = [];
+      await expect.poll(async () => {
+        lines = (await api("GET", `/api/threads/${bot.threadId}/messages?limit=50`)).body.messages;
+        return lines.map((line) => line.text);
+      }, { timeout: 30_000 }).toEqual(expect.arrayContaining(["from grace", "from the guest"]));
       expect(lines.find((line) => line.text === "from grace")?.sender?.name).toBe("Grace Hopper");
       expect(lines.find((line) => line.text === "from the guest")?.sender?.name).toBe("Guest phone");
     } finally {
