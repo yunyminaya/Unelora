@@ -1486,6 +1486,21 @@ public struct CompanionClient: Sendable {
         try await send(try makeRequest("DELETE", "/api/routines/\(id)"))
     }
 
+    public func goals(botId: String) async throws -> [LongGoal] {
+        try await send(try makeRequest("GET", "/api/bots/\(botId)/goals"), as: LongGoalsResponse.self).goals
+    }
+
+    public func setGoalStatus(id: String, status: String) async throws -> LongGoal {
+        try await send(
+            try makeRequest("PATCH", "/api/long-goals/\(id)", body: ["status": status]),
+            as: LongGoalResponse.self
+        ).goal
+    }
+
+    public func deleteGoal(id: String) async throws {
+        try await send(try makeRequest("DELETE", "/api/long-goals/\(id)"))
+    }
+
     private static func routineBody(_ input: RoutineInput) -> [String: Any] {
         var schedule: [String: Any] = ["type": input.schedule.type.rawValue]
         if let at = input.schedule.at { schedule["at"] = at }

@@ -290,6 +290,11 @@ struct AgentProfileView: View {
                 Label("What this bot does", systemImage: "list.bullet.rectangle")
             }
             NavigationLink {
+                GoalsView(bot: current)
+            } label: {
+                Label("Goals", systemImage: "target")
+            }
+            NavigationLink {
                 BotActivityView(bot: current)
             } label: {
                 Label("Activity", systemImage: "checklist")

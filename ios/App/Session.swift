@@ -2719,6 +2719,32 @@ final class Session: ObservableObject {
         catch { actionError = error.localizedDescription; return false }
     }
 
+    // MARK: - Goals
+
+    func loadGoals(botId: String) async -> [LongGoal]? {
+        guard let client else { return nil }
+        return try? await client.goals(botId: botId)
+    }
+
+    func setGoalStatus(_ goal: LongGoal, status: String) async -> Bool {
+        guard let client else { return false }
+        do { _ = try await client.setGoalStatus(id: goal.id, status: status); return true }
+        catch { actionError = error.localizedDescription; return false }
+    }
+
+    /// The server counts what the person writes in the goal's conversation as the answer.
+    func answerGoal(_ goal: LongGoal, with text: String) async -> Bool {
+        guard let client else { return false }
+        do { _ = try await client.send(text: text, toBot: goal.botId, threadId: goal.threadId); return true }
+        catch { actionError = error.localizedDescription; return false }
+    }
+
+    func deleteGoal(_ goal: LongGoal) async -> Bool {
+        guard let client else { return false }
+        do { try await client.deleteGoal(id: goal.id); return true }
+        catch { actionError = error.localizedDescription; return false }
+    }
+
     // MARK: - Notification navigation
 
     func openNotification(_ target: NotificationTarget) async {
