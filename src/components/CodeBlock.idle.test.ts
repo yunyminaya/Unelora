@@ -22,10 +22,11 @@ class FarObserver {
 }
 const idle: ((deadline?: { timeRemaining: () => number }) => void)[] = [];
 const { CodeBlock } = await import("./CodeBlock");
+await Promise.all([import("shiki/core"), import("shiki/engine/javascript"), import("shiki/langs/python.mjs")]);
 
 let host: HTMLDivElement;
 let root: Root;
-const settle = async () => { for (let i = 0; i < 5; i++) await act(async () => { await Promise.resolve(); }); };
+const settle = async () => { for (let i = 0; i < 5; i++) await act(async () => { await new Promise((done) => setTimeout(done)); }); };
 const runIdle = async (left = 50) => { const next = idle.shift(); expect(next, "an idle period was asked for").toBeDefined(); await act(async () => { next!({ timeRemaining: () => left }); }); await settle(); };
 
 beforeEach(() => {
