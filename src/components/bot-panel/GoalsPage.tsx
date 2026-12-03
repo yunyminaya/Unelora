@@ -15,6 +15,7 @@ const STATUS: Record<LongGoal["status"], LocaleKey> = {
 const STEP: Record<LongGoalStep["kind"], LocaleKey> = {
   created: "goalsPage.step.created", progress: "goalsPage.step.progress", asked: "goalsPage.step.asked", answered: "goalsPage.step.answered",
   resumed: "goalsPage.step.resumed", paused: "goalsPage.status.paused", stalled: "goalsPage.status.stalled", done: "goalsPage.status.done", dropped: "goalsPage.status.dropped",
+  down: "goalsPage.step.down", up: "goalsPage.step.up",
 };
 const ended = (goal: LongGoal) => goal.status === "done" || goal.status === "dropped";
 
@@ -28,6 +29,7 @@ function GoalRow({ goal, change, remove, open }: { goal: LongGoal; change: (stat
           <div className="break-words text-[14px] font-medium text-ink">{goal.title}</div>
           <div className={goal.status === "asking" ? "text-[13px] text-warning" : "text-[13px] text-ink-secondary"}>{t(STATUS[goal.status])}</div>
           <div className="break-words text-[13px] text-ink-secondary">{detail}</div>
+          {goal.watch && <div className={goal.watch.down ? "break-words text-[13px] text-warning" : "break-words text-[13px] text-ink-secondary"}>{t(goal.watch.down ? "goalsPage.siteDown" : "goalsPage.siteUp", { site: new URL(goal.watch.url).host })}</div>}
           {goal.question && goal.question.options.length > 0 && (
             <ul className="mt-1 list-disc ps-4 text-[13px] text-ink-secondary">{goal.question.options.map((option) => <li key={option}>{option}</li>)}</ul>
           )}

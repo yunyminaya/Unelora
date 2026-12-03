@@ -6,7 +6,7 @@ export type LongGoalStatus = "active" | "asking" | "stalled" | "paused" | "done"
 
 export interface LongGoalStep {
   at: number;
-  kind: "created" | "progress" | "asked" | "answered" | "paused" | "resumed" | "stalled" | "done" | "dropped";
+  kind: "created" | "progress" | "asked" | "answered" | "paused" | "resumed" | "stalled" | "done" | "dropped" | "down" | "up";
   text?: string;
 }
 
@@ -25,6 +25,8 @@ export interface LongGoal {
   progress: number;
   nextStep?: string;
   question?: { text: string; options: string[]; at: number };
+  /** A public https address checked every few minutes; `down` since it stopped answering, epoch ms. */
+  watch?: { url: string; down?: number };
   everyHours: number;
   /** When the bot next works on it by itself, epoch ms; missing while it does not. */
   nextAt?: number;

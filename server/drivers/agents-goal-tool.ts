@@ -23,6 +23,7 @@ export const GOAL_TOOL_DEFINITIONS = [
         parent: { type: "string" },
         progress: { type: "number" },
         note: { type: "string" },
+        watch: { type: "string", description: "https site to wake you if down" },
         nextStep: { type: "string" },
         ask: { type: "string" },
         options: { type: "array", items: { type: "string" } },

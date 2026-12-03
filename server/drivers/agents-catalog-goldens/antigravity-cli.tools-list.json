@@ -1607,6 +1607,9 @@
           "note": {
             "type": "string"
           },
+          "watch": {
+            "type": "string"
+          },
           "nextStep": {
             "type": "string"
           },

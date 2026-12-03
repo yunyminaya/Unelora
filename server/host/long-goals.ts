@@ -14,6 +14,9 @@ export const LONG_GOAL_TEXT_MAX = 600;
 export const LONG_GOAL_OPTION_MAX = 120;
 /** A bot works on a goal by itself only between these hours of the person's day. */
 export const LONG_GOAL_DAY = { from: 8, to: 21 } as const;
+export const LONG_GOAL_WATCH_MS = 5 * 60_000;
+/** A site counts as down after this many looks in a row, so one lost answer wakes nobody. */
+export const LONG_GOAL_WATCH_MISSES = 2;
 export const LONG_GOAL_BUSY_MS = 5 * 60_000;
 const HOUR = 60 * 60_000;
 const ENDED = new Set<LongGoal["status"]>(["done", "dropped"]);
@@ -28,9 +31,10 @@ const recordSchema = z.object({
   status: z.enum(["active", "asking", "stalled", "paused", "done", "dropped"]),
   progress: z.number().min(0).max(100), nextStep: text.optional(),
   question: z.object({ text, options: z.array(z.string().max(LONG_GOAL_OPTION_MAX)).max(LONG_GOAL_LIMITS.options), at: z.number() }).optional(),
+  watch: z.object({ url: z.string().url().max(LONG_GOAL_TEXT_MAX), down: z.number().optional(), misses: z.number().int().min(0), at: z.number() }).optional(),
   everyHours: z.number().min(LONG_GOAL_LIMITS.minHours).max(LONG_GOAL_LIMITS.maxHours), nextAt: z.number().optional(),
   history: z.array(z.object({
-    at: z.number(), kind: z.enum(["created", "progress", "asked", "answered", "paused", "resumed", "stalled", "done", "dropped"]), text: text.optional(),
+    at: z.number(), kind: z.enum(["created", "progress", "asked", "answered", "paused", "resumed", "stalled", "done", "dropped", "down", "up"]), text: text.optional(),
   })).max(LONG_GOAL_LIMITS.history),
   createdAt: z.number(), updatedAt: z.number(),
   origin: workOriginSchema, idleWakes: z.number().int().min(0),
@@ -40,10 +44,12 @@ export type LongGoalRecord = z.infer<typeof recordSchema>;
 
 export interface NewLongGoal {
   botId: string; threadId: string; title: string; outcome: string; category?: LongGoalCategory; parentId?: string;
-  everyHours?: number; nextStep?: string; origin: WorkOrigin;
+  everyHours?: number; nextStep?: string; watch?: string; origin: WorkOrigin;
 }
 export interface LongGoalUpdate {
   progress?: number; note?: string; nextStep?: string; ask?: string; options?: string[]; status?: "done" | "dropped" | "paused" | "active"; everyHours?: number;
+  /** Empty stops watching. */
+  watch?: string;
 }
 export type LongGoalResult = { ok: true; goal: LongGoalRecord } | { ok: false; error: string };
 
@@ -55,6 +61,8 @@ export interface LongGoalsDeps {
   /** When the person last wrote in this conversation, epoch ms. */
   wroteAt(botId: string, threadId: string): number;
   zone(): string;
+  /** Whether a site answers; null when that cannot be told. */
+  probe(url: string): Promise<boolean | null>;
   start(goal: LongGoalRecord, prompt: string): Promise<void>;
   changed?(botId: string): void;
   log?(text: string): void;
@@ -84,6 +92,7 @@ export function longGoalPrompt(goal: LongGoalRecord, children: readonly LongGoal
     `Goal ${goal.id}: ${goal.title}`,
     `Finished when: ${goal.outcome}`,
     `Progress: ${goal.progress}%${goal.nextStep ? `. Next step: ${goal.nextStep}` : ""}`,
+    ...(goal.watch ? [`Watched site ${goal.watch.url}: ${goal.watch.down ? `not answering since ${new Date(goal.watch.down).toISOString()}. Find out why, tell the person plainly, and bring the fix ready for their yes.` : "answering."}`] : []),
     ...(children.length ? ["Its sub-goals:", ...children.map((child) => `- ${child.title} (${child.status}, ${child.progress}%)`)] : []),
     ...(last.length ? ["Latest:", ...last] : []),
     "",
@@ -100,6 +109,7 @@ export function createLongGoals(deps: LongGoalsDeps) {
   let records = load();
   let timer: DueTimer | null = null;
   let running = false;
+  const urgent = new Set<string>();
 
   function load(): LongGoalRecord[] {
     try {
@@ -156,6 +166,29 @@ export function createLongGoals(deps: LongGoalsDeps) {
     records = records.filter((other) => !drop.has(other.id));
   }
 
+  const watching = (goal: LongGoalRecord): boolean => goal.watch !== undefined && (goal.status === "active" || goal.status === "asking" || goal.status === "stalled");
+  const watchUrl = (value: string): string | null => {
+    try { const url = new URL(value.trim()); return url.protocol === "https:" && !url.username && !url.password && url.href.length <= LONG_GOAL_TEXT_MAX ? url.href : null; } catch { return null; }
+  };
+
+  async function look(goalId: string, botId: string): Promise<void> {
+    const seen = find(botId, goalId)?.watch;
+    if (!seen || now() < seen.at + LONG_GOAL_WATCH_MS) return;
+    const answers = await deps.probe(seen.url).catch(() => null);
+    const goal = find(botId, goalId);
+    if (!goal?.watch || goal.watch.url !== seen.url || !watching(goal)) return;
+    const misses = answers === null ? goal.watch.misses : answers ? 0 : goal.watch.misses + 1;
+    const fell = goal.watch.down === undefined && misses >= LONG_GOAL_WATCH_MISSES, rose = goal.watch.down !== undefined && answers === true;
+    if (!fell && !rose) { Object.assign(goal.watch, { misses, at: now() }); return; }
+    commit(botId, () => {
+      Object.assign(goal.watch!, { misses, at: now() });
+      if (rose) delete goal.watch!.down; else goal.watch!.down = now();
+      step(goal, rose ? "up" : "down", goal.watch!.url);
+      // A site that fell is urgent: its wake keeps no hours.
+      if (fell) { delete goal.question; goal.status = "active"; goal.idleWakes = 0; goal.nextAt = now(); urgent.add(goalId); }
+    });
+  }
+
   function sweep(): void {
     const gone = records.filter((goal) => !deps.alive(goal.botId, goal.threadId));
     for (const botId of new Set(gone.map((goal) => goal.botId))) commit(botId, () => { records = records.filter((goal) => !(goal.botId === botId && gone.includes(goal))); });
@@ -169,18 +202,20 @@ export function createLongGoals(deps: LongGoalsDeps) {
       for (const { id: goalId, botId } of records.slice()) {
         const goal = find(botId, goalId);
         if (!goal) continue;
+        if (watching(goal)) await look(goalId, botId);
         if ((goal.status === "asking" || goal.status === "stalled") && deps.wroteAt(botId, goal.threadId) > goal.updatedAt) {
           commit(botId, () => run(goal, "answered"));
           continue;
         }
         if (goal.status !== "active" || goal.nextAt === undefined || now() < goal.nextAt) continue;
-        const open = insideDay(now(), deps.zone());
+        const open = urgent.has(goalId) ? now() : insideDay(now(), deps.zone());
         if (open > now()) { commit(botId, () => { goal.nextAt = open; }); continue; }
         if (deps.busy(botId, goal.threadId)) { commit(botId, () => { goal.nextAt = now() + LONG_GOAL_BUSY_MS; }); continue; }
         if (goal.idleWakes >= LONG_GOAL_LIMITS.idleWakes) {
           commit(botId, () => { delete goal.nextAt; goal.status = "stalled"; step(goal, "stalled"); });
           continue;
         }
+        urgent.delete(goalId);
         commit(botId, () => { goal.idleWakes += 1; schedule(goal); });
         try {
           await deps.start(goal, longGoalPrompt(goal, records.filter((child) => child.parentId === goal.id && !ENDED.has(child.status))));
@@ -204,11 +239,13 @@ export function createLongGoals(deps: LongGoalsDeps) {
       if (same) return { ok: false, error: `That goal is already open, id ${same.id}. Update it instead.` };
       const parent = input.parentId ? open.find((goal) => goal.id === input.parentId) : undefined;
       if (input.parentId && (!parent || parent.parentId)) return { ok: false, error: "parent must be the id of an open goal of yours that is not a sub-goal itself." };
+      const watch = input.watch ? watchUrl(input.watch) : undefined;
+      if (watch === null) return { ok: false, error: "watch must be one public https address." };
       const { lends: _lends, ...origin } = input.origin as WorkOrigin & { lends?: true };
       const goal: LongGoalRecord = {
         id: randomUUID(), botId: input.botId, threadId: input.threadId, title, outcome, category: input.category ?? parent?.category ?? "other",
         ...(parent ? { parentId: parent.id } : {}), status: "active", progress: 0, ...(input.nextStep ? { nextStep: one(input.nextStep, LONG_GOAL_TEXT_MAX) } : {}),
-        everyHours: hours(input.everyHours, 24), history: [], createdAt: now(), updatedAt: now(), origin: origin as WorkOrigin, idleWakes: 0,
+        ...(watch ? { watch: { url: watch, misses: 0, at: 0 } } : {}), everyHours: hours(input.everyHours, 24), history: [], createdAt: now(), updatedAt: now(), origin: origin as WorkOrigin, idleWakes: 0,
       };
       step(goal, "created");
       schedule(goal);
@@ -220,9 +257,13 @@ export function createLongGoals(deps: LongGoalsDeps) {
       if (!found) return { ok: false, error: "You have no goal with that id." };
       const reopened = found.status === "dropped" && change.status === "active";
       if (ENDED.has(found.status) && !reopened) return { ok: false, error: "That goal already ended. Create a new one if the person wants it again." };
+      const watch = change.watch ? watchUrl(change.watch) : undefined;
+      if (watch === null) return { ok: false, error: "watch must be one public https address, or empty to stop." };
       commit(botId, () => {
         const goal = find(botId, goalId)!;
         goal.idleWakes = 0;
+        if (change.watch === "") delete goal.watch;
+        if (watch) goal.watch = { url: watch, misses: 0, at: 0 };
         if (change.everyHours !== undefined) { goal.everyHours = hours(change.everyHours, goal.everyHours); if (goal.status === "active") schedule(goal); }
         if (change.progress !== undefined) goal.progress = Math.min(99, Math.max(0, Math.round(change.progress)));
         if (change.nextStep !== undefined) goal.nextStep = one(change.nextStep, LONG_GOAL_TEXT_MAX);
@@ -259,7 +300,8 @@ export function createLongGoals(deps: LongGoalsDeps) {
         run: tick, now, retryMs: LONG_GOAL_BUSY_MS, onError: (error) => log(`goals tick failed: ${String(error)}`),
         next: () => {
           const waits = records.some((goal) => goal.status === "asking" || goal.status === "stalled") ? [now() + LONG_GOAL_BUSY_MS] : [];
-          const due = [...records.flatMap((goal) => (goal.status === "active" && goal.nextAt !== undefined ? [goal.nextAt] : [])), ...waits];
+          const looks = records.flatMap((goal) => (watching(goal) ? [goal.watch!.at + LONG_GOAL_WATCH_MS] : []));
+          const due = [...looks, ...records.flatMap((goal) => (goal.status === "active" && goal.nextAt !== undefined ? [goal.nextAt] : [])), ...waits];
           return due.length ? Math.min(...due) : null;
         },
       });
@@ -275,10 +317,10 @@ export function createLongGoals(deps: LongGoalsDeps) {
 
 export type LongGoals = ReturnType<typeof createLongGoals>;
 
-export function wireGoal({ origin: _origin, idleWakes: _idle, ...goal }: LongGoalRecord): LongGoal {
-  return goal;
+export function wireGoal({ origin: _origin, idleWakes: _idle, watch, ...goal }: LongGoalRecord): LongGoal {
+  return watch ? { ...goal, watch: { url: watch.url, ...(watch.down === undefined ? {} : { down: watch.down }) } } : goal;
 }
 
 export function longGoalList(goals: readonly LongGoalRecord[]): string {
-  return goals.map((goal) => `- ${goal.id} · ${goal.title} · ${goal.status} ${goal.progress}%${goal.parentId ? ` · part of ${goal.parentId}` : ""}${goal.nextStep ? ` · next: ${goal.nextStep}` : ""}${goal.question ? ` · waiting for: ${goal.question.text}` : ""}`).join("\n");
+  return goals.map((goal) => `- ${goal.id} · ${goal.title} · ${goal.status} ${goal.progress}%${goal.parentId ? ` · part of ${goal.parentId}` : ""}${goal.nextStep ? ` · next: ${goal.nextStep}` : ""}${goal.watch ? ` · watching ${goal.watch.url}${goal.watch.down ? " (down)" : ""}` : ""}${goal.question ? ` · waiting for: ${goal.question.text}` : ""}`).join("\n");
 }

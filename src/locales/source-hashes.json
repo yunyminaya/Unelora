@@ -17551,7 +17551,11 @@
       "goalsPage.step.asked": "821c038b7a771ead0558b3113faeef905440e63c94858860a5032c4f96f9e119",
       "goalsPage.step.answered": "5a1633c272ff621f5e4ecaa0f1e26589f540c4d78ddf13ecee61ecd4519b998d",
       "goalsPage.step.resumed": "a97d32ddb6baca010b516d875fce144fdc334e409e0bf65c84deb4858a374396",
-      "activity.tool.team.goal": "cdbf6975e8a35b0d03558be6822dfae166482c24fb86b0433f60e8167f5c91e4"
+      "activity.tool.team.goal": "cdbf6975e8a35b0d03558be6822dfae166482c24fb86b0433f60e8167f5c91e4",
+      "goalsPage.step.down": "c51c6e59ed22556f91ebe439ab2e4ad40f1a30d5dff0238ccabcf0d64577a71b",
+      "goalsPage.step.up": "dca247d40f9246af10f8d8ea5f2cb1b55b80566d2a9f2d9a1f0db6b614272224",
+      "goalsPage.siteDown": "ebc57408a88e7859259f0ed8739cc6830e5b3da9108a22daec01cafba672322e",
+      "goalsPage.siteUp": "9cfaa2006a697dbe526c970d3b59df44c9fff65cb3150841f04e18e939ff1da4"
     },
     "fr": {
       "decider.jobs.turnEffort": "8b804811264677dfc4654be1b156c2a87f82826a816ab6c78b6a585c7b836875",
@@ -47184,7 +47188,11 @@
       "goalsPage.step.asked": "821c038b7a771ead0558b3113faeef905440e63c94858860a5032c4f96f9e119",
       "goalsPage.step.answered": "5a1633c272ff621f5e4ecaa0f1e26589f540c4d78ddf13ecee61ecd4519b998d",
       "goalsPage.step.resumed": "a97d32ddb6baca010b516d875fce144fdc334e409e0bf65c84deb4858a374396",
-      "activity.tool.team.goal": "cdbf6975e8a35b0d03558be6822dfae166482c24fb86b0433f60e8167f5c91e4"
+      "activity.tool.team.goal": "cdbf6975e8a35b0d03558be6822dfae166482c24fb86b0433f60e8167f5c91e4",
+      "goalsPage.step.down": "c51c6e59ed22556f91ebe439ab2e4ad40f1a30d5dff0238ccabcf0d64577a71b",
+      "goalsPage.step.up": "dca247d40f9246af10f8d8ea5f2cb1b55b80566d2a9f2d9a1f0db6b614272224",
+      "goalsPage.siteDown": "ebc57408a88e7859259f0ed8739cc6830e5b3da9108a22daec01cafba672322e",
+      "goalsPage.siteUp": "9cfaa2006a697dbe526c970d3b59df44c9fff65cb3150841f04e18e939ff1da4"
     },
     "zh": {
       "decider.jobs.turnEffort": "8b804811264677dfc4654be1b156c2a87f82826a816ab6c78b6a585c7b836875",

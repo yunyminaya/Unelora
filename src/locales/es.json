@@ -12861,5 +12861,9 @@
   "goalsPage.step.asked": "Pregunta",
   "goalsPage.step.answered": "Respondiste",
   "goalsPage.step.resumed": "Reanudada",
+  "goalsPage.step.down": "El sitio dejó de responder",
+  "goalsPage.step.up": "El sitio responde de nuevo",
+  "goalsPage.siteDown": "{site} no responde",
+  "goalsPage.siteUp": "Vigilando {site}",
   "activity.tool.team.goal": "Meta"
 }

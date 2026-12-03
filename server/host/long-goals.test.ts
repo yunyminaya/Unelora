@@ -12,10 +12,10 @@ afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: tru
 function setup() {
   const dir = mkdtempSync(join(tmpdir(), "omb-long-goals-"));
   dirs.push(dir);
-  const state = { now: Date.UTC(2026, 11, 3, 12), busy: false, wrote: 0, alive: true, fail: false };
+  const state = { now: Date.UTC(2026, 11, 3, 12), busy: false, wrote: 0, alive: true, fail: false, answers: true as boolean | null };
   const started: Array<{ id: string; prompt: string }> = [];
   const make = () => createLongGoals({
-    dataDir: dir, now: () => state.now, alive: () => state.alive, busy: () => state.busy, wroteAt: () => state.wrote, zone: () => "UTC", log: () => {},
+    dataDir: dir, now: () => state.now, alive: () => state.alive, busy: () => state.busy, wroteAt: () => state.wrote, zone: () => "UTC", probe: async () => state.answers, log: () => {},
     start: async (goal: LongGoalRecord, prompt) => { if (state.fail) throw new Error("paused"); started.push({ id: goal.id, prompt }); },
   });
   let goals = make();
@@ -53,6 +53,26 @@ describe("long goals", () => {
     await s.goals.tick();
     expect(s.started).toEqual([]);
     expect(s.goals.nextDueAt()).toBe(Date.UTC(2026, 11, 5, 8));
+  });
+
+  it("wakes at any hour when a watched site stops answering, once, and records when it answers again", async () => {
+    const s = setup();
+    expect(s.create({ watch: "http://shop.example" })).toMatchObject({ ok: false });
+    s.made({ watch: "https://shop.example" });
+    s.state.now = Date.UTC(2026, 11, 3, 23);
+    const look = async (answers: boolean | null) => { s.state.answers = answers; s.state.now += 6 * 60_000; await s.goals.tick(); };
+    await look(true);
+    await look(false);
+    await look(null);
+    expect(s.started).toEqual([]);
+    await look(false);
+    expect(s.started).toHaveLength(1);
+    expect(s.started[0]!.prompt).toContain("https://shop.example/: not answering since");
+    await look(false);
+    expect(s.started).toHaveLength(1);
+    await look(true);
+    expect(s.goals.list("b")[0]!.history.map((one) => one.kind)).toEqual(["created", "down", "up"]);
+    expect(wireGoal(s.goals.list("b")[0]!).watch).toEqual({ url: "https://shop.example/" });
   });
 
   it("asks with options, sleeps until the person writes, then goes on", async () => {

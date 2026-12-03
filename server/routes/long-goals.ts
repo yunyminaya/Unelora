@@ -15,6 +15,7 @@ const bodySchema = z.object({
   parent: z.string().max(200).optional(),
   progress: z.number().finite().optional(),
   note: z.string().max(LONG).optional(),
+  watch: z.string().max(LONG).optional(),
   nextStep: z.string().max(LONG).optional(),
   ask: z.string().max(LONG).optional(),
   options: z.array(z.string().max(LONG)).max(8).optional(),
@@ -37,7 +38,7 @@ export function createGoalToolRoutes(deps: GoalToolDeps): RouteHandler {
     if (method !== "POST") return json(res, 405, { error: "method not allowed" });
     deps.requireActive();
     const parsed = bodySchema.safeParse(await deps.readBody());
-    if (!parsed.success) return json(res, 400, { error: `goal takes nothing (list), title and outcome (create; category: ${LONG_GOAL_CATEGORIES.join(", ")}; parent: a goal id), or id and what changed (progress 0 to 99, note, nextStep, ask with options, status done, dropped, paused or active).` });
+    if (!parsed.success) return json(res, 400, { error: `goal takes nothing (list), title and outcome (create; category: ${LONG_GOAL_CATEGORIES.join(", ")}; parent: a goal id; watch: a public https address to be woken for when it stops answering), or id and what changed (progress 0 to 99, note, nextStep, ask with options, status done, dropped, paused or active).` });
     const refused = deps.refusal();
     if (refused) return json(res, 403, { error: refused });
     const { id, parent, ...fields } = parsed.data;
@@ -51,7 +52,7 @@ export function createGoalToolRoutes(deps: GoalToolDeps): RouteHandler {
     if (!id) {
       const made = deps.goals.create({
         botId, threadId, title: fields.title ?? "", outcome: fields.outcome ?? "", ...(fields.category ? { category: fields.category } : {}),
-        ...(parent ? { parentId: parent } : {}), 
+        ...(parent ? { parentId: parent } : {}), ...(fields.watch ? { watch: fields.watch } : {}),
         ...(fields.nextStep ? { nextStep: fields.nextStep } : {}), origin: deps.origin(),
       });
       if (!made.ok) return json(res, 409, { error: made.error });
