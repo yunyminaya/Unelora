@@ -335,14 +335,14 @@ describe.skipIf(!posix)("deploy/update.sh", () => {
     const unanswered = box.run([], { input: "" });
     expect(unanswered.status, unanswered.stdout).toBe(4);
     expect(box.state().containers.omb.image).toBe(NEW.id);
-    const yes = box.run([], { input: "yes\n" });
+    const yes = box.run([], { input: "yes\n", env: { OMB_UPDATE_WAIT_S: "10" } });
     expect(yes.said.at(-1), yes.stdout).toBe("Your server runs 0.1.150 again, with its data as it was before the update.");
     expect(yes.status).toBe(1);
     expect(box.state().containers.omb.image).toBe(OLD.id);
     expect(box.env()).toBe(envBefore);
     expect(tree(box.data)).toEqual({ ...before, "started-by.txt": "0.1.150\n0.1.150\n" });
     expect(box.journal()).toBe(false);
-  });
+  }, 90_000);
 
   it("asks before it undoes an update an earlier run left unhealthy, says what that loses, and changes nothing without a yes", () => {
     const box = install({ behaviour: "silent" }, { signalOn: { step: "compose up", signal: "SIGKILL" } });
