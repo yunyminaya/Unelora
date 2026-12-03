@@ -37,6 +37,7 @@ const recordSchema = z.object({
     at: z.number(), kind: z.enum(["created", "progress", "asked", "answered", "paused", "resumed", "stalled", "done", "dropped", "down", "up"]), text: text.optional(),
   })).max(LONG_GOAL_LIMITS.history),
   createdAt: z.number(), updatedAt: z.number(),
+  wokeAt: z.number().optional(),
   origin: workOriginSchema, idleWakes: z.number().int().min(0),
 });
 const fileSchema = z.object({ version: z.literal(1), goals: z.array(z.unknown()) });
@@ -216,7 +217,7 @@ export function createLongGoals(deps: LongGoalsDeps) {
           continue;
         }
         urgent.delete(goalId);
-        commit(botId, () => { goal.idleWakes += 1; schedule(goal); });
+        commit(botId, () => { goal.idleWakes += 1; goal.wokeAt = now(); schedule(goal); });
         try {
           await deps.start(goal, longGoalPrompt(goal, records.filter((child) => child.parentId === goal.id && !ENDED.has(child.status))));
         } catch (error) {
@@ -291,6 +292,10 @@ export function createLongGoals(deps: LongGoalsDeps) {
       commit(goal.botId, () => { records = records.filter((one) => one.id !== goalId && one.parentId !== goalId); });
       return true;
     },
+    /** Nobody wrote in this conversation since a goal last woke its bot, so what runs there is the bot's own doing. */
+    selfStarted(botId: string, threadId: string): boolean {
+      return records.some((goal) => goal.botId === botId && goal.threadId === threadId && goal.wokeAt !== undefined && goal.wokeAt >= deps.wroteAt(botId, threadId));
+    },
     nextDueAt(): number | null {
       const due = records.flatMap((goal) => (goal.status === "active" && goal.nextAt !== undefined ? [goal.nextAt] : []));
       return due.length ? Math.min(...due) : null;
@@ -317,7 +322,7 @@ export function createLongGoals(deps: LongGoalsDeps) {
 
 export type LongGoals = ReturnType<typeof createLongGoals>;
 
-export function wireGoal({ origin: _origin, idleWakes: _idle, watch, ...goal }: LongGoalRecord): LongGoal {
+export function wireGoal({ origin: _origin, idleWakes: _idle, wokeAt: _woke, watch, ...goal }: LongGoalRecord): LongGoal {
   return watch ? { ...goal, watch: { url: watch.url, ...(watch.down === undefined ? {} : { down: watch.down }) } } : goal;
 }
 

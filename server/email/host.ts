@@ -41,6 +41,8 @@ export interface EmailHostDeps {
   appendMessage(threadId: string, message: Record<string, unknown>): void;
   /** Mail is outside text: the conversation that read some is outside work from then on (server/host/outside-lineage.ts). */
   markOutside(threadId: string): void;
+  /** The bot works by itself here and no card would ask the person, so nothing is sent. */
+  sendsUnasked?(botId: string, threadId: string): boolean;
   /** An organisation's policy can keep this app off. */
   appAllowed?(): boolean;
   /** Calls back on what the store changes. */
@@ -187,6 +189,9 @@ export function createEmailHost(deps: EmailHostDeps) {
       const bot = deps.bot(capability.botId);
       appendDecision(deps.dataDir, { threadId: capability.threadId, botId: capability.botId, ...(bot ? { botName: bot.name } : {}), tool: name, decision: allowed.ok ? "auto-approved" : "auto-denied", source: "connector-scope", rule: allowed.rule });
       if (!allowed.ok) return emailError(allowed.text);
+      if (name === "EMAIL_SEND_MESSAGE" && deps.sendsUnasked?.(capability.botId, capability.threadId)) {
+        return emailError("Not sent: you started this work yourself and the person has not said yes. Save it as a draft with EMAIL_SAVE_DRAFT and ask them here.");
+      }
       const mailbox = account(args.account);
       if ("content" in mailbox) return mailbox;
       const cantSend = name === "EMAIL_SEND_MESSAGE" ? sendingProblem(mailbox) : undefined;

@@ -36,8 +36,14 @@ describe("long goals", () => {
     expect(s.started).toEqual([]);
     s.restart();
     s.state.now = goal.nextAt!;
+    expect(s.goals.selfStarted("b", "t")).toBe(false);
     await s.goals.tick();
     await s.goals.tick();
+    expect([s.goals.selfStarted("b", "t"), s.goals.selfStarted("b", "other")]).toEqual([true, false]);
+    s.restart();
+    expect(s.goals.selfStarted("b", "t")).toBe(true);
+    s.state.wrote = s.state.now + 1;
+    expect(s.goals.selfStarted("b", "t")).toBe(false);
     expect(s.started.map((one) => one.id)).toEqual([goal.id]);
     expect(s.started[0]!.prompt).toContain("Do not send, publish, pay, buy");
     if (process.platform !== "win32") expect(statSync(join(s.dir, LONG_GOALS_FILE)).mode & 0o777).toBe(0o600);

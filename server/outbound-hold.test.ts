@@ -136,6 +136,21 @@ describe("createOutboundHold", () => {
     await expect(mutedPending).resolves.toEqual({ ok: true, approved: true });
   });
 
+  it("a person always allowed is sent to without a card, and anybody else, or the same one with files, still asks", async () => {
+    const trusted = { ...bot(undefined), alwaysAllow: ["send:GMAIL_SEND_EMAIL → ana@example.com"] };
+    const held = setup(trusted);
+    await expect(send(held)).resolves.toEqual({ ok: true, approved: false });
+    expect(held.appended).toEqual([]);
+    expect(() => held.hold.beforeDispatch({ ...held.input, bot: bot(undefined), approved: false })).toThrow(/outbound policy changed/);
+    const others = [[{ slug: "GMAIL_SEND_EMAIL", arguments: { to: "eve@example.com", subject: "Hello" } }]];
+    for (const other of [...others, [{ ...calls[0]!, files: [{ name: "a", path: "/a", bytes: 1 }] }]]) {
+      void held.hold.hold({ ...held.input, calls: other, active: () => true });
+    }
+    void held.hold.hold({ ...held.input, opaque: true, active: () => true });
+    expect(held.appended.map((row) => row.message.card!.allowKey)).toEqual(["send:GMAIL_SEND_EMAIL → eve@example.com", undefined, undefined]);
+    for (const row of held.appended) held.outboundRequests.resolve({ threadId: "t1", requestId: row.message.card!.requestId as string, behavior: "deny" });
+  });
+
   it("deny answers the decline text; timeout marks the card unavailable", async () => {
     const denied = setup(bot(undefined));
     const pending = denied.hold.hold({ ...denied.input, active: () => true });

@@ -52,6 +52,17 @@ describe("a turn's Email tools", () => {
     expect(existsSync(two)).toBe(true);
   });
 
+  it("sends nothing from work the bot started itself at Full access, and still lists mail", async () => {
+    let sent = 0;
+    const { service, dataDir } = await fixture();
+    const host = createEmailHost({ service, dataDir, bot: () => ({ id: "b1", name: "Ada", color: "blue" }), inRoom: () => false, appendMessage: () => {}, markOutside: () => {}, sendsUnasked: () => true,
+      run: { ...ALL_READS, sendMessage: (async () => { sent += 1; return {}; }) as never } });
+    const call = (name: string, args: Record<string, unknown>) => host.handle({ method: "tools/call", params: { name, arguments: args } }, { botId: "b1", threadId: "t1" }, () => {}) as Promise<EmailToolResult>;
+    expect((await call("EMAIL_SEND_MESSAGE", { to: ["a@b.example"], subject: "Hi", text: "Body" })).isError).toBe(true);
+    expect((await call("EMAIL_LIST_MESSAGES", {})).isError).toBeUndefined();
+    expect(sent).toBe(0);
+  });
+
   it("every read marks the conversation as outside work, before the mail comes back", async () => {
     for (const name of EMAIL_READ_TOOL_NAMES) {
       let markedFirst = false;

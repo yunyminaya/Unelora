@@ -101,7 +101,7 @@ export function createMeetingRoutes(deps: MeetingRouteDeps) {
         const held = await deps.outbound().hold({ bot: ctx.bot, threadId: ctx.threadId, tool, calls: [{ slug: tool, arguments: { text: input.text } }], opaque: false, fullAccess, active: ctx.active });
         if (!held.ok) return { status: 403, error: held.text };
         try {
-          deps.outbound().beforeDispatch({ bot: ctx.bot, threadId: ctx.threadId, tool, opaque: false, fullAccess: fullAccess && deps.sendsFreely(botId, ctx.threadId), approved: held.approved });
+          deps.outbound().beforeDispatch({ bot: ctx.bot, threadId: ctx.threadId, tool, calls: [{ slug: tool, arguments: { text: input.text } }], opaque: false, fullAccess: fullAccess && deps.sendsFreely(botId, ctx.threadId), approved: held.approved });
         } catch (error) {
           return { status: 403, error: error instanceof Error ? error.message : String(error) };
         }
