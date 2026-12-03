@@ -77,7 +77,11 @@ describe("AG Grid component lifecycle", () => {
     render("copy");
     await vi.waitFor(() => expect(handle.current?.visibleRows().rows).toEqual(rows));
     if (selected) {
-      const cell = host.querySelector<HTMLElement>('.ag-row[row-index="1"] .ag-cell')!;
+      const cell = await vi.waitFor(() => {
+        const found = host.querySelector<HTMLElement>('.ag-row[row-index="1"] .ag-cell');
+        expect(found).not.toBeNull();
+        return found!;
+      });
       flushSync(() => cell.click());
       await vi.waitFor(() => expect(host.querySelector('.ag-row[row-index="1"]')?.getAttribute("aria-selected")).toBe("true"));
     }
