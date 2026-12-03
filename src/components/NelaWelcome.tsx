@@ -12,7 +12,8 @@ import { landInSidebar } from "@/lib/nela-landing";
 import { firstReplyPending } from "@/lib/corner-popup";
 import { launchDialogShown, markLaunchDialog } from "@/lib/launch-dialogs";
 import { welcomeDue, welcomeFinishedThisLaunch, type WelcomeViewer } from "@/lib/onboarding";
-import { useStore, type Bot } from "@/state/store";
+import type { Bot } from "@/state/store";
+import { sameFields, useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { BOT_PROFILE_LIMITS } from "../../shared/bot-profile";
 import { BotAvatar } from "./Avatar";
 import { useAvatarImage } from "./avatar-editing";
@@ -58,26 +59,33 @@ export function teamQuiet(state: { config?: { team?: unknown } | null; bots: Rea
  * question, waits for the first reply (unknown until the bots load), for a launch after the one whose welcome finished, and
  * for a launch the notices queue has not already used. The notices queue asks this too, so the card goes first. */
 export function useNelaWelcomeDue(viewer: WelcomeViewer | null): { bot: Bot | undefined; due: boolean } {
-  const { state } = useStore();
-  const bot = myDefaultBot(state.bots, useViewerEmail());
-  const teamId = state.config?.team?.id ?? null;
+  const viewerEmail = useViewerEmail();
+  const { bot, config, tourOpen, welcomeOpen, firstReply, anyBusy } = useStoreSelector((s) => ({
+    bot: myDefaultBot(s.bots, viewerEmail),
+    config: s.config,
+    tourOpen: s.tourOpen,
+    welcomeOpen: s.welcomeOpen,
+    firstReply: firstReplyPending(s),
+    anyBusy: s.bots.some((candidate) => candidate.busy),
+  }), sameFields);
+  const teamId = config?.team?.id ?? null;
   const teamWelcome = useTeamWelcomeRecord(teamId && viewer?.canSave && invitedToTeam(viewer) ? teamId : null);
   // The app tour runs only when Settings starts it; one never taken does not hold this back.
-  const touring = state.tourOpen;
-  const onboardingDue = !viewer || welcomeDue(state.config, {
+  const touring = tourOpen;
+  const onboardingDue = !viewer || welcomeDue(config, {
     remoteClient: window.ogb?.remoteClient?.active === true, legacyDone: emailGateDone(),
     hosted: viewer.hosted, canSave: viewer.canSave, cloudHome: viewer.cloudHome,
   });
-  const due = Boolean(state.config) && nelaWelcomeDue({ bot, onboardingDue, welcomeOpen: state.welcomeOpen, tourOpen: touring })
-    && firstReplyPending(state) === false && !welcomeFinishedThisLaunch() && launchDialogShown() !== "notices" && !teamQuiet(state, viewer, teamWelcome);
+  const due = Boolean(config) && nelaWelcomeDue({ bot, onboardingDue, welcomeOpen, tourOpen: touring })
+    && firstReply === false && !welcomeFinishedThisLaunch() && launchDialogShown() !== "notices" && !teamQuiet({ config, bots: anyBusy ? [{ busy: true }] : [] }, viewer, teamWelcome);
   return { bot, due };
 }
 
 export function NelaWelcome({ viewer }: { viewer: WelcomeViewer | null }) {
-  const { state } = useStore();
   const { bot, due: ready } = useNelaWelcomeDue(viewer);
   const [shownFor, setShownFor] = useState<string | null>(null);
   const [closed, setClosed] = useState(false);
+  const shown = useStoreSelector((s) => (shownFor && !closed ? s.bots.find((candidate) => candidate.id === shownFor) : undefined));
   const due = !closed && ready;
   useEffect(() => {
     if (!due || !bot) return;
@@ -89,7 +97,6 @@ export function NelaWelcome({ viewer }: { viewer: WelcomeViewer | null }) {
     setWelcomingBot(shownFor);
     return () => setWelcomingBot(null);
   }, [shownFor, closed]);
-  const shown = shownFor && !closed ? state.bots.find((candidate) => candidate.id === shownFor) : undefined;
   if (!shown) return null;
   return createPortal(<NelaWelcomeCard bot={shown} onClose={() => setClosed(true)} />, document.body);
 }
@@ -97,8 +104,9 @@ export function NelaWelcome({ viewer }: { viewer: WelcomeViewer | null }) {
 const LINES = [[Sparkles, "nelaWelcome.line.helper"], [BookOpen, "nelaWelcome.line.knows"], [Wand2, "nelaWelcome.line.setup"], [Crown, "nelaWelcome.line.powers"]] as const;
 
 export function NelaWelcomeCard({ bot, onClose }: { bot: Bot; onClose: () => void }) {
-  const { state, dispatch } = useStore();
-  const lines = state.config?.team ? LINES.filter(([, key]) => key !== "nelaWelcome.line.powers") : LINES;
+  const hasTeam = useStoreSelector((s) => Boolean(s.config?.team));
+  const dispatch = useStoreDispatch();
+  const lines = hasTeam ? LINES.filter(([, key]) => key !== "nelaWelcome.line.powers") : LINES;
   const advanced = useAdvancedMode();
   const reduced = usePrefersReducedMotion();
   const [draft, setDraft] = useState<WelcomeDraft>(() => draftOf(bot));

@@ -12,7 +12,7 @@ set -u
 DIR="${NELA_UPDATE_DIR:-/var/lib/nela/update}"
 INSTALL_DIR="${NELA_INSTALL_DIR:-/opt/unelora}"
 REQUEST="$DIR/request"
-FLOOR=0.0.0
+FLOOR=0.1.193
 VERSION_LABEL=org.opencontainers.image.version
 
 [ -f "$REQUEST" ] || exit 0
