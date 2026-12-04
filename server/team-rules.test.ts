@@ -8,7 +8,7 @@ import type { RequestOutcome } from "./contracts.ts";
 import { createChatToolApproval } from "./drivers/chat-tool-approval.ts";
 import { requiredScope } from "./request-auth.ts";
 import { heldByTeamRule, refusedByTeamRule } from "./team-rules-gate.ts";
-import { bindTeamRules, hostsOf, TeamRules, type TeamRuleInput } from "./team-rules.ts";
+import { bindTeamRules, hostsOf, TeamRules, wildcardMatch, type TeamRuleInput } from "./team-rules.ts";
 
 const folders: string[] = [];
 afterEach(() => {
@@ -28,6 +28,17 @@ function rulesWith(...inputs: TeamRuleInput[]): TeamRules {
 const request = (extra: Record<string, unknown>) => ({ type: "request.opened", threadId: "t1", requestId: "q1", turnId: "u1", tool: "Bash", summary: "", requestType: "permission", ...extra }) as never;
 
 describe("team rules", () => {
+  it("catches a command with extra spaces, and refuses a pattern with too many wildcards", () => {
+    const rules = rulesWith({ name: "Never push", kind: "shell", pattern: "git push", effect: "block" });
+    expect(rules.decide({ tool: "Bash", command: "git   push\torigin main" })?.effect).toBe("block");
+    expect(() => rules.add({ name: "Slow", kind: "shell", pattern: "a*".repeat(20), effect: "block" })).toThrow(/at most 8/);
+    const started = performance.now();
+    rulesWith({ name: "Many", kind: "shell", pattern: "a*a*a*a*a*a*a*b", effect: "block" }).decide({ tool: "Bash", command: "a".repeat(50_000) });
+    expect(performance.now() - started).toBeLessThan(2_000);
+    expect([wildcardMatch("*.acme.com", "mail.acme.com"), wildcardMatch("git*push", "git push"), wildcardMatch("a*b", "ab"), wildcardMatch("", "")]).toEqual([true, true, true, true]);
+    expect([wildcardMatch("*.acme.com", "acme.com"), wildcardMatch("a*b", "abc"), wildcardMatch("abc", "ab"), wildcardMatch("", "x")]).toEqual([false, false, false, false]);
+  });
+
   it("matches shell words, tool names, sites and outbound tools, only for the bots named", () => {
     const rules = rulesWith(
       { name: "No deleting", kind: "shell", pattern: "rm -rf*", effect: "block" },

@@ -13,6 +13,8 @@ import { DATA_DIR } from "./config.ts";
 import { parseJson } from "./schema.ts";
 
 export const TEAM_RULES_MAX = 200;
+export const TEAM_RULE_WILDCARDS = 8;
+const MATCHED_MAX = 8_000;
 export const TEAM_RULE_KINDS = ["shell", "tool", "web", "outbound"] as const;
 export const TEAM_RULE_EFFECTS = ["block", "person", "ask"] as const;
 export type TeamRuleKind = (typeof TEAM_RULE_KINDS)[number];
@@ -22,7 +24,7 @@ const ruleInputSchema = z.object({
   name: z.string().trim().min(1, "give the rule a name").max(100),
   kind: z.enum(TEAM_RULE_KINDS),
   /** shell: words in the command; tool: the tool's name; web: a site's host. `*` matches anything. Empty: every one. */
-  pattern: z.string().trim().max(300).default(""),
+  pattern: z.string().trim().max(300).refine((value) => value.split("*").length - 1 <= TEAM_RULE_WILDCARDS, `use at most ${TEAM_RULE_WILDCARDS} * in a pattern`).default(""),
   effect: z.enum(TEAM_RULE_EFFECTS),
   /** Empty: every bot. */
   bots: z.array(z.string().regex(/^[\w-]{1,128}$/)).max(500).default([]),
@@ -58,9 +60,34 @@ export class TeamRuleError extends Error {
 
 const SEVERITY: Record<TeamRuleEffect, number> = { block: 3, person: 2, ask: 1 };
 
-function glob(pattern: string, anchored: boolean): RegExp {
-  const body = pattern.toLowerCase().split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*");
-  return new RegExp(anchored ? `^${body}$` : body, "s");
+/** `*` matches any run of characters. Linear in the text for each pattern, so no pattern can stall a check. */
+export function wildcardMatch(pattern: string, text: string): boolean {
+  let p = 0;
+  let t = 0;
+  let star = -1;
+  let resume = 0;
+  while (t < text.length) {
+    if (p < pattern.length && pattern[p] === "*") {
+      star = p++;
+      resume = t;
+    } else if (p < pattern.length && pattern[p] === text[t]) {
+      p++;
+      t++;
+    } else if (star >= 0) {
+      p = star + 1;
+      t = ++resume;
+    } else {
+      return false;
+    }
+  }
+  while (p < pattern.length && pattern[p] === "*") p++;
+  return p === pattern.length;
+}
+
+function glob(pattern: string, anchored: boolean): { test(text: string): boolean } {
+  const body = pattern.toLowerCase().replace(/\s+/g, " ").replace(/\*+/g, "*");
+  const whole = anchored ? body : `*${body}*`;
+  return { test: (text) => wildcardMatch(whole, text) };
 }
 
 const URL_IN_TEXT = /\bhttps?:\/\/[^\s"'<>)]+/gi;
@@ -101,7 +128,7 @@ export function ruleMatches(rule: Pick<TeamRule, "kind" | "pattern" | "bots" | "
   switch (rule.kind) {
     case "shell": {
       const command = commandOf(action);
-      return command !== undefined && (!pattern || glob(pattern, false).test(command.toLowerCase()));
+      return command !== undefined && (!pattern || glob(pattern, false).test(command.slice(0, MATCHED_MAX).toLowerCase().replace(/\s+/g, " ")));
     }
     case "tool": {
       if (!pattern) return true;
