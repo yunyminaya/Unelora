@@ -5,6 +5,7 @@ import type { LocaleKey } from "@/locales";
 import { api } from "@/state/store";
 import { SETTINGS_INPUT, SettingRow, SettingsEmptyRow, SettingsField, SettingsGroup, SettingsRows } from "./SettingsPrimitives";
 import { SettingsSkeletonRows } from "./settings/SettingsStates";
+import { Select } from "@/components/Select";
 
 type Kind = "shell" | "tool" | "web" | "outbound";
 type Effect = "block" | "person" | "ask";
@@ -48,17 +49,17 @@ function AddRuleForm({ onAdded }: { onAdded: (rule: TeamRule) => void }) {
         <input className={SETTINGS_INPUT} value={name} maxLength={100} onChange={(event) => setName(event.target.value)} />
       </SettingsField>
       <SettingsField label={t("settings.teamRules.about")}>
-        <select className={SETTINGS_INPUT} value={kind} onChange={(event) => setKind(event.target.value as Kind)}>
+        <Select className={SETTINGS_INPUT} value={kind} onChange={(event) => setKind(event.target.value as Kind)}>
           {KINDS.map((one) => <option key={one} value={one}>{t(kindKey(one))}</option>)}
-        </select>
+        </Select>
       </SettingsField>
       <SettingsField label={t("settings.teamRules.pattern")} hint={t(`settings.teamRules.patternHint.${kind}` as LocaleKey)}>
         <input className={SETTINGS_INPUT} value={pattern} maxLength={300} onChange={(event) => setPattern(event.target.value)} spellCheck={false} />
       </SettingsField>
       <SettingsField label={t("settings.teamRules.then")}>
-        <select className={SETTINGS_INPUT} value={effect} onChange={(event) => setEffect(event.target.value as Effect)}>
+        <Select className={SETTINGS_INPUT} value={effect} onChange={(event) => setEffect(event.target.value as Effect)}>
           {EFFECTS.map((one) => <option key={one} value={one}>{t(effectKey(one))}</option>)}
-        </select>
+        </Select>
       </SettingsField>
       {error && <div role="alert" className="text-[13px] text-danger">{error}</div>}
       <div className="flex justify-end">
