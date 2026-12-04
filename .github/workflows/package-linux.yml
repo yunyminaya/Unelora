@@ -82,6 +82,25 @@ jobs:
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: ${{ !cancelled() }}
         with: { name: linux, path: "release/Unelora-*\nrelease/latest*.yml", retention-days: 14 }
+  kali:
+    needs: linux
+    runs-on: ubuntu-24.04
+    container: kalilinux/kali-rolling
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with: { name: linux, path: linux }
+      - name: Instalar en Kali Linux y abrir
+        run: |
+          set -eu
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y ./linux/Unelora-*-amd64.deb xvfb xauth procps
+          ! ldd /opt/Unelora/unelora | grep "not found"
+          xvfb-run -a /opt/Unelora/unelora --no-sandbox > app.log 2>&1 &
+          sleep 30
+          pgrep -f /opt/Unelora/unelora > /dev/null || { cat app.log; echo "la app se cerro en Kali"; exit 1; }
+          pkill -f /opt/Unelora/unelora || true
   windows:
     runs-on: windows-latest
     timeout-minutes: 45
@@ -167,7 +186,7 @@ jobs:
         with: { name: mac, path: "release/Unelora-*\nrelease/latest*.yml", retention-days: 14 }
   borrador:
     if: github.ref == 'refs/heads/unelora-instaladores'
-    needs: [pruebas, voz, linux, windows, mac]
+    needs: [pruebas, voz, linux, kali, windows, mac]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
