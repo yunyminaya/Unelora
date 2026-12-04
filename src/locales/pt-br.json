@@ -12884,5 +12884,9 @@
   "goalsPage.level.ask": "Pergunta sempre",
   "goalsPage.level.allowed": "Envia o permitido",
   "goalsPage.levelHint": "Vale para apps conectados, a caixa de e-mail própria e o chat de reuniões. Mais frequência gasta mais do seu plano de IA.",
-  "activity.tool.team.goal": "Meta"
+  "activity.tool.team.goal": "Meta",
+  "chat.widget.title": "Visualização interativa do bot",
+  "chat.widget.note": "Visualização interativa. Ela não vê seus dados nem acessa a internet.",
+  "chat.widget.inComposer": "Adicionado à sua mensagem. Revise e toque em Enviar.",
+  "chat.widget.tooBig": "Esta visualização interativa é grande demais para mostrar."
 }
