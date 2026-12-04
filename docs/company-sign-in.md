@@ -28,3 +28,17 @@ nonce, and that the provider vouches for the email address (`email_verified`, or
 result is an ordinary session of this server.
 
 Not on a Cloud home or a hosted workspace: those sign in through their own Admin.
+
+## More providers, and SAML, from Settings
+
+Admins can add providers while the server runs in **Settings → Bots → Company sign-in**: OpenID Connect (issuer,
+client ID and secret) or SAML (the provider's sign-in address and signing certificate). Each provider is for the email
+domains it names, and one domain belongs to one provider. On the pair page a person types their work email, and only
+its domain is sent to pick their company's provider. The provider from `OMB_OIDC_*`, if any, takes every other address.
+
+- A provider can only let in addresses at its own domains, so one company's provider can never vouch for another's
+  people. The sign-in list still decides who gets in and as what.
+- SAML needs the server's public https address. Give the provider the reply address (ACS) and the metadata address
+  shown on the provider's row. Answers must be signed by the pasted certificate, answer a request this server made for
+  this browser in the last 10 minutes, be meant for this server, and are used once.
+- Client secrets stay in `company-providers.json` (mode 600) and are never shown again.
