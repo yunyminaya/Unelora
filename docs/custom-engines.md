@@ -312,5 +312,17 @@ and others ship AG-UI endpoints) joins as a bot with the `agui` driver:
 
 - `config.json` is written with mode 0600; values in `environment` are stored
   as plaintext in that file. Prefer keys scoped to the one engine.
+- An `environment` value can name a secret instead of holding it, so the file
+  keeps no key. It is read each time the engine starts:
+  - `op://<vault>/<item>/<field>`: 1Password, through the `op` CLI signed in
+    on this computer.
+  - `vault://<mount>/<path>#<field>`: a HashiCorp Vault KV v2 secret, with
+    `VAULT_ADDR` (HTTPS) and `VAULT_TOKEN` set on the server.
+  - `aws-sm://<secret-id>` or `aws-sm://<secret-id>#<key>`: AWS Secrets
+    Manager, through the `aws` CLI's own credentials; `key` picks one field of
+    a JSON secret.
+
+  A secret that cannot be read leaves the engine unavailable with the reason,
+  which names the reference and never a value.
 - A typo'd `driver` or invalid `config` never breaks the app: the instance
   shows as unavailable with the reason, and the rest of the fleet loads.
