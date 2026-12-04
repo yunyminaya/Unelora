@@ -360,6 +360,9 @@ export class PhoneLines {
         if (asked.reply !== undefined) call.done = asked.reply;
         else if (asked.failed) call.done = words.busy;
         else if (asked.waiting === "needs_approval") call.done = words.check;
+      }, (error: unknown) => {
+        call.done = words.busy;
+        this.#log(`phone lines: ${error instanceof Error ? error.message : String(error)}`);
       });
       return `<Response><Pause length="1"/><Redirect method="POST">/hooks/twilio/voice/wait</Redirect></Response>`;
     }
@@ -394,12 +397,14 @@ export class PhoneLines {
     const account = this.#state.account;
     if (req.method !== "POST" || !account) return answer(404);
     if (!/^application\/x-www-form-urlencoded\b/i.test(String(req.headers["content-type"] ?? ""))) return answer(415);
-    let raw = "";
-    for await (const chunk of req) {
-      raw += chunk;
-      if (raw.length > BODY_MAX) return answer(413);
+    const chunks: Buffer[] = [];
+    let size = 0;
+    for await (const chunk of req as AsyncIterable<Buffer>) {
+      size += chunk.length;
+      if (size > BODY_MAX) return answer(413);
+      chunks.push(chunk);
     }
-    const fields = new URLSearchParams(raw);
+    const fields = new URLSearchParams(Buffer.concat(chunks).toString("utf8"));
     const signed = `${this.#o.hooksBaseUrl().replace(/\/+$/, "")}${path}${url.search}`;
     if (!signatureValid(account.token, signed, fields, req.headers["x-twilio-signature"] as string | undefined)) return answer(403);
     if (fields.get("AccountSid") !== account.sid) return answer(403);

@@ -19,7 +19,7 @@ const LINE = "+15550000000";
 const folders: string[] = [];
 afterEach(() => { for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true }); });
 
-function world(options: { reply?: BotApiReply | { error: string }; status?: number; hooks?: string; laterReply?: string } = {}) {
+function world(options: { reply?: BotApiReply | { error: string }; status?: number; hooks?: string; laterReply?: string; askFails?: boolean } = {}) {
   const twilio: Array<{ url: string; form: URLSearchParams | null }> = [];
   const asked: Array<{ botId: string; message: string; thread?: string }> = [];
   const fetchImpl = (async (input: string | URL, init?: RequestInit) => {
@@ -36,6 +36,7 @@ function world(options: { reply?: BotApiReply | { error: string }; status?: numb
   const bots: OutsideBot = {
     ask: async (botId, message, thread) => {
       asked.push({ botId, message, thread });
+      if (options.askFails) throw new Error("engine crashed");
       return { status: options.status ?? 200, body: options.reply ?? { reply: "Abrimos a las 9 & cerramos a las 5", thread: "th1" } };
     },
     read: (_botId, thread) => (++reads > 1 && options.laterReply ? { reply: options.laterReply, thread } : { thread, status: "working" }),
@@ -47,9 +48,10 @@ function world(options: { reply?: BotApiReply | { error: string }; status?: numb
   return { lines, twilio, asked, file };
 }
 
-async function hook(lines: PhoneLines, path: string, fields: Record<string, string>, signature?: string): Promise<{ status: number; body: string }> {
+async function hook(lines: PhoneLines, path: string, fields: Record<string, string>, signature?: string, splitAt?: number): Promise<{ status: number; body: string }> {
   const body = new URLSearchParams(fields);
-  const req = Readable.from([body.toString()]) as unknown as IncomingMessage;
+  const bytes = Buffer.from(body.toString());
+  const req = Readable.from(splitAt === undefined ? [bytes] : [bytes.subarray(0, splitAt), bytes.subarray(splitAt)]) as unknown as IncomingMessage;
   Object.assign(req, { method: "POST", url: path, headers: { "content-type": "application/x-www-form-urlencoded", host: "evil.example",
     "x-twilio-signature": signature ?? twilioSignature(TOKEN, `${HOOKS}${path}`, body) } });
   let status = 0;
@@ -151,6 +153,24 @@ describe("phone lines", () => {
     }
     expect(body).toContain("Abrimos &lt;a las 9");
     expect(body).toContain("<Gather input=\"speech\"");
+  });
+
+  it("tells a caller the line is busy when the bot fails, instead of leaving the failure unhandled", async () => {
+    const { lines } = await connected({ askFails: true });
+    const call = (path: string, extra: Record<string, string> = {}) => hook(lines, path, { AccountSid: SID, CallSid: CALL, From: "+15551112222", To: LINE, ...extra });
+    expect((await call("/hooks/twilio/voice/heard", { SpeechResult: "hola" })).body).toContain("/hooks/twilio/voice/wait");
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect((await call("/hooks/twilio/voice/wait")).body).toContain("ahora no puedo responder");
+  });
+
+  it("reads a signed body that arrives split across chunks", async () => {
+    const { lines, asked } = await connected();
+    const fields = sms("+15551112222", "¿Qué día abren?");
+    const raw = Buffer.from(new URLSearchParams(fields).toString());
+    const split = raw.indexOf("%C3") >= 0 ? raw.indexOf("%C3") + 2 : 10;
+    expect((await hook(lines, "/hooks/twilio/sms", fields, undefined, split)).status).toBe(200);
+    await lines.settled();
+    expect(asked.at(-1)?.message).toBe("¿Qué día abren?");
   });
 
   it("releases a number, and disconnecting forgets the account and every line", async () => {
