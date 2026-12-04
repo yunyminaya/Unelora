@@ -12482,5 +12482,6 @@
   "keys.vps.servers.editIn": "在「裝置」中編輯 {name}",
   "keys.vps.field.sshSettingsName": "SSH 設定中的名稱",
   "keys.vps.field.inherited": "{value}（預設）",
-  "publishedApps.access.owner": "僅限你自己"
+  "publishedApps.access.owner": "僅限你自己",
+  "settings.teamRules.title": "團隊規則"
 }
