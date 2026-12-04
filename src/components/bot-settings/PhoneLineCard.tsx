@@ -20,6 +20,11 @@ interface TwilioNumber { sid: string; number: string; name: string; botId: strin
 const buttonCls = "rounded-lg bg-control px-3 py-1.5 text-[13px] text-ink hover:bg-raised-hover disabled:cursor-not-allowed disabled:opacity-50";
 
 /** The numbers typed one per line or separated by commas; "anyone" when the box is left empty. */
+
+export function phoneLinesView(loaded: unknown): PhoneLinesView | null {
+  const view = loaded as Partial<PhoneLinesView> | null;
+  return view && typeof view.connected === "boolean" && Array.isArray(view.lines) ? view as PhoneLinesView : null;
+}
 export function allowedNumbers(text: string): "anyone" | string[] {
   const numbers = text.split(/[\s,;]+/).map((one) => one.replace(/[^\d+]/g, "")).filter(Boolean);
   return numbers.length === 0 ? "anyone" : [...new Set(numbers)];
@@ -42,14 +47,18 @@ export function PhoneLineCard({ bot, className }: { bot: Pick<Bot, "id" | "name"
 
   useEffect(() => {
     let cancelled = false;
-    api<PhoneLinesView>("/api/phone-lines").then((loaded) => { if (!cancelled) setView(loaded); }).catch(() => { if (!cancelled) setHidden(true); });
+    api<unknown>("/api/phone-lines").then((loaded) => {
+      if (cancelled) return;
+      const shown = phoneLinesView(loaded);
+      if (shown) setView(shown); else setHidden(true);
+    }).catch(() => { if (!cancelled) setHidden(true); });
     return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
     if (!view?.connected) { setNumbers(null); return; }
     let cancelled = false;
-    api<{ numbers: TwilioNumber[] }>("/api/phone-lines/numbers").then((loaded) => { if (!cancelled) setNumbers(loaded.numbers); })
+    api<{ numbers?: unknown }>("/api/phone-lines/numbers").then((loaded) => { if (!cancelled) setNumbers(Array.isArray(loaded?.numbers) ? loaded.numbers as TwilioNumber[] : []); })
       .catch((failure: unknown) => { if (!cancelled) setError(failure instanceof Error ? failure.message : t("phoneLine.error")); });
     return () => { cancelled = true; };
   }, [view]);
@@ -59,7 +68,8 @@ export function PhoneLineCard({ bot, className }: { bot: Pick<Bot, "id" | "name"
     setError(null);
     try {
       await request();
-      setView(await api<PhoneLinesView>("/api/phone-lines"));
+      const shown = phoneLinesView(await api<unknown>("/api/phone-lines"));
+      if (shown) setView(shown); else setHidden(true);
     } catch (failure) {
       setError(failure instanceof Error && failure.message ? failure.message : t("phoneLine.error"));
     } finally {
