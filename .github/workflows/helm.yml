@@ -1,0 +1,70 @@
+name: Helm chart
+
+# deploy/helm/unelora on a kind cluster: lint, render with and without an ingress, install the published server image,
+# wait for the server to answer its health check through Caddy, write to the volume, restart the pod and read it back.
+on:
+  pull_request:
+    paths:
+      - deploy/helm/**
+      - deploy/local/Caddyfile
+      - .github/workflows/helm.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: helm-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kind:
+    name: install on kind
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The chart's Caddyfile is the Docker install's
+        run: cmp deploy/helm/unelora/files/Caddyfile deploy/local/Caddyfile
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          cluster_name: unelora
+      - name: Lint and render
+        run: |
+          helm lint deploy/helm/unelora
+          helm template t deploy/helm/unelora > /tmp/plain.yaml
+          helm template t deploy/helm/unelora --set ingress.enabled=true --set ingress.host=unelora.example.com --set licenseKey=fixture > /tmp/ingress.yaml
+          grep -q "kind: Ingress" /tmp/ingress.yaml
+          grep -q "OMB_PUBLIC_URL, value: \"https://unelora.example.com\"" /tmp/ingress.yaml
+          ! grep -q "kind: Ingress" /tmp/plain.yaml
+          if helm template t deploy/helm/unelora --set ingress.enabled=true >/dev/null 2>&1; then echo "an ingress without a host rendered"; exit 1; fi
+          if helm template t deploy/helm/unelora --set botBox.required=true >/dev/null 2>&1; then echo "a required sandbox without a seccomp profile rendered"; exit 1; fi
+      - name: Install
+        run: |
+          helm install t deploy/helm/unelora --set persistence.size=5Gi --set resources.requests.memory=1Gi --set resources.requests.cpu=250m --wait --timeout 20m
+          kubectl get pods -o wide
+      - name: The server answers through Caddy
+        run: |
+          kubectl port-forward svc/t-unelora 8080:80 >/tmp/pf.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8080/api/health | grep -q unelora && break; sleep 2; done
+          curl -sf http://127.0.0.1:8080/api/health | grep -q unelora
+      - name: Locked down
+        run: |
+          pod=$(kubectl get pod t-unelora-0 -o json)
+          test "$(echo "$pod" | jq -r .spec.automountServiceAccountToken)" = false
+          test "$(echo "$pod" | jq -r '[.spec.containers[].securityContext.runAsNonRoot] | all')" = true
+          test "$(echo "$pod" | jq -r '[.spec.containers[].securityContext.capabilities.add // [] | length] | add')" = 0
+          ! kubectl exec t-unelora-0 -c unelora -- test -e /var/run/secrets/kubernetes.io/serviceaccount/token
+      - name: The data survives a restart
+        run: |
+          kubectl exec t-unelora-0 -c unelora -- sh -c 'echo kept > /data/k8s-marker'
+          kubectl delete pod t-unelora-0 --wait
+          kubectl wait --for=condition=Ready pod/t-unelora-0 --timeout=15m
+          test "$(kubectl exec t-unelora-0 -c unelora -- cat /data/k8s-marker)" = kept
+      - name: What went wrong
+        if: failure()
+        run: |
+          kubectl describe pods || true
+          kubectl logs t-unelora-0 -c unelora --tail=200 || true
+          kubectl logs t-unelora-0 -c caddy --tail=100 || true
