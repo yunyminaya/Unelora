@@ -48,6 +48,13 @@ describe("KeepGoing", () => {
     expect(keepGoing.note("t1", "   ")).toBe(EMPTY_REPLY_NOTE);
     expect(keepGoing.note("t1", "Listo: el video está en video.mp4.")).toBeUndefined();
   });
+
+  it("adds nothing to a turn something else sends on", () => {
+    const keepGoing = new KeepGoing();
+    keepGoing.sawTool("t1", "TodoWrite", "- [ ] publicar");
+    expect(keepGoing.note("t1", "Todavía no he terminado el video.", true)).toBeUndefined();
+    expect(keepGoing.note("t1", "Ya está.")).toContain('"publicar"');
+  });
 });
 
 describe("KeepGoing with a checklist", () => {

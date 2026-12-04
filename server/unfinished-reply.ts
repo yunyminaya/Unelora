@@ -44,7 +44,13 @@ export class KeepGoing {
     else this.#stepsLeft.delete(threadId);
   }
 
-  note(threadId: string, reply: string | undefined): string | undefined {
+  /** `held` is a turn something else sends on (a goal, or messages the person queued): its state is dropped and nothing is added. */
+  note(threadId: string, reply: string | undefined, held = false): string | undefined {
+    if (held) {
+      this.#inARow.delete(threadId);
+      this.#usedTools.delete(threadId);
+      return undefined;
+    }
     const steps = this.#stepsLeft.get(threadId);
     const text = reply?.trim() ?? "";
     const usedTools = this.#usedTools.delete(threadId);
