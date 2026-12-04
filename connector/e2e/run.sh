@@ -164,7 +164,7 @@ done
 expect '.result.home.state == "running" and .result.home.health.ok' "$(job status '{}')" "the home after a SIGKILL"
 docker logs unelora-connector >"$OUT/connector.log" 2>&1
 grep -q "the home stopped on its own (exit 137); starting it again" "$OUT/connector.log" || fail "the connector did not start the killed home again"
-grep -q "cleared the data-directory lease records a stopped home left" "$OUT/connector.log" || fail "the connector did not clear the lease the killed home left"
+if grep -q "cleared the data-directory lease records a stopped home left" "$OUT/connector.log"; then fail "the connector cleared a lease this home's image clears itself"; fi
 [ "$(docker exec -u vela nela-home cat /data/e2e-marker)" = kept ] || fail "the data did not survive the kill"
 
 step "an update forced to fail rolls back: the previous image, and the data as it was"
