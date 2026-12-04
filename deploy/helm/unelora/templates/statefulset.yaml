@@ -17,9 +17,16 @@ spec:
         checksum/caddy: {{ .Files.Get "files/Caddyfile" | sha256sum }}
     spec:
       shareProcessNamespace: false
+      # Bots run commands in this pod: no Kubernetes API token for them to find.
+      automountServiceAccountToken: false
+      enableServiceLinks: false
       securityContext:
         fsGroup: 1001
         fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: { type: RuntimeDefault }
+        # Caddy listens on port 80 as the server's own user, with no capability, and reaches its owner-only socket.
+        sysctls:
+          - { name: net.ipv4.ip_unprivileged_port_start, value: "0" }
       terminationGracePeriodSeconds: 60
       {{- with .Values.nodeSelector }}
       nodeSelector: {{- toYaml . | nindent 8 }}
@@ -90,17 +97,23 @@ spec:
             - { name: OMB_TRUSTED_PROXY_CIDRS, value: "127.0.0.1/32" }
             {{- end }}
           securityContext:
+            runAsUser: 1001
+            runAsGroup: 1001
+            runAsNonRoot: true
             allowPrivilegeEscalation: false
-            # Root without DAC_OVERRIDE cannot open the server's owner-only socket; Docker's Caddy has it by default.
-            capabilities: { drop: ["ALL"], add: ["NET_BIND_SERVICE", "DAC_OVERRIDE"] }
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
           volumeMounts:
             - { name: edge, mountPath: /run/unelora }
-            - { name: caddy, mountPath: /etc/caddy }
+            - { name: caddy, mountPath: /etc/caddy, readOnly: true }
+            - { name: caddy-state, mountPath: /data }
+            - { name: caddy-state, mountPath: /config, subPath: config }
           readinessProbe:
             exec: { command: ["sh", "-c", "test -S /run/unelora/http.sock"] }
             periodSeconds: 5
       volumes:
         - { name: edge, emptyDir: {} }
+        - { name: caddy-state, emptyDir: { sizeLimit: 64Mi } }
         - { name: shm, emptyDir: { medium: Memory, sizeLimit: 512Mi } }
         - name: caddy
           configMap: { name: {{ include "unelora.name" . }}-caddy }

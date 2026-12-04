@@ -25,3 +25,14 @@ kubectl exec -it unelora-unelora-0 -c unelora -- unelora pair
 
 The chart is checked on every change by `.github/workflows/helm.yml`: it installs on a kind cluster, waits for the
 health check through Caddy, and checks that the data survives the pod being replaced.
+
+## Security
+
+- Both containers run as the unprivileged user 1001 with every capability dropped, no privilege escalation and the
+  runtime's default seccomp profile; Caddy's filesystem is read-only. Caddy binds port 80 through the pod's
+  `net.ipv4.ip_unprivileged_port_start` sysctl instead of a capability.
+- The pod gets no Kubernetes API token (`automountServiceAccountToken: false`) and no service environment variables:
+  bots run commands in it and must not reach the cluster.
+- `ingress.trustedProxyCidrs` should be the narrowest range your ingress controller connects from; anything in it may
+  claim HTTPS. Add a NetworkPolicy that admits traffic to the pod only from the ingress controller.
+- Prefer `existingLicenseSecret` to putting the licence in values files that end up in git.

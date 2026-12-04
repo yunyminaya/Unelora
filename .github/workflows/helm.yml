@@ -49,6 +49,13 @@ jobs:
           kubectl port-forward svc/t-unelora 8080:80 >/tmp/pf.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8080/api/health | grep -q unelora && break; sleep 2; done
           curl -sf http://127.0.0.1:8080/api/health | grep -q unelora
+      - name: Locked down
+        run: |
+          pod=$(kubectl get pod t-unelora-0 -o json)
+          test "$(echo "$pod" | jq -r .spec.automountServiceAccountToken)" = false
+          test "$(echo "$pod" | jq -r '[.spec.containers[].securityContext.runAsNonRoot] | all')" = true
+          test "$(echo "$pod" | jq -r '[.spec.containers[].securityContext.capabilities.add // [] | length] | add')" = 0
+          ! kubectl exec t-unelora-0 -c unelora -- test -e /var/run/secrets/kubernetes.io/serviceaccount/token
       - name: The data survives a restart
         run: |
           kubectl exec t-unelora-0 -c unelora -- sh -c 'echo kept > /data/k8s-marker'
