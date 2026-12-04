@@ -160,6 +160,17 @@ from the card, or the server's address and the bot id) and the key.
   can't be reached, the key is wrong (make a new one there and save it again),
   the call was refused, the server is busy, or the address isn't a Bot API.
 - **Remove** asks first, then forgets the key.
+- **Add several at once** takes a pasted list, one bot per line: its name, its whole Bot API address and its key,
+  separated by commas, up to 100 lines at a time and 1,000 teammates in all, on as many servers as they run on. Every
+  line is checked as one added alone would be, and nothing is saved unless all of them pass; a problem names its line.
+- **Test all** checks every saved key, eight servers at a time, and lists the ones that didn't answer.
+
+What keeps the link between your servers from being read, faked or taken over: over the internet it is only https,
+so the other server's certificate is checked and the traffic is encrypted; every connection, also each one after a DNS
+change, is refused when the name points at a link-local, metadata or reserved address; the key goes only to the saved
+address, never through a redirect; each key is for one bot alone, so one leaked key reaches that bot only, and making
+a new one there and removing the old teammate here ends it; and only the owner and admins can see, add, test or remove
+teammates.
 
 Your bots then see it in `list_bots` as `remote-<id>`, on another server, and
 hand it work with `coordinate_bots`, by that id or its name (a bot on this

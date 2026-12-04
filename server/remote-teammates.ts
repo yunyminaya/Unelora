@@ -17,7 +17,9 @@ import { DATA_DIR } from "./config.ts";
 import { clip } from "./host/text-clip.ts";
 import { parseJson } from "./schema.ts";
 
-export const MAX_REMOTE_TEAMMATES = 50;
+export const MAX_REMOTE_TEAMMATES = 1_000;
+/** One paste of several bots, on as many servers as they run on. */
+export const MAX_TEAMMATES_PER_ADD = 100;
 /** The Bot API's wait is at most 300 s; past that plus this margin the other server isn't answering. */
 const MAX_WAIT_S = 300;
 const CALL_MARGIN_MS = 15_000;
@@ -171,15 +173,35 @@ export class RemoteTeammates {
   }
 
   add(input: z.input<typeof remoteTeammateInputSchema>): RemoteTeammateView {
+    return this.addMany([input])[0]!;
+  }
+
+  /** Saves every one or none: each is checked as one added alone would be, and a problem names the line it is on. */
+  addMany(inputs: unknown[]): RemoteTeammateView[] {
     this.assertWritable();
-    const parsed = remoteTeammateInputSchema.safeParse(input);
-    if (!parsed.success) throw new RemoteTeammateError(parsed.error.issues[0]?.message ?? "invalid teammate", 400);
-    const { base, botId } = remoteAddress(parsed.data.address, parsed.data.botId);
-    if (this.teammates.some((teammate) => teammate.base === base && teammate.botId === botId)) throw new RemoteTeammateError("that bot is already a teammate", 409);
-    if (this.teammates.length >= MAX_REMOTE_TEAMMATES) throw new RemoteTeammateError(`at most ${MAX_REMOTE_TEAMMATES} teammates on other servers`, 400);
-    const record: RemoteTeammate = { id: randomUUID(), name: parsed.data.name, base, botId, key: parsed.data.key, createdAt: this.now() };
-    this.save([...this.teammates, record]);
-    return view(record);
+    if (inputs.length === 0) throw new RemoteTeammateError("give at least one teammate", 400);
+    if (inputs.length > MAX_TEAMMATES_PER_ADD) throw new RemoteTeammateError(`add at most ${MAX_TEAMMATES_PER_ADD} teammates at a time`, 400);
+    if (this.teammates.length + inputs.length > MAX_REMOTE_TEAMMATES) throw new RemoteTeammateError(`at most ${MAX_REMOTE_TEAMMATES} teammates on other servers`, 400);
+    const several = inputs.length > 1;
+    const records: RemoteTeammate[] = [];
+    inputs.forEach((input, index) => {
+      const where = several ? `line ${index + 1}: ` : "";
+      const parsed = remoteTeammateInputSchema.safeParse(input);
+      if (!parsed.success) throw new RemoteTeammateError(`${where}${parsed.error.issues[0]?.message ?? "invalid teammate"}`, 400);
+      let named: { base: string; botId: string };
+      try {
+        named = remoteAddress(parsed.data.address, parsed.data.botId);
+      } catch (error) {
+        if (error instanceof RemoteTeammateError) throw new RemoteTeammateError(`${where}${error.message}`, error.status);
+        throw error;
+      }
+      const same = (teammate: RemoteTeammate) => teammate.base === named.base && teammate.botId === named.botId;
+      if (this.teammates.some(same)) throw new RemoteTeammateError(`${where}that bot is already a teammate`, 409);
+      if (records.some(same)) throw new RemoteTeammateError(`${where}that bot is listed twice`, 409);
+      records.push({ id: randomUUID(), name: parsed.data.name, base: named.base, botId: named.botId, key: parsed.data.key, createdAt: this.now() });
+    });
+    this.save([...this.teammates, ...records]);
+    return records.map(view);
   }
 
   remove(id: string): boolean {

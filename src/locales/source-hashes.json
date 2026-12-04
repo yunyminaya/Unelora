@@ -4686,7 +4686,17 @@
       "limits.chatGptPlanUsageLink": "b253cefe1e12cf55a273a010177fd46c9126e7fca874ebf6a22d205aa0224755",
       "task.mainThread": "eb814be3ca3b78c0734c560518be2a03e8d8f6e7e26447224cc7c7b105e1193e",
       "grokMove.connector.title": "bdf4df4b0fa9430dec773a712ee21b691283d6752ae2c891f484a5e511965d24",
-      "serverError.auth.browserNotSignedIn": "8d28a96e19d78586c69a3ad873c480909d25825bc06dc87be9b85e6fe8cd6d57"
+      "serverError.auth.browserNotSignedIn": "8d28a96e19d78586c69a3ad873c480909d25825bc06dc87be9b85e6fe8cd6d57",
+      "settings.remoteTeammates.addMany": "594f7df6bddff5aa99d6ca5e8d4be0cd2a094fa44478674fb9d2b184123883f3",
+      "settings.remoteTeammates.addManyLine": "40e0b61530097b1b0eac0f72d00ae186561983ba64aef0ae60685af59dbf3769",
+      "settings.remoteTeammates.addManyButton": "27f2ffab45f632b66484636dbfa59c1b165f258fc3b59a82b97b01f45569f344",
+      "settings.remoteTeammates.addManySave": "f0a1581b60978b57a0bf885fd2c69b853253c7b50c474f08066c3a1a0401e879",
+      "settings.remoteTeammates.addedMany": "2e203936a3b0aa6c0e1a2beb31ae3bcf2f5bc7042c84dfea97d42d94fd04948d",
+      "settings.remoteTeammates.badLine": "24451c6c404895e0c473150f91587ecafba0271750d2a99403bc36285063c14a",
+      "settings.remoteTeammates.checkAll": "5c1100ab5eaba654a20855c29f1b0ca6c3ec6881d912729c5fadb5272e00131e",
+      "settings.remoteTeammates.checkAllButton": "e6e283499c38fe99f6be838c867490b1751604d2a2ad517dbd30e50186c2c6b7",
+      "settings.remoteTeammates.checkedAll": "cdab844b17ec34384a727cad8766fe5303cccfb8ee5a33d3208e79487403f717",
+      "settings.remoteTeammates.checkedAllFailed": "153b37ea69009802ff78de3023d5d9b91dc08185a34d52fb975bd9ce8b769a81"
     },
     "es": {
       "connectedWorkspaces.localTitle": "7d6deafeab011d734c3fdd1bfd6f69544fbb746a004019269bdb48544b01164b",
@@ -17574,7 +17584,17 @@
       "goalsPage.start": "e4bb9f1ece9af9264a3b9e3913bbdb2cf497457167b14ced5f85688bfde74644",
       "goalsPage.plan": "fa8ed0bdabdd6bcb1c0746f1d3e15212f7f3439d74339fbaaf16c60c0a80fb8e",
       "goalsPage.step.checked": "0efd92a335901ac94506bfeaba5a3fbf993dcb9335dd4526ca22389fa8604803",
-      "goalsPage.step.failed": "54a3e923b9f488371102c3d228e9ed6f44ffdac85d577f6d3580bd48051dcec3"
+      "goalsPage.step.failed": "54a3e923b9f488371102c3d228e9ed6f44ffdac85d577f6d3580bd48051dcec3",
+      "settings.remoteTeammates.addMany": "594f7df6bddff5aa99d6ca5e8d4be0cd2a094fa44478674fb9d2b184123883f3",
+      "settings.remoteTeammates.addManyLine": "40e0b61530097b1b0eac0f72d00ae186561983ba64aef0ae60685af59dbf3769",
+      "settings.remoteTeammates.addManyButton": "27f2ffab45f632b66484636dbfa59c1b165f258fc3b59a82b97b01f45569f344",
+      "settings.remoteTeammates.addManySave": "f0a1581b60978b57a0bf885fd2c69b853253c7b50c474f08066c3a1a0401e879",
+      "settings.remoteTeammates.addedMany": "2e203936a3b0aa6c0e1a2beb31ae3bcf2f5bc7042c84dfea97d42d94fd04948d",
+      "settings.remoteTeammates.badLine": "24451c6c404895e0c473150f91587ecafba0271750d2a99403bc36285063c14a",
+      "settings.remoteTeammates.checkAll": "5c1100ab5eaba654a20855c29f1b0ca6c3ec6881d912729c5fadb5272e00131e",
+      "settings.remoteTeammates.checkAllButton": "e6e283499c38fe99f6be838c867490b1751604d2a2ad517dbd30e50186c2c6b7",
+      "settings.remoteTeammates.checkedAll": "cdab844b17ec34384a727cad8766fe5303cccfb8ee5a33d3208e79487403f717",
+      "settings.remoteTeammates.checkedAllFailed": "153b37ea69009802ff78de3023d5d9b91dc08185a34d52fb975bd9ce8b769a81"
     },
     "fr": {
       "decider.jobs.turnEffort": "8b804811264677dfc4654be1b156c2a87f82826a816ab6c78b6a585c7b836875",
@@ -47230,7 +47250,17 @@
       "goalsPage.start": "e4bb9f1ece9af9264a3b9e3913bbdb2cf497457167b14ced5f85688bfde74644",
       "goalsPage.plan": "fa8ed0bdabdd6bcb1c0746f1d3e15212f7f3439d74339fbaaf16c60c0a80fb8e",
       "goalsPage.step.checked": "0efd92a335901ac94506bfeaba5a3fbf993dcb9335dd4526ca22389fa8604803",
-      "goalsPage.step.failed": "54a3e923b9f488371102c3d228e9ed6f44ffdac85d577f6d3580bd48051dcec3"
+      "goalsPage.step.failed": "54a3e923b9f488371102c3d228e9ed6f44ffdac85d577f6d3580bd48051dcec3",
+      "settings.remoteTeammates.addMany": "594f7df6bddff5aa99d6ca5e8d4be0cd2a094fa44478674fb9d2b184123883f3",
+      "settings.remoteTeammates.addManyLine": "40e0b61530097b1b0eac0f72d00ae186561983ba64aef0ae60685af59dbf3769",
+      "settings.remoteTeammates.addManyButton": "27f2ffab45f632b66484636dbfa59c1b165f258fc3b59a82b97b01f45569f344",
+      "settings.remoteTeammates.addManySave": "f0a1581b60978b57a0bf885fd2c69b853253c7b50c474f08066c3a1a0401e879",
+      "settings.remoteTeammates.addedMany": "2e203936a3b0aa6c0e1a2beb31ae3bcf2f5bc7042c84dfea97d42d94fd04948d",
+      "settings.remoteTeammates.badLine": "24451c6c404895e0c473150f91587ecafba0271750d2a99403bc36285063c14a",
+      "settings.remoteTeammates.checkAll": "5c1100ab5eaba654a20855c29f1b0ca6c3ec6881d912729c5fadb5272e00131e",
+      "settings.remoteTeammates.checkAllButton": "e6e283499c38fe99f6be838c867490b1751604d2a2ad517dbd30e50186c2c6b7",
+      "settings.remoteTeammates.checkedAll": "cdab844b17ec34384a727cad8766fe5303cccfb8ee5a33d3208e79487403f717",
+      "settings.remoteTeammates.checkedAllFailed": "153b37ea69009802ff78de3023d5d9b91dc08185a34d52fb975bd9ce8b769a81"
     },
     "zh": {
       "decider.jobs.turnEffort": "8b804811264677dfc4654be1b156c2a87f82826a816ab6c78b6a585c7b836875",
@@ -59602,7 +59632,17 @@
       "call.turns.stopReading": "78be99f18a5ca21d397668fa2ec4159239eb2460cc4e1135ace8f68cc69d27ec",
       "grokMove.connector.title": "bdf4df4b0fa9430dec773a712ee21b691283d6752ae2c891f484a5e511965d24",
       "grokMove.connect.where": "b0bc345e2540f4970ca133e250ce89f701342b3bfc199277d3c7d0b62cc0396e",
-      "grokMove.connect.addBot": "781eb97876bbedea855d2e290d87f31198e553188e5d19858807612ea2e2b46b"
+      "grokMove.connect.addBot": "781eb97876bbedea855d2e290d87f31198e553188e5d19858807612ea2e2b46b",
+      "settings.remoteTeammates.addMany": "594f7df6bddff5aa99d6ca5e8d4be0cd2a094fa44478674fb9d2b184123883f3",
+      "settings.remoteTeammates.addManyLine": "40e0b61530097b1b0eac0f72d00ae186561983ba64aef0ae60685af59dbf3769",
+      "settings.remoteTeammates.addManyButton": "27f2ffab45f632b66484636dbfa59c1b165f258fc3b59a82b97b01f45569f344",
+      "settings.remoteTeammates.addManySave": "f0a1581b60978b57a0bf885fd2c69b853253c7b50c474f08066c3a1a0401e879",
+      "settings.remoteTeammates.addedMany": "2e203936a3b0aa6c0e1a2beb31ae3bcf2f5bc7042c84dfea97d42d94fd04948d",
+      "settings.remoteTeammates.badLine": "24451c6c404895e0c473150f91587ecafba0271750d2a99403bc36285063c14a",
+      "settings.remoteTeammates.checkAll": "5c1100ab5eaba654a20855c29f1b0ca6c3ec6881d912729c5fadb5272e00131e",
+      "settings.remoteTeammates.checkAllButton": "e6e283499c38fe99f6be838c867490b1751604d2a2ad517dbd30e50186c2c6b7",
+      "settings.remoteTeammates.checkedAll": "cdab844b17ec34384a727cad8766fe5303cccfb8ee5a33d3208e79487403f717",
+      "settings.remoteTeammates.checkedAllFailed": "153b37ea69009802ff78de3023d5d9b91dc08185a34d52fb975bd9ce8b769a81"
     },
     "zh-tw": {
       "decider.jobs.turnEffort": "8b804811264677dfc4654be1b156c2a87f82826a816ab6c78b6a585c7b836875",
@@ -72088,7 +72128,17 @@
       "call.turns.stopReading": "78be99f18a5ca21d397668fa2ec4159239eb2460cc4e1135ace8f68cc69d27ec",
       "grokMove.connector.title": "bdf4df4b0fa9430dec773a712ee21b691283d6752ae2c891f484a5e511965d24",
       "grokMove.connect.where": "b0bc345e2540f4970ca133e250ce89f701342b3bfc199277d3c7d0b62cc0396e",
-      "grokMove.connect.addBot": "781eb97876bbedea855d2e290d87f31198e553188e5d19858807612ea2e2b46b"
+      "grokMove.connect.addBot": "781eb97876bbedea855d2e290d87f31198e553188e5d19858807612ea2e2b46b",
+      "settings.remoteTeammates.addMany": "594f7df6bddff5aa99d6ca5e8d4be0cd2a094fa44478674fb9d2b184123883f3",
+      "settings.remoteTeammates.addManyLine": "40e0b61530097b1b0eac0f72d00ae186561983ba64aef0ae60685af59dbf3769",
+      "settings.remoteTeammates.addManyButton": "27f2ffab45f632b66484636dbfa59c1b165f258fc3b59a82b97b01f45569f344",
+      "settings.remoteTeammates.addManySave": "f0a1581b60978b57a0bf885fd2c69b853253c7b50c474f08066c3a1a0401e879",
+      "settings.remoteTeammates.addedMany": "2e203936a3b0aa6c0e1a2beb31ae3bcf2f5bc7042c84dfea97d42d94fd04948d",
+      "settings.remoteTeammates.badLine": "24451c6c404895e0c473150f91587ecafba0271750d2a99403bc36285063c14a",
+      "settings.remoteTeammates.checkAll": "5c1100ab5eaba654a20855c29f1b0ca6c3ec6881d912729c5fadb5272e00131e",
+      "settings.remoteTeammates.checkAllButton": "e6e283499c38fe99f6be838c867490b1751604d2a2ad517dbd30e50186c2c6b7",
+      "settings.remoteTeammates.checkedAll": "cdab844b17ec34384a727cad8766fe5303cccfb8ee5a33d3208e79487403f717",
+      "settings.remoteTeammates.checkedAllFailed": "153b37ea69009802ff78de3023d5d9b91dc08185a34d52fb975bd9ce8b769a81"
     },
     "uk": {
       "decider.jobs.turnEffort": "8b804811264677dfc4654be1b156c2a87f82826a816ab6c78b6a585c7b836875",
@@ -117298,7 +117348,17 @@
       "grokMove.connect.where": "b0bc345e2540f4970ca133e250ce89f701342b3bfc199277d3c7d0b62cc0396e",
       "grokMove.connect.addBot": "781eb97876bbedea855d2e290d87f31198e553188e5d19858807612ea2e2b46b",
       "serverError.auth.browserNotSignedIn": "8d28a96e19d78586c69a3ad873c480909d25825bc06dc87be9b85e6fe8cd6d57",
-      "serverError.seats.full": "cd8dd8f900361f6ee07b80880d69e903ffec99cee45c2d1e21419bc9ba2bb918"
+      "serverError.seats.full": "cd8dd8f900361f6ee07b80880d69e903ffec99cee45c2d1e21419bc9ba2bb918",
+      "settings.remoteTeammates.addMany": "594f7df6bddff5aa99d6ca5e8d4be0cd2a094fa44478674fb9d2b184123883f3",
+      "settings.remoteTeammates.addManyLine": "40e0b61530097b1b0eac0f72d00ae186561983ba64aef0ae60685af59dbf3769",
+      "settings.remoteTeammates.addManyButton": "27f2ffab45f632b66484636dbfa59c1b165f258fc3b59a82b97b01f45569f344",
+      "settings.remoteTeammates.addManySave": "f0a1581b60978b57a0bf885fd2c69b853253c7b50c474f08066c3a1a0401e879",
+      "settings.remoteTeammates.addedMany": "2e203936a3b0aa6c0e1a2beb31ae3bcf2f5bc7042c84dfea97d42d94fd04948d",
+      "settings.remoteTeammates.badLine": "24451c6c404895e0c473150f91587ecafba0271750d2a99403bc36285063c14a",
+      "settings.remoteTeammates.checkAll": "5c1100ab5eaba654a20855c29f1b0ca6c3ec6881d912729c5fadb5272e00131e",
+      "settings.remoteTeammates.checkAllButton": "e6e283499c38fe99f6be838c867490b1751604d2a2ad517dbd30e50186c2c6b7",
+      "settings.remoteTeammates.checkedAll": "cdab844b17ec34384a727cad8766fe5303cccfb8ee5a33d3208e79487403f717",
+      "settings.remoteTeammates.checkedAllFailed": "153b37ea69009802ff78de3023d5d9b91dc08185a34d52fb975bd9ce8b769a81"
     },
     "ko": {
       "decider.jobs.turnEffort": "8b804811264677dfc4654be1b156c2a87f82826a816ab6c78b6a585c7b836875",
@@ -137810,7 +137870,17 @@
       "call.turns.stopReading": "78be99f18a5ca21d397668fa2ec4159239eb2460cc4e1135ace8f68cc69d27ec",
       "grokMove.connector.title": "bdf4df4b0fa9430dec773a712ee21b691283d6752ae2c891f484a5e511965d24",
       "grokMove.connect.where": "b0bc345e2540f4970ca133e250ce89f701342b3bfc199277d3c7d0b62cc0396e",
-      "grokMove.connect.addBot": "781eb97876bbedea855d2e290d87f31198e553188e5d19858807612ea2e2b46b"
+      "grokMove.connect.addBot": "781eb97876bbedea855d2e290d87f31198e553188e5d19858807612ea2e2b46b",
+      "settings.remoteTeammates.addMany": "594f7df6bddff5aa99d6ca5e8d4be0cd2a094fa44478674fb9d2b184123883f3",
+      "settings.remoteTeammates.addManyLine": "40e0b61530097b1b0eac0f72d00ae186561983ba64aef0ae60685af59dbf3769",
+      "settings.remoteTeammates.addManyButton": "27f2ffab45f632b66484636dbfa59c1b165f258fc3b59a82b97b01f45569f344",
+      "settings.remoteTeammates.addManySave": "f0a1581b60978b57a0bf885fd2c69b853253c7b50c474f08066c3a1a0401e879",
+      "settings.remoteTeammates.addedMany": "2e203936a3b0aa6c0e1a2beb31ae3bcf2f5bc7042c84dfea97d42d94fd04948d",
+      "settings.remoteTeammates.badLine": "24451c6c404895e0c473150f91587ecafba0271750d2a99403bc36285063c14a",
+      "settings.remoteTeammates.checkAll": "5c1100ab5eaba654a20855c29f1b0ca6c3ec6881d912729c5fadb5272e00131e",
+      "settings.remoteTeammates.checkAllButton": "e6e283499c38fe99f6be838c867490b1751604d2a2ad517dbd30e50186c2c6b7",
+      "settings.remoteTeammates.checkedAll": "cdab844b17ec34384a727cad8766fe5303cccfb8ee5a33d3208e79487403f717",
+      "settings.remoteTeammates.checkedAllFailed": "153b37ea69009802ff78de3023d5d9b91dc08185a34d52fb975bd9ce8b769a81"
     }
   }
 }
