@@ -17574,7 +17574,11 @@
       "goalsPage.start": "e4bb9f1ece9af9264a3b9e3913bbdb2cf497457167b14ced5f85688bfde74644",
       "goalsPage.plan": "fa8ed0bdabdd6bcb1c0746f1d3e15212f7f3439d74339fbaaf16c60c0a80fb8e",
       "goalsPage.step.checked": "0efd92a335901ac94506bfeaba5a3fbf993dcb9335dd4526ca22389fa8604803",
-      "goalsPage.step.failed": "54a3e923b9f488371102c3d228e9ed6f44ffdac85d577f6d3580bd48051dcec3"
+      "goalsPage.step.failed": "54a3e923b9f488371102c3d228e9ed6f44ffdac85d577f6d3580bd48051dcec3",
+      "chat.widget.title": "0af740805c8f69eb9a9fe6e25a372944ae653c9ffecc3f287bae96f31abd15a1",
+      "chat.widget.note": "6fee93bf7bc46ded369dbd1710617e87e4c9975d51bfe5d69d27e94b36c33f0f",
+      "chat.widget.inComposer": "2afb5b1d0a7f5914595ec3082865aec10b5be764a20870eea14079ccf73e8c3b",
+      "chat.widget.tooBig": "15ce3f00f61c194ceba9b74c77269de115f680d16d415341a4bbca9aad81ecf3"
     },
     "fr": {
       "decider.jobs.turnEffort": "8b804811264677dfc4654be1b156c2a87f82826a816ab6c78b6a585c7b836875",

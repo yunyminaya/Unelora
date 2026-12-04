@@ -12884,5 +12884,9 @@
   "goalsPage.level.ask": "Ask each time",
   "goalsPage.level.allowed": "Send what I allowed",
   "goalsPage.levelHint": "Covers connected apps, its own mailbox and meeting chat. More often uses more of your AI plan.",
-  "activity.tool.team.goal": "Goal"
+  "activity.tool.team.goal": "Goal",
+  "chat.widget.title": "Interactive view from the bot",
+  "chat.widget.note": "Interactive view. It can't see your data or go online.",
+  "chat.widget.inComposer": "Added to your message. Review it and press Send.",
+  "chat.widget.tooBig": "This interactive view is too large to show."
 }

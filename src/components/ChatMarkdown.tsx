@@ -34,7 +34,7 @@ import { MarkdownTable } from "./MarkdownTable";
 import { CodeBlock, CodePlate, codeHash } from "./CodeBlock";
 export { CodeBlock, HIGHLIGHT_CACHE_MAX, HIGHLIGHT_CACHE_MAX_CHARS, HIGHLIGHT_MAX_CHARS, type CodeBlockProps } from "./CodeBlock";
 import { FilePreviewButton } from "./FilePreviewButton";
-import { SaveIconButton, useHtmlPreview } from "./HtmlFilePreview";
+import { SaveIconButton, useHtmlPreview } from "./HtmlFilePreview"; import { ChatWidget, WIDGET_LANG } from "./ChatWidget";
 import { useRevealOriginalMenu } from "./RevealOriginalMenu"; import { isPlaceId } from "@/lib/place-chat";
 
 const mermaidCache = new Map<string, string>();
@@ -682,21 +682,21 @@ function MarkdownCode({ node, children, fence }: BlockProps & { fence?: OpenFenc
   const child: any = Array.isArray(children) ? children[0] : children;
   const className: string = child?.props?.className ?? "";
   const { lang, wrap } = parseFenceInfo(/language-([^\s]+)/.exec(className)?.[1] ?? "", (node as { children?: { data?: { meta?: unknown } }[] })?.children?.[0]?.data?.meta);
-  const flat = (n: any): string =>
-    typeof n === "string" ? n : Array.isArray(n) ? n.map(flat).join("") : (n?.props?.children ? flat(n.props.children) : "");
+  const flat = (n: any): string => typeof n === "string" ? n : Array.isArray(n) ? n.map(flat).join("") : (n?.props?.children ? flat(n.props.children) : "");
   const code = flat(child?.props?.children).replace(/\n$/, "");
-  if (lang.trim().toLowerCase() === "mermaid" && !open) {
-    return <MermaidDiagram code={code} />;
-  }
+  const kind = open ? "" : lang.trim().toLowerCase();
+  if (kind === "mermaid") return <MermaidDiagram code={code} />; if (kind === WIDGET_LANG) return <WidgetInMessage source={code} />;
   return <CodeBlock code={code} lang={lang} initialWrap={wrap || (!open && startsWrapped(code))} open={open} />;
+}
+
+function WidgetInMessage({ source }: { source: string }) {
+  const { message, currentBotId } = useContext(MessageScopeContext); return <ChatWidget source={source} draftId={message && currentBotId ? `bot:${currentBotId}:${message.threadId}` : undefined} />;
 }
 
 function MarkdownImage(props: ComponentProps<"img"> & ExtraProps) {
   const { message, imageOffsets } = useContext(MessageScopeContext);
   const { src, alt } = props;
-  if (!src) {
-    return <span className="text-[12px] text-danger" role="alert">{t("attach.imageUnavailable")}</span>;
-  }
+  if (!src) return <span className="text-[12px] text-danger" role="alert">{t("attach.imageUnavailable")}</span>;
   const filePath = localFilePath(src) ?? undefined;
   const sourceOffset = props.node?.position?.start.offset;
   return (

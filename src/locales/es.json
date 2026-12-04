@@ -12884,5 +12884,9 @@
   "goalsPage.level.ask": "Pregunta cada vez",
   "goalsPage.level.allowed": "Envía lo permitido",
   "goalsPage.levelHint": "Cubre las apps conectadas, su buzón y el chat de reuniones. Más seguido gasta más de tu plan de IA.",
-  "activity.tool.team.goal": "Meta"
+  "activity.tool.team.goal": "Meta",
+  "chat.widget.title": "Vista interactiva del agente",
+  "chat.widget.note": "Vista interactiva. No ve tus datos ni se conecta a internet.",
+  "chat.widget.inComposer": "Se agregó a tu mensaje. Revísalo y pulsa Enviar.",
+  "chat.widget.tooBig": "Esta vista interactiva es demasiado grande para mostrarla."
 }
