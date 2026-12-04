@@ -279,6 +279,35 @@ the URL checks the saved key again. To give Venice its own bot next to another
 OpenAI-compatible server, use the `openai-compat` instance above with that base
 URL instead.
 
+## Any AG-UI agent (an HTTP endpoint)
+
+An agent served over [AG-UI](https://docs.ag-ui.com) (LangGraph, CrewAI,
+Mastra, Pydantic AI, Agno, Google ADK, AWS Strands, Microsoft Agent Framework
+and others ship AG-UI endpoints) joins as a bot with the `agui` driver:
+
+```json
+{
+  "instances": {
+    "research-agent": {
+      "driver": "agui",
+      "displayName": "Research Agent",
+      "config": { "url": "https://agents.example.com/research/agui" },
+      "environment": { "AGUI_TOKEN": "<bearer token, if the endpoint wants one>" }
+    }
+  }
+}
+```
+
+- Each turn is one `POST` of a `RunAgentInput` (the conversation so far, with
+  the bot's instructions as a `system` message) answered with a server-sent
+  event stream. Its text, reasoning and tool calls show in the chat as they
+  arrive; `RUN_ERROR` or an HTTP error ends the turn as failed, and Stop
+  closes the request.
+- The URL must use HTTPS, except `localhost`. Put a token in `AGUI_TOKEN`,
+  never in the URL.
+- The agent runs its own tools on its own side: nothing it streams runs on
+  this computer, and Unelora's tools are not offered to it.
+
 ## Notes
 
 - `config.json` is written with mode 0600; values in `environment` are stored
