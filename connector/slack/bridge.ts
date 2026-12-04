@@ -1,14 +1,10 @@
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { BotConversations } from "../bot-conversations.ts";
 
 const MESSAGE_MAX = 20_000;
 /** Slack cuts chat.postMessage text past 40,000 characters and advises 4,000. */
 const REPLY_MAX = 3_900;
-const THREADS_MAX = 2_000;
 const SEEN_MAX = 2_000;
-const READ_EVERY_MS = 7_000;
-const READ_FOR_MS = 30 * 60_000;
 
 export interface BridgeConfig {
   appToken: string;
@@ -60,47 +56,19 @@ export function slackText(reply: string): string {
   return escaped.length <= REPLY_MAX ? escaped : `${escaped.slice(0, REPLY_MAX).replace(/&[a-z]{0,3}$/, "")}…`;
 }
 
-type BotAnswer = { reply?: string; thread?: string; status?: string };
-
 export class SlackBridge {
   readonly #config: BridgeConfig;
   readonly #fetch: typeof fetch;
   readonly #log: (line: string) => void;
-  readonly #readEveryMs: number;
-  readonly #threads: Map<string, string>;
+  readonly #conversations: BotConversations;
   readonly #seen = new Set<string>();
   readonly #queues = new Map<string, Promise<void>>();
 
-  constructor(config: BridgeConfig, { fetchImpl = fetch, log = console.log, readEveryMs = READ_EVERY_MS }: { fetchImpl?: typeof fetch; log?: (line: string) => void; readEveryMs?: number } = {}) {
+  constructor(config: BridgeConfig, { fetchImpl = fetch, log = console.log, readEveryMs }: { fetchImpl?: typeof fetch; log?: (line: string) => void; readEveryMs?: number } = {}) {
     this.#config = config;
     this.#fetch = fetchImpl;
     this.#log = log;
-    this.#readEveryMs = readEveryMs;
-    this.#threads = new Map(this.#load());
-  }
-
-  #load(): Array<[string, string]> {
-    try {
-      const value: unknown = JSON.parse(readFileSync(this.#config.stateFile, "utf8"));
-      return Array.isArray(value) ? value.filter((row): row is [string, string] => Array.isArray(row) && row.length === 2 && row.every((part) => typeof part === "string")) : [];
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
-      throw error;
-    }
-  }
-
-  #remember(key: string, thread: string): void {
-    if (this.#threads.get(key) === thread) return;
-    this.#threads.delete(key);
-    this.#threads.set(key, thread);
-    for (const oldest of this.#threads.keys()) {
-      if (this.#threads.size <= THREADS_MAX) break;
-      this.#threads.delete(oldest);
-    }
-    mkdirSync(dirname(this.#config.stateFile), { recursive: true });
-    const temporary = `${this.#config.stateFile}.tmp`;
-    writeFileSync(temporary, JSON.stringify([...this.#threads]), { mode: 0o600 });
-    renameSync(temporary, this.#config.stateFile);
+    this.#conversations = new BotConversations(config, { fetchImpl, log, readEveryMs });
   }
 
   async slack(method: string, token: string, body: Record<string, unknown>): Promise<Record<string, unknown>> {
@@ -119,39 +87,6 @@ export class SlackBridge {
     }
   }
 
-  async #bot(init: { method: "GET" | "POST"; query?: string; body?: unknown }): Promise<{ status: number; answer: BotAnswer }> {
-    const response = await this.#fetch(`${this.#config.botUrl}${init.query ?? ""}`, {
-      method: init.method, redirect: "error", signal: AbortSignal.timeout(90_000),
-      headers: { authorization: `Bearer ${this.#config.botKey}`, ...(init.body ? { "content-type": "application/json" } : {}) },
-      ...(init.body ? { body: JSON.stringify(init.body) } : {}),
-    });
-    return { status: response.status, answer: await response.json().catch(() => ({})) as BotAnswer };
-  }
-
-  async #ask(key: string, message: string): Promise<string> {
-    const known = this.#threads.get(key);
-    let asked = await this.#bot({ method: "POST", body: { message, ...(known ? { thread: known } : {}) } });
-    if (known && asked.status === 404) {
-      this.#threads.delete(key);
-      asked = await this.#bot({ method: "POST", body: { message } });
-    }
-    const thread = asked.answer.thread;
-    if (thread) this.#remember(key, thread);
-    const until = Date.now() + READ_FOR_MS;
-    let { status, answer } = asked;
-    while (status === 202 && answer.status === "working" && thread && Date.now() < until) {
-      await delay(this.#readEveryMs);
-      const read = await this.#bot({ method: "GET", query: `?thread=${encodeURIComponent(thread)}` });
-      if (read.status === 429) continue;
-      ({ status, answer } = read);
-    }
-    if (status === 200) return answer.reply?.trim() || "I have no written answer for this. Open the conversation in Unelora to see what happened.";
-    if (status === 202) return answer.status === "needs_approval" ? "I need an approval before I go on. Open this conversation in Unelora to answer it." : "I'm still working on this. Open the conversation in Unelora to see it.";
-    if (status === 409 || status === 429) return "I'm busy right now. Try again in a moment.";
-    this.#log(`bot answered ${status}`);
-    return "I couldn't answer. Open Unelora to see why.";
-  }
-
   /** Messages of one Slack thread are answered in order. */
   handle(envelope: Envelope): Promise<void> {
     const { event_id: id, event } = envelope.payload ?? {};
@@ -166,7 +101,7 @@ export class SlackBridge {
     const key = `${asked.channel}:${asked.thread}:${asked.user}`;
     const run = (this.#queues.get(key) ?? Promise.resolve()).then(async () => {
       let reply: string;
-      try { reply = await this.#ask(key, asked.text); }
+      try { reply = await this.#conversations.ask(key, asked.text); }
       catch (error) {
         this.#log(`bot unreachable: ${error instanceof Error ? error.name : "error"}`);
         reply = "I couldn't reach Unelora. Try again in a moment.";
