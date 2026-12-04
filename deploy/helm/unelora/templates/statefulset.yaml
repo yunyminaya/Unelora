@@ -91,7 +91,8 @@ spec:
             {{- end }}
           securityContext:
             allowPrivilegeEscalation: false
-            capabilities: { drop: ["ALL"], add: ["NET_BIND_SERVICE"] }
+            # Root without DAC_OVERRIDE cannot open the server's owner-only socket; Docker's Caddy has it by default.
+            capabilities: { drop: ["ALL"], add: ["NET_BIND_SERVICE", "DAC_OVERRIDE"] }
           volumeMounts:
             - { name: edge, mountPath: /run/unelora }
             - { name: caddy, mountPath: /etc/caddy }
