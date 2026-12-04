@@ -12969,5 +12969,7 @@
   "settings.teamRules.whatIfHint": "Digite um comando, um endereço ou uma ferramenta para ver qual regra decide. Nada é executado.",
   "settings.teamRules.try": "Testar",
   "settings.teamRules.whatIfRule": "{effect}, pela regra “{name}”.",
-  "settings.teamRules.whatIfNone": "Nenhuma regra da equipe decide isto; vale o nível do próprio bot."
+  "settings.teamRules.whatIfNone": "Nenhuma regra da equipe decide isto; vale o nível do próprio bot.",
+  "botSettings.autoModel.title": "Modelo automático",
+  "botSettings.autoModel.hint": "Mensagens simples vão para o modelo mais rápido desta IA e trabalhos difíceis, como planejar, depurar ou pesquisar, para o maior. O resto fica no modelo que você escolheu."
 }

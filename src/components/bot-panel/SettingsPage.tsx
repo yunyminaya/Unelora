@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AppWindow, AudioLines, Bell, ChevronRight, ExternalLink, Eye, FileText, MessageSquareText, ShieldCheck, Slack, Tag } from "lucide-react";
+import { AppWindow, AudioLines, Bell, Gauge, ChevronRight, ExternalLink, Eye, FileText, MessageSquareText, ShieldCheck, Slack, Tag } from "lucide-react";
 
 import { cn } from "@/lib/cn";
 import { simpleApprovalName } from "@/lib/approval-mode-options";
@@ -217,6 +217,15 @@ export function SettingsPage({ bot, derived, onOpen, editingInstructions = false
             />
           </div>
         </ColRow>
+        <SwitchRow
+          data-panel-row="auto-model"
+          icon={Gauge}
+          title={t("botSettings.autoModel.title")}
+          hint={t("botSettings.autoModel.hint")}
+          color={bot.color}
+          checked={bot.autoModel === true}
+          onChange={() => patch({ autoModel: !bot.autoModel })}
+        />
         <SwitchRow
           data-panel-row="notifications"
           icon={Bell}

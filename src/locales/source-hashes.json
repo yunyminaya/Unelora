@@ -17672,7 +17672,9 @@
       "settings.teamRules.whatIfHint": "acb8d53c3c924743c0e860907670aed3cf8a7c35a8c1119ab42caa937c937bae",
       "settings.teamRules.try": "85d6c0718cfecca1bd0f61cb166ad7982f506e1acd6eb6938727aabe5f050c6d",
       "settings.teamRules.whatIfRule": "732c0e8b8a217ebb141483111c227cdbbd47365416a4d241c572c7f179f42d6a",
-      "settings.teamRules.whatIfNone": "02841a89f314633366e8077dc238a14be4d13c9c73aa10ff3d81d8fbafba341d"
+      "settings.teamRules.whatIfNone": "02841a89f314633366e8077dc238a14be4d13c9c73aa10ff3d81d8fbafba341d",
+      "botSettings.autoModel.title": "c5314c6f87ed7a5c6a50a17c56e7feb4968c040d56226805132644f5f33806bc",
+      "botSettings.autoModel.hint": "401c571ed9030086cc5a8cccfe01826f6255d1c81f08a304696830489b947a35"
     },
     "fr": {
       "decider.jobs.turnEffort": "8b804811264677dfc4654be1b156c2a87f82826a816ab6c78b6a585c7b836875",
@@ -47422,7 +47424,9 @@
       "settings.teamRules.whatIfHint": "acb8d53c3c924743c0e860907670aed3cf8a7c35a8c1119ab42caa937c937bae",
       "settings.teamRules.try": "85d6c0718cfecca1bd0f61cb166ad7982f506e1acd6eb6938727aabe5f050c6d",
       "settings.teamRules.whatIfRule": "732c0e8b8a217ebb141483111c227cdbbd47365416a4d241c572c7f179f42d6a",
-      "settings.teamRules.whatIfNone": "02841a89f314633366e8077dc238a14be4d13c9c73aa10ff3d81d8fbafba341d"
+      "settings.teamRules.whatIfNone": "02841a89f314633366e8077dc238a14be4d13c9c73aa10ff3d81d8fbafba341d",
+      "botSettings.autoModel.title": "c5314c6f87ed7a5c6a50a17c56e7feb4968c040d56226805132644f5f33806bc",
+      "botSettings.autoModel.hint": "401c571ed9030086cc5a8cccfe01826f6255d1c81f08a304696830489b947a35"
     },
     "zh": {
       "decider.jobs.turnEffort": "8b804811264677dfc4654be1b156c2a87f82826a816ab6c78b6a585c7b836875",

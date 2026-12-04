@@ -12969,5 +12969,7 @@
   "settings.teamRules.whatIfHint": "Escribe un comando, una dirección o una herramienta para ver qué límite decide. No se ejecuta nada.",
   "settings.teamRules.try": "Probar",
   "settings.teamRules.whatIfRule": "{effect}, por el límite «{name}».",
-  "settings.teamRules.whatIfNone": "Ningún límite del equipo decide esto; decide el nivel del propio agente."
+  "settings.teamRules.whatIfNone": "Ningún límite del equipo decide esto; decide el nivel del propio agente.",
+  "botSettings.autoModel.title": "Modelo automático",
+  "botSettings.autoModel.hint": "Los mensajes sencillos van al modelo más rápido de esta IA y el trabajo difícil, como planear, depurar o investigar, al más grande. Lo demás sigue en el modelo que elegiste."
 }
