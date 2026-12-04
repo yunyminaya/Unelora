@@ -9729,6 +9729,7 @@
   "pair.connecting": "Collegamento…",
   "pair.connect": "Collegamento",
   "pair.useEmail": "Accedi con l'email",
+  "pair.useCompany": "Accedi con {name}",
   "pair.browser.title": "Accesso al Cloud di {owner}",
   "pair.browser.teamTitle": "Aperto {team} come {owner}",
   "pair.browser.notYou": "Non la tua email? Chiudi questa scheda.",

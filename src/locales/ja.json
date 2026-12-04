@@ -7567,6 +7567,7 @@
   "serverError.pair.notACode": "これはペアリングコードではありません。ペアリングには 7KQ2-M9XD-H4TP のような 12 文字のコードが必要です。",
   "pair.emailCode": "メールで届いたサインインコード",
   "pair.useEmail": "メールでサインイン",
+  "pair.useCompany": "{name} でサインイン",
   "pair.intro.code": "サーバーのペアリングコードを入力してください。1 回だけ、10 分間使えます。",
   "pair.fromLink": "リンクから",
   "pair.onPhone": "スマートフォンですか?",

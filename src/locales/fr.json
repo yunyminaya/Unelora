@@ -3288,6 +3288,7 @@
   "serverError.pair.notACode": "Ce n'est pas un code d'association. L'association demande un code de 12 caractères comme 7KQ2-M9XD-H4TP.",
   "pair.emailCode": "Code de connexion reçu par e-mail",
   "pair.useEmail": "Se connecter avec un e-mail",
+  "pair.useCompany": "Se connecter avec {name}",
   "pair.intro.code": "Saisissez le code d'association du serveur. Il fonctionne une fois, pendant dix minutes.",
   "pair.fromLink": "Depuis le lien",
   "pair.onPhone": "Sur votre téléphone ?",

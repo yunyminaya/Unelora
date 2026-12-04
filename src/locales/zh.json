@@ -9669,6 +9669,7 @@
   "pair.connecting": "正在连接…",
   "pair.connect": "连接",
   "pair.useEmail": "用邮箱登录",
+  "pair.useCompany": "使用 {name} 登录",
   "pair.browser.title": "正在登录 {owner} 的 Cloud",
   "pair.browser.teamTitle": "以 {owner} 的身份打开 {team}",
   "pair.browser.notYou": "不是你的邮箱？请关闭这个标签页。",

@@ -9802,6 +9802,7 @@
   "pair.connecting": "Conectando…",
   "pair.connect": "Conectar",
   "pair.useEmail": "Iniciar sesión con correo",
+  "pair.useCompany": "Entrar con {name}",
   "pair.browser.title": "Iniciando sesión en la Cloud de {owner}",
   "pair.browser.teamTitle": "Abrir {team} como {owner}",
   "pair.browser.notYou": "¿No es tu correo? Cierra esta pestaña.",

@@ -9834,6 +9834,7 @@
   "pair.connecting": "Conectando…",
   "pair.connect": "Conectar",
   "pair.useEmail": "Entrar com e-mail",
+  "pair.useCompany": "Entrar com {name}",
   "pair.browser.title": "Entrando no Cloud de {owner}",
   "pair.browser.notYou": "Não é o seu e-mail? Feche esta aba.",
   "pair.continue": "Continuar",

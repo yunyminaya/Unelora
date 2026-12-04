@@ -3140,6 +3140,7 @@
   "serverError.pair.notACode": "यह पेयरिंग कोड नहीं है। पेयर करने के लिए 7KQ2-M9XD-H4TP जैसा 12 अक्षरों का कोड चाहिए।",
   "pair.emailCode": "आपके ईमेल से आया साइन-इन कोड",
   "pair.useEmail": "ईमेल से साइन इन करें",
+  "pair.useCompany": "{name} से साइन इन करें",
   "pair.intro.code": "सर्वर से मिला पेयरिंग कोड डालें। यह एक बार, दस मिनट तक काम करता है।",
   "pair.fromLink": "लिंक से",
   "pair.onPhone": "फ़ोन पर हैं?",

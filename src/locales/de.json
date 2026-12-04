@@ -3581,6 +3581,7 @@
   "serverError.pair.notACode": "Das ist kein Kopplungscode. Zum Koppeln brauchst du einen 12-stelligen Code wie 7KQ2-M9XD-H4TP.",
   "pair.emailCode": "Anmeldecode aus deiner E-Mail",
   "pair.useEmail": "Mit E-Mail anmelden",
+  "pair.useCompany": "Mit {name} anmelden",
   "pair.intro.code": "Gib den Kopplungscode vom Server ein. Er funktioniert einmal, zehn Minuten lang.",
   "pair.fromLink": "Aus dem Link",
   "pair.onPhone": "Auf dem Telefon?",
