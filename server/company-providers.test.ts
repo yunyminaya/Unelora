@@ -31,7 +31,7 @@ beforeAll(() => {
 });
 afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
-const allow = () => ({ admins: ["boss@acme.com"], members: ["@acme.com", "@evil.com"] });
+const allow = () => ({ admins: ["boss@acme.com"], members: ["@acme.com", "@otro.example"] });
 let fileCount = 0;
 const providers = () => new CompanyProviders({ allow, file: join(folder, `providers-${fileCount++}.json`) });
 
@@ -87,8 +87,8 @@ describe("company providers", () => {
   });
 
   it("never lets a provider vouch for another company's addresses, even ones on the sign-in list", async () => {
-    const { list, provider, started, saml } = await samlWorld("someone@evil.com");
-    expect(await list.samlFinish(provider.id, BASE, { response: saml, relayState: started.browser, browser: started.browser })).toMatchObject({ ok: false, status: 403, error: expect.stringContaining("evil.com") });
+    const { list, provider, started, saml } = await samlWorld("someone@otro.example");
+    expect(await list.samlFinish(provider.id, BASE, { response: saml, relayState: started.browser, browser: started.browser })).toMatchObject({ ok: false, status: 403, error: expect.stringContaining("otro.example") });
   });
 
   it("sends each work domain to its own provider and keeps one domain to one provider", () => {
@@ -98,7 +98,7 @@ describe("company providers", () => {
     expect(list.forEmail("ana@ACME.io")?.name).toBe("Okta");
     expect(list.forEmail("bo@globex.com")?.protocol).toBe("saml");
     expect(list.forEmail("x@other.com")).toBeUndefined();
-    expect(list.forEmail("x@other.com@acme.com")).toBeUndefined();
+    expect(list.forEmail("x@otro.example@acme.com")).toBeUndefined();
     expect(() => list.add({ protocol: "oidc", name: "Dup", domains: ["acme.com"], issuer: "https://x.test", clientId: "a", clientSecret: "b" })).toThrow(/already signs in through Okta/);
     expect(() => list.add({ protocol: "oidc", name: "Plain", domains: ["a.com"], issuer: "http://x.test", clientId: "a", clientSecret: "b" })).toThrow(/https/);
     expect(JSON.stringify(list.view(BASE))).not.toContain("s3cret");
@@ -111,8 +111,8 @@ describe("company providers", () => {
     expect(samlEmail({ nameID: "x", nameIDFormat: "urn:oasis:names:tc:SAML:2.0:nameid-format:persistent", email: "Ana@Acme.com" })).toBe("ana@acme.com");
     expect(samlEmail({ nameID: "bo@acme.com", nameIDFormat: "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress" })).toBe("bo@acme.com");
     expect(samlEmail({ nameID: "1234", nameIDFormat: "urn:oasis:names:tc:SAML:2.0:nameid-format:persistent" })).toBeNull();
-    expect(samlEmail({ nameID: "x", nameIDFormat: "", email: "ana@acme.com@evil.com" })).toBeNull();
-    expect(samlEmail({ nameID: "ana@acme.com@evil.com", nameIDFormat: "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress" })).toBeNull();
+    expect(samlEmail({ nameID: "x", nameIDFormat: "", email: "ana@acme.com@otro.example" })).toBeNull();
+    expect(samlEmail({ nameID: "ana@acme.com@otro.example", nameIDFormat: "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress" })).toBeNull();
   });
 
   it("leaves the providers to the owner and admins", () => {
