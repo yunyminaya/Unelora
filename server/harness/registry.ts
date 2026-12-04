@@ -1,4 +1,5 @@
 // Provider instance registry — port of upstream's ProviderInstanceRegistryLive behavior, minus Effect.
+import { resolveSecretRefs } from "../secret-refs.ts";
 import { findCliCandidates } from "../env-path.ts";
 import { installNpmEngine, npmAvailable, serverInstallFor, standaloneLookupPath } from "../engine-install.ts";
 import { installStandaloneEngine, isAppStandaloneCopy, type StandaloneInstalled } from "../engine-standalone.ts";
@@ -253,7 +254,7 @@ export class ProviderRegistry {
       const live = withLocalContext(withUnaskedStops(withEngineHomes(withBotMemoryCap(withEngineMemory(withTurnScope(await driver.create({
         instanceId,
         displayName: entry.displayName ?? driver.metadata.displayName,
-        environment: entry.environment ?? {},
+        environment: await resolveSecretRefs(entry.environment ?? {}),
         enabled: entry.enabled ?? true,
         config,
       })))))));
