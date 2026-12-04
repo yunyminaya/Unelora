@@ -33,6 +33,7 @@ const EXPECTED: Record<string, EngineCapabilities> = {
   kiroAgent: bare,
   devinAgent: bare,
   customAcp: bare,
+  agui: chat,
   "openai-compat": chat,
   grok: chat,
   minimax: chat,
@@ -89,9 +90,9 @@ describe("replaysTranscriptNatively", () => {
     expect(chatKinds.length).toBeGreaterThanOrEqual(7);
   });
 
-  it("is true for every driver built on createOpenAIChatRuntime, and for no other", () => {
+  it("is true for every driver built on createOpenAIChatRuntime and for AG-UI, and for no other", () => {
     for (const kind of BUILT_IN_DRIVERS.map((driver) => driver.driverKind)) {
-      expect(replaysTranscriptNatively(kind), kind).toBe(chatKinds.includes(kind));
+      expect(replaysTranscriptNatively(kind), kind).toBe(chatKinds.includes(kind) || kind === "agui");
     }
     expect(replaysTranscriptNatively("someFutureEngine")).toBe(false);
     expect(replaysTranscriptNatively(undefined)).toBe(false);
