@@ -12885,5 +12885,6 @@
   "goalsPage.level.ask": "Pergunta sempre",
   "goalsPage.level.allowed": "Envia o permitido",
   "goalsPage.levelHint": "Vale para apps conectados, a caixa de e-mail própria e o chat de reuniões. Mais frequência gasta mais do seu plano de IA.",
-  "activity.tool.team.goal": "Meta"
+  "activity.tool.team.goal": "Meta",
+  "settings.companySignIn.title": "Login da empresa"
 }

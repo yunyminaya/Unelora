@@ -83,7 +83,7 @@ import { applyHoldDirective, classifyHoldDirective, heldMemberLine, rememberHeld
 import { refusalBody, refusalText, USER_ERROR, userError, userErrorFields, userErrorThrown } from "./user-errors.ts";
 import { chatNotice, failedNoticeTool, noticeTool, runtimeNoticeTool } from "./chat-notices.ts";
 import type { ServerErrorBody } from "../shared/server-text.ts";
-import { emailSignInRoute } from "./routes/email-sign-in.ts"; import { oidcRedirectUri, oidcSignInRoute } from "./routes/oidc-sign-in.ts"; import { createOidcSignIn, readOidcSettings } from "./oidc-sign-in.ts";
+import { emailSignInRoute } from "./routes/email-sign-in.ts"; import { oidcRedirectUri, oidcSignInRoute } from "./routes/oidc-sign-in.ts"; import { createOidcSignIn, readOidcSettings } from "./oidc-sign-in.ts"; import { CompanyProviders } from "./company-providers.ts"; import { companySignInRoute, createCompanyProviderRoutes } from "./routes/company-sign-in.ts";
 import { createPersonStop } from "./host/person-stop.ts";
 import { createTurnOrder } from "./host/turn-order.ts";
 import { createQueuedNotes, createWaitWords } from "./host/wait-words.ts";
@@ -789,7 +789,7 @@ const decider = createDecider({ config: () => cfg, dataDir: DATA_DIR }); const e
 const customDomainVerifier = createCustomDomainVerifier({ environmentId: ENVIRONMENT_ID });
 const emailSignIn = createEmailSignIn({
   allow: signInAllowList,
-}); const oidcSettings = readOidcSettings(process.env); delete process.env.OMB_OIDC_CLIENT_SECRET; const oidcSignIn = oidcSettings ? createOidcSignIn({ settings: oidcSettings, allow: signInAllowList }) : null; function companySignInName(): string | null { return oidcSignIn && !CLOUD_HOME && !HOSTED_WORKSPACE && oidcRedirectUri(publicUrl()) ? oidcSignIn.name : null; }
+}); const oidcSettings = readOidcSettings(process.env); delete process.env.OMB_OIDC_CLIENT_SECRET; const oidcSignIn = oidcSettings ? createOidcSignIn({ settings: oidcSettings, allow: signInAllowList }) : null; const companyProviders = new CompanyProviders({ allow: signInAllowList }); function companySignInName(): string | null { return (oidcSignIn || companyProviders.size > 0) && !CLOUD_HOME && !HOSTED_WORKSPACE && oidcRedirectUri(publicUrl()) ? oidcSignIn?.name ?? "SSO" : null; }
 function savedCustomDomain(): string | null {
   if (DESKTOP_MANAGED || !cfg.customDomain) return null;
   try { return normalizeCustomDomain(cfg.customDomain); }
@@ -9352,7 +9352,7 @@ const webhookIngressStatus = () => ({
   baseUrl: webhookIngress?.baseUrl ?? `http://127.0.0.1:${WEBHOOK_PORT}`,
   ...(webhookIngressError ? { error: webhookIngressError } : {}),
 });
-ROUTES.push(createTeamFilesRoutes({ files: teamFilesHost.files, actor: (auth) => auth.kind === "session" && auth.session.email ? { person: personKey(auth.session), admin: auth.scopes.includes("admin") } : null, personName: (person) => teamHost.personName(person), botName: (botId) => store.bot(botId)?.name })); ROUTES.push(createWebhookRoutes({ webhooks, ingress: webhookIngressStatus, visible: (auth) => visibleTo(viewerFor(auth)) }), botApi.routes, createRemoteTeammateRoutes({ teammates: remoteTeammates }));
+ROUTES.push(createTeamFilesRoutes({ files: teamFilesHost.files, actor: (auth) => auth.kind === "session" && auth.session.email ? { person: personKey(auth.session), admin: auth.scopes.includes("admin") } : null, personName: (person) => teamHost.personName(person), botName: (botId) => store.bot(botId)?.name })); ROUTES.push(createWebhookRoutes({ webhooks, ingress: webhookIngressStatus, visible: (auth) => visibleTo(viewerFor(auth)) }), botApi.routes, createRemoteTeammateRoutes({ teammates: remoteTeammates }), createCompanyProviderRoutes(companyProviders, publicUrl));
 
 const RUNTIME_KEEP_MS = 30 * 24 * 60 * 60_000;
 let runtimePrunedAt = 0;
@@ -12404,7 +12404,7 @@ const handleRequest = async (req: IncomingMessage, res: ServerResponse) => {
       const challenge = customDomainVerifier.challenge(domainCheck[1]);
       return json(res, challenge ? 200 : 404, challenge ?? { error: "No active domain check." });
     }
-    if (await oidcSignInRoute({ cloudHome: Boolean(CLOUD_HOME) || Boolean(HOSTED_WORKSPACE), oidc: oidcSignIn, sessions, cookieName: SESSION_COOKIE, publicUrl }, req, res, url, method) || await emailSignInRoute({ cloudHome: Boolean(CLOUD_HOME), emailSignIn, sessions, cookieName: SESSION_COOKIE, target: (r) => signInMailTarget(publicUrl(), requestOrigin(r)),
+    if (await oidcSignInRoute({ cloudHome: Boolean(CLOUD_HOME) || Boolean(HOSTED_WORKSPACE), oidc: oidcSignIn, provider: (id) => companyProviders.oidc(id), sessions, cookieName: SESSION_COOKIE, publicUrl }, req, res, url, method) || await companySignInRoute({ cloudHome: Boolean(CLOUD_HOME) || Boolean(HOSTED_WORKSPACE), providers: companyProviders, defaultProvider: Boolean(oidcSignIn), sessions, cookieName: SESSION_COOKIE, publicUrl }, req, res, url, method) || await emailSignInRoute({ cloudHome: Boolean(CLOUD_HOME), emailSignIn, sessions, cookieName: SESSION_COOKIE, target: (r) => signInMailTarget(publicUrl(), requestOrigin(r)),
       environment: () => environmentDescriptor({ environmentId: ENVIRONMENT_ID, ...TEAM_LABEL, desktopManaged: DESKTOP_MANAGED, emailSignIn: true, companySignIn: companySignInName(), sharedComputers: lendingEnabled() }) }, req, res, path, method)) return;
     if ((cloudSigned && await cloudSigned({ req, res, url, path, method })) || chatApps.serveFile(req, res, path, method) || localApps.serveFile(req, res, path, method) || publishedPages.serveFile(req, res, path, method) || await cliLogin.open(req, res, path, method)) return;
     if (method === "POST" && path === "/api/auth/pair") {
