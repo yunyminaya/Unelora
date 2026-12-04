@@ -12971,5 +12971,9 @@
   "settings.teamRules.whatIfRule": "{effect}, por el límite «{name}».",
   "settings.teamRules.whatIfNone": "Ningún límite del equipo decide esto; decide el nivel del propio agente.",
   "botSettings.autoModel.title": "Modelo automático",
-  "botSettings.autoModel.hint": "Los mensajes sencillos van al modelo más rápido de esta IA y el trabajo difícil, como planear, depurar o investigar, al más grande. Lo demás sigue en el modelo que elegiste."
+  "botSettings.autoModel.hint": "Los mensajes sencillos van al modelo más rápido de esta IA y el trabajo difícil, como planear, depurar o investigar, al más grande. Lo demás sigue en el modelo que elegiste.",
+  "chat.widget.title": "Vista interactiva del agente",
+  "chat.widget.note": "Vista interactiva. No ve tus datos ni se conecta a internet.",
+  "chat.widget.inComposer": "Se agregó a tu mensaje. Revísalo y pulsa Enviar.",
+  "chat.widget.tooBig": "Esta vista interactiva es demasiado grande para mostrarla."
 }

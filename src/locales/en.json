@@ -12971,5 +12971,9 @@
   "settings.teamRules.whatIfRule": "{effect}, by the rule “{name}”.",
   "settings.teamRules.whatIfNone": "No team rule decides this; the bot's own level does.",
   "botSettings.autoModel.title": "Auto model",
-  "botSettings.autoModel.hint": "Simple messages go to this AI's fastest model and hard work like planning, debugging or research to its largest. Everything else stays on the model you picked."
+  "botSettings.autoModel.hint": "Simple messages go to this AI's fastest model and hard work like planning, debugging or research to its largest. Everything else stays on the model you picked.",
+  "chat.widget.title": "Interactive view from the bot",
+  "chat.widget.note": "Interactive view. It can't see your data or go online.",
+  "chat.widget.inComposer": "Added to your message. Review it and press Send.",
+  "chat.widget.tooBig": "This interactive view is too large to show."
 }

@@ -17674,7 +17674,11 @@
       "settings.teamRules.whatIfRule": "732c0e8b8a217ebb141483111c227cdbbd47365416a4d241c572c7f179f42d6a",
       "settings.teamRules.whatIfNone": "02841a89f314633366e8077dc238a14be4d13c9c73aa10ff3d81d8fbafba341d",
       "botSettings.autoModel.title": "c5314c6f87ed7a5c6a50a17c56e7feb4968c040d56226805132644f5f33806bc",
-      "botSettings.autoModel.hint": "401c571ed9030086cc5a8cccfe01826f6255d1c81f08a304696830489b947a35"
+      "botSettings.autoModel.hint": "401c571ed9030086cc5a8cccfe01826f6255d1c81f08a304696830489b947a35",
+      "chat.widget.title": "0af740805c8f69eb9a9fe6e25a372944ae653c9ffecc3f287bae96f31abd15a1",
+      "chat.widget.note": "6fee93bf7bc46ded369dbd1710617e87e4c9975d51bfe5d69d27e94b36c33f0f",
+      "chat.widget.inComposer": "2afb5b1d0a7f5914595ec3082865aec10b5be764a20870eea14079ccf73e8c3b",
+      "chat.widget.tooBig": "15ce3f00f61c194ceba9b74c77269de115f680d16d415341a4bbca9aad81ecf3"
     },
     "fr": {
       "decider.jobs.turnEffort": "8b804811264677dfc4654be1b156c2a87f82826a816ab6c78b6a585c7b836875",
@@ -47426,7 +47430,11 @@
       "settings.teamRules.whatIfRule": "732c0e8b8a217ebb141483111c227cdbbd47365416a4d241c572c7f179f42d6a",
       "settings.teamRules.whatIfNone": "02841a89f314633366e8077dc238a14be4d13c9c73aa10ff3d81d8fbafba341d",
       "botSettings.autoModel.title": "c5314c6f87ed7a5c6a50a17c56e7feb4968c040d56226805132644f5f33806bc",
-      "botSettings.autoModel.hint": "401c571ed9030086cc5a8cccfe01826f6255d1c81f08a304696830489b947a35"
+      "botSettings.autoModel.hint": "401c571ed9030086cc5a8cccfe01826f6255d1c81f08a304696830489b947a35",
+      "chat.widget.title": "0af740805c8f69eb9a9fe6e25a372944ae653c9ffecc3f287bae96f31abd15a1",
+      "chat.widget.note": "6fee93bf7bc46ded369dbd1710617e87e4c9975d51bfe5d69d27e94b36c33f0f",
+      "chat.widget.inComposer": "2afb5b1d0a7f5914595ec3082865aec10b5be764a20870eea14079ccf73e8c3b",
+      "chat.widget.tooBig": "15ce3f00f61c194ceba9b74c77269de115f680d16d415341a4bbca9aad81ecf3"
     },
     "zh": {
       "decider.jobs.turnEffort": "8b804811264677dfc4654be1b156c2a87f82826a816ab6c78b6a585c7b836875",

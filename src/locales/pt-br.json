@@ -12971,5 +12971,9 @@
   "settings.teamRules.whatIfRule": "{effect}, pela regra “{name}”.",
   "settings.teamRules.whatIfNone": "Nenhuma regra da equipe decide isto; vale o nível do próprio bot.",
   "botSettings.autoModel.title": "Modelo automático",
-  "botSettings.autoModel.hint": "Mensagens simples vão para o modelo mais rápido desta IA e trabalhos difíceis, como planejar, depurar ou pesquisar, para o maior. O resto fica no modelo que você escolheu."
+  "botSettings.autoModel.hint": "Mensagens simples vão para o modelo mais rápido desta IA e trabalhos difíceis, como planejar, depurar ou pesquisar, para o maior. O resto fica no modelo que você escolheu.",
+  "chat.widget.title": "Visualização interativa do bot",
+  "chat.widget.note": "Visualização interativa. Ela não vê seus dados nem acessa a internet.",
+  "chat.widget.inComposer": "Adicionado à sua mensagem. Revise e toque em Enviar.",
+  "chat.widget.tooBig": "Esta visualização interativa é grande demais para mostrar."
 }
