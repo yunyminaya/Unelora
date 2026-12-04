@@ -51,6 +51,13 @@ home_settings() { # the home container's settings, without its environment (it h
   docker inspect -f '{"apparmor": {{json .AppArmorProfile}}, "host": {{json .HostConfig}}, "stopTimeout": {{json .Config.StopTimeout}}, "image": {{json .Config.Image}}}' nela-home
 }
 EVENTS=""
+process_caps() { # every process of the home with its capability sets, for the failure's report
+  local pid
+  for pid in $(docker top nela-home -eo pid | tail -n +2); do
+    printf 'pid=%s parent=%s uid=%s prm=%s eff=%s bnd=%s %s\n' "$pid" $(awk '/^PPid:|^Uid:|^CapPrm:|^CapEff:|^CapBnd:/ { print $2 }' "/proc/$pid/status") "$(sudo cat "/proc/$pid/cmdline" | tr '\0' ' ' | head -c 120)"
+  done
+  docker logs nela-home 2>&1 | grep -iE "hidepid|CAP_|setpriv|harden" | head -n 10 || true
+}
 dropped_caps() { # the running supervisor can never regain CAP_SETPCAP (bit 8) or CAP_SYS_ADMIN (bit 21)
   local init supervisor set mask
   init=$(docker inspect -f '{{.State.Pid}}' nela-home)
@@ -59,6 +66,7 @@ dropped_caps() { # the running supervisor can never regain CAP_SETPCAP (bit 8) o
   for set in CapInh CapPrm CapEff CapBnd CapAmb; do
     mask=$(awk -v key="$set:" '$1 == key { print $2 }' "/proc/$supervisor/status")
     [ -n "$mask" ] || fail "the supervisor's $set could not be read $1"
+    (( (16#$mask & 0x200100) == 0 )) || process_caps
     (( (16#$mask & 0x200100) == 0 )) || fail "the supervisor kept CAP_SYS_ADMIN or CAP_SETPCAP in $set $1: $mask"
   done
 }
