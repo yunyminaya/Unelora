@@ -1,11 +1,19 @@
 import { announcesAction } from "./drivers/chat-announcement.ts";
+import { classifyError } from "./drivers/retry.ts";
 import { isTaskListTool, openSteps } from "./engine-task-list.ts";
 
 export const KEEP_GOING_NOTE = "Your last reply ended the turn with the work unfinished: it said what you would do next, or that it was not done yet. Continue now with your tools from where you stopped. If one way fails, try another. Stop only when the task is done, or to ask the person for something you cannot get yourself. If the task was in fact already done, send your final answer again as it was.";
 
 export const EMPTY_REPLY_NOTE = "You used tools but ended your turn without any visible answer. If the task is unfinished, continue it now with your tools; then give the person your final answer as plain text.";
 
+export const SERVICE_FAILED_NOTE = "Your last turn was cut off by a temporary failure of the AI service, not by anything you did. Continue the person's request from where it stopped: check what already finished and do not redo it.";
+
 const KEEP_GOING_LIMIT = 3;
+
+function worthRetrying(failure: string): boolean {
+  const verdict = classifyError({ text: failure });
+  return verdict.transient || verdict.reason === "unknown";
+}
 
 const WAITS_FOR_PERSON = /\b(?:env[ií]a(?:me|nos)|m[aá]nda(?:me|nos)|p[aá]sa(?:me|nos)|necesito que|cuando (?:me|t[uú]|lo|la)\b|te espero|inicia(?:r)? sesi[oó]n|d[ií]me|conf[ií]rma|av[ií]same|si quieres|after you|once you|send me|let me know|waiting for you)/i;
 const ADMITS_UNFINISHED = /\b(?:(?:todav[ií]a|a[uú]n)\s+no\s+(?:lo\s+|la\s+|los\s+|las\s+)?(?:he|hemos|est[aá]n?)\s+(?:terminad|hech|cread|preparad|list|resuelt|acabad|completad)|(?:todav[ií]a|a[uú]n)\s+falta|sigo\s+(?:buscando|trabajando|revisando|probando|preparando)|(?:haven't|have not)\s+(?:finished|done|made|created|completed)|not (?:done|finished) yet|still need to)/i;
@@ -34,6 +42,7 @@ export class KeepGoing {
   #inARow = new Map<string, number>();
   #stepsLeft = new Map<string, string[]>();
   #usedTools = new Set<string>();
+  #retried = new Set<string>();
 
   sawTool(threadId: string, title: string | undefined, input: unknown): void {
     this.#usedTools.add(threadId);
@@ -45,7 +54,18 @@ export class KeepGoing {
   }
 
   /** `held` is a turn something else sends on (a goal, or messages the person queued): its state is dropped and nothing is added. */
-  note(threadId: string, reply: string | undefined, held = false): string | undefined {
+  /** `failure` is a failed turn's error: one cut off by the service is sent on once in a row. */
+  note(threadId: string, reply: string | undefined, held = false, failure?: string): string | undefined {
+    if (failure !== undefined && !held) {
+      this.#usedTools.delete(threadId);
+      if (this.#retried.has(threadId) || !worthRetrying(failure)) {
+        this.#retried.delete(threadId);
+        return undefined;
+      }
+      this.#retried.add(threadId);
+      return SERVICE_FAILED_NOTE;
+    }
+    this.#retried.delete(threadId);
     if (held) {
       this.#inARow.delete(threadId);
       this.#usedTools.delete(threadId);

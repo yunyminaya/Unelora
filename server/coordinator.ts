@@ -96,7 +96,8 @@ export interface HostTurnResult {
   text: string;
   question?: string | null;
   evidence?: TurnEvidence;
-  cap?: { note: string; handoffPath?: string };
+  /** `serviceRetry`: the turn failed and is taken up again; only a person's own request is. */
+  cap?: { note: string; handoffPath?: string; serviceRetry?: true };
   cards?: { question: string; ids: string[] };
   /** The question it ends on stayed in one person's private chat: only that person can answer it. */
   privateQuestion?: boolean;

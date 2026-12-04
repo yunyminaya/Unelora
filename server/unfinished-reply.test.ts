@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_REPLY_NOTE, KEEP_GOING_NOTE, KeepGoing, leftUnfinished } from "./unfinished-reply.ts";
+import { EMPTY_REPLY_NOTE, KEEP_GOING_NOTE, KeepGoing, leftUnfinished, SERVICE_FAILED_NOTE } from "./unfinished-reply.ts";
 
 describe("leftUnfinished", () => {
   it.each([
@@ -47,6 +47,18 @@ describe("KeepGoing", () => {
     keepGoing.sawTool("t1", "Bash", { command: "ls" });
     expect(keepGoing.note("t1", "   ")).toBe(EMPTY_REPLY_NOTE);
     expect(keepGoing.note("t1", "Listo: el video está en video.mp4.")).toBeUndefined();
+  });
+
+  it("sends a turn the AI service cut off on once in a row, never one the account or quota stopped", () => {
+    const keepGoing = new KeepGoing();
+    expect(keepGoing.note("t1", undefined, false, "Codex app-server error: 500 Internal Server Error")).toBe(SERVICE_FAILED_NOTE);
+    expect(keepGoing.note("t1", undefined, false, "Codex app-server error: 500 Internal Server Error")).toBeUndefined();
+    expect(keepGoing.note("t1", undefined, false, "overloaded_error: Overloaded")).toBe(SERVICE_FAILED_NOTE);
+    expect(keepGoing.note("t1", "Listo.")).toBeUndefined();
+    expect(keepGoing.note("t1", undefined, false, "stream ended before completion")).toBe(SERVICE_FAILED_NOTE);
+    expect(keepGoing.note("t2", undefined, false, "401 Unauthorized: invalid api key")).toBeUndefined();
+    expect(keepGoing.note("t2", undefined, false, "You've hit your usage limit")).toBeUndefined();
+    expect(keepGoing.note("t3", undefined, true, "500 Internal Server Error")).toBeUndefined();
   });
 
   it("adds nothing to a turn something else sends on", () => {
