@@ -4,6 +4,7 @@ import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { api, type Bot } from "@/state/store";
 import { SETTINGS_INPUT } from "../SettingsPrimitives";
+import { Select } from "@/components/Select";
 
 interface PhoneLine {
   number: string;
@@ -113,10 +114,10 @@ export function PhoneLineCard({ bot, className }: { bot: Pick<Bot, "id" | "name"
           {numbers !== null && free.length === 0 && <div className="text-[12px] text-ink-secondary">{t("phoneLine.noFree")}</div>}
           {free.length > 0 && (
             <div className="flex flex-col gap-2 rounded-lg bg-inset px-3 py-2" data-testid="phone-line-give">
-              <select className={SETTINGS_INPUT} value={choice} onChange={(event) => setChoice(event.target.value)} data-testid="phone-line-choice">
+              <Select className={SETTINGS_INPUT} value={choice} onChange={(event) => setChoice(event.target.value)} data-testid="phone-line-choice">
                 <option value="">{t("phoneLine.choose")}</option>
                 {free.map((one) => <option key={one.sid} value={one.sid}>{one.botId ? t("phoneLine.taken", { number: one.number }) : one.number}</option>)}
-              </select>
+              </Select>
               <textarea className={cn(SETTINGS_INPUT, "min-h-[60px]")} placeholder={t("phoneLine.allow")} value={allow} onChange={(event) => setAllow(event.target.value)} />
               <input className={SETTINGS_INPUT} placeholder={t("phoneLine.greeting")} value={greeting} maxLength={300} onChange={(event) => setGreeting(event.target.value)} />
               <div className="flex justify-end">
