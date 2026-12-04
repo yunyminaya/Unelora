@@ -75,7 +75,7 @@ import { imageGenerationReady } from "./image-generation.ts"; import { configure
 import { createImageToolRoutes } from "./routes/image-tools.ts"; import { createMeetingsHost } from "./host/meetings-host.ts"; import { meetingsUnavailablePrompt } from "./meetings/prompt.ts";
 import { createImageSettingsRoutes } from "./routes/image-settings.ts";
 import { fitsOnOneLine, parseBotProfilePatch } from "./bot-profile.ts"; import { createBotFields } from "./create-bot-fields.ts";
-import { checkedDirectRoute } from "./turn-route.ts"; import { QuickModelFallback } from "./quick-model-fallback.ts"; import { COMPUTER_JOURNAL_PATH, createSavedSteps, personRequest, savedStepsEnabled } from "./saved-steps/saved-steps.ts";
+import { checkedDirectRoute } from "./turn-route.ts"; import { KeepGoing } from "./unfinished-reply.ts"; import { QuickModelFallback } from "./quick-model-fallback.ts"; import { COMPUTER_JOURNAL_PATH, createSavedSteps, personRequest, savedStepsEnabled } from "./saved-steps/saved-steps.ts";
 import { groupTurnCwd } from "./room-cwd.ts";
 import { RoomTurnDeadline, RoomTurnStallRegistry, effectiveRoomTurnTimeoutMinutes, parseConversationTurnTimeout, roomTurnTimeoutMessage } from "./room-turn-timeout.ts";
 import { roomTurnEnd, type RoomClaimEnd } from "./room-turn-end.ts";
@@ -222,7 +222,7 @@ import {
 import { attachCustomMcp } from "./mcp-result-budget.ts"; import { mcpToolProblem } from "./mcp-failure.ts";
 import { MCP_OAUTH_CALLBACK_PATH, McpOAuthManager } from "./mcp-oauth.ts";
 import {
-  GROUP_GOAL_WAIT_MAX_MS,
+  GROUP_GOAL_CONTROL_OPEN, GROUP_GOAL_WAIT_MAX_MS,
   groupGoalCompletionTurnId,
   parseGroupGoalDecision, visibleCoordinatorText,
   runGoalRun,
@@ -1893,7 +1893,7 @@ const directCoordinationSettlers = new Map<string, { nodeId: string; settle: (ou
 const computerParks = new Map<string, string>();
 const parkedSeats = new Map<string, string>();
 const COMPUTER_FREE_NOTE = "Unelora computer update: the computer this conversation waited for is free again. Continue the task that parked waiting for it.";
-const STEP_CAP_NOTE = "Your previous turn stopped at the step limit; continue from where it stopped.";
+const STEP_CAP_NOTE = "Your previous turn stopped at the step limit; continue from where it stopped."; const keepGoing = new KeepGoing(); const continueUnfinished = (threadId: string, reply: string | undefined) => { const otherDriver = reply?.includes(GROUP_GOAL_CONTROL_OPEN) || hasQueuedSteeredMessages(store.botByThread(threadId)?.id ?? "", threadId); const note = keepGoing.note(threadId, otherDriver ? undefined : reply, otherDriver); return note ? { cap: { note } } : {}; };
 const lacksCloudComputer = (bot: BotRecord | null | undefined): boolean => !!bot && startsWithoutCloudComputer(bot, { cloudOn: boat.boatConfigured(cfg), teamComputer: Boolean(inheritedTeamComputer(bot)) });
 const teamSetupDecisionText = (request: TeamSetupRequest): string => decisionText(request, (id) => lacksCloudComputer(store.bot(id)));
 const connectionUpdateText = (labels: readonly string[]): string =>
@@ -5010,7 +5010,7 @@ watchdog.start(); const roomLimits = createRoomLimitTakeover({ store, turnStops,
 
 bus.subscribe((event: RuntimeEvent) => {
   if (shouldIgnoreProviderEvent(event)) return;
-  turnStops.note(event);
+  turnStops.note(event); if (event.type === "item.started" && event.itemType === "tool") keepGoing.sawTool(event.threadId, event.title, event.input);
   if (event.type === "request.opened") watchdog.setWaitingOnHuman(event.threadId, true);
   else if (event.type === "request.resolved") watchdog.setWaitingOnHuman(event.threadId, false);
   else if (event.type === "turn.wait_started") watchdog.setWaitingOnComputer(event.threadId, true);
@@ -5025,7 +5025,7 @@ bus.subscribe((event: RuntimeEvent) => {
         : stoppedTurnText(event.threadId, event.turnId, undefined, event.stopReason);
       const summary = handoffReply(text), stop = event.ok ? undefined : turnStops.read(event.threadId, event.turnId), handoffPath = stop?.handoffPath, failure = stop?.cause ?? stop?.error;
       const outcome: DirectTurnOutcome = { ok: event.ok, ...summary, text: unansweredApprovals.annotate(event.threadId, event.turnId, summary.text, event.ok), ...approvalAsk(store.botByThread(event.threadId)?.id, event.threadId, event.turnId),
-        ...(handoffPath ? { cap: { note: STEP_CAP_NOTE, handoffPath } } : {}), ...(event.ok ? {} : { failure: { text: failure ?? "", stopReason: event.stopReason, ...continueAfterLimit.usageLimitStop(event.threadId, stop?.flags) } }) };
+        ...(handoffPath ? { cap: { note: STEP_CAP_NOTE, handoffPath } } : continueUnfinished(event.threadId, event.ok ? reply ?? "" : undefined)), ...(event.ok ? {} : { failure: { text: failure ?? "", stopReason: event.stopReason, ...continueAfterLimit.usageLimitStop(event.threadId, stop?.flags) } }) };
       const owner = directFollowupTurns.complete(event.threadId, event.turnId, outcome);
       if (owner) {
         settleDirectCoordination(owner.generation, withLimitNote(outcome, peerLimitResend.ended(event, owner.generation, Boolean(handoffPath))));
