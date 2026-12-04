@@ -45,11 +45,11 @@ describe("turn-routing cases", () => {
   it("pins today's classifyTurn on these cases, so a router change shows what it moved", () => {
     const rows = cases.map((c) => routeCase(c));
     const misses = (verdict: string) => rows.filter((row) => row.verdict === verdict).map((row) => row.id);
-    expect(summarize(rows)).toMatchObject({ cases: 38, right: 16, cautious: 7, eager: 15 });
+    expect(summarize(rows)).toMatchObject({ cases: 38, right: 17, cautious: 7, eager: 14 });
     expect(misses("eager")).toEqual([
       "remind-me", "calendar", "check-inbox", "tell-team", "order-food",
       "job-offer", "offers-after-tax", "mole", "lease-clause", "fire-cofounder",
-      "es-search-flights", "de-write-email", "hi-reminder", "ja-summarise", "ja-decision",
+      "de-write-email", "hi-reminder", "ja-summarise", "ja-decision",
     ]);
     expect(misses("cautious")).toEqual(["thanks-after-tools", "haiku", "translate-phrase", "synonym", "stuck-jar", "run-in-rain", "word-test"]);
   });
