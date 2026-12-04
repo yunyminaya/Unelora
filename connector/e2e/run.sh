@@ -51,6 +51,17 @@ home_settings() { # the home container's settings, without its environment (it h
   docker inspect -f '{"apparmor": {{json .AppArmorProfile}}, "host": {{json .HostConfig}}, "stopTimeout": {{json .Config.StopTimeout}}, "image": {{json .Config.Image}}}' nela-home
 }
 EVENTS=""
+dropped_caps() { # the running supervisor can never regain CAP_SETPCAP (bit 8) or CAP_SYS_ADMIN (bit 21)
+  local init supervisor set mask
+  init=$(docker inspect -f '{{.State.Pid}}' nela-home)
+  supervisor=$(pgrep -o -P "$init" || true)
+  [ -n "$supervisor" ] || fail "no supervisor process $1"
+  for set in CapInh CapPrm CapEff CapBnd CapAmb; do
+    mask=$(awk -v key="$set:" '$1 == key { print $2 }' "/proc/$supervisor/status")
+    [ -n "$mask" ] || fail "the supervisor's $set could not be read $1"
+    (( (16#$mask & 0x200100) == 0 )) || fail "the supervisor kept CAP_SYS_ADMIN or CAP_SETPCAP in $set $1: $mask"
+  done
+}
 cleanup() {
   if [ -n "$EVENTS" ]; then kill "$EVENTS" 2>/dev/null || true; fi
   kill "$ADMIN_PID" 2>/dev/null || true
@@ -117,7 +128,8 @@ settings=$(home_settings)
 printf '%s\n' "$settings" >"$OUT/home-settings.json"
 expect '.apparmor == "omb-home-narrow" and .stopTimeout == 30' "$settings" "the home's AppArmor profile and stop timeout"
 expect '.host | .Init and .ShmSize == 536870912 and (.MaskedPaths // [] | length) == 0 and (.ReadonlyPaths // [] | length) == 0 and (.Privileged | not) and .OomScoreAdj == -800 and .RestartPolicy.Name == "no"' "$settings" "the home's container settings"
-expect '.host | (.CapDrop | map(sub("^CAP_"; ""))) == ["ALL"] and (.CapAdd | map(sub("^CAP_"; "")) | sort) == ["CHOWN", "KILL", "SETGID", "SETUID"]' "$settings" "the home's capabilities"
+expect '.host | (.CapDrop | map(sub("^CAP_"; ""))) == ["ALL"] and (.CapAdd | map(sub("^CAP_"; "")) | sort) == ["CHOWN", "KILL", "SETGID", "SETPCAP", "SETUID", "SYS_ADMIN"]' "$settings" "the home's capabilities"
+dropped_caps "after start"
 expect '.host | .PortBindings["8080/tcp"] == [{"HostIp": "127.0.0.1", "HostPort": "8080"}] and (.SecurityOpt | any(startswith("seccomp="))) and (.SecurityOpt | any(. == "no-new-privileges=true" or . == "no-new-privileges"))' "$settings" "the home's port and seccomp"
 docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' nela-home | grep -qx "OMB_COMPOSIO_BROKER_URL=http://127.0.0.1:9" || fail "the home could reach the production connected-apps broker"
 docker exec -u vela nela-home sh -c 'echo kept > /data/e2e-marker'
@@ -128,6 +140,7 @@ printf '%s\n' "$reply" >"$OUT/update.json"
 expect ".ok and .result.previousImage == \"$HOME_A\" and .result.home.image == \"$HOME_B\" and .result.home.health.ok and .result.snapshot.kind == \"snapshot\"" "$reply" "update"
 status=$(box_checks)
 expect '.result.home.health.box | (.checks | split("/") | map(tonumber) | .[0] == .[1] and .[0] >= 32)' "$status" "the box after the update"
+dropped_caps "after the update"
 [ "$(docker exec -u vela nela-home cat /data/e2e-marker)" = kept ] || fail "the data did not survive the update"
 docker volume inspect nela-snapshot >/dev/null || fail "the update kept no safety copy"
 
