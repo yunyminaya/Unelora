@@ -11,9 +11,9 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${OUT:-$(mktemp -d)}
 mkdir -p "$OUT"
-# Two published homes with the same 32-check bot box (v0.1.129 and v0.1.130).
-HOME_A=ghcr.io/yunyminaya/unelora-cloud-home@sha256:2909b6a9e02565f524db94d9ea5759f0290c8c90fc9d6e753d7f284ca5e5ba75
-HOME_B=ghcr.io/yunyminaya/unelora-cloud-home@sha256:495c1bd14a5677a1f9e8b6f8560e4971093e64bb07934fb8e8920de9f66da9d6
+# Two published homes, each with a bot box of at least 32 checks (v0.1.195 and v0.1.196).
+HOME_A=ghcr.io/yunyminaya/unelora-cloud-home@sha256:33c5c725081f3d3cdbf1c2e4af3bceb701ea55ed370931de7e9e16640c28788b
+HOME_B=ghcr.io/yunyminaya/unelora-cloud-home@sha256:59eed25f3a1f4d3621a9d9955ac03fe9e76b64640d945e7d0cec66c54e9c4b5f
 CONNECTOR_IMAGE=unelora-connector:e2e
 PORT=18990
 ADMIN="http://127.0.0.1:$PORT"
@@ -112,7 +112,7 @@ printf '%s\n' "$reply" >"$OUT/start.json"
 expect ".ok and .result.home.state == \"running\" and .result.home.image == \"$HOME_A\" and .result.home.health.ok" "$reply" "start"
 status=$(box_checks)
 printf '%s\n' "$status" >"$OUT/status-start.json"
-expect '.result.home.health.box | .box == "bwrap" and .checks == "32/32" and .failed == []' "$status" "the box passes 32/32"
+expect '.result.home.health.box | .box == "bwrap" and (.checks | split("/") | map(tonumber) | .[0] == .[1] and .[0] >= 32) and .failed == []' "$status" "the box passes every check"
 settings=$(home_settings)
 printf '%s\n' "$settings" >"$OUT/home-settings.json"
 expect '.apparmor == "omb-home-narrow" and .stopTimeout == 30' "$settings" "the home's AppArmor profile and stop timeout"
@@ -127,7 +127,7 @@ reply=$(job update "$(jq -cn --arg image "$HOME_B" '{image: $image}')" update-1)
 printf '%s\n' "$reply" >"$OUT/update.json"
 expect ".ok and .result.previousImage == \"$HOME_A\" and .result.home.image == \"$HOME_B\" and .result.home.health.ok and .result.snapshot.kind == \"snapshot\"" "$reply" "update"
 status=$(box_checks)
-expect '.result.home.health.box.checks == "32/32"' "$status" "the box after the update"
+expect '.result.home.health.box | (.checks | split("/") | map(tonumber) | .[0] == .[1] and .[0] >= 32)' "$status" "the box after the update"
 [ "$(docker exec -u vela nela-home cat /data/e2e-marker)" = kept ] || fail "the data did not survive the update"
 docker volume inspect nela-snapshot >/dev/null || fail "the update kept no safety copy"
 
@@ -172,7 +172,7 @@ expect ".result.home.image == \"$HOME_B\" and .result.home.health.ok" "$status" 
 [ "$(docker exec -u vela nela-home cat /data/e2e-marker)" = kept ] || fail "the data from before the update is gone"
 if docker exec nela-home test -e /data/e2e-after-swap; then fail "what was written after the swap survived the rollback"; fi
 status=$(box_checks)
-expect '.result.home.health.box.checks == "32/32"' "$status" "the box after the rollback"
+expect '.result.home.health.box | (.checks | split("/") | map(tonumber) | .[0] == .[1] and .[0] >= 32)' "$status" "the box after the rollback"
 
 step "nothing secret in the connector's log"
 docker logs unelora-connector >"$OUT/connector.log" 2>&1
