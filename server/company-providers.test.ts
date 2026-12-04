@@ -98,6 +98,7 @@ describe("company providers", () => {
     expect(list.forEmail("ana@ACME.io")?.name).toBe("Okta");
     expect(list.forEmail("bo@globex.com")?.protocol).toBe("saml");
     expect(list.forEmail("x@other.com")).toBeUndefined();
+    expect(list.forEmail("x@other.com@acme.com")).toBeUndefined();
     expect(() => list.add({ protocol: "oidc", name: "Dup", domains: ["acme.com"], issuer: "https://x.test", clientId: "a", clientSecret: "b" })).toThrow(/already signs in through Okta/);
     expect(() => list.add({ protocol: "oidc", name: "Plain", domains: ["a.com"], issuer: "http://x.test", clientId: "a", clientSecret: "b" })).toThrow(/https/);
     expect(JSON.stringify(list.view(BASE))).not.toContain("s3cret");
@@ -110,6 +111,8 @@ describe("company providers", () => {
     expect(samlEmail({ nameID: "x", nameIDFormat: "urn:oasis:names:tc:SAML:2.0:nameid-format:persistent", email: "Ana@Acme.com" })).toBe("ana@acme.com");
     expect(samlEmail({ nameID: "bo@acme.com", nameIDFormat: "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress" })).toBe("bo@acme.com");
     expect(samlEmail({ nameID: "1234", nameIDFormat: "urn:oasis:names:tc:SAML:2.0:nameid-format:persistent" })).toBeNull();
+    expect(samlEmail({ nameID: "x", nameIDFormat: "", email: "ana@acme.com@evil.com" })).toBeNull();
+    expect(samlEmail({ nameID: "ana@acme.com@evil.com", nameIDFormat: "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress" })).toBeNull();
   });
 
   it("leaves the providers to the owner and admins", () => {

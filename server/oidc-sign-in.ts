@@ -138,7 +138,7 @@ export function createOidcSignIn(options: {
       if (!email || !emailVouched(claims)) {
         return { ok: false, status: 403, error: "the provider did not vouch for an email address" };
       }
-      const domain = email.split("@")[1] ?? "";
+      const domain = email.split("@").length === 2 ? email.slice(email.indexOf("@") + 1) : "";
       if (options.domains && !options.domains.includes(domain)) return { ok: false, status: 403, error: `${settings.name} can't vouch for ${domain} addresses` };
       const scopes = allowedScopes(email, options.allow());
       if (!scopes) return { ok: false, status: 403, error: `${email} is not on this server's sign-in list` };

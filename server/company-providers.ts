@@ -57,16 +57,21 @@ export class CompanyProviderError extends Error {
   }
 }
 
-const domainOf = (email: string) => email.trim().toLowerCase().split("@")[1] ?? "";
+const ONE_ADDRESS = /^[^@\s]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/;
+const domainOf = (email: string) => {
+  const address = email.trim().toLowerCase();
+  return ONE_ADDRESS.test(address) ? address.slice(address.indexOf("@") + 1) : "";
+};
 const sameText = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 /** The address a SAML profile vouches for: the email attribute, or a NameID in email format. */
 export function samlEmail(profile: Pick<Profile, "nameID" | "nameIDFormat"> & Record<string, unknown>): string | null {
   for (const key of ["email", "mail", "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress", "urn:oid:0.9.2342.19200300.100.1.3"]) {
     const value = profile[key];
-    if (typeof value === "string" && value.includes("@")) return value.trim().toLowerCase();
+    if (typeof value === "string" && ONE_ADDRESS.test(value.trim().toLowerCase())) return value.trim().toLowerCase();
   }
-  return profile.nameIDFormat?.endsWith(":emailAddress") && profile.nameID.includes("@") ? profile.nameID.trim().toLowerCase() : null;
+  const nameID = profile.nameID?.trim().toLowerCase() ?? "";
+  return profile.nameIDFormat?.endsWith(":emailAddress") && ONE_ADDRESS.test(nameID) ? nameID : null;
 }
 
 export class CompanyProviders {
