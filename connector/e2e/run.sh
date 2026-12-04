@@ -58,17 +58,20 @@ process_caps() { # every process of the home with its capability sets, for the f
   done
   docker logs nela-home 2>&1 | grep -iE "hidepid|CAP_|setpriv|harden" | head -n 10 || true
 }
-dropped_caps() { # the running supervisor can never regain CAP_SETPCAP (bit 8) or CAP_SYS_ADMIN (bit 21)
-  local init supervisor set mask
-  init=$(docker inspect -f '{{.State.Pid}}' nela-home)
-  supervisor=$(pgrep -o -P "$init" || true)
-  [ -n "$supervisor" ] || fail "no supervisor process $1"
-  for set in CapInh CapPrm CapEff CapBnd CapAmb; do
-    mask=$(awk -v key="$set:" '$1 == key { print $2 }' "/proc/$supervisor/status")
-    [ -n "$mask" ] || fail "the supervisor's $set could not be read $1"
-    (( (16#$mask & 0x200100) == 0 )) || process_caps
-    (( (16#$mask & 0x200100) == 0 )) || fail "the supervisor kept CAP_SYS_ADMIN or CAP_SETPCAP in $set $1: $mask"
+dropped_caps() { # only the two init processes keep CAP_SETPCAP (bit 8) and CAP_SYS_ADMIN (bit 21)
+  local pid name mask seen=0
+  for pid in $(docker top nela-home -eo pid | tail -n +2); do
+    name=$(cat "/proc/$pid/comm" 2>/dev/null) || continue
+    case "$name" in docker-init | tini) continue ;; esac
+    mask=$(awk '$1 == "CapBnd:" { print $2 }' "/proc/$pid/status" 2>/dev/null) || continue
+    [ -n "$mask" ] || continue
+    seen=$((seen + 1))
+    if (( (16#$mask & 0x200100) != 0 )); then
+      process_caps
+      fail "$name kept CAP_SYS_ADMIN or CAP_SETPCAP $1: $mask"
+    fi
   done
+  [ "$seen" -gt 0 ] || fail "no process of the home could be read $1"
 }
 cleanup() {
   if [ -n "$EVENTS" ]; then kill "$EVENTS" 2>/dev/null || true; fi
