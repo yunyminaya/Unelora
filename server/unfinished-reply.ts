@@ -11,8 +11,7 @@ export const SERVICE_FAILED_NOTE = "Your last turn was cut off by a temporary fa
 const KEEP_GOING_LIMIT = 3;
 
 function worthRetrying(failure: string): boolean {
-  const verdict = classifyError({ text: failure });
-  return verdict.transient || verdict.reason === "unknown";
+  return classifyError({ text: failure }).transient;
 }
 
 const WAITS_FOR_PERSON = /\b(?:env[ií]a(?:me|nos)|m[aá]nda(?:me|nos)|p[aá]sa(?:me|nos)|necesito que|cuando (?:me|t[uú]|lo|la)\b|te espero|inicia(?:r)? sesi[oó]n|d[ií]me|conf[ií]rma|av[ií]same|si quieres|after you|once you|send me|let me know|waiting for you)/i;

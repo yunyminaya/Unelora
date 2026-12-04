@@ -71,12 +71,11 @@ it("sends a bot on while its checklist has a step left, and lets it end once the
 }, 120_000);
 
 it("takes up a chat turn the AI service cut off, once, where it stopped", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "omb-keep-going-"));
-  try {
-    const { said, lastPrompt } = await oneRequest(["Ya está listo el video."], {
-      FAKE_CLAUDE_TOOL_CALLS: "[]", FAKE_CLAUDE_TRANSIENTS: "4", FAKE_CLAUDE_STATE: join(dir, "launches"), FAKE_CLAUDE_RETRY_SCALE: "0.001",
+  {
+    // Every turn fails but one the retry note sent on, so the reply proves the retry ran.
+    const { said } = await oneRequest(["Ya está listo el video."], {
+      FAKE_CLAUDE_TOOL_CALLS: "[]", FAKE_CLAUDE_API_ERROR_UNLESS: "temporary failure of the AI service", FAKE_CLAUDE_RETRY_SCALE: "0.001",
     });
     expect(said).toContain("Ya está listo el video.");
-    expect(lastPrompt).toContain("temporary failure of the AI service");
-  } finally { rmSync(dir, { recursive: true, force: true }); }
+  }
 }, 120_000);

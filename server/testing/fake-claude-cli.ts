@@ -90,6 +90,7 @@
 //   FAKE_CLAUDE_COST_STATE  dir of each session's running cost, restored on --resume as 2.1.282 does
 //   FAKE_CLAUDE_ROUTER_PING  1: POST $ANTHROPIC_BASE_URL/v1/messages with the CLI's auth headers before each reply
 //   FAKE_CLAUDE_RESUMED_API_ERROR  1: a --resume launch's first turn plays `api-error`
+//   FAKE_CLAUDE_API_ERROR_UNLESS  text: every turn whose prompt lacks it plays `api-error`
 //   FAKE_CLAUDE_EXIT_DELAY_MS  ms to keep running after SIGTERM, like a slow taskkill on Windows
 //   FAKE_CLAUDE_PROBE_LOG  path: each snapshot probe appends `<version|help|auth> <pid>`
 //   FAKE_CLAUDE_HOLD_VERSION / _HELP / _AUTH  path: that snapshot probe answers only once it exists
@@ -1036,7 +1037,8 @@ const playTurn = (prompt: JsonValue, late = false) => {
     process.exit(3);
   }
 
-  const resumedError = process.env.FAKE_CLAUDE_RESUMED_API_ERROR === "1" && argv.includes("--resume") && !resumedErrorPlayed;
+  const failsUnless = process.env.FAKE_CLAUDE_API_ERROR_UNLESS;
+  const resumedError = (process.env.FAKE_CLAUDE_RESUMED_API_ERROR === "1" && argv.includes("--resume") && !resumedErrorPlayed) || Boolean(failsUnless && !JSON.stringify(prompt).includes(failsUnless));
   if (resumedError) resumedErrorPlayed = true;
   if (mode === "usage-limit" || limited !== null) {
     // captured from 2.1.295 for an account past its weekly limit
