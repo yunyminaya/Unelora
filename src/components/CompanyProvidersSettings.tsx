@@ -5,6 +5,7 @@ import { t } from "@/lib/i18n";
 import { api } from "@/state/store";
 import { SETTINGS_INPUT, SettingRow, SettingsEmptyRow, SettingsField, SettingsGroup, SettingsRows } from "./SettingsPrimitives";
 import { SettingsSkeletonRows } from "./settings/SettingsStates";
+import { Select } from "@/components/Select";
 
 interface Provider { id: string; name: string; protocol: "oidc" | "saml"; domains: string[]; issuer?: string; entryPoint?: string; spEntityId?: string; acsUrl?: string }
 
@@ -43,10 +44,10 @@ function AddProviderForm({ samlReady, onAdded }: { samlReady: boolean; onAdded: 
   return (
     <div className="flex flex-col gap-3 px-4 py-3" data-testid="company-provider-form">
       <SettingsField label={t("settings.companySignIn.protocol")}>
-        <select className={SETTINGS_INPUT} value={protocol} onChange={(event) => setProtocol(event.target.value as "oidc" | "saml")}>
+        <Select className={SETTINGS_INPUT} value={protocol} onChange={(event) => setProtocol(event.target.value as "oidc" | "saml")}>
           <option value="oidc">OpenID Connect</option>
           <option value="saml" disabled={!samlReady}>SAML{samlReady ? "" : ` (${t("settings.companySignIn.needsHttps")})`}</option>
-        </select>
+        </Select>
       </SettingsField>
       <SettingsField label={t("settings.companySignIn.name")}>
         <input className={SETTINGS_INPUT} value={name} maxLength={40} placeholder="Okta, Microsoft…" onChange={(event) => setName(event.target.value)} />
