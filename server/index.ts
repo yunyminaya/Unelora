@@ -789,7 +789,7 @@ const decider = createDecider({ config: () => cfg, dataDir: DATA_DIR }); const e
 const customDomainVerifier = createCustomDomainVerifier({ environmentId: ENVIRONMENT_ID });
 const emailSignIn = createEmailSignIn({
   allow: signInAllowList,
-}); const oidcSettings = readOidcSettings(process.env); const oidcSignIn = oidcSettings ? createOidcSignIn({ settings: oidcSettings, allow: signInAllowList }) : null; function companySignInName(): string | null { return oidcSignIn && !CLOUD_HOME && !HOSTED_WORKSPACE && oidcRedirectUri(publicUrl()) ? oidcSignIn.name : null; }
+}); const oidcSettings = readOidcSettings(process.env); delete process.env.OMB_OIDC_CLIENT_SECRET; const oidcSignIn = oidcSettings ? createOidcSignIn({ settings: oidcSettings, allow: signInAllowList }) : null; function companySignInName(): string | null { return oidcSignIn && !CLOUD_HOME && !HOSTED_WORKSPACE && oidcRedirectUri(publicUrl()) ? oidcSignIn.name : null; }
 function savedCustomDomain(): string | null {
   if (DESKTOP_MANAGED || !cfg.customDomain) return null;
   try { return normalizeCustomDomain(cfg.customDomain); }
