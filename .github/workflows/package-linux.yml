@@ -96,7 +96,7 @@ jobs:
           export DEBIAN_FRONTEND=noninteractive
           apt-get update
           apt-get install -y ./linux/Unelora-*-amd64.deb xvfb xauth procps
-          ! ldd /opt/Unelora/unelora | grep "not found"
+          if ldd /opt/Unelora/unelora | grep "not found"; then echo "faltan bibliotecas en Kali"; exit 1; fi
           xvfb-run -a /opt/Unelora/unelora --no-sandbox > app.log 2>&1 &
           sleep 30
           pgrep -f /opt/Unelora/unelora > /dev/null || { cat app.log; echo "la app se cerro en Kali"; exit 1; }
