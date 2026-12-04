@@ -6347,5 +6347,6 @@
   "publishedApps.access.owner": "Yalnızca sen",
   "pair.backTo": "Geri dön: {place}",
   "chat.notice.kimiSignInExpired": "Kimi oturumunun süresi doldu. Ayarlar → AI bölümünden yeniden oturum açın.",
-  "settings.companySignIn.title": "Şirket girişi"
+  "settings.companySignIn.title": "Şirket girişi",
+  "settings.teamRules.title": "Ekip kuralları"
 }

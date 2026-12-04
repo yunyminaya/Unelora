@@ -12494,5 +12494,6 @@
   "keys.vps.field.sshSettingsName": "SSH 設定中的名稱",
   "keys.vps.field.inherited": "{value}（預設）",
   "publishedApps.access.owner": "僅限你自己",
-  "settings.companySignIn.title": "公司帳號登入"
+  "settings.companySignIn.title": "公司帳號登入",
+  "settings.teamRules.title": "團隊規則"
 }

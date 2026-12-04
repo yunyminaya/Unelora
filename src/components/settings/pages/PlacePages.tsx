@@ -30,6 +30,7 @@ import { PlaceLookRows } from "../../PlaceLookCard";
 import { ProfileFields } from "../../ProfileSettings";
 import { RemoteTeammatesSettings } from "../../RemoteTeammatesSettings";
 import { CompanyProvidersSettings } from "../../CompanyProvidersSettings";
+import { TeamRulesSettings } from "../../TeamRulesSettings";
 import { RoomTurnTimeoutSettings } from "../../RoomTurnTimeoutSettings";
 import { SavedStepsRow } from "../../SavedStepsRow";
 import { Card, SettingRow, SettingsDisclosureRow, SettingsFoldRow, SettingsGroup, SettingsLinkRow, SettingsRows } from "../../SettingsPrimitives";
@@ -180,6 +181,7 @@ export function BotsPage() {
     </SettingsGroup></AdvancedPagePart>
     {!(ctx.team && !ctx.admin) && <AdvancedSection anchor="remote-teammates"><AdminOnly><RemoteTeammatesSettings /></AdminOnly></AdvancedSection>}
     {!ctx.team && <AdvancedSection anchor="company-sign-in"><AdminOnly><CompanyProvidersSettings /></AdminOnly></AdvancedSection>}
+    {!(ctx.team && !ctx.admin) && <AdvancedSection anchor="team-rules"><AdminOnly><TeamRulesSettings /></AdminOnly></AdvancedSection>}
     {!(ctx.team && !ctx.admin) && <AdvancedSection anchor="limits" also={["parallel", "group-turns", "tool-time", "keep-warm", "teammate-skills"]}><SettingsGroup label={t("settings.simple.more.limits")} block="limits">
       <SettingsRows selectWidth={160}>
         <div data-settings-block="group-turns" className="contents"><RoomTurnTimeoutSettings /></div>

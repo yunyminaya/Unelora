@@ -12656,5 +12656,6 @@
   "boatSignIn.openFailed": "Impossibile aprire la pagina di accesso nel browser. Riprova.",
   "boatSignIn.usesSignIn": "I desktop cloud usano questo accesso: è stato impostato dopo la chiave API Boat sotto.",
   "boatSignIn.usesKey": "I desktop cloud usano la chiave API Boat sotto: è stata salvata dopo questo accesso.",
-  "settings.companySignIn.title": "Accesso aziendale"
+  "settings.companySignIn.title": "Accesso aziendale",
+  "settings.teamRules.title": "Regole del team"
 }

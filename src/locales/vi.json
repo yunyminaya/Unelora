@@ -6527,5 +6527,6 @@
   "publishedApps.access.owner": "Chỉ bạn",
   "pair.backTo": "Quay lại {place}",
   "chat.notice.kimiSignInExpired": "Phiên đăng nhập Kimi đã hết hạn. Hãy đăng nhập lại trong Cài đặt → AI.",
-  "settings.companySignIn.title": "Đăng nhập bằng tài khoản công ty"
+  "settings.companySignIn.title": "Đăng nhập bằng tài khoản công ty",
+  "settings.teamRules.title": "Quy tắc của nhóm"
 }

@@ -7600,5 +7600,6 @@
   "publishedApps.access.owner": "Только вы",
   "pair.backTo": "Вернуться: {place}",
   "chat.notice.kimiSignInExpired": "Вход в Kimi истёк. Войдите снова в разделе «Настройки → AI».",
-  "settings.companySignIn.title": "Вход через компанию"
+  "settings.companySignIn.title": "Вход через компанию",
+  "settings.teamRules.title": "Правила команды"
 }

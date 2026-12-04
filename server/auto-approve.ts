@@ -86,6 +86,7 @@ export type AutoVerdictSource =
   | "explicit-approval-block"
   | "outbound-guard"
   | "safety-floor"
+  | "team-rule"
   | "no-grant";
 
 export interface AutoVerdict {

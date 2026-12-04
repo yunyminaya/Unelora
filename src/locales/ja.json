@@ -8385,5 +8385,6 @@
   "publishedApps.access.owner": "自分のみ",
   "pair.backTo": "{place}に戻る",
   "chat.notice.kimiSignInExpired": "Kimi のサインインの有効期限が切れました。「設定 → AI」でもう一度サインインしてください。",
-  "settings.companySignIn.title": "会社アカウントでのサインイン"
+  "settings.companySignIn.title": "会社アカウントでのサインイン",
+  "settings.teamRules.title": "チームのルール"
 }
