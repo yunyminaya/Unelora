@@ -82,7 +82,7 @@ describe("a conversation", () => {
     expect(fx.asked[0]!.key).toBe(`Bearer ${"k".repeat(32)}`);
     expect(fx.posted).toEqual(["Hola", "Otra"].map((text) => ({ channel: "C1", thread_ts: "1.1", text, unfurl_links: false, unfurl_media: false })));
     expect(readFileSync(fx.config.stateFile, "utf8")).not.toMatch(/xox|xapp|kkkk|uno/);
-    expect(statSync(fx.config.stateFile).mode & 0o777).toBe(0o600);
+    if (process.platform !== "win32") expect(statSync(fx.config.stateFile).mode & 0o777).toBe(0o600);
   });
 
   it("keeps two people in one channel thread apart", async () => {

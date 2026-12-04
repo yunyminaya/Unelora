@@ -31,7 +31,7 @@ PLAIN_INSTALL=("${AS_ROOT[@]}" env "${SETTINGS[@]}" "${UMASK_000[@]}" "$ROOT/dep
 if [ -n "${OMB_INSTALL_IMAGE:-}" ]; then SETTINGS+=("OMB_INSTALL_IMAGE=$OMB_INSTALL_IMAGE"); fi
 INSTALL=("${AS_ROOT[@]}" env "${SETTINGS[@]}" "${UMASK_000[@]}" "$ROOT/deploy/install.sh")
 box_check() { (cd "$DIR" && sudo docker compose exec -T omb node dist-server/bot-box/box-check.js --public=none "$@"); }
-OLD_IMAGE=${OLD_IMAGE:-ghcr.io/yunyminaya/unelora-server:v0.1.182}
+OLD_IMAGE=${OLD_IMAGE:-ghcr.io/yunyminaya/unelora-server:v0.1.195}
 OS_VERSION=$(sed -n 's/^VERSION_ID="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' /etc/os-release)
 # The botSandbox field of /api/config, as an admin's session reads it (Settings shows it).
 sandbox_status() {
