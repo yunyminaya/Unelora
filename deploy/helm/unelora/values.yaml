@@ -1,0 +1,50 @@
+image:
+  repository: ghcr.io/yunyminaya/unelora-server
+  tag: latest
+  pullPolicy: IfNotPresent
+
+caddy:
+  image: caddy:2
+
+# The address people open, as OMB_PUBLIC_URL. With an ingress, its https:// address.
+publicUrl: ""
+# The name the app shows for this server.
+serverName: unelora-k8s
+
+# The licence key, stored in a Secret. Or name a Secret you made yourself with the key OMB_LICENSE_KEY.
+licenseKey: ""
+existingLicenseSecret: ""
+
+persistence:
+  size: 20Gi
+  storageClassName: ""
+
+resources:
+  requests:
+    cpu: 500m
+    memory: 2Gi
+  limits:
+    memory: 6Gi
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: false
+  className: ""
+  host: ""
+  # The ranges the ingress controller connects from: only they may present the HTTPS hostname.
+  trustedProxyCidrs: "10.0.0.0/8"
+  tlsSecretName: ""
+  annotations: {}
+
+# Bots' commands run in bubblewrap sandboxes only when the node allows it (docs/kubernetes.md). Set required: true
+# only after preparing the nodes: a server whose sandbox cannot start then refuses every bot's command.
+botBox:
+  required: false
+  seccompProfile: ""
+  appArmorProfile: ""
+
+nodeSelector: {}
+tolerations: []
