@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { autoVerdict } from "./auto-approve.ts";
+import type { RequestOutcome } from "./contracts.ts";
 import { createChatToolApproval } from "./drivers/chat-tool-approval.ts";
 import { requiredScope } from "./request-auth.ts";
 import { heldByTeamRule, refusedByTeamRule } from "./team-rules-gate.ts";
@@ -85,7 +86,7 @@ describe("team rules", () => {
   it("makes Full access ask, and refuses a blocked command before any card", async () => {
     rulesWith({ name: "Ask on shell", kind: "shell", pattern: "", effect: "ask" }, { name: "Never push", kind: "shell", pattern: "git push", effect: "block" });
     expect(heldByTeamRule(request({ command: { command: "ls" } }), "b1", autoVerdict("full", "Bash"))).toEqual({ approve: null, source: "team-rule" });
-    const respondToRequest = vi.fn(async () => {});
+    const respondToRequest = vi.fn(async (): Promise<RequestOutcome> => "rejected");
     const said: string[] = [];
     const release = vi.fn();
     const refused = refusedByTeamRule({ event: request({ commandLine: "git push" }), requestId: "q1", bot: { id: "b1", name: "Ana" },
