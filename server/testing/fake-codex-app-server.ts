@@ -541,6 +541,10 @@ const playStreamScript = (script: NonNullable<ReturnType<typeof streamScriptFor>
     if (!step) return void notify("turn/completed", { turn: { status: "completed" } });
     index += 1;
     if (step.fail !== undefined) return void notify("turn/completed", { turn: { status: "failed", error: { message: step.fail } } });
+    if (step.plan !== undefined) {
+      notify("turn/plan/updated", { turnId: nativeTurnId, plan: JSON.parse(step.plan) });
+      return void setTimeout(next, script.ms);
+    }
     if (step.tool !== undefined) {
       notify("item/started", { item: { id: `c${index}`, type: "commandExecution", command: step.tool } });
       notify("item/completed", { item: { id: `c${index}`, type: "commandExecution", status: "completed", aggregatedOutput: "ok", exitCode: 0 } });

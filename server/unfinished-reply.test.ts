@@ -41,3 +41,31 @@ describe("KeepGoing", () => {
     expect(keepGoing.note("t2", undefined)).toBeUndefined();
   });
 });
+
+describe("KeepGoing with a checklist", () => {
+  const list = (...steps: Array<[string, string]>) => JSON.stringify({ todos: steps.map(([content, status]) => ({ content, status })) });
+
+  it("sends the conversation on while a step is left, naming it, and lets it end once every step is done", () => {
+    const keepGoing = new KeepGoing();
+    keepGoing.sawTool("t1", "TodoWrite", list(["buscar el video", "completed"], ["editar en vertical", "in_progress"]));
+    expect(keepGoing.note("t1", "Ya tengo el video.")).toContain('"editar en vertical"');
+    keepGoing.sawTool("t1", "TodoWrite", list(["buscar el video", "completed"], ["editar en vertical", "completed"]));
+    expect(keepGoing.note("t1", "Ya está listo.")).toBeUndefined();
+  });
+
+  it("lets a reply that asks the person end, and ignores other tools and unreadable lists", () => {
+    const keepGoing = new KeepGoing();
+    keepGoing.sawTool("t1", "TodoWrite", list(["publicar", "pending"]));
+    expect(keepGoing.note("t1", "¿Lo publico en TikTok?")).toBeUndefined();
+    keepGoing.sawTool("t2", "Bash", list(["x", "pending"]));
+    keepGoing.sawTool("t2", "TodoWrite", "{not json");
+    expect(keepGoing.note("t2", "Listo.")).toBeUndefined();
+  });
+
+  it("drops a checklist the bot left open after three sends in a row", () => {
+    const keepGoing = new KeepGoing();
+    keepGoing.sawTool("t1", "TodoWrite", list(["publicar", "pending"]));
+    expect([1, 2, 3, 4].map(() => Boolean(keepGoing.note("t1", "Listo.")))).toEqual([true, true, true, false]);
+    expect(keepGoing.note("t1", "Listo.")).toBeUndefined();
+  });
+});

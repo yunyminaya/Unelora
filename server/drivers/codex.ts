@@ -1,6 +1,6 @@
 import { decodeRoutedCodexConfig, managedCodexArgs, endpointCodexArgs, type CodexEndpointConfig } from "./codex-endpoint-config.ts";
 export { managedCodexArgs, endpointCodexArgs } from "./codex-endpoint-config.ts";
-import { codexActionFailure } from "./codex-action-notice.ts";
+import { codexActionFailure } from "./codex-action-notice.ts"; import { CODEX_PLAN_TOOL } from "../engine-task-list.ts";
 import { codexToolSurfaceArgs } from "./codex-tool-surface.ts";
 import { codexShellDisabled, codexTurnConfigArgs } from "./codex-guest.ts"; import { shellOff } from "./shell-off.ts"; import { withTrailingTurnClock } from "../turn-clock.ts";
 import { TEAM_TOOLS_FAILED, teamToolsFailed } from "./team-tools.ts";
@@ -971,7 +971,7 @@ export const CodexDriver: ProviderDriver<CodexConfig> = {
             if (typeof p.delta === "string" && p.delta) emit({ ...base(threadId, turnId), type: "content.delta", streamKind: "reasoning_text", delta: p.delta });
             break;
           }
-          case "item/fileChange/patchUpdated": { const draft = codexPatchProgress(p); if (draft) emit({ ...base(threadId, turnId), ...draft }); break; }
+          case "turn/plan/updated": { if (Array.isArray(p.plan)) { const itemId = `plan-${turnId}-${Date.now()}`; emit({ ...base(threadId, turnId), type: "item.started", itemType: "tool", itemId, title: CODEX_PLAN_TOOL, input: JSON.stringify({ plan: p.plan }) }); emit({ ...base(threadId, turnId), type: "item.completed", itemType: "tool", itemId, ok: true }); } break; } case "item/fileChange/patchUpdated": { const draft = codexPatchProgress(p); if (draft) emit({ ...base(threadId, turnId), ...draft }); break; }
           case "item/commandExecution/outputDelta": { const output = codexCommandOutput(p); if (output) emit({ ...base(threadId, turnId), ...output }); break; }
           case "item/started": {
             const item = p.item ?? {};

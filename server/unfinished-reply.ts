@@ -1,4 +1,5 @@
 import { announcesAction } from "./drivers/chat-announcement.ts";
+import { isTaskListTool, openSteps } from "./engine-task-list.ts";
 
 export const KEEP_GOING_NOTE = "Your last reply ended the turn with the work unfinished: it said what you would do next, or that it was not done yet. Continue now with your tools from where you stopped. If one way fails, try another. Stop only when the task is done, or to ask the person for something you cannot get yourself. If the task was in fact already done, send your final answer again as it was.";
 
@@ -12,23 +13,44 @@ function lastSentence(reply: string): string {
   return reply.trim().split(/(?<=[.!…])\s+/u).at(-1)!.replace(/^[*_\s]+/u, "");
 }
 
+function waitsForPerson(text: string): boolean {
+  return /[?¿]/u.test(text) || WAITS_FOR_PERSON.test(text);
+}
+
 export function leftUnfinished(reply: string): boolean {
   const text = reply.trim();
-  if (!text || text.length > 4_000 || /[?¿]/u.test(text) || WAITS_FOR_PERSON.test(text)) return false;
+  if (!text || text.length > 4_000 || waitsForPerson(text)) return false;
   return ADMITS_UNFINISHED.test(text) || ANNOUNCES_NEXT_STEP.test(lastSentence(text)) || announcesAction(text);
 }
 
-/** How many times in a row each conversation was sent on after an unfinished reply. */
+export function stepsLeftNote(steps: readonly string[]): string {
+  return `Your checklist still has steps that are not done: ${steps.map((step) => `"${step}"`).join("; ")}. Continue now with your tools and mark each step completed in your task list once it is verified, or remove it if it cannot be done. Stop only when none is left, or to ask the person for something you cannot get yourself.`;
+}
+
+/** Sends a conversation on after an unfinished reply or with checklist steps left, at most three times in a row. */
 export class KeepGoing {
   #inARow = new Map<string, number>();
+  #stepsLeft = new Map<string, string[]>();
+
+  sawTool(threadId: string, title: string | undefined, input: unknown): void {
+    if (!isTaskListTool(title)) return;
+    const steps = openSteps(input);
+    if (steps === null) return;
+    if (steps.length) this.#stepsLeft.set(threadId, steps);
+    else this.#stepsLeft.delete(threadId);
+  }
 
   note(threadId: string, reply: string | undefined): string | undefined {
+    const steps = this.#stepsLeft.get(threadId);
+    const text = reply?.trim() ?? "";
+    const note = steps?.length && !(text && waitsForPerson(text)) ? stepsLeftNote(steps) : text && leftUnfinished(text) ? KEEP_GOING_NOTE : undefined;
     const count = this.#inARow.get(threadId) ?? 0;
-    if (!reply || !leftUnfinished(reply) || count >= KEEP_GOING_LIMIT) {
-      if (!reply || !leftUnfinished(reply)) this.#inARow.delete(threadId);
+    if (!note || count >= KEEP_GOING_LIMIT) {
+      this.#inARow.delete(threadId);
+      if (note) this.#stepsLeft.delete(threadId);
       return undefined;
     }
     this.#inARow.set(threadId, count + 1);
-    return KEEP_GOING_NOTE;
+    return note;
   }
 }
