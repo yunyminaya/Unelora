@@ -12884,5 +12884,7 @@
   "goalsPage.level.ask": "Pergunta sempre",
   "goalsPage.level.allowed": "Envia o permitido",
   "goalsPage.levelHint": "Vale para apps conectados, a caixa de e-mail própria e o chat de reuniões. Mais frequência gasta mais do seu plano de IA.",
-  "activity.tool.team.goal": "Meta"
+  "activity.tool.team.goal": "Meta",
+  "botSettings.autoModel.title": "Modelo automático",
+  "botSettings.autoModel.hint": "Mensagens simples vão para o modelo mais rápido desta IA e trabalhos difíceis, como planejar, depurar ou pesquisar, para o maior. O resto fica no modelo que você escolheu."
 }
