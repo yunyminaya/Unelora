@@ -399,5 +399,29 @@ export function createBotApiHost(deps: BotApiHostDeps) {
     }
   };
 
-  return { manager, door, routes, retry };
+  /** A message from outside that arrived some other way than the Bot API's door (a phone line): the same fenced, confined
+   * turn a key's call starts, with the same hold on pending calls, but no key and no count against a key's minute. */
+  const outside = {
+    async ask(botId: string, message: string, thread?: string): Promise<{ status: number; body: BotApiReply | { error: string } }> {
+      if (!deps.store.bot(botId)) return { status: 404, body: { error: "no such bot" } };
+      if (!deps.canConfine(botId)) return { status: 403, body: { error: CANNOT_CONFINE } };
+      if (pendingFor(botId) >= BOT_API_MAX_PENDING) return { status: 409, body: { error: BUSY } };
+      const parsed = callSchema.safeParse({ message: message.slice(0, BOT_API_MAX_MESSAGE_CHARS), ...(thread ? { thread } : {}), wait: 0 });
+      if (!parsed.success) return { status: 400, body: { error: "empty message" } };
+      const release = deps.claimRequest?.();
+      try {
+        return await runCall(botId, parsed.data, () => {}, false);
+      } catch (error) {
+        return { status: statusOf(error), body: { error: callerWords(error) } };
+      } finally {
+        release?.();
+      }
+    },
+    read(botId: string, thread: string): BotApiReply | null {
+      const task = /^[\w-]{1,128}$/.test(thread) ? deps.store.taskByThread(botId, thread) : undefined;
+      return task?.botApi === true && task.botApiAsOwner !== true ? threadState(botId, thread) : null;
+    },
+  };
+
+  return { manager, door, routes, retry, outside };
 }
