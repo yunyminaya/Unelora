@@ -261,6 +261,11 @@ final class Session: ObservableObject {
                     self.client = CompanionClient(connection: changed, token: "memory-fixture-new", session: transport)
                 }
             }
+            if arguments.contains("-goals-preview") {
+                let config = URLSessionConfiguration.ephemeral
+                config.protocolClasses = [GoalsPreviewProtocol.self]
+                client = CompanionClient(connection: preview, token: "goals-fixture-token", session: URLSession(configuration: config))
+            }
             var fleet = fleet
             if arguments.contains("-live-call-long-name-preview"),
                let pepper = fleet.bots.firstIndex(where: { $0.id == "preview-pepper" }) {
