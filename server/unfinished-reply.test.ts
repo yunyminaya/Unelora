@@ -51,7 +51,8 @@ describe("KeepGoing", () => {
 });
 
 describe("KeepGoing with a checklist", () => {
-  const list = (...steps: Array<[string, string]>) => JSON.stringify({ todos: steps.map(([content, status]) => ({ content, status })) });
+  const MARK: Record<string, string> = { completed: "x", in_progress: "~", pending: " " };
+  const list = (...steps: Array<[string, string]>) => steps.map(([content, status]) => `- [${MARK[status]}] ${content}`).join("\n");
 
   it("sends the conversation on while a step is left, naming it, and lets it end once every step is done", () => {
     const keepGoing = new KeepGoing();

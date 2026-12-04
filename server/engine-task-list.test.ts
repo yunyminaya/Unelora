@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { isTaskListTool, openSteps } from "./engine-task-list.ts";
 
 describe("engine task lists", () => {
-  it("reads the steps left in Claude's TodoWrite and Codex's plan", () => {
-    expect(openSteps(JSON.stringify({ todos: [{ content: "buscar", status: "completed" }, { content: "editar", status: "in_progress" }, { content: "subir", status: "pending" }] }))).toEqual(["editar", "subir"]);
-    expect(openSteps({ plan: [{ step: "a", status: "completed" }, { step: "b", status: "inProgress" }] })).toEqual(["b"]);
-    expect(openSteps({ todos: [{ content: "a", status: "completed" }] })).toEqual([]);
-    expect(openSteps("{cut")).toBeNull();
-    expect(openSteps({})).toBeNull();
+  it("reads the steps left in a step's checklist", () => {
+    expect(openSteps("- [x] buscar\n- [~] editar\n- [ ] subir")).toEqual(["editar", "subir"]);
+    expect(openSteps(JSON.stringify("- [x] a\n- [~] b"))).toEqual(["b"]);
+    expect(openSteps("- [x] a\n- [x] b")).toEqual([]);
+    expect(openSteps("no list here")).toBeNull();
+    expect(openSteps({ todos: [] })).toBeNull();
   });
 
   it("knows only the engines' own list tools", () => {
