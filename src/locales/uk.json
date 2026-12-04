@@ -3573,6 +3573,7 @@
   "serverError.pair.notACode": "Це не код з'єднання. Для з'єднання потрібен 12-символьний код на зразок 7KQ2-M9XD-H4TP.",
   "pair.emailCode": "Код входу з листа",
   "pair.useEmail": "Увійти через пошту",
+  "pair.useCompany": "Увійти через {name}",
   "pair.intro.code": "Введіть код з'єднання із сервера. Він працює один раз, десять хвилин.",
   "pair.fromLink": "З посилання",
   "pair.onPhone": "На телефоні?",
@@ -4530,5 +4531,7 @@
   "settings.continueAfterLimit.group": "Коли досягнуто ліміт використання",
   "settings.continueAfterLimit.title": "Продовжувати автоматично після скидання ліміту",
   "settings.continueAfterLimit.desc": "Якщо хід зупинився на ліміті використання і ШІ повідомив, коли ліміт скинеться, після скидання він продовжиться з того місця, де зупинився, без натискання кнопки. Після скидання ліміту знову витрачається ваш тариф.",
-  "settings.continueAfterLimit.error": "Не вдалося зберегти це налаштування. Спробуйте ще раз."
+  "settings.continueAfterLimit.error": "Не вдалося зберегти це налаштування. Спробуйте ще раз.",
+  "settings.companySignIn.title": "Вхід через компанію",
+  "settings.teamRules.title": "Правила команди"
 }

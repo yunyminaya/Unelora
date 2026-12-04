@@ -1,0 +1,9 @@
+apiVersion: v2
+name: unelora
+description: Unelora server on Kubernetes, one replica with its data on a persistent volume, behind Caddy.
+type: application
+version: 0.1.0
+appVersion: "latest"
+home: https://www.unelora.com
+sources:
+  - https://github.com/yunyminaya/Unelora

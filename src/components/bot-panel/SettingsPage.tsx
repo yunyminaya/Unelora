@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AppWindow, AudioLines, Bell, ChevronRight, ExternalLink, Eye, FileText, MessageSquareText, ShieldCheck, Slack, Tag } from "lucide-react";
+import { AppWindow, AudioLines, Bell, Gauge, ChevronRight, ExternalLink, Eye, FileText, MessageSquareText, ShieldCheck, Slack, Tag } from "lucide-react";
 
 import { cn } from "@/lib/cn";
 import { simpleApprovalName } from "@/lib/approval-mode-options";
@@ -19,6 +19,7 @@ import { useDesktopCapabilities } from "../DesktopCapabilities";
 import { DefaultBotHideRow } from "../DefaultBotControls";
 import { SoulField } from "../SoulField";
 import { BotApiCard } from "../bot-settings/BotApiCard";
+import { PhoneLineCard } from "../bot-settings/PhoneLineCard";
 import { PackageProvenance } from "../bot-settings/PackageProvenance";
 import { REPLY_STYLE_LABELS } from "../bot-settings/ReplyStyleField";
 import { useChoosesVisibility, visibilityLabel } from "../bot-settings/VisibilitySection";
@@ -217,6 +218,15 @@ export function SettingsPage({ bot, derived, onOpen, editingInstructions = false
           </div>
         </ColRow>
         <SwitchRow
+          data-panel-row="auto-model"
+          icon={Gauge}
+          title={t("botSettings.autoModel.title")}
+          hint={t("botSettings.autoModel.hint")}
+          color={bot.color}
+          checked={bot.autoModel === true}
+          onChange={() => patch({ autoModel: !bot.autoModel })}
+        />
+        <SwitchRow
           data-panel-row="notifications"
           icon={Bell}
           title={t("voice.notifications.title")}
@@ -279,6 +289,7 @@ export function SettingsPage({ bot, derived, onOpen, editingInstructions = false
       <AdvancedSettingsRow />
 
       <BotApiCard bot={bot} webhooksLink className="mt-3.5" />
+      <PhoneLineCard bot={bot} className="mt-3.5" />
 
       <DefaultBotHideRow bot={bot} />
       {approval.dialogs}

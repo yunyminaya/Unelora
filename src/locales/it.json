@@ -9729,6 +9729,7 @@
   "pair.connecting": "Collegamento…",
   "pair.connect": "Collegamento",
   "pair.useEmail": "Accedi con l'email",
+  "pair.useCompany": "Accedi con {name}",
   "pair.browser.title": "Accesso al Cloud di {owner}",
   "pair.browser.teamTitle": "Aperto {team} come {owner}",
   "pair.browser.notYou": "Non la tua email? Chiudi questa scheda.",
@@ -11278,6 +11279,16 @@
   "settings.remoteTeammates.save": "Aggiungi membro del team",
   "settings.remoteTeammates.adding": "Aggiunta in corso…",
   "settings.remoteTeammates.added": "{name} è stato aggiunto.",
+  "settings.remoteTeammates.addMany": "Aggiungine diversi insieme",
+  "settings.remoteTeammates.addManyLine": "Incolla un bot per riga: nome, indirizzo della Bot API, chiave. Fino a 100 alla volta.",
+  "settings.remoteTeammates.addManyButton": "Incolla un elenco",
+  "settings.remoteTeammates.addManySave": "Aggiungi tutti",
+  "settings.remoteTeammates.addedMany": "Compagni aggiunti: {count}.",
+  "settings.remoteTeammates.badLine": "Alla riga {line} servono nome, indirizzo della Bot API e chiave, separati da virgole.",
+  "settings.remoteTeammates.checkAll": "Prova tutti i compagni",
+  "settings.remoteTeammates.checkAllButton": "Prova tutti",
+  "settings.remoteTeammates.checkedAll": "{ok} di {total} connessi.",
+  "settings.remoteTeammates.checkedAllFailed": "{ok} di {total} connessi. Non connessi: {names}.",
   "settings.remoteTeammates.test": "Prova",
   "settings.remoteTeammates.testing": "Test in corso…",
   "settings.remoteTeammates.connected": "Connesso: l'altro server accetta questa chiave.",
@@ -12644,5 +12655,7 @@
   "boatSignIn.notSaved": "L'accesso all'account Boat non è stato salvato su questo computer. Riprova.",
   "boatSignIn.openFailed": "Impossibile aprire la pagina di accesso nel browser. Riprova.",
   "boatSignIn.usesSignIn": "I desktop cloud usano questo accesso: è stato impostato dopo la chiave API Boat sotto.",
-  "boatSignIn.usesKey": "I desktop cloud usano la chiave API Boat sotto: è stata salvata dopo questo accesso."
+  "boatSignIn.usesKey": "I desktop cloud usano la chiave API Boat sotto: è stata salvata dopo questo accesso.",
+  "settings.companySignIn.title": "Accesso aziendale",
+  "settings.teamRules.title": "Regole del team"
 }

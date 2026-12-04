@@ -9704,6 +9704,7 @@
   "pair.connecting": "กำลังเชื่อมต่อ…",
   "pair.connect": "เชื่อมต่อ",
   "pair.useEmail": "ลงชื่อเข้าใช้ด้วยอีเมล",
+  "pair.useCompany": "ลงชื่อเข้าใช้ด้วย {name}",
   "pair.browser.title": "กำลังลงชื่อเข้าใช้คลาวด์ของ {owner}",
   "pair.browser.teamTitle": "เปิด {team} ในนาม {owner}",
   "pair.browser.notYou": "ไม่ใช่อีเมลของคุณใช่ไหม ปิดแท็บนี้",
@@ -11252,6 +11253,16 @@
   "settings.remoteTeammates.save": "เพิ่มเพื่อนร่วมทีม",
   "settings.remoteTeammates.adding": "กำลังเพิ่ม…",
   "settings.remoteTeammates.added": "เพิ่ม {name} แล้ว",
+  "settings.remoteTeammates.addMany": "เพิ่มหลายรายการพร้อมกัน",
+  "settings.remoteTeammates.addManyLine": "วางบอทบรรทัดละหนึ่ง: ชื่อ, ที่อยู่ Bot API, คีย์ สูงสุด 100 ต่อครั้ง",
+  "settings.remoteTeammates.addManyButton": "วางรายการ",
+  "settings.remoteTeammates.addManySave": "เพิ่มทั้งหมด",
+  "settings.remoteTeammates.addedMany": "เพิ่มเพื่อนร่วมทีมแล้ว: {count}",
+  "settings.remoteTeammates.badLine": "บรรทัด {line} ต้องมีชื่อ ที่อยู่ Bot API และคีย์ คั่นด้วยจุลภาค",
+  "settings.remoteTeammates.checkAll": "ทดสอบเพื่อนร่วมทีมทั้งหมด",
+  "settings.remoteTeammates.checkAllButton": "ทดสอบทั้งหมด",
+  "settings.remoteTeammates.checkedAll": "เชื่อมต่อแล้ว {ok} จาก {total}",
+  "settings.remoteTeammates.checkedAllFailed": "เชื่อมต่อแล้ว {ok} จาก {total} ไม่ได้เชื่อมต่อ: {names}",
   "settings.remoteTeammates.test": "ทดสอบ",
   "settings.remoteTeammates.testing": "กำลังทดสอบ…",
   "settings.remoteTeammates.connected": "เชื่อมต่อแล้ว: เซิร์ฟเวอร์อีกเครื่องยอมรับคีย์นี้",
@@ -12429,5 +12440,7 @@
   "server.github.card.clone": "{bot} clone {repo} ไม่ได้: ยังไม่ได้เชื่อมต่อ GitHub",
   "server.github.card.fetch": "{bot} fetch จาก {repo} ไม่ได้: ยังไม่ได้เชื่อมต่อ GitHub",
   "server.github.card.description": "เชื่อมต่อ GitHub เพื่อให้ {bot} push งานไปยังคลังของคุณได้",
-  "server.github.card.connectInApps": "เชื่อมต่อ GitHub จากการ์ดนี้ในแอปบนคอมพิวเตอร์ หรือในแอป"
+  "server.github.card.connectInApps": "เชื่อมต่อ GitHub จากการ์ดนี้ในแอปบนคอมพิวเตอร์ หรือในแอป",
+  "settings.companySignIn.title": "ลงชื่อเข้าใช้ด้วยบัญชีบริษัท",
+  "settings.teamRules.title": "กฎของทีม"
 }

@@ -26,6 +26,12 @@ const button = "mt-5 w-full rounded-md bg-accent px-4 py-2 text-[14px] font-medi
 const fieldLabel = "mt-4 block text-[12px] font-medium text-ink-secondary";
 
 /** Only the desktop app pairs from a link at once; a browser asks, so a sent link cannot sign it in unseen. */
+
+/** Only the domain leaves the page: it picks the company's provider, and the address itself is typed there. */
+export function companySignInHref(email: string): string {
+  const domain = email.trim().toLowerCase().split("@")[1] ?? "";
+  return domain ? `/api/auth/company?domain=${encodeURIComponent(domain)}` : "/api/auth/company";
+}
 export function pairsAutomatically(initialCode: string | null, desktop = typeof window !== "undefined" && Boolean(window.ogb?.workspaces)): boolean {
   return Boolean(initialCode) && desktop;
 }
@@ -145,6 +151,8 @@ export function PairPage({ initialCode, initialEmail = null, reason, reasonKey }
 
   const connected = isConnected(session);
   const emailOffered = environment?.capabilities.emailSignIn === true;
+  const companySignIn = environment?.capabilities.companySignIn;
+  const [workEmail, setWorkEmail] = useState("");
   const cloudHome = environment?.capabilities.cloudHome === true;
   const hint = noCodeHint(environment);
   const problem = codeProblem(code);
@@ -306,6 +314,15 @@ export function PairPage({ initialCode, initialEmail = null, reason, reasonKey }
               </p>
             ) : hint ? (
               <p className="mt-3 text-[13px] text-ink-secondary">{t(hint === "app" ? "pair.noCode.app" : "pair.noCode.reopen", { app: productName() })}</p>
+            ) : null}
+            {companySignIn ? (
+              <div className="mt-5 flex flex-col gap-2" data-testid="company-sign-in">
+                <input type="email" value={workEmail} onChange={(event) => setWorkEmail(event.target.value)} placeholder={t("pair.workEmail")}
+                  autoComplete="email" className="h-10 w-full rounded-lg border border-hairline bg-app px-3 text-[14px] text-ink" />
+                <a href={companySignInHref(workEmail)} className="ui-button ui-button-md w-full">
+                  {t("pair.useCompany", { name: companySignIn })}
+                </a>
+              </div>
             ) : null}
             {emailOffered ? (
               <p className="mt-5 border-t border-hairline/40 pt-4 text-[13px] text-ink-secondary">

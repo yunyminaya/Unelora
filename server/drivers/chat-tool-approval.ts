@@ -1,6 +1,7 @@
 // Per-turn ask gate. Register before publishing: a harness listener may answer synchronously.
 import { newId, type RequestOutcome } from "../contracts.ts";
 import { floorBlockForToolCall, type FloorBlock } from "../safety-floor-gate.ts";
+import { teamAsksForToolCall, teamRefusalForToolCall } from "../team-rules-gate.ts";
 import type { AskQuestion } from "../../shared/ask-question.ts";
 import type { ChatToolCallView } from "./chat-mcp-tools.ts";
 import { REFUSED_NEXT_STEP } from "../reply-habits.ts";
@@ -17,7 +18,7 @@ interface Card {
 }
 
 /** The text a refused call hands the model; a floor block also raises its line through `notice`. */
-export function refusal(block: FloorBlock | null, notice: (line: string) => void): string {
+export function refusal(block: Pick<FloorBlock, "line" | "reason"> | null, notice: (line: string) => void): string {
   if (!block) return `Permission denied or expired; the tool was not executed.${REFUSED_NEXT_STEP}`;
   notice(block.line);
   return block.reason;
@@ -41,9 +42,15 @@ export function createChatToolApproval(options: {
     covered,
     /** The floor's block, already logged, for a call this gate would answer itself (Full access or a kept session
      * allow), or null. A card a person answers is never touched. */
-    floored(call: { full: boolean; threadId: string; botId?: string; shown: ChatToolCallView; summary?: string }): FloorBlock | null {
+    floored(call: { full: boolean; threadId: string; botId?: string; shown: ChatToolCallView; summary?: string }): Pick<FloorBlock, "line" | "reason"> | null {
+      const team = teamRefusalForToolCall({ threadId: call.threadId, botId: call.botId, tool: call.shown.permissionTool ?? call.shown.title, summary: call.summary, input: call.shown.input });
+      if (team) return team;
       if (!call.shown.ask || !(call.full || covered(call.shown.grant))) return null;
       return floorBlockForToolCall({ threadId: call.threadId, botId: call.botId, tool: call.shown.title, summary: call.summary, input: call.shown.input });
+    },
+    /** A team rule makes this call ask, whatever Full access, a tool that needs no ask or a kept allow would do. */
+    teamAsks(call: { botId?: string; shown: ChatToolCallView; summary?: string }): boolean {
+      return teamAsksForToolCall({ botId: call.botId, tool: call.shown.permissionTool ?? call.shown.title, summary: call.summary, input: call.shown.input });
     },
     ask(tool: string, summary: string, grant?: string): Promise<boolean> {
       if (closed || options.signal.aborted) return Promise.resolve(false);

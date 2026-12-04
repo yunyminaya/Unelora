@@ -6658,6 +6658,7 @@
   "serverError.pair.notACode": "To nie jest kod parowania. Do parowania potrzebny jest 12-znakowy kod, np. 7KQ2-M9XD-H4TP.",
   "pair.emailCode": "Kod logowania z e-maila",
   "pair.useEmail": "Zaloguj się e-mailem",
+  "pair.useCompany": "Zaloguj się przez {name}",
   "pair.intro.code": "Wpisz kod parowania z serwera. Działa raz, przez dziesięć minut.",
   "pair.fromLink": "Z linku",
   "pair.onPhone": "Na telefonie?",
@@ -7544,5 +7545,7 @@
   "botIdentity.ai.getGeminiKey": "Uzyskaj klucz API Gemini",
   "publishedApps.access.owner": "Tylko ty",
   "pair.backTo": "Wróć do: {place}",
-  "chat.notice.kimiSignInExpired": "Logowanie do Kimi wygasło. Zaloguj się ponownie w Ustawienia → AI."
+  "chat.notice.kimiSignInExpired": "Logowanie do Kimi wygasło. Zaloguj się ponownie w Ustawienia → AI.",
+  "settings.companySignIn.title": "Logowanie firmowe",
+  "settings.teamRules.title": "Zasady zespołu"
 }

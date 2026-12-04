@@ -49,6 +49,8 @@ export interface EnvironmentDescriptor {
     install?: ServerInstall;
     /** Whether /pair offers "sign in with your email" (an allow-list is set). */
     emailSignIn?: boolean;
+    /** Whether /pair offers company sign-in (OpenID Connect), and the provider name its button shows. */
+    companySignIn?: string;
     /** GET /api/threads/:id/job answers, long-polled (the headless CLI needs it). */
     jobs: true;
   };

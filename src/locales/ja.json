@@ -7567,6 +7567,7 @@
   "serverError.pair.notACode": "これはペアリングコードではありません。ペアリングには 7KQ2-M9XD-H4TP のような 12 文字のコードが必要です。",
   "pair.emailCode": "メールで届いたサインインコード",
   "pair.useEmail": "メールでサインイン",
+  "pair.useCompany": "{name} でサインイン",
   "pair.intro.code": "サーバーのペアリングコードを入力してください。1 回だけ、10 分間使えます。",
   "pair.fromLink": "リンクから",
   "pair.onPhone": "スマートフォンですか?",
@@ -8383,5 +8384,7 @@
   "botIdentity.ai.getGeminiKey": "Gemini の API キーを取得",
   "publishedApps.access.owner": "自分のみ",
   "pair.backTo": "{place}に戻る",
-  "chat.notice.kimiSignInExpired": "Kimi のサインインの有効期限が切れました。「設定 → AI」でもう一度サインインしてください。"
+  "chat.notice.kimiSignInExpired": "Kimi のサインインの有効期限が切れました。「設定 → AI」でもう一度サインインしてください。",
+  "settings.companySignIn.title": "会社アカウントでのサインイン",
+  "settings.teamRules.title": "チームのルール"
 }

@@ -8621,6 +8621,7 @@
   "pair.connecting": "正在連線…",
   "pair.connect": "連線",
   "pair.useEmail": "使用電子郵件登入",
+  "pair.useCompany": "使用 {name} 登入",
   "pair.browser.title": "正在登入 {owner} 的 Cloud",
   "pair.browser.notYou": "不是你的電子郵件？請關閉這個分頁。",
   "pair.continue": "繼續",
@@ -12119,6 +12120,16 @@
   "settings.remoteTeammates.save": "新增協作機器人",
   "settings.remoteTeammates.adding": "新增中…",
   "settings.remoteTeammates.added": "已新增 {name}。",
+  "settings.remoteTeammates.addMany": "一次新增多個",
+  "settings.remoteTeammates.addManyLine": "每行貼上一個機器人：名稱, Bot API 位址, 金鑰。每次最多 100 個。",
+  "settings.remoteTeammates.addManyButton": "貼上清單",
+  "settings.remoteTeammates.addManySave": "全部新增",
+  "settings.remoteTeammates.addedMany": "已新增隊友：{count}。",
+  "settings.remoteTeammates.badLine": "第 {line} 行需要名稱、Bot API 位址和金鑰，以逗號分隔。",
+  "settings.remoteTeammates.checkAll": "測試所有隊友",
+  "settings.remoteTeammates.checkAllButton": "全部測試",
+  "settings.remoteTeammates.checkedAll": "{total} 個中已連線 {ok} 個。",
+  "settings.remoteTeammates.checkedAllFailed": "{total} 個中已連線 {ok} 個。未連線：{names}。",
   "settings.remoteTeammates.test": "測試",
   "settings.remoteTeammates.testing": "測試中…",
   "settings.remoteTeammates.connected": "已連線：對方伺服器已接受此金鑰。",
@@ -12482,5 +12493,7 @@
   "keys.vps.servers.editIn": "在「裝置」中編輯 {name}",
   "keys.vps.field.sshSettingsName": "SSH 設定中的名稱",
   "keys.vps.field.inherited": "{value}（預設）",
-  "publishedApps.access.owner": "僅限你自己"
+  "publishedApps.access.owner": "僅限你自己",
+  "settings.companySignIn.title": "公司帳號登入",
+  "settings.teamRules.title": "團隊規則"
 }

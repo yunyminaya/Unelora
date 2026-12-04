@@ -5448,6 +5448,7 @@
   "serverError.pair.notACode": "Bu bir eşleştirme kodu değil. Eşleştirme için 7KQ2-M9XD-H4TP gibi 12 karakterli bir kod gerekir.",
   "pair.emailCode": "E-postanızdaki giriş kodu",
   "pair.useEmail": "E-postayla giriş yap",
+  "pair.useCompany": "{name} ile oturum aç",
   "pair.intro.code": "Sunucudaki eşleştirme kodunu girin. Bir kez, on dakika boyunca çalışır.",
   "pair.fromLink": "Bağlantıdan",
   "pair.onPhone": "Telefonda mısınız?",
@@ -6345,5 +6346,7 @@
   "botIdentity.ai.getGeminiKey": "Gemini API anahtarı al",
   "publishedApps.access.owner": "Yalnızca sen",
   "pair.backTo": "Geri dön: {place}",
-  "chat.notice.kimiSignInExpired": "Kimi oturumunun süresi doldu. Ayarlar → AI bölümünden yeniden oturum açın."
+  "chat.notice.kimiSignInExpired": "Kimi oturumunun süresi doldu. Ayarlar → AI bölümünden yeniden oturum açın.",
+  "settings.companySignIn.title": "Şirket girişi",
+  "settings.teamRules.title": "Ekip kuralları"
 }

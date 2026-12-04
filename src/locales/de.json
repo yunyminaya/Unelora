@@ -3581,6 +3581,7 @@
   "serverError.pair.notACode": "Das ist kein Kopplungscode. Zum Koppeln brauchst du einen 12-stelligen Code wie 7KQ2-M9XD-H4TP.",
   "pair.emailCode": "Anmeldecode aus deiner E-Mail",
   "pair.useEmail": "Mit E-Mail anmelden",
+  "pair.useCompany": "Mit {name} anmelden",
   "pair.intro.code": "Gib den Kopplungscode vom Server ein. Er funktioniert einmal, zehn Minuten lang.",
   "pair.fromLink": "Aus dem Link",
   "pair.onPhone": "Auf dem Telefon?",
@@ -3789,6 +3790,16 @@
   "settings.remoteTeammates.save": "Teammitglied hinzufügen",
   "settings.remoteTeammates.adding": "Wird hinzugefügt…",
   "settings.remoteTeammates.added": "{name} wurde hinzugefügt.",
+  "settings.remoteTeammates.addMany": "Mehrere auf einmal hinzufügen",
+  "settings.remoteTeammates.addManyLine": "Ein Bot pro Zeile: Name, Bot-API-Adresse, Schlüssel. Bis zu 100 auf einmal.",
+  "settings.remoteTeammates.addManyButton": "Liste einfügen",
+  "settings.remoteTeammates.addManySave": "Alle hinzufügen",
+  "settings.remoteTeammates.addedMany": "Hinzugefügte Teammitglieder: {count}.",
+  "settings.remoteTeammates.badLine": "Zeile {line} braucht einen Namen, die Bot-API-Adresse und den Schlüssel, durch Kommas getrennt.",
+  "settings.remoteTeammates.checkAll": "Alle Teammitglieder testen",
+  "settings.remoteTeammates.checkAllButton": "Alle testen",
+  "settings.remoteTeammates.checkedAll": "{ok} von {total} verbunden.",
+  "settings.remoteTeammates.checkedAllFailed": "{ok} von {total} verbunden. Nicht verbunden: {names}.",
   "settings.remoteTeammates.test": "Testen",
   "settings.remoteTeammates.testing": "Wird getestet…",
   "settings.remoteTeammates.connected": "Verbunden: Der andere Server nimmt diesen Schlüssel an.",
@@ -4683,5 +4694,7 @@
   "settings.continueAfterLimit.group": "Wenn ein Nutzungslimit erreicht ist",
   "settings.continueAfterLimit.title": "Nach dem Zurücksetzen des Limits automatisch weitermachen",
   "settings.continueAfterLimit.desc": "Wenn ein Durchlauf am Nutzungslimit stoppt und die KI sagt, wann es zurückgesetzt wird, macht er danach dort weiter, wo er aufgehört hat – ohne Knopfdruck. Er nutzt dein Kontingent wieder, sobald das Limit zurückgesetzt ist.",
-  "settings.continueAfterLimit.error": "Diese Einstellung konnte nicht gespeichert werden. Bitte versuche es erneut."
+  "settings.continueAfterLimit.error": "Diese Einstellung konnte nicht gespeichert werden. Bitte versuche es erneut.",
+  "settings.companySignIn.title": "Firmenanmeldung",
+  "settings.teamRules.title": "Team-Regeln"
 }

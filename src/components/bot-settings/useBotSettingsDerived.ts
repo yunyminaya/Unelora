@@ -36,6 +36,7 @@ export type BotPatch = Partial<
     | "fallback"
     | "speakReplies"
     | "replyStyle"
+    | "autoModel"
     | "memoryEnabled"
     | "xResearch"
     | "teamFilesEdit"

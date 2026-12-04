@@ -6719,6 +6719,7 @@
   "serverError.pair.notACode": "Это не код связки. Для связки нужен 12-символьный код вроде 7KQ2-M9XD-H4TP.",
   "pair.emailCode": "Код входа из письма",
   "pair.useEmail": "Войти по почте",
+  "pair.useCompany": "Войти через {name}",
   "pair.intro.code": "Введите код связки с сервера. Он работает один раз, десять минут.",
   "pair.fromLink": "Из ссылки",
   "pair.onPhone": "На телефоне?",
@@ -7598,5 +7599,7 @@
   "botIdentity.ai.getGeminiKey": "Получить API-ключ Gemini",
   "publishedApps.access.owner": "Только вы",
   "pair.backTo": "Вернуться: {place}",
-  "chat.notice.kimiSignInExpired": "Вход в Kimi истёк. Войдите снова в разделе «Настройки → AI»."
+  "chat.notice.kimiSignInExpired": "Вход в Kimi истёк. Войдите снова в разделе «Настройки → AI».",
+  "settings.companySignIn.title": "Вход через компанию",
+  "settings.teamRules.title": "Правила команды"
 }
