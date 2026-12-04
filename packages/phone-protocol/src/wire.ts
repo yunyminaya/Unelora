@@ -322,10 +322,7 @@ export interface WireBot extends DefaultBotFields, BotAccessFields {
   /** Speak this bot's replies aloud as they settle, without being asked. */
   speakReplies?: boolean;
   /** How replies are shaped. Absent = "default". */
-  replyStyle?: ReplyStyle;
-  /** Auto model: each of a person's turns runs on a quick model when simple, the provider's largest when hard, and
-   * the bot's own model otherwise, always from the bot's own engine. Absent: off. */
-  autoModel?: boolean;
+  replyStyle?: ReplyStyle; /** Auto model, absent when off: simple turns run on the engine's quick model, hard ones on its largest. */ autoModel?: boolean;
   /** This bot's own voice id, so a room of bots doesn't sound like one person. */ voice?: string; /** Playback speed; absent follows the installation's setting. */ voicePlaybackRate?: number;
   /** This bot's own Live call voice, a GPT-Live or Gemini Live voice id; absent, or not the call provider's, uses the app's. */ liveVoice?: string;
   /** Absent uses the workspace's Live service. */ liveOverride?: BotLiveOverride;
@@ -564,8 +561,7 @@ export interface WireMessage extends ServerTextLine, HelperIntroField, SetupCard
    * with how sure it was. Absent on every other message; clients that do
    * not know it ignore it. */
   routedBy?: { provider: "jev" | "workersai" | "openrouter" | "custom" | "gemini"; probability: number };
-  /** On a user line whose reply ran on another model than the bot's own (a conversational bot's quick model, or one
-   * Auto chose): that model's picker label. */
+  /** On a user line whose reply ran on another model than the bot's own (quick, or chosen by Auto): its picker label. */
   quickModel?: string;
   /** On a "Sent to" hand-off row: the done_when the sender set, redacted, so the chip can show what counts as finished. */
   doneWhen?: string; /** On a Check before done line that sent the answer back for fixing: that round, so a client can fold the answer it replaced. */ checkRound?: number;
