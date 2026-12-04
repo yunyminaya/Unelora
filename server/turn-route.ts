@@ -3,7 +3,7 @@ import { isConversational, type ReplyStyle } from "../shared/reply-style.ts";
 import { offeredEffortLevels, type EffortLevel } from "../shared/wire.ts";
 import { assertModelVariantSupported } from "./member-turn.ts";
 
-export type TurnTier = "simple" | "complex";
+export type TurnTier = "simple" | "complex" | "hard";
 
 export interface TurnSignals {
   text: string;
@@ -14,6 +14,9 @@ export interface TurnSignals {
 }
 
 const ACTION = /\b(build|fix|debug|implement|refactor|write|create|generate|deploy|install|run|test|search|find|look up|browse|open|edit|change|update|delete|remove|rename|move|migrate|analy[sz]e|review|compare|research|summari[sz]e|translate|draft|send|email|schedule|book|download|upload|scrape|clone|commit|push|merge|plan|design|calculate|convert)\b/i;
+const ACTION_ES = /(?<!\p{L})(arregl[ae]|corrig[ea]|cre[ae]|haz|hacer|escrib[ea]|busc[ae]|encuentr[ae]|abr[ea]|edit[ae]|cambi[ae]|actualiz[ae]|borr[ae]|elimin[ae]|instal[ae]|ejecut[ae]|prueb[ae]|revis[ae]|compar[ae]|investig[ae]|resum[ea]|traduc[ea]|redact[ae]|env[ií]a|mand[ae]|program[ae]|agend[ae]|descarg[ae]|sub[ea]|plane[ae]|diseñ[ae]|calcul[ae]|conviert[ea]|analiz[ae]|despliega|public[ae])(?!\p{L})/iu;
+const HARD = /(?<!\p{L})(plan(ear|ifica|ning)?|design|diseñ\p{L}*|architect\p{L}*|arquitectura|debug\p{L}*|depur\p{L}*|refactor\p{L}*|research|investig\p{L}*|analy[sz]\p{L}*|anali[sz]\p{L}*|strateg\p{L}*|estrategia|optimi[sz]\p{L}*|migra\p{L}*|audit\p{L}*|security|seguridad|prove|demuestra|step by step|paso a paso)(?!\p{L})/iu;
+const HARD_CHARS = 1_500;
 const CODE = /```|`[^`\n]+`|\b(function|const|let|class|import|def|SELECT|FROM)\b|[{};]\s*$|\w+\.(ts|tsx|js|py|go|rs|json|md|sh|yml|yaml|sql|css|html)\b|https?:\/\/|(^|\s)[~.]?\/[\w.-]+\//m;
 const CONTINUE = /^(yes|yep|yeah|ok(ay)?|sure|go( ahead| on)?|do it|continue|proceed|please do|sounds good|retry|try again|продолж(?:и|ай|айте|ите|ить|им)|давай(?:те)?|дальше)(?=$|[^\p{L}\p{N}_])/iu;
 const ACK = /^(thanks|thank you|thx|ty|cool|nice|great|perfect|awesome|got it|lol|haha)\b[\s!.]*$/i;
@@ -21,13 +24,19 @@ const SIMPLE_CHARS = 280;
 const SIMPLE_LINES = 4;
 const QUICK_CONTEXT_SHARE = 0.6;
 
-export function classifyTurn(signals: TurnSignals): TurnTier {
+/** Work worth the provider's largest model: long, or planning, design, debugging, research or analysis. */
+export function isHardTurn(signals: TurnSignals): boolean {
+  const text = signals.text.trim();
+  return text.length > HARD_CHARS || HARD.test(text);
+}
+
+export function classifyTurn(signals: TurnSignals): Exclude<TurnTier, "hard"> {
   const text = signals.text.trim();
   if (!text) return "complex";
   if (signals.attachments > 0) return "complex";
   if (text.length > SIMPLE_CHARS || text.split("\n").length > SIMPLE_LINES) return "complex";
   if (CODE.test(text)) return "complex";
-  if (ACTION.test(text)) return "complex";
+  if (ACTION.test(text) || ACTION_ES.test(text)) return "complex";
   if (CONTINUE.test(text)) return "complex";
   if (signals.priorTurnUsedTools && !ACK.test(text)) return "complex";
   if ((text.match(/\?/g) ?? []).length > 2) return "complex";
@@ -59,8 +68,29 @@ export function fastModelFor(catalog: ModelCatalog | undefined, current: string,
   return pick?.id;
 }
 
+const LARGE = /(^|[-_/. ])(opus|fable|pro|max|ultra|large|heavy)(?=$|[-_/. \d])/i;
+
+/** The same provider's largest listed model, the first listed winning since engines list their newest first. */
+export function largeModelFor(catalog: ModelCatalog | undefined, current: string, refused: ReadonlySet<string> = new Set()): string | undefined {
+  if (!catalog) return undefined;
+  const currentOption = catalog.options.find((option) => option.id === current);
+  if (!currentOption || currentOption.custom) return undefined;
+  if (LARGE.test(current) && !FAST.test(current)) return current;
+  const provider = currentOption.provider;
+  const currentVendor = vendor(current);
+  return catalog.options.find((option) => {
+    if (option.custom || refused.has(option.id) || !LARGE.test(option.id) || FAST.test(option.id)) return false;
+    if (provider || option.provider) return option.provider === provider;
+    const optionVendor = vendor(option.id);
+    if (currentVendor || optionVendor) return optionVendor === currentVendor;
+    return true;
+  })?.id;
+}
+
 export interface RouteInput {
   conversational: boolean;
+  /** The bot's Auto model: simple turns go to a quick model and hard ones to the provider's largest. */
+  auto?: boolean;
   /** false when a person picked this thread's own model. */
   followsBotModel: boolean;
   automated: boolean;
@@ -87,7 +117,13 @@ export interface RouteResult {
 
 export function routeTurn(input: RouteInput): RouteResult {
   const keep: RouteResult = { tier: null, model: input.model, effort: input.effort, variant: input.variant };
-  if (!input.conversational || !input.followsBotModel || input.automated) return keep;
+  if (!(input.conversational || input.auto) || !input.followsBotModel || input.automated) return keep;
+  if (input.auto && isHardTurn(input.signals)) {
+    const large = largeModelFor(input.catalog, input.model, input.refused);
+    if (!large || large === input.model) return { ...keep, tier: "hard" };
+    const option = input.catalog?.options.find((candidate) => candidate.id === large);
+    return { tier: "hard", model: large, quickModel: option?.label ?? large };
+  }
   const tier = classifyTurn(input.signals);
   if (tier === "complex") return { ...keep, tier };
   const fast = fastModelFor(input.catalog, input.model, input.refused);
@@ -103,7 +139,7 @@ export function routeTurn(input: RouteInput): RouteResult {
 
 /** Routines, webhooks, peer turns, card continuations and unattended runs pass `automated`. */
 export function routeDirectTurn(
-  bot: { replyStyle?: ReplyStyle; modelSelection: ModelSelection },
+  bot: { replyStyle?: ReplyStyle; autoModel?: boolean; modelSelection: ModelSelection },
   task: { modelSelection?: ModelSelection; usage?: { context?: { tokens: number } } },
   path: readonly { role: string; kind?: string }[],
   message: { text: string; images: readonly unknown[]; videos?: readonly unknown[] },
@@ -114,6 +150,7 @@ export function routeDirectTurn(
   const lastAsk = path.findLastIndex((m) => m.role === "user" && m.kind === "text");
   return routeTurn({
     conversational: isConversational(bot.replyStyle),
+    auto: bot.autoModel === true,
     followsBotModel: task.modelSelection === undefined,
     automated,
     signals: {

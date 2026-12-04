@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { classifyTurn, fastModelFor, routeDirectTurn, routeTurn, type RouteInput } from "./turn-route.ts";
+import { classifyTurn, fastModelFor, isHardTurn, largeModelFor, routeDirectTurn, routeTurn, type RouteInput } from "./turn-route.ts";
 import type { ModelCatalog } from "./contracts.ts";
 
 const plain = { attachments: 0, priorTurnUsedTools: false };
@@ -242,5 +242,53 @@ describe("routeDirectTurn", () => {
       effort: "ultra",
       variant: undefined,
     });
+  });
+});
+
+describe("Auto model", () => {
+  const claude: ModelCatalog = {
+    default: "claude-sonnet-5-5",
+    options: [
+      { id: "claude-fable-5-2", label: "Fable 5.2", provider: "anthropic" },
+      { id: "claude-opus-5-5", label: "Opus 5.5", provider: "anthropic" },
+      { id: "claude-sonnet-5-5", label: "Sonnet 5.5", provider: "anthropic" },
+      { id: "claude-haiku-5-5", label: "Haiku 5.5", provider: "anthropic" },
+      { id: "gpt-6-pro", label: "GPT-6 Pro", provider: "openai" },
+    ],
+  };
+  const auto: RouteInput = {
+    conversational: false, auto: true, followsBotModel: true, automated: false,
+    signals: { text: "", attachments: 0, priorTurnUsedTools: false },
+    model: "claude-sonnet-5-5", effort: "medium", catalog: claude,
+  };
+  const turn = (text: string, more: Partial<RouteInput> = {}) => routeTurn({ ...auto, ...more, signals: { ...auto.signals, text } });
+
+  it("answers a greeting on the provider's fastest model", () => {
+    expect(turn("hola, ¿cómo estás?")).toMatchObject({ tier: "simple", model: "claude-haiku-5-5", quickModel: "Haiku 5.5" });
+  });
+
+  it("sends planning, debugging and research to the provider's largest model, never another provider's", () => {
+    expect(turn("Plan the migration of our billing service to the new queue")).toMatchObject({ tier: "hard", model: "claude-fable-5-2" });
+    expect(turn("depura por qué falla el inicio de sesión en producción")).toMatchObject({ tier: "hard", model: "claude-fable-5-2" });
+    expect(largeModelFor(claude, "claude-sonnet-5-5")).toBe("claude-fable-5-2");
+  });
+
+  it("keeps ordinary work on the bot's own model and effort", () => {
+    expect(turn("write a short reply to Ana thanking her")).toEqual({ tier: "complex", model: "claude-sonnet-5-5", effort: "medium", variant: undefined });
+    expect(turn("arregla el botón de enviar")).toMatchObject({ tier: "complex", model: "claude-sonnet-5-5" });
+  });
+
+  it("never moves a thread with its own model, an automated turn, or a bot with Auto off", () => {
+    const hard = "Plan the migration of our billing service";
+    expect(turn(hard, { followsBotModel: false }).model).toBe("claude-sonnet-5-5");
+    expect(turn(hard, { automated: true }).model).toBe("claude-sonnet-5-5");
+    expect(turn(hard, { auto: false }).model).toBe("claude-sonnet-5-5");
+    expect(turn("hola", { auto: false }).model).toBe("claude-sonnet-5-5");
+  });
+
+  it("stays put when the provider lists no larger model", () => {
+    const small: ModelCatalog = { default: "gpt-6-mini", options: [{ id: "gpt-6-mini", label: "Mini", provider: "openai" }] };
+    expect(turn("Plan the launch", { model: "gpt-6-mini", catalog: small })).toMatchObject({ tier: "hard", model: "gpt-6-mini" });
+    expect(isHardTurn({ text: "hola", attachments: 0, priorTurnUsedTools: false })).toBe(false);
   });
 });

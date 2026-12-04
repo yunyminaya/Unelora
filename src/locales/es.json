@@ -12884,5 +12884,7 @@
   "goalsPage.level.ask": "Pregunta cada vez",
   "goalsPage.level.allowed": "Envía lo permitido",
   "goalsPage.levelHint": "Cubre las apps conectadas, su buzón y el chat de reuniones. Más seguido gasta más de tu plan de IA.",
-  "activity.tool.team.goal": "Meta"
+  "activity.tool.team.goal": "Meta",
+  "botSettings.autoModel.title": "Modelo automático",
+  "botSettings.autoModel.hint": "Los mensajes sencillos van al modelo más rápido de esta IA y el trabajo difícil, como planear, depurar o investigar, al más grande. Lo demás sigue en el modelo que elegiste."
 }

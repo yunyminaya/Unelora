@@ -12884,5 +12884,7 @@
   "goalsPage.level.ask": "Ask each time",
   "goalsPage.level.allowed": "Send what I allowed",
   "goalsPage.levelHint": "Covers connected apps, its own mailbox and meeting chat. More often uses more of your AI plan.",
-  "activity.tool.team.goal": "Goal"
+  "activity.tool.team.goal": "Goal",
+  "botSettings.autoModel.title": "Auto model",
+  "botSettings.autoModel.hint": "Simple messages go to this AI's fastest model and hard work like planning, debugging or research to its largest. Everything else stays on the model you picked."
 }
