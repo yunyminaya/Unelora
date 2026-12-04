@@ -7545,5 +7545,6 @@
   "botIdentity.ai.getGeminiKey": "Uzyskaj klucz API Gemini",
   "publishedApps.access.owner": "Tylko ty",
   "pair.backTo": "Wróć do: {place}",
-  "chat.notice.kimiSignInExpired": "Logowanie do Kimi wygasło. Zaloguj się ponownie w Ustawienia → AI."
+  "chat.notice.kimiSignInExpired": "Logowanie do Kimi wygasło. Zaloguj się ponownie w Ustawienia → AI.",
+  "settings.companySignIn.title": "Logowanie firmowe"
 }

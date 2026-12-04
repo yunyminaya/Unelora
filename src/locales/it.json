@@ -12645,5 +12645,6 @@
   "boatSignIn.notSaved": "L'accesso all'account Boat non è stato salvato su questo computer. Riprova.",
   "boatSignIn.openFailed": "Impossibile aprire la pagina di accesso nel browser. Riprova.",
   "boatSignIn.usesSignIn": "I desktop cloud usano questo accesso: è stato impostato dopo la chiave API Boat sotto.",
-  "boatSignIn.usesKey": "I desktop cloud usano la chiave API Boat sotto: è stata salvata dopo questo accesso."
+  "boatSignIn.usesKey": "I desktop cloud usano la chiave API Boat sotto: è stata salvata dopo questo accesso.",
+  "settings.companySignIn.title": "Accesso aziendale"
 }

@@ -56,6 +56,8 @@ export function createOidcSignIn(options: {
   allow: () => SignInAllowList;
   fetchImpl?: typeof fetch;
   now?: () => number;
+  /** The only email domains this provider may vouch for. Absent: any. */
+  domains?: readonly string[];
 }) {
   const { settings } = options;
   const fetchImpl = options.fetchImpl ?? fetch;
@@ -136,6 +138,8 @@ export function createOidcSignIn(options: {
       if (!email || !emailVouched(claims)) {
         return { ok: false, status: 403, error: "the provider did not vouch for an email address" };
       }
+      const domain = email.split("@").length === 2 ? email.slice(email.indexOf("@") + 1) : "";
+      if (options.domains && !options.domains.includes(domain)) return { ok: false, status: 403, error: `${settings.name} can't vouch for ${domain} addresses` };
       const scopes = allowedScopes(email, options.allow());
       if (!scopes) return { ok: false, status: 403, error: `${email} is not on this server's sign-in list` };
       return { ok: true, email, userId: `oidc:${createHash("sha256").update(`${settings.issuer}\n${String(claims.sub)}`).digest("hex").slice(0, 32)}`, scopes };

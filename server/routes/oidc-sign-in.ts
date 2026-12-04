@@ -8,6 +8,8 @@ import { cookieMaxAgeSeconds, type SessionRegistry } from "../sessions.ts";
 export interface OidcSignInRouteDeps {
   cloudHome: boolean;
   oidc: OidcSignIn | null;
+  /** A company provider an admin added, by id. */
+  provider?: (id: string) => OidcSignIn | null;
   sessions: Pick<SessionRegistry, "attemptAllowed" | "noteFailure" | "clearFailures" | "issue">;
   cookieName: string;
   /** The address this server is configured to be reached at: the provider sends people back there, never to a host a
@@ -50,7 +52,10 @@ export async function oidcSignInRoute(deps: OidcSignInRouteDeps, req: IncomingMe
     return true;
   }
   const redirectUri = oidcRedirectUri(deps.publicUrl());
-  if (!deps.oidc || !redirectUri) {
+  const carried = path === CALLBACK ? (parseCookies(req.headers.cookie).get(BROWSER_COOKIE) ?? "") : "";
+  const providerId = path === CALLBACK ? (/^(p[0-9a-z]{6,20})\./.exec(carried)?.[1] ?? "") : (url.searchParams.get("provider") ?? "");
+  const oidc = providerId ? deps.provider?.(providerId) ?? null : deps.oidc;
+  if (!oidc || !redirectUri) {
     json(res, 404, { error: "company sign-in is not set up on this server" });
     return true;
   }
@@ -63,8 +68,8 @@ export async function oidcSignInRoute(deps: OidcSignInRouteDeps, req: IncomingMe
   }
   try {
     if (path === "/api/auth/oidc/start") {
-      const started = await deps.oidc.start(redirectUri);
-      res.setHeader("set-cookie", browserCookie(started.browser, secure, 600));
+      const started = await oidc.start(redirectUri);
+      res.setHeader("set-cookie", browserCookie(providerId ? `${providerId}.${started.browser}` : started.browser, secure, 600));
       res.setHeader("cache-control", "no-store");
       res.writeHead(302, { location: started.url }).end();
       return true;
@@ -72,10 +77,10 @@ export async function oidcSignInRoute(deps: OidcSignInRouteDeps, req: IncomingMe
     const providerError = url.searchParams.get("error");
     const finished = providerError
       ? { ok: false as const, status: 401, error: `the provider refused: ${providerError.replace(/[^\w.-]/g, "").slice(0, 60)}` }
-      : await deps.oidc.finish({
+      : await oidc.finish({
         state: url.searchParams.get("state") ?? "",
         code: url.searchParams.get("code") ?? "",
-        browser: parseCookies(req.headers.cookie).get(BROWSER_COOKIE) ?? "",
+        browser: providerId ? carried.slice(providerId.length + 1) : carried,
         redirectUri,
       });
     if (!finished.ok) {
