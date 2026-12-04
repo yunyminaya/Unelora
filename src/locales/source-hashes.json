@@ -4686,7 +4686,8 @@
       "limits.chatGptPlanUsageLink": "b253cefe1e12cf55a273a010177fd46c9126e7fca874ebf6a22d205aa0224755",
       "task.mainThread": "eb814be3ca3b78c0734c560518be2a03e8d8f6e7e26447224cc7c7b105e1193e",
       "grokMove.connector.title": "bdf4df4b0fa9430dec773a712ee21b691283d6752ae2c891f484a5e511965d24",
-      "serverError.auth.browserNotSignedIn": "8d28a96e19d78586c69a3ad873c480909d25825bc06dc87be9b85e6fe8cd6d57"
+      "serverError.auth.browserNotSignedIn": "8d28a96e19d78586c69a3ad873c480909d25825bc06dc87be9b85e6fe8cd6d57",
+      "settings.teamRules.title": "ac3fa5182cbbf24265b4853ab92c998ce19082b21a8c221f639ef226e5b4b4a6"
     },
     "es": {
       "connectedWorkspaces.localTitle": "7d6deafeab011d734c3fdd1bfd6f69544fbb746a004019269bdb48544b01164b",
@@ -21870,7 +21871,8 @@
       "limits.chatGptPlanUnavailable": "7d8b077941fb1b11d0b8a7b685e1966de2b864be030200ed68bfa3994057b2b4",
       "limits.chatGptPlanUsageLink": "b253cefe1e12cf55a273a010177fd46c9126e7fca874ebf6a22d205aa0224755",
       "task.mainThread": "eb814be3ca3b78c0734c560518be2a03e8d8f6e7e26447224cc7c7b105e1193e",
-      "grokMove.connector.title": "bdf4df4b0fa9430dec773a712ee21b691283d6752ae2c891f484a5e511965d24"
+      "grokMove.connector.title": "bdf4df4b0fa9430dec773a712ee21b691283d6752ae2c891f484a5e511965d24",
+      "settings.teamRules.title": "ac3fa5182cbbf24265b4853ab92c998ce19082b21a8c221f639ef226e5b4b4a6"
     },
     "hi": {
       "decider.jobs.turnEffort": "8b804811264677dfc4654be1b156c2a87f82826a816ab6c78b6a585c7b836875",
@@ -25987,7 +25989,8 @@
       "limits.chatGptPlanUnavailable": "7d8b077941fb1b11d0b8a7b685e1966de2b864be030200ed68bfa3994057b2b4",
       "limits.chatGptPlanUsageLink": "b253cefe1e12cf55a273a010177fd46c9126e7fca874ebf6a22d205aa0224755",
       "task.mainThread": "eb814be3ca3b78c0734c560518be2a03e8d8f6e7e26447224cc7c7b105e1193e",
-      "grokMove.connector.title": "bdf4df4b0fa9430dec773a712ee21b691283d6752ae2c891f484a5e511965d24"
+      "grokMove.connector.title": "bdf4df4b0fa9430dec773a712ee21b691283d6752ae2c891f484a5e511965d24",
+      "settings.teamRules.title": "ac3fa5182cbbf24265b4853ab92c998ce19082b21a8c221f639ef226e5b4b4a6"
     },
     "ja": {
       "decider.jobs.turnEffort": "8b804811264677dfc4654be1b156c2a87f82826a816ab6c78b6a585c7b836875",
@@ -34374,7 +34377,8 @@
       "task.mainThread": "eb814be3ca3b78c0734c560518be2a03e8d8f6e7e26447224cc7c7b105e1193e",
       "automations.search": "bdff71b20b9cf3920ec6dbe9eca2690f7d2f9c08808cf3d4dc2fb90c446e00d6",
       "automations.searchEmpty": "30c4fc7c5dddfbfe7fd3023f16f5048d43f414c22f53d25f6b0fd64c3b6e9766",
-      "grokMove.connector.title": "bdf4df4b0fa9430dec773a712ee21b691283d6752ae2c891f484a5e511965d24"
+      "grokMove.connector.title": "bdf4df4b0fa9430dec773a712ee21b691283d6752ae2c891f484a5e511965d24",
+      "settings.teamRules.title": "ac3fa5182cbbf24265b4853ab92c998ce19082b21a8c221f639ef226e5b4b4a6"
     },
     "pt-br": {
       "decider.jobs.turnEffort": "8b804811264677dfc4654be1b156c2a87f82826a816ab6c78b6a585c7b836875",
@@ -47262,7 +47266,39 @@
       "goalsPage.start": "e4bb9f1ece9af9264a3b9e3913bbdb2cf497457167b14ced5f85688bfde74644",
       "goalsPage.plan": "fa8ed0bdabdd6bcb1c0746f1d3e15212f7f3439d74339fbaaf16c60c0a80fb8e",
       "goalsPage.step.checked": "0efd92a335901ac94506bfeaba5a3fbf993dcb9335dd4526ca22389fa8604803",
-      "goalsPage.step.failed": "54a3e923b9f488371102c3d228e9ed6f44ffdac85d577f6d3580bd48051dcec3"
+      "goalsPage.step.failed": "54a3e923b9f488371102c3d228e9ed6f44ffdac85d577f6d3580bd48051dcec3",
+      "settings.teamRules.title": "ac3fa5182cbbf24265b4853ab92c998ce19082b21a8c221f639ef226e5b4b4a6",
+      "settings.teamRules.line": "4801e603bc7a6bef39a97d0f4cb7e59a4bedc6ec1d8512364837bb5790998954",
+      "settings.teamRules.empty": "4cf7dbf34070cfd9f06f8f0a6398a659da7d7f9f4143034aa0fa7df965d9e523",
+      "settings.teamRules.error": "eecc9af26b393ab38036dd3702fb9e874116608d66d562a9bec02845a89834ec",
+      "settings.teamRules.add": "bed79361ea53f5914e8f5b5aae68078eba52fd906ee1863b3cac4722f649decc",
+      "settings.teamRules.addLine": "c7daed82bb5b05c0e35b28ce4c153607393851188bfac41b87796affc96b81d8",
+      "settings.teamRules.addButton": "9fd728c66c9a256b121472dabf32a34317aed01d8427d70ec830289cf23a7cc8",
+      "settings.teamRules.name": "dcd1d5223f73b3a965c07e3ff5dbee3eedcfedb806686a05b9b3868a2c3d6d50",
+      "settings.teamRules.about": "44c7937371d3302162e8685f55af1160eddd5feef84942e9db0a2152644a2cb9",
+      "settings.teamRules.pattern": "db067f93ed86d4207f4743a8ce227af4bd6ca16d2b1a5232756ba8a6464ea7e6",
+      "settings.teamRules.patternHint.shell": "cf2150128262a2b4db3d4981430a8f558699418d82ebebad53d8cd3307bce962",
+      "settings.teamRules.patternHint.web": "74c6e5c5863cf08175e2fdd86d78071510449c62b71936328e4a0ff92136630f",
+      "settings.teamRules.patternHint.tool": "4a4c12ca153f15920d788351a70a4fc997ac0a8b4db471c5cc954b77c83ecafe",
+      "settings.teamRules.patternHint.outbound": "7043bed3efe13280d44be6c3945dc72982d26ce1ddac3209ab73237933c39b07",
+      "settings.teamRules.then": "0597f441dcca7c9bb0a79da4d94d03c523c031a3384009afff47ac1fd1a72b95",
+      "settings.teamRules.save": "4e62c225adb2e2aa4188ac5eefd952073a4bff60333db4ffb6eb282c531da091",
+      "settings.teamRules.kind.shell": "b269dc4e81a528a4d42e9e74101923514a626f55f8dd76b1461e0690e72d041a",
+      "settings.teamRules.kind.web": "bec8768fab41a2df7d72ed317f6af053e225a1cd566d7decfa22bbacf2290be5",
+      "settings.teamRules.kind.tool": "3222730872eeb5b16a038c06d0852da4415b2c16b9eb4df136de81c55fc0df0f",
+      "settings.teamRules.kind.outbound": "8420eb124072debbac35f3fce2533da006b33ce15a87d5e97d62020bce7bb8dd",
+      "settings.teamRules.effect.block": "18f2a0947f9d6523991b29b450307f22773f57d65f7efb98d48a167df04d6b1d",
+      "settings.teamRules.effect.person": "6676b89a4cd0f8f6c0a2df00ab08dd1b1798e533ab63517c0ba21fe7432e05e3",
+      "settings.teamRules.effect.ask": "91da6bc629e0a3283107d5d84072d03044ec6818d41c65cb2726e3a89f67da17",
+      "settings.teamRules.off": "b4dc66dde806261bdda8607d8707aa727d308cd80272381a5583f63899918467",
+      "settings.teamRules.turnOff": "06f0e210b27d4d6215fba1ac31899dd4e95c6281888e2f107cfd19ed1dfda23f",
+      "settings.teamRules.turnOn": "5a1f096a0d8d767454ccb576f4fad61a5f204e942257554bdeb95b1ef7206409",
+      "settings.teamRules.remove": "c3812fc4acb861d5182fc2b8155f327f736fbe5e5eb86a7bd7afcb6dc5497282",
+      "settings.teamRules.whatIf": "9186e64a2d6f45937bf672b4a62dd19fab6ec00d74f32d23cacf313905c8dd95",
+      "settings.teamRules.whatIfHint": "acb8d53c3c924743c0e860907670aed3cf8a7c35a8c1119ab42caa937c937bae",
+      "settings.teamRules.try": "85d6c0718cfecca1bd0f61cb166ad7982f506e1acd6eb6938727aabe5f050c6d",
+      "settings.teamRules.whatIfRule": "732c0e8b8a217ebb141483111c227cdbbd47365416a4d241c572c7f179f42d6a",
+      "settings.teamRules.whatIfNone": "02841a89f314633366e8077dc238a14be4d13c9c73aa10ff3d81d8fbafba341d"
     },
     "zh": {
       "decider.jobs.turnEffort": "8b804811264677dfc4654be1b156c2a87f82826a816ab6c78b6a585c7b836875",
@@ -59634,7 +59670,8 @@
       "call.turns.stopReading": "78be99f18a5ca21d397668fa2ec4159239eb2460cc4e1135ace8f68cc69d27ec",
       "grokMove.connector.title": "bdf4df4b0fa9430dec773a712ee21b691283d6752ae2c891f484a5e511965d24",
       "grokMove.connect.where": "b0bc345e2540f4970ca133e250ce89f701342b3bfc199277d3c7d0b62cc0396e",
-      "grokMove.connect.addBot": "781eb97876bbedea855d2e290d87f31198e553188e5d19858807612ea2e2b46b"
+      "grokMove.connect.addBot": "781eb97876bbedea855d2e290d87f31198e553188e5d19858807612ea2e2b46b",
+      "settings.teamRules.title": "ac3fa5182cbbf24265b4853ab92c998ce19082b21a8c221f639ef226e5b4b4a6"
     },
     "zh-tw": {
       "decider.jobs.turnEffort": "8b804811264677dfc4654be1b156c2a87f82826a816ab6c78b6a585c7b836875",
@@ -72120,7 +72157,8 @@
       "call.turns.stopReading": "78be99f18a5ca21d397668fa2ec4159239eb2460cc4e1135ace8f68cc69d27ec",
       "grokMove.connector.title": "bdf4df4b0fa9430dec773a712ee21b691283d6752ae2c891f484a5e511965d24",
       "grokMove.connect.where": "b0bc345e2540f4970ca133e250ce89f701342b3bfc199277d3c7d0b62cc0396e",
-      "grokMove.connect.addBot": "781eb97876bbedea855d2e290d87f31198e553188e5d19858807612ea2e2b46b"
+      "grokMove.connect.addBot": "781eb97876bbedea855d2e290d87f31198e553188e5d19858807612ea2e2b46b",
+      "settings.teamRules.title": "ac3fa5182cbbf24265b4853ab92c998ce19082b21a8c221f639ef226e5b4b4a6"
     },
     "uk": {
       "decider.jobs.turnEffort": "8b804811264677dfc4654be1b156c2a87f82826a816ab6c78b6a585c7b836875",
@@ -76654,7 +76692,8 @@
       "limits.chatGptPlanUnavailable": "7d8b077941fb1b11d0b8a7b685e1966de2b864be030200ed68bfa3994057b2b4",
       "limits.chatGptPlanUsageLink": "b253cefe1e12cf55a273a010177fd46c9126e7fca874ebf6a22d205aa0224755",
       "task.mainThread": "eb814be3ca3b78c0734c560518be2a03e8d8f6e7e26447224cc7c7b105e1193e",
-      "grokMove.connector.title": "bdf4df4b0fa9430dec773a712ee21b691283d6752ae2c891f484a5e511965d24"
+      "grokMove.connector.title": "bdf4df4b0fa9430dec773a712ee21b691283d6752ae2c891f484a5e511965d24",
+      "settings.teamRules.title": "ac3fa5182cbbf24265b4853ab92c998ce19082b21a8c221f639ef226e5b4b4a6"
     },
     "vi": {
       "decider.jobs.turnEffort": "8b804811264677dfc4654be1b156c2a87f82826a816ab6c78b6a585c7b836875",
@@ -83183,7 +83222,8 @@
       "limits.chatGptPlanUnavailable": "7d8b077941fb1b11d0b8a7b685e1966de2b864be030200ed68bfa3994057b2b4",
       "limits.chatGptPlanUsageLink": "b253cefe1e12cf55a273a010177fd46c9126e7fca874ebf6a22d205aa0224755",
       "task.mainThread": "eb814be3ca3b78c0734c560518be2a03e8d8f6e7e26447224cc7c7b105e1193e",
-      "grokMove.connector.title": "bdf4df4b0fa9430dec773a712ee21b691283d6752ae2c891f484a5e511965d24"
+      "grokMove.connector.title": "bdf4df4b0fa9430dec773a712ee21b691283d6752ae2c891f484a5e511965d24",
+      "settings.teamRules.title": "ac3fa5182cbbf24265b4853ab92c998ce19082b21a8c221f639ef226e5b4b4a6"
     },
     "tr": {
       "decider.jobs.turnEffort": "8b804811264677dfc4654be1b156c2a87f82826a816ab6c78b6a585c7b836875",
@@ -89532,7 +89572,8 @@
       "limits.chatGptPlanUnavailable": "7d8b077941fb1b11d0b8a7b685e1966de2b864be030200ed68bfa3994057b2b4",
       "limits.chatGptPlanUsageLink": "b253cefe1e12cf55a273a010177fd46c9126e7fca874ebf6a22d205aa0224755",
       "task.mainThread": "eb814be3ca3b78c0734c560518be2a03e8d8f6e7e26447224cc7c7b105e1193e",
-      "grokMove.connector.title": "bdf4df4b0fa9430dec773a712ee21b691283d6752ae2c891f484a5e511965d24"
+      "grokMove.connector.title": "bdf4df4b0fa9430dec773a712ee21b691283d6752ae2c891f484a5e511965d24",
+      "settings.teamRules.title": "ac3fa5182cbbf24265b4853ab92c998ce19082b21a8c221f639ef226e5b4b4a6"
     },
     "pl": {
       "decider.jobs.turnEffort": "8b804811264677dfc4654be1b156c2a87f82826a816ab6c78b6a585c7b836875",
@@ -97080,7 +97121,8 @@
       "task.mainThread": "eb814be3ca3b78c0734c560518be2a03e8d8f6e7e26447224cc7c7b105e1193e",
       "automations.search": "bdff71b20b9cf3920ec6dbe9eca2690f7d2f9c08808cf3d4dc2fb90c446e00d6",
       "automations.searchEmpty": "30c4fc7c5dddfbfe7fd3023f16f5048d43f414c22f53d25f6b0fd64c3b6e9766",
-      "grokMove.connector.title": "bdf4df4b0fa9430dec773a712ee21b691283d6752ae2c891f484a5e511965d24"
+      "grokMove.connector.title": "bdf4df4b0fa9430dec773a712ee21b691283d6752ae2c891f484a5e511965d24",
+      "settings.teamRules.title": "ac3fa5182cbbf24265b4853ab92c998ce19082b21a8c221f639ef226e5b4b4a6"
     },
     "ru": {
       "decider.jobs.turnEffort": "8b804811264677dfc4654be1b156c2a87f82826a816ab6c78b6a585c7b836875",
@@ -104682,7 +104724,8 @@
       "task.mainThread": "eb814be3ca3b78c0734c560518be2a03e8d8f6e7e26447224cc7c7b105e1193e",
       "automations.search": "bdff71b20b9cf3920ec6dbe9eca2690f7d2f9c08808cf3d4dc2fb90c446e00d6",
       "automations.searchEmpty": "30c4fc7c5dddfbfe7fd3023f16f5048d43f414c22f53d25f6b0fd64c3b6e9766",
-      "grokMove.connector.title": "bdf4df4b0fa9430dec773a712ee21b691283d6752ae2c891f484a5e511965d24"
+      "grokMove.connector.title": "bdf4df4b0fa9430dec773a712ee21b691283d6752ae2c891f484a5e511965d24",
+      "settings.teamRules.title": "ac3fa5182cbbf24265b4853ab92c998ce19082b21a8c221f639ef226e5b4b4a6"
     },
     "it": {
       "decider.jobs.turnEffort": "8b804811264677dfc4654be1b156c2a87f82826a816ab6c78b6a585c7b836875",
@@ -117330,7 +117373,8 @@
       "grokMove.connect.where": "b0bc345e2540f4970ca133e250ce89f701342b3bfc199277d3c7d0b62cc0396e",
       "grokMove.connect.addBot": "781eb97876bbedea855d2e290d87f31198e553188e5d19858807612ea2e2b46b",
       "serverError.auth.browserNotSignedIn": "8d28a96e19d78586c69a3ad873c480909d25825bc06dc87be9b85e6fe8cd6d57",
-      "serverError.seats.full": "cd8dd8f900361f6ee07b80880d69e903ffec99cee45c2d1e21419bc9ba2bb918"
+      "serverError.seats.full": "cd8dd8f900361f6ee07b80880d69e903ffec99cee45c2d1e21419bc9ba2bb918",
+      "settings.teamRules.title": "ac3fa5182cbbf24265b4853ab92c998ce19082b21a8c221f639ef226e5b4b4a6"
     },
     "ko": {
       "decider.jobs.turnEffort": "8b804811264677dfc4654be1b156c2a87f82826a816ab6c78b6a585c7b836875",
@@ -125409,7 +125453,8 @@
       "task.mainThread": "eb814be3ca3b78c0734c560518be2a03e8d8f6e7e26447224cc7c7b105e1193e",
       "automations.search": "bdff71b20b9cf3920ec6dbe9eca2690f7d2f9c08808cf3d4dc2fb90c446e00d6",
       "automations.searchEmpty": "30c4fc7c5dddfbfe7fd3023f16f5048d43f414c22f53d25f6b0fd64c3b6e9766",
-      "grokMove.connector.title": "bdf4df4b0fa9430dec773a712ee21b691283d6752ae2c891f484a5e511965d24"
+      "grokMove.connector.title": "bdf4df4b0fa9430dec773a712ee21b691283d6752ae2c891f484a5e511965d24",
+      "settings.teamRules.title": "ac3fa5182cbbf24265b4853ab92c998ce19082b21a8c221f639ef226e5b4b4a6"
     },
     "th": {
       "connectedWorkspaces.localTitle": "7d6deafeab011d734c3fdd1bfd6f69544fbb746a004019269bdb48544b01164b",
@@ -137842,7 +137887,8 @@
       "call.turns.stopReading": "78be99f18a5ca21d397668fa2ec4159239eb2460cc4e1135ace8f68cc69d27ec",
       "grokMove.connector.title": "bdf4df4b0fa9430dec773a712ee21b691283d6752ae2c891f484a5e511965d24",
       "grokMove.connect.where": "b0bc345e2540f4970ca133e250ce89f701342b3bfc199277d3c7d0b62cc0396e",
-      "grokMove.connect.addBot": "781eb97876bbedea855d2e290d87f31198e553188e5d19858807612ea2e2b46b"
+      "grokMove.connect.addBot": "781eb97876bbedea855d2e290d87f31198e553188e5d19858807612ea2e2b46b",
+      "settings.teamRules.title": "ac3fa5182cbbf24265b4853ab92c998ce19082b21a8c221f639ef226e5b4b4a6"
     }
   }
 }
