@@ -31,7 +31,7 @@ export function credentialProvider(target: unknown): KeyProvider | "other" {
 }
 
 export const ENGINE = [
-  "claude", "codex", "gemini", "cursor", "opencode", "qwen", "hermes", "cline", "custom_acp", "pi", "openai_compat", "grok",
+  "claude", "codex", "gemini", "cursor", "opencode", "qwen", "hermes", "cline", "custom_acp", "agui", "pi", "openai_compat", "grok",
   "grok_api", "kimi", "droid", "antigravity", "minimax", "mistral", "cerebras", "groq", "greenference", "modelgo", "meta", "muse_code", "deepseek", "copilot", "command_code", "kiro", "devin", "omp", "mistral_vibe",
 ] as const;
 export type Engine = (typeof ENGINE)[number];
