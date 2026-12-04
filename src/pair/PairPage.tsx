@@ -145,6 +145,7 @@ export function PairPage({ initialCode, initialEmail = null, reason, reasonKey }
 
   const connected = isConnected(session);
   const emailOffered = environment?.capabilities.emailSignIn === true;
+  const companySignIn = environment?.capabilities.companySignIn;
   const cloudHome = environment?.capabilities.cloudHome === true;
   const hint = noCodeHint(environment);
   const problem = codeProblem(code);
@@ -306,6 +307,11 @@ export function PairPage({ initialCode, initialEmail = null, reason, reasonKey }
               </p>
             ) : hint ? (
               <p className="mt-3 text-[13px] text-ink-secondary">{t(hint === "app" ? "pair.noCode.app" : "pair.noCode.reopen", { app: productName() })}</p>
+            ) : null}
+            {companySignIn ? (
+              <a href="/api/auth/oidc/start" className="ui-button ui-button-md mt-5 w-full">
+                {t("pair.useCompany", { name: companySignIn })}
+              </a>
             ) : null}
             {emailOffered ? (
               <p className="mt-5 border-t border-hairline/40 pt-4 text-[13px] text-ink-secondary">

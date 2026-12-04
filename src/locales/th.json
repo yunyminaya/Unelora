@@ -9704,6 +9704,7 @@
   "pair.connecting": "กำลังเชื่อมต่อ…",
   "pair.connect": "เชื่อมต่อ",
   "pair.useEmail": "ลงชื่อเข้าใช้ด้วยอีเมล",
+  "pair.useCompany": "ลงชื่อเข้าใช้ด้วย {name}",
   "pair.browser.title": "กำลังลงชื่อเข้าใช้คลาวด์ของ {owner}",
   "pair.browser.teamTitle": "เปิด {team} ในนาม {owner}",
   "pair.browser.notYou": "ไม่ใช่อีเมลของคุณใช่ไหม ปิดแท็บนี้",

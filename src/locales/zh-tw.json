@@ -8621,6 +8621,7 @@
   "pair.connecting": "正在連線…",
   "pair.connect": "連線",
   "pair.useEmail": "使用電子郵件登入",
+  "pair.useCompany": "使用 {name} 登入",
   "pair.browser.title": "正在登入 {owner} 的 Cloud",
   "pair.browser.notYou": "不是你的電子郵件？請關閉這個分頁。",
   "pair.continue": "繼續",

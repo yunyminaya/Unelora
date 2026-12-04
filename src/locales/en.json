@@ -9914,6 +9914,7 @@
   "pair.connecting": "Connecting…",
   "pair.connect": "Connect",
   "pair.useEmail": "Sign in with email",
+  "pair.useCompany": "Sign in with {name}",
   "pair.browser.title": "Signing in to {owner}’s Cloud",
   "pair.browser.teamTitle": "Open {team} as {owner}",
   "pair.browser.notYou": "Not your email? Close this tab.",
