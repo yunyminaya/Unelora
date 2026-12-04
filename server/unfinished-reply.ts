@@ -3,6 +3,8 @@ import { isTaskListTool, openSteps } from "./engine-task-list.ts";
 
 export const KEEP_GOING_NOTE = "Your last reply ended the turn with the work unfinished: it said what you would do next, or that it was not done yet. Continue now with your tools from where you stopped. If one way fails, try another. Stop only when the task is done, or to ask the person for something you cannot get yourself. If the task was in fact already done, send your final answer again as it was.";
 
+export const EMPTY_REPLY_NOTE = "You used tools but ended your turn without any visible answer. If the task is unfinished, continue it now with your tools; then give the person your final answer as plain text.";
+
 const KEEP_GOING_LIMIT = 3;
 
 const WAITS_FOR_PERSON = /\b(?:env[ií]a(?:me|nos)|m[aá]nda(?:me|nos)|p[aá]sa(?:me|nos)|necesito que|cuando (?:me|t[uú]|lo|la)\b|te espero|inicia(?:r)? sesi[oó]n|d[ií]me|conf[ií]rma|av[ií]same|si quieres|after you|once you|send me|let me know|waiting for you)/i;
@@ -31,8 +33,10 @@ export function stepsLeftNote(steps: readonly string[]): string {
 export class KeepGoing {
   #inARow = new Map<string, number>();
   #stepsLeft = new Map<string, string[]>();
+  #usedTools = new Set<string>();
 
   sawTool(threadId: string, title: string | undefined, input: unknown): void {
+    this.#usedTools.add(threadId);
     if (!isTaskListTool(title)) return;
     const steps = openSteps(input);
     if (steps === null) return;
@@ -43,7 +47,8 @@ export class KeepGoing {
   note(threadId: string, reply: string | undefined): string | undefined {
     const steps = this.#stepsLeft.get(threadId);
     const text = reply?.trim() ?? "";
-    const note = steps?.length && !(text && waitsForPerson(text)) ? stepsLeftNote(steps) : text && leftUnfinished(text) ? KEEP_GOING_NOTE : undefined;
+    const usedTools = this.#usedTools.delete(threadId);
+    const note = steps?.length && !(text && waitsForPerson(text)) ? stepsLeftNote(steps) : reply !== undefined && !text && usedTools ? EMPTY_REPLY_NOTE : text && leftUnfinished(text) ? KEEP_GOING_NOTE : undefined;
     const count = this.#inARow.get(threadId) ?? 0;
     if (!note || count >= KEEP_GOING_LIMIT) {
       this.#inARow.delete(threadId);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KEEP_GOING_NOTE, KeepGoing, leftUnfinished } from "./unfinished-reply.ts";
+import { EMPTY_REPLY_NOTE, KEEP_GOING_NOTE, KeepGoing, leftUnfinished } from "./unfinished-reply.ts";
 
 describe("leftUnfinished", () => {
   it.each([
@@ -39,6 +39,14 @@ describe("KeepGoing", () => {
     expect(keepGoing.note("t1", "Ya está listo.")).toBeUndefined();
     expect(keepGoing.note("t1", unfinished)).toBe(KEEP_GOING_NOTE);
     expect(keepGoing.note("t2", undefined)).toBeUndefined();
+  });
+
+  it("sends a turn that used tools and ended with no visible answer back to finish and answer, and lets a quiet turn without tools end", () => {
+    const keepGoing = new KeepGoing();
+    expect(keepGoing.note("t1", "")).toBeUndefined();
+    keepGoing.sawTool("t1", "Bash", { command: "ls" });
+    expect(keepGoing.note("t1", "   ")).toBe(EMPTY_REPLY_NOTE);
+    expect(keepGoing.note("t1", "Listo: el video está en video.mp4.")).toBeUndefined();
   });
 });
 

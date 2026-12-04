@@ -1,4 +1,5 @@
 import { RuntimeNoticeError, runtimeErrorText } from "./runtime-notice-error.ts";
+import { EMPTY_REPLY_NOTE } from "../unfinished-reply.ts";
 import { createChatReplay, keepRecent, type DeliveredUserMessage } from "./openai-chat-replay.ts";
 import type { DriverCreateInput, ModelCatalog, ProviderInstance, ProviderSnapshot, RuntimeEvent, RuntimeEventListener, SendTurnInput, TextGenerationOptions } from "../contracts.ts";
 import { newEventId, newId } from "../contracts.ts";
@@ -530,7 +531,7 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
       let failureText: ReturnType<typeof runtimeErrorText>;
       let toolFailed = false, spoke = false, unfloored = 0, blockedAfterReply = false; // unfloored: failed calls the safety floor did not block after the bot spoke
       let correctiveRounds = 0, cutOffs = 0;
-      const cutReplies = { count: 0 };
+      const cutReplies = { count: 0 }, emptyReplies = { count: 0, afterTools: false };
       const answer = new ContinuedReply((text) => { replies.push(text); emit({ ...base(turn.threadId, turnId), type: "item.completed", itemType: "assistant_text", text }); });
       let carried = "", carriedReasoning = "";
       const denials: string[] = [], failedCalls: string[] = [];
@@ -715,7 +716,12 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
             messages.push(assistantReply(model, completion, completion.text), { role: "user", content: UNREADABLE_CALL });
             continue;
           }
+          emptyReplies.afterTools ||= completion.toolCalls.length > 0;
           if (!completion.toolCalls.length) {
+            if (!reply.trim() && emptyReplies.afterTools && (!completion.finishReason || completion.finishReason === "stop") && emptyReplies.count++ < 2) {
+              messages.push({ role: "user", content: EMPTY_REPLY_NOTE });
+              continue;
+            }
             if (!reply.trim()) throw new ChatProtocolError("provider returned an empty response");
             if (cutReplyContinues(cutReplies, completion, Boolean(options.localModel && tools.definitions.length))) {
               messages.push(assistantReply(model, completion, completion.text), { role: "user", content: CUT_REPLY_NOTE });
