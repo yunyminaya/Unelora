@@ -71,7 +71,7 @@ export async function oidcSignInRoute(deps: OidcSignInRouteDeps, req: IncomingMe
     }
     const providerError = url.searchParams.get("error");
     const finished = providerError
-      ? { ok: false as const, status: 401, error: `the provider refused: ${providerError.slice(0, 100)}` }
+      ? { ok: false as const, status: 401, error: `the provider refused: ${providerError.replace(/[^\w.-]/g, "").slice(0, 60)}` }
       : await deps.oidc.finish({
         state: url.searchParams.get("state") ?? "",
         code: url.searchParams.get("code") ?? "",

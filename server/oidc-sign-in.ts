@@ -101,7 +101,7 @@ export function createOidcSignIn(options: {
     /** The provider's sign-in page for this browser, and the value its cookie must carry back. */
     async start(redirectUri: string): Promise<{ url: string; browser: string }> {
       prune();
-      if (pending.size >= MAX_PENDING) throw new Error("too many sign-ins are open; try again in a few minutes");
+      if (pending.size >= MAX_PENDING) pending.delete(pending.keys().next().value!);
       const endpoints = await provider();
       const state = b64url(randomBytes(32));
       const verifier = b64url(randomBytes(32));
@@ -157,9 +157,15 @@ export function createOidcSignIn(options: {
       let jwk = (await signingKeys(false)).find((key) => key.kid === header.kid);
       if (!jwk) jwk = (await signingKeys(true)).find((key) => key.kid === header.kid);
       if (!jwk || (jwk.use && jwk.use !== "sig")) return null;
-      const signed = verify(algorithm, Buffer.from(`${parts[0]}.${parts[1]}`), {
+      if ((header.alg === "RS256" && jwk.kty !== "RSA") || (header.alg === "ES256" && (jwk.kty !== "EC" || jwk.crv !== "P-256"))) return null;
+      let signed = false;
+      try {
+        signed = verify(algorithm, Buffer.from(`${parts[0]}.${parts[1]}`), {
         key: createPublicKey({ key: jwk, format: "jwk" }), ...(header.alg === "ES256" ? { dsaEncoding: "ieee-p1363" as const } : {}),
       }, Buffer.from(parts[2]!, "base64url"));
+      } catch {
+        return null;
+      }
       if (!signed) return null;
       const seconds = now() / 1000;
       const audience = Array.isArray(claims.aud) ? claims.aud : [claims.aud];

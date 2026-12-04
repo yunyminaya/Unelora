@@ -99,6 +99,24 @@ describe("company sign-in", () => {
     expect(await oidc.finish({ state, code: "c", browser: started.browser, redirectUri: REDIRECT })).toMatchObject({ ok: true, scopes: ["admin", "client"] });
   });
 
+  it("keeps the newest sign-ins when strangers open many, so they cannot lock people out", async () => {
+    const { oidc, begin } = provider((nonce) => good(nonce));
+    const mine = await begin();
+    for (let i = 0; i < 1_000; i++) await oidc.start(REDIRECT);
+    expect(await oidc.finish({ state: mine.state, code: "c", browser: mine.started.browser, redirectUri: REDIRECT })).toMatchObject({ ok: false, status: 400 });
+    const late = await begin();
+    expect(await oidc.finish({ state: late.state, code: "c", browser: late.started.browser, redirectUri: REDIRECT })).toMatchObject({ ok: true });
+  });
+
+  it("refuses a token whose algorithm does not match its key", async () => {
+    const { oidc, begin } = provider((n) => {
+      const [, body, sig] = good(n).split(".");
+      return `${Buffer.from(JSON.stringify({ alg: "ES256", kid: "k1" })).toString("base64url")}.${body}.${sig}`;
+    });
+    const { started, state } = await begin();
+    expect(await oidc.finish({ state, code: "c", browser: started.browser, redirectUri: REDIRECT })).toMatchObject({ ok: false, status: 401 });
+  });
+
   it("refuses a provider whose discovery names another issuer or a plain-http endpoint", async () => {
     await expect(provider(good, { issuer: "https://evil.example.com" }).begin()).rejects.toThrow(/issuer/);
     await expect(provider(good, { token_endpoint: "http://login.example.com/token" }).begin()).rejects.toThrow(/https/);
