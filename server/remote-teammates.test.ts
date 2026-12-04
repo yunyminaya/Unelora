@@ -99,6 +99,19 @@ describe("RemoteTeammates", () => {
     expect(store.list()).toEqual([]);
   });
 
+  it("adds many bots on many servers at once, or none when one line is wrong", () => {
+    const store = new RemoteTeammates({ file: tempFile() });
+    const many = Array.from({ length: 60 }, (_, i) => ({ name: `Bot ${i}`, address: `https://vps${i}.example.com/hooks/api/bots/b1/messages`, key: KEY }));
+    expect(store.addMany(many)).toHaveLength(60);
+    expect(store.list()).toHaveLength(60);
+    expect(JSON.stringify(store.list())).not.toContain(KEY);
+    expect(() => store.addMany([{ name: "Ok", address: "https://new.example.com", botId: "b1", key: KEY }, { name: "Meta", address: "http://169.254.169.254", botId: "b1", key: KEY }])).toThrow(/^line 2: /);
+    expect(() => store.addMany([{ name: "A", address: "https://twice.example.com", botId: "b1", key: KEY }, { name: "B", address: "https://twice.example.com/", botId: "b1", key: KEY }])).toThrow(/line 2: that bot is listed twice/);
+    expect(() => store.addMany([{ name: "Old", address: "https://vps3.example.com", botId: "b1", key: KEY }])).toThrow(/already a teammate/);
+    expect(() => store.addMany(Array.from({ length: 101 }, (_, i) => ({ name: `x${i}`, address: `https://x${i}.example.com`, botId: "b1", key: KEY })))).toThrow(/at most 100/);
+    expect(store.list()).toHaveLength(60);
+  });
+
   it("never overwrites a saved file it could not read", () => {
     const file = tempFile();
     writeFileSync(file, "{not json");
@@ -361,6 +374,22 @@ describe("/api/remote-teammates", () => {
     expect(await call("DELETE", `/api/remote-teammates/${added.teammate.id}`)).toEqual([200, { removed: true }]);
     expect(await call("DELETE", `/api/remote-teammates/${added.teammate.id}`)).toEqual([404, { error: "no such teammate" }]);
     expect((await call("GET", "/api/remote-teammates"))[1]).toEqual({ teammates: [] });
+  });
+
+  it("adds several teammates in one request and checks them all", async () => {
+    const { call, remote } = await app();
+    const [status, added] = await call("POST", "/api/remote-teammates", { teammates: [
+      { name: "One", address: `${remote.base}/hooks/api/bots/b1/messages`, key: remote.key },
+      { name: "Two", address: remote.base, botId: "b2", key: KEY },
+    ] });
+    expect(status).toBe(201);
+    expect(added.teammates.map((t: { name: string }) => t.name)).toEqual(["One", "Two"]);
+    expect(JSON.stringify(added)).not.toContain(remote.key);
+    const [checked, body] = await call("POST", "/api/remote-teammates/check");
+    expect(checked).toBe(200);
+    expect(body.results[added.teammates[0].id]).toEqual({ ok: true });
+    expect(body.results[added.teammates[1].id]).toMatchObject({ ok: false });
+    expect(JSON.stringify(body)).not.toContain(remote.key);
   });
 
   it("answers a bad teammate with 400 and leaves other paths to the next route", async () => {
