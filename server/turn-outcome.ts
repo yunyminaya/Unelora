@@ -1,11 +1,12 @@
 import { errorTranscript } from "../shared/client-cancel.ts";
 import { isOutboundTool } from "../shared/outbound.ts";
 import type { RuntimeEvent } from "./contracts.ts";
+import type { HandoffView } from "./coordinator.ts";
 import { buildTurnDigest, digestTools } from "./digest.ts";
 import { httpStatusOf, stopCause } from "./drivers/engine-errors.ts";
 import { classifyError } from "./drivers/retry.ts";
 import type { TurnEvidence } from "./runtime/types.ts";
-import type { Message } from "./store.ts";
+import type { Message, Store } from "./store.ts";
 
 const REASON_CHARS = 600;
 
@@ -96,6 +97,14 @@ const ERRORS_KEPT = 3;
 
 const toolRows = (rows: readonly Message[]) =>
   rows.filter((row) => row.role === "bot" && row.kind === "activity" && row.tool !== undefined);
+
+export function turnRows(store: Pick<Store, "activePath" | "group">, node: HandoffView): Message[] {
+  const since = node.startedAt ?? node.createdAt;
+  const rows = store.activePath(node.threadId).filter((message) => message.at >= since);
+  if (!node.groupId) return rows;
+  const dm = store.group(node.groupId)?.dm === true;
+  return rows.filter((message) => message.from ? message.from.botId === node.botId : dm);
+}
 
 /** The one outward-action classifier: the restart policy uses it so a cut turn that already acted never reruns. */
 export function outwardActions(rows: readonly Message[]): string[] {

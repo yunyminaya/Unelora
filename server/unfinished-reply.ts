@@ -6,6 +6,8 @@ export const KEEP_GOING_NOTE = "Your last reply ended the turn with the work unf
 
 export const EMPTY_REPLY_NOTE = "You used tools but ended your turn without any visible answer. If the task is unfinished, continue it now with your tools; then give the person your final answer as plain text.";
 
+export const STEP_CAP_NOTE = "Your previous turn stopped at the step limit; continue from where it stopped.";
+
 const KEEP_GOING_LIMIT = 3;
 
 const WAITS_FOR_PERSON = /\b(?:env[ií]a(?:me|nos)|m[aá]nda(?:me|nos)|p[aá]sa(?:me|nos)|necesito que|cuando (?:me|t[uú]|lo|la)\b|te espero|inicia(?:r)? sesi[oó]n|d[ií]me|conf[ií]rma|av[ií]same|si quieres|after you|once you|send me|let me know|waiting for you)/i;
