@@ -1893,7 +1893,14 @@ const directCoordinationSettlers = new Map<string, { nodeId: string; settle: (ou
 const computerParks = new Map<string, string>();
 const parkedSeats = new Map<string, string>();
 const COMPUTER_FREE_NOTE = "Unelora computer update: the computer this conversation waited for is free again. Continue the task that parked waiting for it.";
-const STEP_CAP_NOTE = "Your previous turn stopped at the step limit; continue from where it stopped."; const keepGoing = new KeepGoing(); const continueUnfinished = (threadId: string, reply: string | undefined) => { const otherDriver = reply?.includes(GROUP_GOAL_CONTROL_OPEN) || hasQueuedSteeredMessages(store.botByThread(threadId)?.id ?? "", threadId); const note = keepGoing.note(threadId, otherDriver ? undefined : reply, otherDriver); return note ? { cap: { note } } : {}; };
+const STEP_CAP_NOTE = "Your previous turn stopped at the step limit; continue from where it stopped.";
+const keepGoing = new KeepGoing();
+const continueUnfinished = (threadId: string, reply: string | undefined, awaitingApproval: boolean) => {
+  const held = awaitingApproval || reply?.includes(GROUP_GOAL_CONTROL_OPEN)
+    || hasQueuedSteeredMessages(store.botByThread(threadId)?.id ?? "", threadId);
+  const note = keepGoing.note(threadId, reply, held);
+  return note ? { cap: { note } } : {};
+};
 const lacksCloudComputer = (bot: BotRecord | null | undefined): boolean => !!bot && startsWithoutCloudComputer(bot, { cloudOn: boat.boatConfigured(cfg), teamComputer: Boolean(inheritedTeamComputer(bot)) });
 const teamSetupDecisionText = (request: TeamSetupRequest): string => decisionText(request, (id) => lacksCloudComputer(store.bot(id)));
 const connectionUpdateText = (labels: readonly string[]): string =>
@@ -4464,7 +4471,7 @@ store.onChange((change) => {
       for (const botId of computerControl.recheck([change.threadId])) announceControl(botId);
       break;
     case "thread.deleted":
-      automaticTitles.drop(change.threadId); directRequestOwners.delete(change.threadId);
+      automaticTitles.drop(change.threadId); directRequestOwners.delete(change.threadId); keepGoing.reset(change.threadId);
       for (const botId of computerControl.forgetThread(change.threadId)) announceControl(botId);
       stoppedTurns.delete(change.threadId); threadMaps.forget(change.threadId);
       turnStops.forget(change.threadId);
@@ -5024,8 +5031,9 @@ bus.subscribe((event: RuntimeEvent) => {
       const text = event.ok ? reply || event.stopReason || "The bot finished without a text reply"
         : stoppedTurnText(event.threadId, event.turnId, undefined, event.stopReason);
       const summary = handoffReply(text), stop = event.ok ? undefined : turnStops.read(event.threadId, event.turnId), handoffPath = stop?.handoffPath, failure = stop?.cause ?? stop?.error;
-      const outcome: DirectTurnOutcome = { ok: event.ok, ...summary, text: unansweredApprovals.annotate(event.threadId, event.turnId, summary.text, event.ok), ...approvalAsk(store.botByThread(event.threadId)?.id, event.threadId, event.turnId),
-        ...(handoffPath ? { cap: { note: STEP_CAP_NOTE, handoffPath } } : continueUnfinished(event.threadId, event.ok ? reply ?? "" : undefined)), ...(event.ok ? {} : { failure: { text: failure ?? "", stopReason: event.stopReason, ...continueAfterLimit.usageLimitStop(event.threadId, stop?.flags) } }) };
+      const approval = approvalAsk(store.botByThread(event.threadId)?.id, event.threadId, event.turnId);
+      const outcome: DirectTurnOutcome = { ok: event.ok, ...summary, text: unansweredApprovals.annotate(event.threadId, event.turnId, summary.text, event.ok), ...approval,
+        ...(handoffPath ? { cap: { note: STEP_CAP_NOTE, handoffPath } } : continueUnfinished(event.threadId, event.ok ? reply ?? "" : undefined, Boolean(approval.approvalAsk))), ...(event.ok ? {} : { failure: { text: failure ?? "", stopReason: event.stopReason, ...continueAfterLimit.usageLimitStop(event.threadId, stop?.flags) } }) };
       const owner = directFollowupTurns.complete(event.threadId, event.turnId, outcome);
       if (owner) {
         settleDirectCoordination(owner.generation, withLimitNote(outcome, peerLimitResend.ended(event, owner.generation, Boolean(handoffPath))));
@@ -7594,6 +7602,7 @@ async function beginTurn(
   const previousRequest = directRequestOwners.get(threadId);
   // Close the previous request first, or it reads unsettled forever.
   if (previousRequest && previousRequest.messageId !== requestMessageId) {
+    keepGoing.reset(threadId);
     settleTrackedRequest(threadId, new Set([userMessage.id, ...(opts?.excludeMessageIds ?? [])])); savedSteps.requestEnded(threadId, previousRequest.generations);
   }
   const requestGenerations = requestMessageId && previousRequest?.messageId === requestMessageId

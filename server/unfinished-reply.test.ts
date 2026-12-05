@@ -11,6 +11,9 @@ describe("leftUnfinished", () => {
     "Ya tengo la narración. Ahora prepararé las escenas en vertical.",
     "I found the page but it failed to load. I haven't finished the report yet.",
     "The first build failed. Let me check the logs.",
+    "El formulario dice ¿Confirmar? Sigo preparando la entrega.",
+    'El cuadro muestra «¿Confirmar?». Voy a verificar el informe.',
+    'The form says "Continue?". Let me check the logs.',
   ])("sees work left undone in %j", (reply) => {
     expect(leftUnfinished(reply)).toBe(true);
   });
@@ -53,7 +56,7 @@ describe("KeepGoing", () => {
     const keepGoing = new KeepGoing();
     keepGoing.sawTool("t1", "TodoWrite", "- [ ] publicar");
     expect(keepGoing.note("t1", "Todavía no he terminado el video.", true)).toBeUndefined();
-    expect(keepGoing.note("t1", "Ya está.")).toContain('"publicar"');
+    expect(keepGoing.note("t1", "Ya está.")).toBeUndefined();
   });
 });
 
@@ -73,9 +76,21 @@ describe("KeepGoing with a checklist", () => {
     const keepGoing = new KeepGoing();
     keepGoing.sawTool("t1", "TodoWrite", list(["publicar", "pending"]));
     expect(keepGoing.note("t1", "¿Lo publico en TikTok?")).toBeUndefined();
+    expect(keepGoing.note("t1", "Ya está el resumen nuevo.")).toBeUndefined();
     keepGoing.sawTool("t2", "Bash", list(["x", "pending"]));
     keepGoing.sawTool("t2", "TodoWrite", "{not json");
     expect(keepGoing.note("t2", "Listo.")).toBeUndefined();
+  });
+
+  it("drops a pending checklist when a turn fails or a new request starts", () => {
+    const keepGoing = new KeepGoing();
+    keepGoing.sawTool("t1", "TodoWrite", list(["publicar", "pending"]));
+    expect(keepGoing.note("t1", undefined)).toBeUndefined();
+    expect(keepGoing.note("t1", "Listo.")).toBeUndefined();
+
+    keepGoing.sawTool("t1", "TodoWrite", list(["publicar", "pending"]));
+    keepGoing.reset("t1");
+    expect(keepGoing.note("t1", "Listo.")).toBeUndefined();
   });
 
   it("drops a checklist the bot left open after three sends in a row", () => {

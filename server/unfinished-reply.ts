@@ -1,3 +1,4 @@
+import { blankCode } from "../shared/skill-command.ts";
 import { announcesAction } from "./drivers/chat-announcement.ts";
 import { isTaskListTool, openSteps } from "./engine-task-list.ts";
 
@@ -15,13 +16,22 @@ function lastSentence(reply: string): string {
   return reply.trim().split(/(?<=[.!…])\s+/u).at(-1)!.replace(/^[*_\s]+/u, "");
 }
 
+function replyProse(reply: string): string {
+  return blankCode(reply)
+    .replace(/^\s*>.*$/gmu, " ")
+    .replace(/“[^”]*”|«[^»]*»|"[^"]*"/gu, " texto ")
+    .replace(/(\b(?:dice|pregunta|muestra)\s*:?\s*)¿[^?\n]*\?/giu, "$1texto.")
+    .trim();
+}
+
 function waitsForPerson(text: string): boolean {
   return /[?¿]/u.test(text) || WAITS_FOR_PERSON.test(text);
 }
 
 export function leftUnfinished(reply: string): boolean {
-  const text = reply.trim();
-  if (!text || text.length > 4_000 || waitsForPerson(text)) return false;
+  if (reply.length > 4_000) return false;
+  const text = replyProse(reply);
+  if (!text || waitsForPerson(text)) return false;
   return ADMITS_UNFINISHED.test(text) || ANNOUNCES_NEXT_STEP.test(lastSentence(text)) || announcesAction(text);
 }
 
@@ -44,21 +54,27 @@ export class KeepGoing {
     else this.#stepsLeft.delete(threadId);
   }
 
-  /** `held` is a turn something else sends on (a goal, or messages the person queued): its state is dropped and nothing is added. */
+  reset(threadId: string): void {
+    this.#inARow.delete(threadId);
+    this.#stepsLeft.delete(threadId);
+    this.#usedTools.delete(threadId);
+  }
+
   note(threadId: string, reply: string | undefined, held = false): string | undefined {
-    if (held) {
-      this.#inARow.delete(threadId);
-      this.#usedTools.delete(threadId);
+    if (held || reply === undefined) {
+      this.reset(threadId);
       return undefined;
     }
     const steps = this.#stepsLeft.get(threadId);
-    const text = reply?.trim() ?? "";
+    const text = reply.trim();
     const usedTools = this.#usedTools.delete(threadId);
-    const note = steps?.length && !(text && waitsForPerson(text)) ? stepsLeftNote(steps) : reply !== undefined && !text && usedTools ? EMPTY_REPLY_NOTE : text && leftUnfinished(text) ? KEEP_GOING_NOTE : undefined;
+    const awaitingPerson = waitsForPerson(replyProse(text));
+    const note = steps?.length && !awaitingPerson ? stepsLeftNote(steps)
+      : !text && usedTools ? EMPTY_REPLY_NOTE
+      : leftUnfinished(text) ? KEEP_GOING_NOTE : undefined;
     const count = this.#inARow.get(threadId) ?? 0;
     if (!note || count >= KEEP_GOING_LIMIT) {
-      this.#inARow.delete(threadId);
-      if (note) this.#stepsLeft.delete(threadId);
+      this.reset(threadId);
       return undefined;
     }
     this.#inARow.set(threadId, count + 1);
