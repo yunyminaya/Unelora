@@ -5,6 +5,8 @@
 // Security: thread notes never reach the bot-wide memory by themselves. They are not listed with the topics, not
 // indexed for recall or session_search, not journaled, not archived and not read by memory upkeep; another of the
 // bot's conversations reads them only through session_search scope "threads", on that bot's own conversations.
+// A conversation only the person wrote in still feeds memory upkeep, as their main one does: what they said there is
+// theirs to remember everywhere. One where anybody else wrote (a client on a channel, a guest, another bot) stays apart.
 import { chatNotice, type ChatNoticeKey } from "./chat-notices.ts";
 import type { RuntimeEvent } from "./contracts.ts";
 import { memoryHomeThread } from "./main-thread.ts";
@@ -41,6 +43,16 @@ export interface ThreadScopeDeps {
 /** Whether saves in this conversation default to its own notes: a 1:1 conversation of the bot other than its main one.
  * A routine run starts a fresh conversation each time, so its notes would never be read again: it keeps the bot's
  * memory, as do rooms, the main conversation and every conversation on a Team Cloud. */
+interface SpokenLine {
+  role: string;
+  sender?: unknown;
+  peerAsk?: unknown;
+}
+
+export function keptApartFromMemory(scoped: (botId: string, threadId: string) => boolean, lines: (threadId: string) => readonly SpokenLine[]): (botId: string, threadId: string) => boolean {
+  return (botId, threadId) => scoped(botId, threadId) && lines(threadId).some((line) => line.role === "user" && (line.sender !== undefined || Boolean(line.peerAsk)));
+}
+
 export function createThreadScope(deps: ThreadScopeDeps): (botId: string, threadId: string) => boolean {
   return (botId, threadId) => {
     if (deps.team || deps.room(threadId) || deps.routineRun(threadId)) return false;

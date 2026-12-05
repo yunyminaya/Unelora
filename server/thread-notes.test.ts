@@ -9,6 +9,7 @@ import {
   THREAD_NOTES_MAX_BYTES,
   THREAD_READ_BUDGET,
   createThreadScope,
+  keptApartFromMemory,
   reachThreads,
   readThreadNotes,
   scopedMemoryUpdate,
@@ -57,6 +58,25 @@ describe("which conversations keep their own notes", () => {
     expect(scope({ room: (id) => id === "acme" })("b", "acme")).toBe(false);
     expect(scope()("b", "elsewhere")).toBe(false);
     expect(scope({ team: true })("b", "acme")).toBe(false);
+  });
+});
+
+describe("which conversations memory upkeep reads", () => {
+  const lines: Record<string, Array<{ role: string; sender?: unknown; peerAsk?: unknown }>> = {
+    mine: [{ role: "user" }, { role: "bot" }, { role: "user" }],
+    client: [{ role: "user" }, { role: "user", sender: { id: "p1" } }],
+    asked: [{ role: "user", peerAsk: true }],
+  };
+  const apart = keptApartFromMemory((_botId, threadId) => threadId !== "main", (threadId) => lines[threadId] ?? []);
+
+  it("reads every conversation only the person wrote in, as it reads the main one", () => {
+    expect(apart("b", "main")).toBe(false);
+    expect(apart("b", "mine")).toBe(false);
+  });
+
+  it("keeps apart a conversation where anybody else wrote", () => {
+    expect(apart("b", "client")).toBe(true);
+    expect(apart("b", "asked")).toBe(true);
   });
 });
 

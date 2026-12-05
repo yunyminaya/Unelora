@@ -124,14 +124,12 @@ it("keeps each conversation's matter in its own notes, and the person's facts ev
     await expect.poll(async () => (await api<{ bots: any[] }>("/api/bots?messages=0")).bots.find((entry) => entry.id === bot.id).tasks.find((task: any) => task.threadId === acme).busy, { timeout: 15_000 }).toBe(false);
     expect((await turn(bot.id, acme, "Remind me of the term?")).context).toContain("Acme NDA term: two years");
 
-    // Upkeep never reads a matter's conversation into the bot's memory.
+    // A conversation only the person wrote in feeds upkeep like the main one; its own notes stay its own.
     const learnedBefore = learnerPrompts().length;
     await turn(bot.id, acme, "Their indemnity cap is 2x fees.");
-    await new Promise((resolve) => setTimeout(resolve, 3_000));
-    expect(learnerPrompts().slice(learnedBefore).filter((prompt) => prompt.includes("indemnity cap"))).toEqual([]);
-    expect(await everywhere(bot.id)).not.toContain("indemnity");
-    await api(`/api/bots/${bot.id}/memory/tidy`, "POST");
-    expect(await everywhere(bot.id)).not.toContain("Acme");
+    await expect.poll(() => learnerPrompts().slice(learnedBefore).some((prompt) => prompt.includes("indemnity cap")), { timeout: 20_000 }).toBe(true);
+    await expect.poll(() => everywhere(bot.id), { timeout: 20_000 }).toContain("indemnity cap is 2x fees");
+    expect(await everywhere(bot.id)).not.toContain("Acme NDA term");
     expect((await notes(bot.id, acme)).text).toContain("Acme NDA term: two years");
 
     // Archive keeps the notes; delete removes them.
