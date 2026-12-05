@@ -23,7 +23,7 @@ import type { BotRecord, Store } from "../store.ts";
 import { deciderEnabled, type Decider } from "../decider/index.ts";
 import type { Extractor } from "../extractor/index.ts";
 import { createBrief, type BriefDeps, type MorningDeps } from "./brief.ts";
-import { RUNS_WATCH_CHECKS, RUNS_WATCH_INSTRUCTIONS, WATCH_CHECKS, WATCH_EVERY_MINUTES, WATCH_INSTRUCTIONS, WATCH_NAME } from "./default-watch.ts";
+import { WATCH_EVERY_MINUTES, WATCH_INSTRUCTIONS, WATCH_NAME } from "./default-watch.ts";
 import { createHelperSuggestion } from "./helper-suggestion.ts";
 import { createInboxTriage } from "./inbox-triage.ts";
 import { mainChief, proactiveOwner } from "./proactive-owner.ts";
@@ -47,8 +47,6 @@ const watchSchema = z.object({
   handed: z.record(z.string().max(512), z.string().max(512)).optional(),
 });
 type WatchRecord = Omit<z.infer<typeof watchSchema>, "version">;
-const fullWatch = { prompt: WATCH_INSTRUCTIONS, checks: [...WATCH_CHECKS], access: "read-and-draft" as const };
-const runsWatch = { prompt: RUNS_WATCH_INSTRUCTIONS, checks: [...RUNS_WATCH_CHECKS] };
 const isWatch = (routine: Routine): boolean => routine.target === "bot" && routine.deliver === "brief" && Boolean(routine.checks?.length);
 
 type RequestOpened = Extract<RuntimeEvent, { type: "request.opened" }>;
@@ -252,26 +250,16 @@ export function createProactive(deps: ProactiveDeps) {
       console.warn(`watch: not handed over yet: ${error instanceof Error ? error.message : String(error)}`);
       return null;
     }
-    const apps = composio.configured(cfg);
-    if (watchRecord().createdAt) {
-      if (apps) withApps(manager);
-      return null;
-    }
+    if (!composio.configured(cfg) || watchRecord().createdAt) return null;
     const existing = manager.listRoutines().find((routine) => routine.botId === bot.id && isWatch(routine));
     const routine = existing ?? manager.create({
-      name: WATCH_NAME, botId: bot.id, enabled: true, timeoutMinutes: 15,
+      name: WATCH_NAME, prompt: WATCH_INSTRUCTIONS, botId: bot.id, enabled: true, timeoutMinutes: 15,
       schedule: { type: "interval", everyMinutes: WATCH_EVERY_MINUTES, anchorAt: Date.now() + WATCH_EVERY_MINUTES * 60_000 },
-      ...(apps ? fullWatch : runsWatch), deliver: "brief",
+      checks: ["calendar", "mail", "runs"], access: "read-and-draft", deliver: "brief",
     });
     if (!existing) deps.owned(routine);
     remember({ ...watchRecord(), routineId: routine.id, createdAt: Date.now(), handed: { ...watchRecord().handed, [routine.id]: bot.id } });
     return routine;
-  }
-
-  /** The runs-only watch made before apps could be reached becomes the full one, unless the person changed it. */
-  function withApps(manager: RoutineManager): void {
-    const made = manager.listRoutines().find((routine) => routine.id === watchRecord().routineId);
-    if (made?.enabled && made.prompt === RUNS_WATCH_INSTRUCTIONS && made.checks?.join() === RUNS_WATCH_CHECKS.join()) manager.update(made.id, fullWatch);
   }
 
   let timer: ReturnType<typeof setInterval> | null = null;

@@ -7,7 +7,6 @@ import type { ConnectorScopes } from "../../shared/connector-scopes.ts";
 import type { AppConfig } from "../config.ts";
 import { RoutineManager } from "../routines.ts";
 import { Store } from "../store.ts";
-import { RUNS_WATCH_INSTRUCTIONS, WATCH_INSTRUCTIONS } from "./default-watch.ts";
 import { createProactive, WATCH_NAME } from "./proactive.ts";
 
 const dirs: string[] = [];
@@ -57,28 +56,18 @@ describe("the Chief's default watch", () => {
     expect(s.routines().listRoutines()).toEqual([]);
   });
 
-  it("without connected apps reads only finished routines, and reads mail and calendar within a minute once it can", () => {
+  it("waits for connected apps: none on an install that cannot reach them, and made within a minute once it can", () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
     let configured = false;
     const s = setup({ configured: () => configured });
-    expect(s.proactive.ensureWatch()).toMatchObject({ name: WATCH_NAME, prompt: RUNS_WATCH_INSTRUCTIONS, checks: ["runs"], deliver: "brief", enabled: true });
-    expect(s.routines().listRoutines()[0]!.access).toBeUndefined();
-    expect(s.proactive.briefOn()).toBe(true);
+    expect(s.proactive.ensureWatch()).toBeNull();
     s.proactive.start();
+    vi.advanceTimersByTime(60_000);
+    expect(s.routines().listRoutines()).toEqual([]);
     configured = true;
     vi.advanceTimersByTime(60_000);
     s.proactive.stop();
-    expect(s.routines().listRoutines()).toEqual([expect.objectContaining({ name: WATCH_NAME, prompt: WATCH_INSTRUCTIONS, checks: ["calendar", "mail", "runs"], access: "read-and-draft" })]);
-  });
-
-  it("leaves the runs-only watch as the person changed it when apps arrive", () => {
-    let configured = false;
-    const s = setup({ configured: () => configured });
-    const watch = s.proactive.ensureWatch()!;
-    s.routines().update(watch.id, { prompt: "Only tell me about failed runs." });
-    configured = true;
-    expect(s.proactive.ensureWatch()).toBeNull();
-    expect(s.routines().listRoutines()[0]).toMatchObject({ prompt: "Only tell me about failed runs.", checks: ["runs"] });
+    expect(s.routines().listRoutines().map((routine) => routine.name)).toEqual([WATCH_NAME]);
   });
 
   it("is never made on a hosted team workspace or a Team Cloud", () => {
