@@ -169,7 +169,7 @@ export class Speaker {
       push: (block) => {
         if (closed || !block || !live()) return;
         pushed = true;
-        chain = chain.then(() => (live() ? this.speakWithLocalSystem(block, opts, live) : undefined));
+        chain = chain.then(() => (live() ? this.speakNaturally(block, opts, live, controller.signal) : undefined));
       },
       end: async () => {
         closed = true;
@@ -369,6 +369,27 @@ export class Speaker {
     });
   }
 
+  /** The free natural voice of the computer Unelora runs on, sentence by sentence with the next one fetched while this one plays; this device's own voice reads whatever it cannot. */
+  private async speakNaturally(block: string, opts: SpeakOptions, live: () => boolean, signal: AbortSignal): Promise<void> {
+    const sentences = naturalSentences(block);
+    const fetchOne = (text: string) => serverFetch("/api/voice/speak", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text, language: naturalLanguage(text) }),
+      signal,
+    }).then((res) => (res.ok ? res.blob() : null), () => null);
+    let next = sentences.length ? fetchOne(sentences[0]!) : null;
+    for (let index = 0; index < sentences.length; index += 1) {
+      if (!live()) return;
+      const blob = await next;
+      next = index + 1 < sentences.length ? fetchOne(sentences[index + 1]!) : null;
+      if (!blob || !live()) return this.speakWithLocalSystem(sentences.slice(index).join(" "), opts, live);
+      this.set({ status: "speaking", botId: opts.botId, messageId: opts.messageId, caption: sentences[index] });
+      if (!(await this.play(blob, live, undefined, undefined, opts.playbackRate ?? 1))) return;
+    }
+    if (live()) this.set(IDLE);
+  }
+
   private async prepare(text: string, voiceId: string | undefined, signal: AbortSignal): Promise<string[]> {
     const res = await serverFetch("/api/tts/prepare", {
       method: "POST",
@@ -439,3 +460,27 @@ export class Speaker {
 }
 
 export const speaker = new Speaker();
+
+/** Sentences of at most about 200 characters: the natural voice starts sooner on short pieces and takes at most 1,200. */
+export function naturalSentences(text: string): string[] {
+  const parts = text.replace(/\s+/g, " ").match(/[^.!?¡¿…\n]+[.!?…]*|[¡¿][^.!?]*[.!?]*/g) ?? [];
+  const out: string[] = [];
+  for (const raw of parts) {
+    const part = raw.trim();
+    if (!part) continue;
+    const last = out[out.length - 1];
+    if (last && last.length + part.length < 60) out[out.length - 1] = `${last} ${part}`;
+    else for (let i = 0; i < part.length; i += 1_000) out.push(part.slice(i, i + 1_000));
+  }
+  return out;
+}
+
+/** Spanish or English, by the words that give each away. */
+export function naturalLanguage(text: string): "es" | "en" {
+  const words = text.toLowerCase().match(/[a-záéíóúñü]+/g) ?? [];
+  const es = new Set(["el", "la", "los", "las", "de", "que", "y", "en", "un", "una", "es", "por", "para", "con", "no", "sí", "te", "lo", "se", "del", "al", "tu", "mi", "hola", "qué", "cómo", "está", "ayudo"]);
+  const en = new Set(["the", "and", "you", "is", "to", "of", "in", "it", "that", "for", "with", "on", "are", "this", "i", "your", "what", "how", "hi", "hello", "can", "will"]);
+  let score = /[áéíóúñ¿¡]/.test(text) ? 2 : 0;
+  for (const word of words) { if (es.has(word)) score += 1; else if (en.has(word)) score -= 1; }
+  return score >= 0 ? "es" : "en";
+}

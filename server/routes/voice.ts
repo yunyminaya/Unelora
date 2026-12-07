@@ -2,6 +2,7 @@ import { Readable } from "node:stream";
 import { z } from "zod";
 import type { NaturalVoiceState, VoiceLanguage } from "../voice/natural-voice.ts";
 import { PASS, type RouteHandler } from "./table.ts";
+import { spokenNumbers } from "../voice/spoken-numbers.ts";
 
 export interface VoiceRouteDeps {
   state(language: VoiceLanguage): NaturalVoiceState;
@@ -35,7 +36,7 @@ export function createVoiceRoutes(deps: VoiceRouteDeps): RouteHandler {
       if (!parsed.success) return json(res, 400, { error: "The text to speak was not valid." });
       const abort = new AbortController();
       res.on("close", () => abort.abort());
-      const audio = await deps.speak(parsed.data.text, parsed.data.language, abort.signal).catch(() => null);
+      const audio = await deps.speak(spokenNumbers(parsed.data.text, parsed.data.language), parsed.data.language, abort.signal).catch(() => null);
       if (!audio?.ok || !audio.body) return json(res, 503, { state: deps.state(parsed.data.language) });
       res.writeHead(200, { "content-type": "audio/wav", "cache-control": "no-store" });
       Readable.fromWeb(audio.body as import("node:stream/web").ReadableStream).on("error", () => res.destroy()).pipe(res);

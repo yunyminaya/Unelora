@@ -26,7 +26,7 @@ function authorized(req: IncomingMessage): Promise<boolean> {
       resolve(res.statusCode === 200);
     });
     check.on("error", () => resolve(false));
-    check.setTimeout(5_000, () => { check.destroy(); resolve(false); });
+    check.setTimeout(15_000, () => { check.destroy(); resolve(false); });
     check.end();
   });
 }

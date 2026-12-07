@@ -3,7 +3,7 @@
 // voice without a provider key. It is a Python program: uv installs it, with its
 // own Python, under the data folder the first time a call asks for a voice.
 import { spawn, type ChildProcess } from "node:child_process";
-import { createWriteStream, existsSync, mkdirSync } from "node:fs";
+import { createWriteStream, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
 
@@ -26,6 +26,17 @@ export interface NaturalVoiceOptions {
   idleMs?: number;
   /** Voices never unloaded. Each loaded voice holds about 700 MB, so a small server keeps one. */
   keep?: VoiceLanguage[];
+  /** Reload a voice once it has been quiet a minute and holds more than this much memory. Pocket TTS 4.0.1 grows with use (935 MB → 2.2 GB in a few hours on the .83). Default 1300 MB. */
+  maxRssMb?: number;
+}
+
+/** Resident memory of a Linux process in MB, or null elsewhere. */
+function rssMb(pid: number | undefined): number | null {
+  if (!pid) return null;
+  try {
+    const kb = /VmRSS:\s+(\d+)/.exec(readFileSync(`/proc/${pid}/status`, "utf8"))?.[1];
+    return kb ? Number(kb) / 1024 : null;
+  } catch { return null; }
 }
 
 /** Linux torch from PyPI is the CUDA build (gigabytes); the CPU wheels are what a server without a GPU needs. */
@@ -47,6 +58,7 @@ export class NaturalVoice {
   private readonly sweeper: NodeJS.Timeout;
   private readonly idleMs: number;
   private readonly keep: ReadonlySet<VoiceLanguage>;
+  private readonly maxRssMb: number;
   /** One voice loads at a time: two at once on a small CPU both miss their start deadline. */
   private starting: Promise<unknown> = Promise.resolve();
 
@@ -56,6 +68,7 @@ export class NaturalVoice {
     this.log = options.log ?? ((line) => console.log(`[voice] ${line}`));
     this.idleMs = options.idleMs ?? IDLE_MS;
     this.keep = new Set(options.keep ?? []);
+    this.maxRssMb = options.maxRssMb ?? 1300;
     this.sweeper = setInterval(() => this.sweepIdle(), 60_000);
     this.sweeper.unref();
   }
@@ -183,9 +196,16 @@ export class NaturalVoice {
   private sweepIdle(): void {
     const now = Date.now();
     for (const [language, engine] of this.engines) {
-      if (!this.keep.has(language) && engine.up && now - engine.lastUsed > this.idleMs) {
+      if (!engine.up) continue;
+      const idle = now - engine.lastUsed;
+      const bloated = idle > 60_000 && (rssMb(engine.child?.pid) ?? 0) > this.maxRssMb;
+      if (bloated || (!this.keep.has(language) && idle > this.idleMs)) {
         this.engines.delete(language);
         engine.child?.kill();
+        if (bloated) {
+          this.log(`${MODEL[language]} voice reloaded: it had grown past ${this.maxRssMb} MB`);
+          if (this.keep.has(language)) this.warm(language);
+        }
       }
     }
   }

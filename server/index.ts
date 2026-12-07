@@ -340,7 +340,7 @@ import { createPhoneHold } from "./phone-screen/hold.ts"; import { createPhoneGa
 import { endHoldUnlessOn, usbPhoneOffered, usbPhoneTakeoverEnabled } from "./phone-screen/flag.ts"; import { dataPrompts } from "./data-prompt.ts";
 import { createPhoneScreenRoutes } from "./routes/phone-screen.ts";
 import { createPhoneSenses } from "./phone-senses.ts"; import { createPhoneSensesRoutes } from "./routes/phone-senses.ts";
-import { NaturalVoice } from "./voice/natural-voice.ts"; import { createVoiceRoutes } from "./routes/voice.ts";
+import { NaturalVoice } from "./voice/natural-voice.ts"; import { createVoiceRoutes } from "./routes/voice.ts"; import { createVoiceProxyRoute } from "./routes/voice-proxy.ts";
 import {
   ensureWorkspace,
   workspaceLocationsPrompt,
@@ -4581,8 +4581,8 @@ function audienceChanged(): void {
 // Before any revocation callback: Cloud boot can revoke sessions before routes are registered.
 const upgrades = createUpgrades();
 const phoneSenses = createPhoneSenses({ dataDir: DATA_DIR }); ROUTES.push(createPhoneSensesRoutes(phoneSenses));
-// The free call's natural voice. On the .83 a sidecar (deploy/voice) answers /api/voice/* before it reaches here.
-const naturalVoice = new NaturalVoice({ dataDir: DATA_DIR, keep: ["es"] }); ROUTES.push(createVoiceRoutes(naturalVoice));
+const VOICE_SOCKET = process.env.UNELORA_VOICE_SOCKET ?? "/run/unelora/voice.sock";
+ROUTES.push(existsSync(VOICE_SOCKET) ? createVoiceProxyRoute(VOICE_SOCKET) : createVoiceRoutes(new NaturalVoice({ dataDir: DATA_DIR, keep: ["es"] })));
 const phoneScreen = createPhoneScreenRoutes({ upgrades, hold: phoneHold, enabled: usbPhoneTakeoverOn, live: (auth) => auth.kind === "loopback" || sessions.isLive(auth.session.id), dataDir: DATA_DIR });
 const desktopViewer = createDesktopViewer({
   upgrades,
