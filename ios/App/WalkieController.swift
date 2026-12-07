@@ -506,7 +506,9 @@ final class WalkieController: ObservableObject {
         request.addsPunctuation = true
         if continuous { request.contextualStrings = ["Une", "Unelora", "Une foto", "Une graba", "Une para de grabar"] }
         request.taskHint = .dictation
-        if recognizer.supportsOnDeviceRecognition { request.requiresOnDeviceRecognition = true }
+        // Apple's server recognition hears far better than on-device; on-device is the fallback without a network.
+        request.requiresOnDeviceRecognition = false
+        request.contextualStrings = ["Unelora"] + [handsFreeTalk?.target()?.name].compactMap { $0 }
         let id = ObjectIdentifier(request)
         self.request = request
         finalArrived = false
@@ -537,6 +539,9 @@ final class WalkieController: ObservableObject {
             // like a person. While it is still thinking, nothing is cut.
             let words = (text ?? "").split(whereSeparator: \.isWhitespace)
             if phase == .speaking, words.count >= 3 {
+                bargeIn(with: text ?? "")
+            } else if phase == .waiting, words.count >= 3 {
+                // Still talking after the pause: keep listening and send the rest too, rather than dropping it.
                 bargeIn(with: text ?? "")
             } else if done {
                 cancelRecognition()

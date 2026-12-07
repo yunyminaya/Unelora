@@ -38,11 +38,14 @@ public enum Walkie {
     /// ("y…", "que…", a comma), so a thinking pause is not cut. Apple's recognizer adds the punctuation.
     public static func endOfTurnPause(_ transcript: String) -> Duration {
         let said = transcript.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard let last = said.last else { return .milliseconds(1_500) }
-        if ".!?".contains(last) { return .milliseconds(450) }
-        let lastWord = said.split(whereSeparator: { $0.isWhitespace }).last.map(String.init) ?? ""
-        if ",;:".contains(last) || trailing.contains(lastWord) { return .milliseconds(1_500) }
-        return .milliseconds(900)
+        guard let last = said.last else { return .milliseconds(1_800) }
+        let words = said.split(whereSeparator: { $0.isWhitespace })
+        let lastWord = words.last.map { String($0).trimmingCharacters(in: .punctuationCharacters) } ?? ""
+        // Speech recognition puts a full stop after almost every pause, so a "." alone does not mean the person is done.
+        if ",;:".contains(last) || trailing.contains(lastWord) { return .milliseconds(2_000) }
+        if words.count < 3 { return .milliseconds(1_500) }
+        if "?!".contains(last) { return .milliseconds(800) }
+        return .milliseconds(1_200)
     }
 
     private static let trailing: Set<String> = [

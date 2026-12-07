@@ -40,10 +40,11 @@ final class WalkieTests: XCTestCase {
     }
 
     func testHandsFreeKeepsThinkingPausesAndStartsWithOneSentence() {
-        XCTAssertEqual(Walkie.endOfTurnPause("Quiero buscar"), .milliseconds(900))
-        XCTAssertEqual(Walkie.endOfTurnPause("¿Qué hora es? "), .milliseconds(450))
-        XCTAssertEqual(Walkie.endOfTurnPause("Revisa el correo y"), .milliseconds(1_500))
-        XCTAssertEqual(Walkie.endOfTurnPause("Primero, "), .milliseconds(1_500))
+        XCTAssertEqual(Walkie.endOfTurnPause("Quiero buscar"), .milliseconds(1_500))
+        XCTAssertEqual(Walkie.endOfTurnPause("¿Qué hora es? "), .milliseconds(800))
+        XCTAssertEqual(Walkie.endOfTurnPause("Revisa mi correo de hoy."), .milliseconds(1_200))
+        XCTAssertEqual(Walkie.endOfTurnPause("Revisa el correo y"), .milliseconds(2_000))
+        XCTAssertEqual(Walkie.endOfTurnPause("Primero, "), .milliseconds(2_000))
         let reply = "Hola, Yuny. Ya encontré tu mensaje. Te lo leo."
         XCTAssertEqual(Walkie.utterances(reply, firstSentenceAlone: true),
                        ["Hola, Yuny.", "Ya encontré tu mensaje. Te lo leo."])
