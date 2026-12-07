@@ -74,7 +74,7 @@ struct CompanionApp: App {
                         session.connect()
                         Task { await session.refreshNotificationAuthorization() }
                     case .background:
-                        session.linger()
+                        if !liveCall.machine.isActive { session.linger() }
                         widgetSync.flush(session.state, connectionID: session.connection?.id)
                     case .inactive: break
                     @unknown default: break

@@ -51,7 +51,7 @@ final class WalkieMic: @unchecked Sendable {
                     let session = AVAudioSession.sharedInstance()
                     // Play-and-record once, so speaking a reply and listening
                     // again never reconfigures the session between them.
-                    try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothHFP, .allowBluetoothA2DP])
+                    try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP, .allowBluetoothHFP, .mixWithOthers])
                     try session.setActive(true)
                     // Unelora glasses and other Bluetooth headsets: use their
                     // microphone and speaker when they are connected.

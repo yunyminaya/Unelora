@@ -298,7 +298,9 @@ public enum LiveCallLifecycle {
     /// end the first call ever made the moment iOS asks for the mic. Locking
     /// the screen moves the app to `.background`, so the spec's two cases —
     /// backgrounded or locked — are both covered.
+    /// The app keeps audio running in the background (UIBackgroundModes audio), so a call goes on while the person
+    /// looks something up in another app or locks the phone; only hanging up ends it.
     public static func endsCall(on phase: ScenePhase) -> Bool {
-        phase == .background
+        false
     }
 }

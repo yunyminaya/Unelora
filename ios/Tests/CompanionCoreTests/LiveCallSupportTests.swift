@@ -227,7 +227,7 @@ final class LiveCallSupportTests: XCTestCase {
         // banner, and the microphone permission prompt itself
         XCTAssertFalse(LiveCallLifecycle.endsCall(on: .active))
         XCTAssertFalse(LiveCallLifecycle.endsCall(on: .inactive))
-        XCTAssertTrue(LiveCallLifecycle.endsCall(on: .background))
+        XCTAssertFalse(LiveCallLifecycle.endsCall(on: .background))
     }
 }
 
