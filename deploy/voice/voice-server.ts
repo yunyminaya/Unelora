@@ -9,7 +9,7 @@ const SOCKET = process.env.VOICE_SOCKET ?? "/run/unelora/voice.sock";
 const UNELORA = process.env.UNELORA_SOCKET ?? "/run/unelora/http.sock";
 // Spanish stays loaded (and is loaded again if it stops); English loads when a call asks for it. Both at once
 // overran the container's memory and the kernel killed one mid-call.
-const voice = new NaturalVoice({ dataDir: process.env.VOICE_DATA_DIR ?? "/data/.unelora", keep: ["es"] });
+const voice = new NaturalVoice({ dataDir: process.env.VOICE_DATA_DIR ?? "/data/.unelora", keep: ["es"], idleMs: 3 * 60_000 });
 setInterval(() => voice.warm("es"), 60_000).unref();
 const routes = createVoiceRoutes(voice);
 
