@@ -125,11 +125,44 @@ final class LiveCallClientTests: XCTestCase {
         XCTAssertEqual(body["sdp"] as? String, "v=0\r\na=offer\r\n", "the SDP travels byte for byte, CRLF included")
     }
 
+    func testStartSaysThePhoneRunsElevenLabsAndReadsItsConversation() async throws {
+        LiveCallStub.statusCode = 201
+        LiveCallStub.responseBody = Data(#"{"call":\#(Self.call),"transport":{"type":"elevenlabs","session":{"session_id":"el_1","signed_url":"wss://api.elevenlabs.io/v1/convai/conversation?x=1","instructions":"Be brief.","expires_at":"2026-12-07T00:00:00Z"},"relayToken":"rt"}}"#.utf8)
+
+        let start = try await client.startLiveCall(botId: "b1", threadId: "t1", sdp: "v=0")
+        XCTAssertEqual(start.transport.type, "elevenlabs")
+        XCTAssertNil(start.transport.sdp)
+        XCTAssertEqual(start.transport.session?.session_id, "el_1")
+        XCTAssertEqual(start.transport.relayToken, "rt")
+        XCTAssertEqual(try Self.body()["relays"] as? [String], ["elevenlabs"])
+    }
+
+    func testRelayPostsEventsWithTheirOffsetAndReadsCommands() async throws {
+        LiveCallStub.statusCode = 200
+        LiveCallStub.responseBody = Data(#"{"commands":[{"type":"append","kind":"commentary","content":"Two emails.","delegationId":"d1"},{"type":"close"}],"closed":false}"#.utf8)
+
+        let answer = try await client.liveRelay(sessionId: "el_1", token: "rt", events: [.connected, .heard(text: "hola", startMs: 1, endMs: 2)], from: 3)
+        XCTAssertEqual(answer.commands.count, 2)
+        XCTAssertEqual(answer.commands[0].delegationId, "d1")
+        XCTAssertEqual(answer.commands[1].type, "close")
+        let request = try XCTUnwrap(LiveCallStub.capturedRequest)
+        XCTAssertEqual(request.url?.path, "/api/live/relay")
+        let body = try Self.body()
+        XCTAssertEqual(body["sessionId"] as? String, "el_1")
+        XCTAssertEqual(body["token"] as? String, "rt")
+        XCTAssertEqual(body["from"] as? Int, 3)
+        XCTAssertNil(body["wait"])
+        let events = try XCTUnwrap(body["events"] as? [[String: Any]])
+        XCTAssertEqual(events[0]["type"] as? String, "connected")
+        XCTAssertEqual(events[1]["text"] as? String, "hola")
+        XCTAssertEqual(events[1]["endMs"] as? Int, 2)
+    }
+
     func testStartOmitsTheThreadWhenTheBotsCurrentThreadIsMeant() async throws {
         LiveCallStub.statusCode = 201
         LiveCallStub.responseBody = Data(#"{"call":\#(Self.call),"transport":{"type":"webrtc","sdp":"v=0"}}"#.utf8)
         _ = try await client.startLiveCall(botId: "b1", threadId: nil, sdp: "v=0")
-        XCTAssertEqual(try Self.body().keys.sorted(), ["botId", "client", "sdp"])
+        XCTAssertEqual(try Self.body().keys.sorted(), ["botId", "client", "relays", "sdp"])
     }
 
     func testStartRefusesAnIdThatCannotBeARoute() async {

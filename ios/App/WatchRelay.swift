@@ -1,3 +1,4 @@
+import AVFoundation
 import Combine
 import CompanionCore
 import UIKit
@@ -78,6 +79,11 @@ final class WatchRelay: NSObject {
             return await deliver(text, to: [bot], in: session)
         case let .sendAll(text):
             return await deliver(text, to: session.state.bots, in: session)
+        case let .talk(text, agentId):
+            guard let bot = session.state.bots.first(where: { $0.id == agentId }) else { return .gone }
+            return await talk(text, to: bot, in: session)
+        case .voice:
+            return .failed
         case let .answer(requestId, threadId, choice):
             guard let update = asks().first(where: { $0.card?.requestId == requestId && $0.chat.threadId == threadId }),
                   let card = update.card, update.answerOptions.contains(choice) else { return .gone }
@@ -87,6 +93,51 @@ final class WatchRelay: NSObject {
         case .useComputer:
             return .failed
         }
+    }
+
+    /// How long a watch turn waits for the answer; past that it lands in the chat.
+    private static let talkPatience: TimeInterval = 120
+
+    private func talk(_ text: String, to bot: Bot, in session: Session) async -> WatchResult {
+        let words = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(WatchWire.textLimit))
+        guard !words.isEmpty else { return .failed }
+        let baseline = Set(session.state.transcript(forThread: bot.threadId).map(\.id))
+        guard await session.send(text: words, attachments: [], to: .bot(bot)) else { return .failed }
+        let started = Date()
+        while Date().timeIntervalSince(started) < Self.talkPatience {
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            let busy = session.state.bot(forThread: bot.threadId)?.currentTaskBusy == true
+            if let answer = Walkie.settledReply(transcript: session.state.transcript(forThread: bot.threadId), baseline: baseline, busy: busy) {
+                return .reply(text: String(Walkie.speakable(answer).prefix(WatchWire.textLimit)))
+            }
+        }
+        return .done(reached: 1, of: 1)
+    }
+
+    /// The natural voice for one sentence, as AAC small enough for one watch reply; nil and the watch speaks it itself.
+    private func voice(_ text: String, language: String) async -> Data? {
+        guard let session = await ready(),
+              let wav = try? await session.liveRelayClient?.naturalVoice(text: SpokenNumbers.words(String(text.prefix(1_200)), language: language), language: language),
+              let pcm = NaturalVoiceLanguage.pcm(wav) else { return nil }
+        for bitRate in [64_000, 48_000, 32_000] {
+            if let aac = Self.aac(pcm, bitRate: bitRate), aac.count <= WatchWire.audioLimit { return aac }
+        }
+        return nil
+    }
+
+    private static func aac(_ pcm: AVAudioPCMBuffer, bitRate: Int) -> Data? {
+        let url = FileManager.default.temporaryDirectory.appending(path: "watch-voice-\(UUID().uuidString).m4a")
+        defer { try? FileManager.default.removeItem(at: url) }
+        do {
+            let file = try AVAudioFile(forWriting: url, settings: [
+                AVFormatIDKey: kAudioFormatMPEG4AAC,
+                AVSampleRateKey: pcm.format.sampleRate,
+                AVNumberOfChannelsKey: 1,
+                AVEncoderBitRateKey: bitRate,
+            ])
+            try file.write(from: pcm)
+        } catch { return nil }
+        return try? Data(contentsOf: url)
     }
 
     private func deliver(_ text: String, to bots: [Bot], in session: Session) async -> WatchResult {
@@ -125,6 +176,18 @@ extension WatchRelay: WCSessionDelegate {
             return
         }
         Task { @MainActor in
+            if case let .voice(text, language) = command {
+                let background = UIApplication.shared.beginBackgroundTask(withName: "watch.voice")
+                defer { UIApplication.shared.endBackgroundTask(background) }
+                guard let audio = await self.voice(text, language: language) else {
+                    replyHandler(WatchWire.encode(WatchResult.failed))
+                    return
+                }
+                var reply = WatchWire.encode(WatchResult.audio)
+                reply[WatchWire.audioKey] = audio
+                replyHandler(reply)
+                return
+            }
             let result = await self.run(command)
             self.publish()
             replyHandler(WatchWire.encode(result))

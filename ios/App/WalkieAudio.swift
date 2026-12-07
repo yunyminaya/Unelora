@@ -17,6 +17,13 @@ final class WalkieMic: @unchecked Sendable {
     private let lock = NSLock()
     private var engine: AVAudioEngine?
     private var request: SFSpeechAudioBufferRecognitionRequest?
+    /// The phone's voice in a free call plays through the same engine as the
+    /// microphone, so echo cancellation knows to remove it and you can talk
+    /// over it.
+    private let voice = AVAudioPlayerNode()
+    private let voiceFormat = AVAudioFormat(standardFormatWithSampleRate: 24_000, channels: 1)!
+    private var converters: [String: AVAudioConverter] = [:]
+    private var configObserver: NSObjectProtocol?
 
     /// Set up the session and start the engine. Safe to call again.
     func warm() async throws {
@@ -29,6 +36,18 @@ final class WalkieMic: @unchecked Sendable {
             queue.async {
                 do {
                     if self.engine?.isRunning == true { return done.resume() }
+                    if let engine = self.engine {
+                        engine.prepare()
+                        if (try? engine.start()) != nil, engine.isRunning { return done.resume() }
+                    }
+                    if let stale = self.engine {
+                        // Something else deactivated the session and stopped
+                        // it; the voice node can belong to one engine only.
+                        self.voice.stop()
+                        stale.inputNode.removeTap(onBus: 0)
+                        stale.detach(self.voice)
+                        self.engine = nil
+                    }
                     let session = AVAudioSession.sharedInstance()
                     // Play-and-record once, so speaking a reply and listening
                     // again never reconfigures the session between them.
@@ -45,6 +64,12 @@ final class WalkieMic: @unchecked Sendable {
                     }
                     let engine = AVAudioEngine()
                     let input = engine.inputNode
+                    try? input.setVoiceProcessingEnabled(true)
+                    if #available(iOS 17.0, *) {
+                        input.voiceProcessingOtherAudioDuckingConfiguration = .init(enableAdvancedDucking: false, duckingLevel: .min)
+                    }
+                    engine.attach(self.voice)
+                    engine.connect(self.voice, to: engine.mainMixerNode, format: self.voiceFormat)
                     let format = input.outputFormat(forBus: 0)
                     guard format.channelCount > 0 else { throw Failure.noInput }
                     input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
@@ -53,6 +78,19 @@ final class WalkieMic: @unchecked Sendable {
                     engine.prepare()
                     try engine.start()
                     self.engine = engine
+                    // Turning on voice processing or a route change (speaker,
+                    // Bluetooth) stops the engine and posts this; without a
+                    // restart the microphone stays silent (iOS 17-26).
+                    if let old = self.configObserver { NotificationCenter.default.removeObserver(old) }
+                    self.configObserver = NotificationCenter.default.addObserver(
+                        forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil
+                    ) { [weak self] _ in
+                        self?.queue.async {
+                            guard let self, let engine = self.engine, !engine.isRunning else { return }
+                            engine.prepare()
+                            try? engine.start()
+                        }
+                    }
                     done.resume()
                 } catch {
                     done.resume(throwing: error)
@@ -61,13 +99,17 @@ final class WalkieMic: @unchecked Sendable {
         }
     }
 
+    var isRunning: Bool { engine?.isRunning == true }
+
     /// Stop the engine and give the audio session back.
     func cool() {
         route(nil)
         queue.async {
             if let engine = self.engine {
+                self.voice.stop()
                 engine.inputNode.removeTap(onBus: 0)
                 engine.stop()
+                engine.detach(self.voice)
             }
             self.engine = nil
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
@@ -85,6 +127,49 @@ final class WalkieMic: @unchecked Sendable {
         lock.lock()
         self.request = request
         lock.unlock()
+    }
+
+    /// Queue speech audio (from `AVSpeechSynthesizer.write`) to play.
+    func play(_ buffer: AVAudioPCMBuffer) {
+        queue.async {
+            guard self.engine?.isRunning == true, buffer.frameLength > 0, let ready = self.converted(buffer) else { return }
+            self.voice.scheduleBuffer(ready)
+            if !self.voice.isPlaying { self.voice.play() }
+        }
+    }
+
+    /// Calls `done` once everything queued before it has been heard.
+    func afterQueued(_ done: @escaping @Sendable () -> Void) {
+        queue.async {
+            guard self.engine?.isRunning == true, let silence = AVAudioPCMBuffer(pcmFormat: self.voiceFormat, frameCapacity: 1) else { return done() }
+            silence.frameLength = 1
+            self.voice.scheduleBuffer(silence, completionCallbackType: .dataPlayedBack) { _ in done() }
+            if !self.voice.isPlaying { self.voice.play() }
+        }
+    }
+
+    /// Silence the voice at once, dropping what is queued.
+    func stopVoice() {
+        queue.async { self.voice.stop() }
+    }
+
+    private func converted(_ buffer: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {
+        if buffer.format == voiceFormat { return buffer }
+        let key = buffer.format.description
+        let converter = converters[key] ?? AVAudioConverter(from: buffer.format, to: voiceFormat)
+        guard let converter else { return nil }
+        converters[key] = converter
+        let capacity = AVAudioFrameCount(Double(buffer.frameLength) * voiceFormat.sampleRate / buffer.format.sampleRate) + 64
+        guard let out = AVAudioPCMBuffer(pcmFormat: voiceFormat, frameCapacity: capacity) else { return nil }
+        var fed = false
+        var error: NSError?
+        converter.convert(to: out, error: &error) { _, status in
+            if fed { status.pointee = .noDataNow; return nil }
+            fed = true
+            status.pointee = .haveData
+            return buffer
+        }
+        return error == nil && out.frameLength > 0 ? out : nil
     }
 
     private func feed(_ buffer: AVAudioPCMBuffer) {

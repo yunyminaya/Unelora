@@ -693,6 +693,55 @@ public struct CompanionClient: Sendable {
         return request
     }
 
+    /// The computer's natural voice (Kyutai Pocket TTS, on its own CPU) for
+    /// one sentence, as WAV. Nil while the computer is still installing or
+    /// loading it (503), so the app speaks with its own voice meanwhile.
+    public func naturalVoice(text: String, language: String) async throws -> Data? {
+        var request = try makeRequest("POST", "/api/voice/speak", body: ["text": text, "language": language])
+        request.timeoutInterval = 30
+        let (data, response) = try await perform(request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200, !data.isEmpty else { return nil }
+        return data
+    }
+
+    /// The natural voice for `text` as the computer makes it, so it can play before it is finished; nil unless 200.
+    public func naturalVoiceStream(text: String, language: String) async throws -> URLSession.AsyncBytes? {
+        var request = try makeRequest("POST", "/api/voice/speak", body: ["text": text, "language": language])
+        request.timeoutInterval = 30
+        let (bytes, response): (URLSession.AsyncBytes, URLResponse)
+        do {
+            (bytes, response) = try await session.bytes(for: request)
+        } catch {
+            throw APIError.transport(error.localizedDescription)
+        }
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else {
+            bytes.task.cancel()
+            return nil
+        }
+        return bytes
+    }
+
+    /// Share what the phone's switched-on sensors read with this computer, for the owner's agents.
+    public func shareSenses(_ reading: [String: Any]) async throws {
+        var request = try makeRequest("PUT", "/api/phone/senses", body: reading)
+        request.timeoutInterval = 20
+        _ = try await perform(request)
+    }
+
+    /// Take back what the phone shared.
+    public func forgetSenses() async throws {
+        var request = try makeRequest("DELETE", "/api/phone/senses")
+        request.timeoutInterval = 20
+        _ = try await perform(request)
+    }
+
+    /// Start preparing the natural voice as a call begins.
+    public func warmNaturalVoice(language: String) async throws {
+        var request = try makeRequest("POST", "/api/voice/warm", body: ["language": language])
+        request.timeoutInterval = 10
+        _ = try await perform(request)
+    }
+
     @discardableResult
     private func send<T: Decodable>(_ request: URLRequest, as type: T.Type) async throws -> T {
         let (data, response) = try await perform(request)
@@ -1699,7 +1748,9 @@ public struct CompanionClient: Sendable {
     /// `APIError` with the Mac's own message.
     public func startLiveCall(botId: String, threadId: String?, sdp: String) async throws -> LiveCallStart {
         guard Self.validRouteID(botId), threadId.map(Self.validRouteID) ?? true else { throw APIError.badURL }
-        var body: [String: Any] = ["botId": botId, "sdp": sdp, "client": "ios"]
+        // The offer serves a GPT-Live call; with ElevenLabs chosen the
+        // computer ignores it and hands back a conversation to relay.
+        var body: [String: Any] = ["botId": botId, "sdp": sdp, "client": "ios", "relays": ["elevenlabs"]]
         if let threadId { body["threadId"] = threadId }
         var request = try makeRequest("POST", "/api/live/session", body: body)
         request.timeoutInterval = Self.liveCallStartTimeout
@@ -1715,6 +1766,23 @@ public struct CompanionClient: Sendable {
         } catch {
             throw APIError.transport("The computer sent something this app couldn't read.")
         }
+    }
+
+    /// Report what a relayed call heard and said, and take the bot's words
+    /// back. With `wait` and no events the computer holds the request until
+    /// it has something to say (about 20 s).
+    public func liveRelay(sessionId: String, token: String, events: [LiveRelayEvent] = [], from: Int? = nil, wait: Bool = false) async throws -> LiveRelayAnswer {
+        struct Body: Encodable {
+            var sessionId: String
+            var token: String
+            var events: [LiveRelayEvent]?
+            var from: Int?
+            var wait: Bool?
+        }
+        var request = try makeRequest("POST", "/api/live/relay", encodedBody: Body(
+            sessionId: sessionId, token: token, events: events.isEmpty ? nil : events, from: from, wait: wait ? true : nil))
+        request.timeoutInterval = 30
+        return try await send(request, as: LiveRelayAnswer.self)
     }
 
     /// Hang up. A 404 means the Mac no longer runs that call — which is what

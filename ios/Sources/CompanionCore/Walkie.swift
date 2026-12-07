@@ -23,6 +23,50 @@ public enum Walkie {
         return parts.isEmpty ? nil : parts.joined(separator: "\n\n")
     }
 
+    /// Everything the bot has written back so far, while it may still be
+    /// writing: only its words, so a free call can read each sentence as
+    /// soon as it is complete.
+    public static func liveReply(transcript: [Message], baseline: Set<String>) -> String? {
+        let words = transcript
+            .filter { $0.role == .bot && !baseline.contains($0.id) && ($0.kind == .text || $0.kind == .unknown) }
+            .compactMap { $0.text?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        return words.isEmpty ? nil : words.joined(separator: "\n\n")
+    }
+
+    /// How long a pause ends your turn: short once what you said sounds finished, long while it trails off
+    /// ("y…", "que…", a comma), so a thinking pause is not cut. Apple's recognizer adds the punctuation.
+    public static func endOfTurnPause(_ transcript: String) -> Duration {
+        let said = transcript.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard let last = said.last else { return .milliseconds(1_500) }
+        if ".!?".contains(last) { return .milliseconds(450) }
+        let lastWord = said.split(whereSeparator: { $0.isWhitespace }).last.map(String.init) ?? ""
+        if ",;:".contains(last) || trailing.contains(lastWord) { return .milliseconds(1_500) }
+        return .milliseconds(900)
+    }
+
+    private static let trailing: Set<String> = [
+        "y", "e", "o", "u", "que", "pero", "porque", "de", "del", "la", "el", "los", "las", "un", "una", "a", "en",
+        "con", "para", "por", "si", "como", "cuando", "mi", "tu", "su", "al", "eh", "este", "pues", "entonces",
+        "and", "or", "but", "the", "an", "to", "of", "in", "on", "for", "with", "that", "because", "so", "if",
+        "my", "your", "um", "uh", "like",
+    ]
+
+    /// Where the last complete sentence of `text` ends, or nil.
+    public static func sentenceEnd(in text: Substring) -> Substring.Index? {
+        var end: Substring.Index?
+        var index = text.startIndex
+        while index < text.endIndex {
+            let next = text.index(after: index)
+            let c = text[index]
+            if c == "\n" || ((".!?…".contains(c)) && (next == text.endIndex ? false : text[next].isWhitespace)) {
+                end = next
+            }
+            index = next
+        }
+        return end
+    }
+
     private static func spoken(_ message: Message) -> String? {
         switch message.kind {
         case .text, .unknown:
@@ -111,7 +155,7 @@ public enum Walkie {
     /// The harness refuses anything over 500 characters, and a shorter first
     /// piece starts speaking sooner, so pieces break at sentences — or at
     /// words, for a sentence that is too long by itself.
-    public static func utterances(_ text: String, limit: Int = 320) -> [String] {
+    public static func utterances(_ text: String, limit: Int = 320, firstSentenceAlone: Bool = false) -> [String] {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return [] }
         var sentences: [String] = []
@@ -125,7 +169,11 @@ public enum Walkie {
         var current = ""
         for piece in sentences.flatMap({ wrapped($0, limit: limit) }) {
             if current.isEmpty {
-                current = piece
+                if firstSentenceAlone, out.isEmpty {
+                    out.append(piece)
+                } else {
+                    current = piece
+                }
             } else if current.count + 1 + piece.count <= limit {
                 current += " " + piece
             } else {

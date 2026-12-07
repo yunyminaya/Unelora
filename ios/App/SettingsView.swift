@@ -45,6 +45,16 @@ struct SettingsView: View {
             }
 
             Section {
+                NavigationLink {
+                    SensesSettingsView()
+                } label: {
+                    Label("Senses", systemImage: "sensor.tag.radiowaves.forward.fill")
+                }
+            } footer: {
+                Text("What your agents can sense through this phone and your Apple Watch.")
+            }
+
+            Section {
                 if notificationsAreEnabled {
                     notificationRow
                         .accessibilityHint(notificationAccessibilityHint)

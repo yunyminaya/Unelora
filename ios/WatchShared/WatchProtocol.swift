@@ -36,17 +36,27 @@ enum WatchCommand: Codable, Equatable {
     case sendAll(text: String)
     case answer(requestId: String, threadId: String, choice: String)
     case useComputer(id: String)
+    /// A free call turn: send what was dictated and wait for the agent's answer.
+    case talk(text: String, agentId: String)
+    /// One sentence of an answer in the computer's natural voice; the audio comes back under `WatchWire.audioKey`.
+    case voice(text: String, language: String)
 }
 
 enum WatchResult: Codable, Equatable {
     case done(reached: Int, of: Int)
     case gone
     case failed
+    /// The agent's answer to a `talk`, for the watch to read aloud.
+    case reply(text: String)
+    /// The natural voice for a `voice` command, as AAC under `WatchWire.audioKey` (kept out of JSON: a reply holds about 64 KB).
+    case audio
 }
 
 enum WatchWire {
     static let key = "unelora"
     static let textLimit = 4_000
+    static let audioKey = "audio"
+    static let audioLimit = 60_000
 
     static func encode<T: Encodable>(_ value: T) -> [String: Any] {
         guard let data = try? JSONEncoder().encode(value) else { return [:] }

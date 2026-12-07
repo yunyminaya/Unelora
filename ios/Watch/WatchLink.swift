@@ -35,6 +35,18 @@ final class WatchLink: NSObject, ObservableObject {
         }
     }
 
+    /// One sentence in the computer's natural voice, through the iPhone; nil when it cannot come.
+    func naturalVoice(_ text: String, language: String) async -> Data? {
+        guard WCSession.default.isReachable else { return nil }
+        return await withCheckedContinuation { continuation in
+            WCSession.default.sendMessage(
+                WatchWire.encode(WatchCommand.voice(text: text, language: language)),
+                replyHandler: { continuation.resume(returning: $0[WatchWire.audioKey] as? Data) },
+                errorHandler: { _ in continuation.resume(returning: nil) }
+            )
+        }
+    }
+
     private func take(_ context: [String: Any]) {
         if let next = WatchWire.decode(WatchSnapshot.self, from: context) { snapshot = next }
     }

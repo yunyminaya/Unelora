@@ -12,6 +12,7 @@
 import AVFoundation
 import CompanionCore
 import UIKit
+import OSLog
 import Speech
 import SwiftUI
 
@@ -80,6 +81,29 @@ final class WalkieController: ObservableObject {
     /// One short line when something needs your attention.
     @Published private(set) var note: String?
 
+    /// Hands-free: a free call. The phone listens, sends when you pause,
+    /// reads the answer with its own voice and listens again.
+    @Published private(set) var handsFree = false
+    private var handsFreeTalk: (session: Session, target: () -> Bot?)?
+    private var silenceTimer: Task<Void, Never>?
+    private let liveSynth = AVSpeechSynthesizer()
+    private var spanishCallVoice: AVSpeechSynthesisVoice?
+    private var liveChain: Task<Void, Never>?
+    private var sentences: [(text: String, language: String)] = []
+    private var prepared: (text: String, language: String, audio: AsyncStream<AVAudioPCMBuffer>, fetch: Task<Void, Never>)?
+    private var playingFetch: Task<Void, Never>?
+    private var fillers: [String: [AVAudioPCMBuffer]] = [:]
+    private var fillerTimer: Task<Void, Never>?
+    private let log = Logger(subsystem: "com.unelora.mobile", category: "free-call")
+    /// The part of the reply already queued to be spoken.
+    private var liveSpoken = ""
+    private var liveQueued = 0
+    private var liveGeneration = 0
+    private var turnFinished = true
+
+    /// What the call's camera sees, sent with each thing you say while it is on.
+    var turnImage: (() async -> PendingMessageAttachment?)?
+
     var speaksReplies = true {
         didSet { if !speaksReplies { stopVoice() } }
     }
@@ -142,6 +166,9 @@ final class WalkieController: ObservableObject {
 
     /// Ask for access and start the microphone, so a press listens at once.
     func prepare() async {
+        // Another part of the app (dictation, a voice note) can deactivate the
+        // audio session, which stops this engine while `ready` stays true.
+        if ready, !mic.isRunning { ready = false }
         guard !ready else { return }
         if let preparation { return await preparation.value }
         let token = generation
@@ -211,6 +238,7 @@ final class WalkieController: ObservableObject {
     }
 
     private func fail(_ message: String) {
+        log.error("free call/walkie: \(message, privacy: .public)")
         note = message
         startWhenReady = false
         if phase == .listening { phase = .idle }
@@ -225,8 +253,14 @@ final class WalkieController: ObservableObject {
         heard = ""
         phase = .listening
         Haptics.impact(.medium)
-        if ready {
+        if ready, mic.isRunning {
             startRecognition()
+        } else if ready {
+            Task {
+                try? await mic.warm()
+                log.info("free call: microphone restarted, running \(self.mic.isRunning, privacy: .public)")
+                if phase == .listening { startRecognition() }
+            }
         } else {
             startWhenReady = true
             Task { await prepare() }
@@ -475,9 +509,13 @@ final class WalkieController: ObservableObject {
         self.request = request
         finalArrived = false
         mic.route(request)
+        log.info("free call: recognition start, locale \(recognizer.locale.identifier, privacy: .public) onDevice \(recognizer.supportsOnDeviceRecognition, privacy: .public) available \(recognizer.isAvailable, privacy: .public) engine \(self.mic.isRunning, privacy: .public)")
+        let log = self.log
         recognition = recognizer.recognitionTask(with: request) { [weak self] result, error in
             let text = result?.bestTranscription.formattedString
             let done = result?.isFinal == true || error != nil
+            if let error { log.error("free call: recognition error \(String(describing: error), privacy: .public)") }
+            else { log.info("free call: heard \(text?.count ?? 0, privacy: .public) chars final \(done, privacy: .public)") }
             Task { @MainActor in self?.recognized(text, done: done, for: id) }
         }
     }
@@ -490,6 +528,308 @@ final class WalkieController: ObservableObject {
             if done, !heard.isEmpty { finishContinuousTurn() }
             else if done { scheduleSilenceCheck(heard) }
             else if let text, !text.isEmpty { scheduleSilenceCheck(text) }
+            return
+        }
+        if handsFree, phase == .waiting || phase == .speaking {
+            // Talking over the agent while it speaks: it stops and listens,
+            // like a person. While it is still thinking, nothing is cut.
+            let words = (text ?? "").split(whereSeparator: \.isWhitespace)
+            if phase == .speaking, words.count >= 3 {
+                bargeIn(with: text ?? "")
+            } else if done {
+                cancelRecognition()
+                startRecognition()
+            }
+            return
+        }
+        guard handsFree, phase == .listening else { return }
+        let hasWords = !heard.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        if done {
+            // The recognizer gave up (a long silence or its time limit).
+            if hasWords { finishHandsFreeTurn() } else { cancelRecognition(); startRecognition() }
+        } else if hasWords {
+            silenceTimer?.cancel()
+            let pause = Walkie.endOfTurnPause(heard)
+            silenceTimer = Task { [weak self] in
+                try? await Task.sleep(for: pause)
+                guard !Task.isCancelled else { return }
+                self?.finishHandsFreeTurn()
+            }
+        }
+    }
+
+    // MARK: - Hands-free
+
+    func startHandsFree(session: Session, target: @escaping () -> Bot?) {
+        log.info("free call: start, ready \(self.ready, privacy: .public) phase \(String(describing: self.phase), privacy: .public)")
+        handsFreeTalk = (session, target)
+        handsFree = true
+        let client = session.liveRelayClient
+        let language = Locale.preferredLanguages.first?.hasPrefix("es") == true ? "es" : "en"
+        let preference = URL.applicationSupportDirectory.appending(path: "spanish-call-voice.txt")
+        let preferredName = try? String(contentsOf: preference, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
+        spanishCallVoice = preferredName.flatMap { name in
+            AVSpeechSynthesisVoice.speechVoices().filter {
+                $0.language.hasPrefix("es-") && $0.name.components(separatedBy: " (").first == name
+            }.max { $0.quality.rawValue < $1.quality.rawValue }
+        }
+        if language != "es" || spanishCallVoice == nil {
+            Task {
+                try? await client?.warmNaturalVoice(language: language)
+                await self.loadFillers(language: language)
+            }
+        }
+        Haptics.success()
+        if phase == .review { discard() }
+        listenHandsFree()
+    }
+
+    private static let fillerLines = [
+        "es": ["Mmm, déjame ver.", "A ver, un momento."],
+        "en": ["Hmm, let me see.", "Okay, one moment."],
+    ]
+
+    /// Short sounds in the natural voice, said while the agent thinks, as a person would; never the device's voice.
+    private func loadFillers(language: String) async {
+        guard fillers[language]?.isEmpty != false, let client = handsFreeTalk?.session.liveRelayClient else { return }
+        var loaded: [AVAudioPCMBuffer] = []
+        for line in Self.fillerLines[language] ?? [] {
+            if let wav = try? await client.naturalVoice(text: line, language: language), let pcm = NaturalVoiceLanguage.pcm(wav) {
+                loaded.append(pcm)
+            }
+        }
+        if !loaded.isEmpty { fillers[language] = loaded }
+    }
+
+    private func sayFillerIfSlow() {
+        fillerTimer?.cancel()
+        let language = Locale.preferredLanguages.first?.hasPrefix("es") == true ? "es" : "en"
+        guard language != "es" || spanishCallVoice == nil else { return }
+        fillerTimer = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(1_200))
+            guard let self, !Task.isCancelled, self.handsFree, self.phase == .waiting, self.liveQueued == 0 else { return }
+            if let filler = self.fillers[language]?.randomElement() {
+                self.mic.play(filler)
+            } else {
+                await self.loadFillers(language: language)
+            }
+        }
+    }
+
+    func endHandsFree() {
+        handsFree = false
+        handsFreeTalk = nil
+        silenceTimer?.cancel()
+        silenceTimer = nil
+        silenceLive()
+        pending = nil
+        if phase == .waiting { phase = .idle }
+        if phase == .listening || phase == .transcribing {
+            cancelRecognition()
+            phase = .idle
+        }
+        stopVoice()
+    }
+
+    private func listenHandsFree() {
+        guard handsFree, phase == .idle else { return }
+        cancelRecognition()
+        pressBegan()
+    }
+
+    private func bargeIn(with text: String) {
+        log.info("free call: interrupted by the person")
+        silenceLive()
+        pending = nil
+        turnFinished = true
+        heard = text
+        note = nil
+        phase = .listening
+        Haptics.impact(.light)
+        silenceTimer?.cancel()
+        let pause = Walkie.endOfTurnPause(text)
+        silenceTimer = Task { [weak self] in
+            try? await Task.sleep(for: pause)
+            guard !Task.isCancelled else { return }
+            self?.finishHandsFreeTurn()
+        }
+    }
+
+    /// Hands-free answers: read each sentence once it is written, through the
+    /// microphone's engine so you can interrupt.
+    private func observeLive(_ state: CompanionState, _ pending: Pending) {
+        let transcript = state.transcript(forThread: pending.threadId)
+        let busy = state.bot(forThread: pending.threadId)?.currentTaskBusy == true
+        let live = Walkie.liveReply(transcript: transcript, baseline: pending.baseline) ?? ""
+        if !live.hasPrefix(liveSpoken) { liveSpoken = String(live.prefix(liveSpoken.count)) }
+        var rest = live.dropFirst(liveSpoken.count)
+        if let settled = Walkie.settledReply(transcript: transcript, baseline: pending.baseline, busy: busy) {
+            log.info("free call: answer settled, \(settled.count, privacy: .public) chars")
+            self.pending = nil
+            turnFinished = true
+            reply = settled
+            replyFrom = pending.name
+            if live.isEmpty { rest = Substring(settled) }
+            sayLive(String(rest))
+            liveSpoken = live
+            if liveQueued == 0 { phase = .idle; listenHandsFree() }
+        } else if busy, let end = Walkie.sentenceEnd(in: rest) {
+            let sentence = String(rest[..<end])
+            liveSpoken += sentence
+            sayLive(sentence)
+        } else if Date().timeIntervalSince(pending.sentAt) > Self.patience {
+            self.pending = nil
+            turnFinished = true
+            phase = .idle
+            note = String(localized: "\(pending.name) is still working. The answer will be in the chat.")
+            listenHandsFree()
+        }
+    }
+
+    private func sayLive(_ text: String) {
+        let words = Walkie.speakable(text, limit: 4_000)
+        guard !words.isEmpty, handsFree else { return }
+        let language = NaturalVoiceLanguage.of(words)
+        let parts = Walkie.utterances(words, firstSentenceAlone: liveQueued == 0)
+        liveQueued += parts.count
+        sentences.append(contentsOf: parts.map { ($0, language) })
+        prepareSentence()
+        if liveChain == nil {
+            let generation = liveGeneration
+            liveChain = Task { [weak self] in await self?.playSentences(generation) }
+        }
+        if liveQueued > 0, phase == .waiting {
+            phase = .speaking
+            // A fresh request, so only words said over the voice can cut it.
+            cancelRecognition()
+            startRecognition()
+        }
+        log.info("free call: speaking \(words.count, privacy: .public) chars, queued \(self.liveQueued, privacy: .public)")
+    }
+
+    private func prepareSentence() {
+        guard prepared == nil, !sentences.isEmpty else { return }
+        let sentence = sentences.removeFirst()
+        let client = sentence.language == "es" && spanishCallVoice != nil ? nil : handsFreeTalk?.session.liveRelayClient
+        let (audio, continuation) = AsyncStream.makeStream(of: AVAudioPCMBuffer.self)
+        let fetch = Task.detached {
+            defer { continuation.finish() }
+            guard let client, let bytes = try? await client.naturalVoiceStream(text: SpokenNumbers.words(sentence.text, language: sentence.language), language: sentence.language) else { return }
+            var decoder = NaturalVoiceStreamDecoder()
+            var chunk: [UInt8] = []
+            chunk.reserveCapacity(2_048)
+            do {
+                for try await byte in bytes {
+                    chunk.append(byte)
+                    guard chunk.count >= 2_048 else { continue }
+                    if let buffer = decoder.feed(chunk) { continuation.yield(buffer) }
+                    chunk.removeAll(keepingCapacity: true)
+                }
+            } catch {}
+            guard !Task.isCancelled else { return }
+            if let buffer = decoder.feed(chunk, flush: true) { continuation.yield(buffer) }
+        }
+        continuation.onTermination = { _ in fetch.cancel() }
+        prepared = (sentence.text, sentence.language, audio, fetch)
+    }
+
+    private func playSentences(_ generation: Int) async {
+        while generation == liveGeneration, let sentence = prepared {
+            prepared = nil
+            playingFetch = sentence.fetch
+            var played = false
+            for await buffer in sentence.audio {
+                guard generation == liveGeneration else { return }
+                if !played { fillerTimer?.cancel() }
+                mic.play(buffer)
+                played = true
+            }
+            guard generation == liveGeneration else { return }
+            playingFetch = nil
+            // The next sentence is made while the rest of this one plays, not alongside it: on a small computer two at once both come late.
+            prepareSentence()
+            if played {
+                await withCheckedContinuation { done in mic.afterQueued { done.resume() } }
+            } else {
+                fillerTimer?.cancel()
+                await deviceSay(sentence.text, language: sentence.language)
+            }
+            liveSaid(generation)
+        }
+        if generation == liveGeneration { liveChain = nil }
+    }
+
+    /// This device's own voice for one sentence, when the computer's natural
+    /// voice is not ready yet or not reachable.
+    private func deviceSay(_ part: String, language: String) async {
+        let utterance = AVSpeechUtterance(string: part)
+        utterance.voice = (language == "es" ? spanishCallVoice : nil) ?? Self.bestDeviceVoice(language: language)
+        utterance.prefersAssistiveTechnologySettings = false
+        let mic = self.mic
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            liveSynth.write(utterance) { buffer in
+                guard let pcm = buffer as? AVAudioPCMBuffer else { return }
+                if pcm.frameLength > 0 { mic.play(pcm) } else { mic.afterQueued { done.resume() } }
+            }
+        }
+    }
+
+    private func liveSaid(_ generation: Int) {
+        guard generation == liveGeneration else { return }
+        liveQueued = max(0, liveQueued - 1)
+        guard liveQueued == 0, phase == .speaking else { return }
+        if turnFinished {
+            phase = .idle
+            listenHandsFree()
+        } else {
+            phase = .waiting
+        }
+    }
+
+    private func silenceLive() {
+        liveGeneration += 1
+        prepared?.fetch.cancel()
+        prepared = nil
+        playingFetch?.cancel()
+        playingFetch = nil
+        fillerTimer?.cancel()
+        fillerTimer = nil
+        sentences.removeAll()
+        liveChain?.cancel()
+        liveChain = nil
+        liveQueued = 0
+        if liveSynth.isSpeaking { liveSynth.stopSpeaking(at: .immediate) }
+        mic.stopVoice()
+    }
+
+    private func finishHandsFreeTurn() {
+        log.info("free call: pause heard, \(self.heard.count, privacy: .public) chars")
+        silenceTimer?.cancel()
+        silenceTimer = nil
+        guard handsFree, phase == .listening, let talk = handsFreeTalk else { return }
+        Task { [weak self] in
+            guard let self else { return }
+            await self.pressEnded()
+            guard self.handsFree else { return }
+            if self.phase == .review {
+                self.silenceLive()
+                self.liveSpoken = ""
+                self.turnFinished = false
+                self.log.info("free call: sending \(self.draft.count, privacy: .public) chars")
+                await self.send(session: talk.session, target: talk.target())
+                self.log.info("free call: sent, phase \(String(describing: self.phase), privacy: .public) note \(self.note ?? "-", privacy: .public)")
+                if self.handsFree, self.phase == .waiting {
+                    self.sayFillerIfSlow()
+                    // Listen while it works, so you can cut in.
+                    self.startRecognition()
+
+                }
+            }
+            if self.handsFree, self.phase == .idle || self.phase == .review {
+                // Nothing to wait for (nothing heard, or the send failed): listen again.
+                if self.phase == .review { self.phase = .idle }
+                self.listenHandsFree()
+            }
         }
     }
 
@@ -518,12 +858,14 @@ final class WalkieController: ObservableObject {
     }
 
     private func waitForFinal() async {
-        guard !finalArrived else { return }
+        guard !finalArrived, let request else { return }
+        let id = ObjectIdentifier(request)
         await withCheckedContinuation { continuation in
             finalWaiter = continuation
             Task { @MainActor [weak self] in
                 try? await Task.sleep(for: Self.finalGrace)
-                self?.resumeFinal()
+                guard let self, let current = self.request, ObjectIdentifier(current) == id else { return }
+                self.resumeFinal()
             }
         }
     }
@@ -571,32 +913,38 @@ final class WalkieController: ObservableObject {
         // Walkie speaks through ElevenLabs on the phone. Only carry the
         // agent's saved voice across when the computer is using the same
         // provider; Fish, system, and Chatterbox IDs are not compatible.
-        let voiceId = await session.configStatus()?.walkieAgentVoice(target.voice)
+        let voiceId = handsFree ? nil : await session.configStatus()?.walkieAgentVoice(target.voice)
         session.actionError = nil
-        var attachments: [PendingMessageAttachment] = []
-        var outgoingWords = words
-        if asksToStopTranslation(words) {
-            translatingConversation = false
-            outgoingWords = "Dejé de traducir la conversación."
-        } else if asksToStartTranslation(words) {
-            translatingConversation = true
-            outgoingWords = "Listo, estoy escuchando y traduciendo lo que hablan. Para parar, dime «para de traducir»."
-        } else if translatingConversation {
-            outgoingWords = "Traduce al español lo que dice la persona. No respondas al contenido, solo traduce: \(words)"
-        }
-        if !translatingConversation, !asksToStopTranslation(words), GlassesCommand.needsImage(words) {
-            let camera = GlassesCamera()
-            do {
-                let data = try await camera.captureFrame()
-                try appendLensImage(data, words: words, attachments: &attachments, outgoing: &outgoingWords)
-            } catch {
-                phase = .review
-                note = error.localizedDescription
-                return
+        if handsFree, let image = await turnImage?() {
+            if !(await session.send(text: words, attachments: [image], to: .bot(target))), session.actionError == nil {
+                session.actionError = String(localized: "Not sent. Check that your iPhone and computer are connected.")
             }
+        } else {
+            var attachments: [PendingMessageAttachment] = []
+            var outgoingWords = words
+            if asksToStopTranslation(words) {
+                translatingConversation = false
+                outgoingWords = "Dejé de traducir la conversación."
+            } else if asksToStartTranslation(words) {
+                translatingConversation = true
+                outgoingWords = "Listo, estoy escuchando y traduciendo lo que hablan. Para parar, dime «para de traducir»."
+            } else if translatingConversation {
+                outgoingWords = "Traduce al español lo que dice la persona. No respondas al contenido, solo traduce: \(words)"
+            }
+            if !translatingConversation, !asksToStopTranslation(words), GlassesCommand.needsImage(words) {
+                let camera = GlassesCamera()
+                do {
+                    let data = try await camera.captureFrame()
+                    try appendLensImage(data, words: words, attachments: &attachments, outgoing: &outgoingWords)
+                } catch {
+                    phase = .review
+                    note = error.localizedDescription
+                    return
+                }
+            }
+            let sent = await session.send(text: outgoingWords, attachments: attachments, to: .bot(target))
+            if !sent && session.actionError == nil { session.actionError = "No se pudo enviar." }
         }
-        let sent = await session.send(text: outgoingWords, attachments: attachments, to: .bot(target))
-        if !sent && session.actionError == nil { session.actionError = "No se pudo enviar." }
         if let error = session.actionError {
             // Said here, where you are looking, rather than as an alert
             // behind this full-screen view. The draft stays for a retry.
@@ -618,6 +966,7 @@ final class WalkieController: ObservableObject {
 
     /// Called on every state change; speaks the answer once the turn settles.
     func observe(_ state: CompanionState) {
+        if handsFree, phase == .waiting || phase == .speaking, let pending { return observeLive(state, pending) }
         guard phase == .waiting, let pending else { return }
         let busy = state.bot(forThread: pending.threadId)?.currentTaskBusy == true
         if let answer = Walkie.settledReply(
@@ -636,13 +985,14 @@ final class WalkieController: ObservableObject {
                 phase = .idle
                 speechWaiter?.resume()
                 speechWaiter = nil
-            } else { phase = .idle }
+            } else { phase = .idle; listenHandsFree() }
         } else if Date().timeIntervalSince(pending.sentAt) > Self.patience {
             self.pending = nil
             phase = .idle
             note = String(localized: "\(pending.name) is still working. The answer will be in the chat.")
             speechWaiter?.resume()
             speechWaiter = nil
+            listenHandsFree()
         }
     }
 
@@ -663,6 +1013,7 @@ final class WalkieController: ObservableObject {
 
     func shutdown() {
         stopContinuous()
+        endHandsFree()
         suspend()
         stopVoice()
         pending = nil
@@ -687,7 +1038,10 @@ final class WalkieController: ObservableObject {
             await self?.play(parts, agentVoice: agentVoice)
             guard let self, !Task.isCancelled else { return }
             self.speaking = nil
-            if self.phase == .speaking { self.phase = .idle }
+            if self.phase == .speaking {
+                self.phase = .idle
+                self.listenHandsFree()
+            }
             self.speechWaiter?.resume()
             self.speechWaiter = nil
         }
@@ -699,6 +1053,8 @@ final class WalkieController: ObservableObject {
     /// chosen here. Without a key, or on any failure, the phone's own voice
     /// reads the rest.
     private func play(_ parts: [String], agentVoice: String?) async {
+        // Hands-free is the free call: always the phone's own voice.
+        if handsFree { return await deviceSpeak(parts) }
         guard let key = WalkieVoiceKey.read() else {
             note = String(localized: "Add your ElevenLabs key with the voice button at the top. Using the phone's voice for now.")
             return await deviceSpeak(parts.joined(separator: " "))
@@ -762,22 +1118,44 @@ final class WalkieController: ObservableObject {
     }
 
     private func deviceSpeak(_ text: String) async {
-        let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = Self.bestDeviceVoice()
-        await withCheckedContinuation { continuation in
-            deviceWaiter = continuation
-            synthesizer.speak(utterance)
+        await deviceSpeak([text])
+    }
+
+    /// One sentence at a time with a short breath between them, which
+    /// sounds far less read-out than one long utterance.
+    private func deviceSpeak(_ parts: [String]) async {
+        let voice = Self.bestDeviceVoice()
+        for (index, part) in parts.enumerated() {
+            guard !Task.isCancelled else { return }
+            let utterance = AVSpeechUtterance(string: part)
+            utterance.voice = voice
+            utterance.prefersAssistiveTechnologySettings = false
+            utterance.postUtteranceDelay = index + 1 < parts.count ? 0.18 : 0
+            await withCheckedContinuation { continuation in
+                deviceWaiter = continuation
+                synthesizer.speak(utterance)
+            }
         }
     }
 
     /// The highest-quality installed voice for the phone's language —
     /// premium or enhanced when someone has downloaded one.
-    private static func bestDeviceVoice() -> AVSpeechSynthesisVoice? {
-        let language = AVSpeechSynthesisVoice.currentLanguageCode()
+    private static func bestDeviceVoice(language requested: String? = nil) -> AVSpeechSynthesisVoice? {
+        let current = AVSpeechSynthesisVoice.currentLanguageCode()
+        let language = requested.flatMap { code in
+            Locale.preferredLanguages.first { $0.split(separator: "-").first == Substring(code) } ?? code
+        } ?? current
         let voices = AVSpeechSynthesisVoice.speechVoices()
         let exact = voices.filter { $0.language == language }
         let pool = exact.isEmpty ? voices.filter { $0.language.hasPrefix(String(language.prefix(2))) } : exact
-        return pool.max { $0.quality.rawValue < $1.quality.rawValue } ?? AVSpeechSynthesisVoice(language: language)
+        // Novelty voices (Bells, Zarvox…) carry this trait; never pick them.
+        let natural: [AVSpeechSynthesisVoice]
+        if #available(iOS 17.0, *) {
+            natural = pool.filter { !$0.voiceTraits.contains(.isNoveltyVoice) }
+        } else {
+            natural = pool
+        }
+        return natural.max { $0.quality.rawValue < $1.quality.rawValue } ?? AVSpeechSynthesisVoice(language: language)
     }
 
     private func stopVoice() {

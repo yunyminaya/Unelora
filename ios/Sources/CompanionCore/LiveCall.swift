@@ -107,11 +107,15 @@ public struct LiveSettingsPatch: Encodable, Sendable {
 }
 
 /// The 201 from `POST /api/live/session`: the call as the Mac sees it, and
-/// OpenAI's SDP answer to apply to the peer connection unchanged.
+/// either OpenAI's SDP answer to apply to the peer connection unchanged
+/// (`webrtc`) or an ElevenLabs conversation the phone opens itself and
+/// relays (`elevenlabs`).
 public struct LiveCallStart: Decodable, Sendable {
     public struct Transport: Decodable, Sendable {
         public var type: String
-        public var sdp: String
+        public var sdp: String?
+        public var session: LiveElevenLabsSession?
+        public var relayToken: String?
     }
 
     public var call: LiveCallState
@@ -198,4 +202,71 @@ struct LiveCallRefusalBody: Decodable {
     var error: String
     var needsKey: Bool?
     var activeCall: LiveCallState?
+}
+
+/// An ElevenLabs Agents conversation the harness signed for this call.
+/// `signed_url` is a short-lived WebSocket URL; it holds no API key.
+public struct LiveElevenLabsSession: Decodable, Sendable, Equatable {
+    public var session_id: String
+    public var signed_url: String
+    public var instructions: String
+    public var voice_id: String?
+}
+
+/// What the phone reports on `POST /api/live/relay` during a relayed call.
+/// Times are milliseconds since the phone joined the conversation.
+public enum LiveRelayEvent: Encodable, Sendable, Equatable {
+    case connected
+    case heard(text: String, startMs: Int, endMs: Int)
+    case spoke(startMs: Int, endMs: Int)
+    case delegate(id: String, atMs: Int)
+    case ended(reason: String)
+    case error(code: String)
+
+    private enum Key: String, CodingKey { case type, text, startMs, endMs, id, atMs, reason, code }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: Key.self)
+        switch self {
+        case .connected:
+            try c.encode("connected", forKey: .type)
+        case let .heard(text, startMs, endMs):
+            try c.encode("heard", forKey: .type); try c.encode(text, forKey: .text)
+            try c.encode(startMs, forKey: .startMs); try c.encode(endMs, forKey: .endMs)
+        case let .spoke(startMs, endMs):
+            try c.encode("spoke", forKey: .type); try c.encode(startMs, forKey: .startMs); try c.encode(endMs, forKey: .endMs)
+        case let .delegate(id, atMs):
+            try c.encode("delegate", forKey: .type); try c.encode(id, forKey: .id); try c.encode(atMs, forKey: .atMs)
+        case let .ended(reason):
+            try c.encode("ended", forKey: .type); try c.encode(reason, forKey: .reason)
+        case let .error(code):
+            try c.encode("error", forKey: .type); try c.encode(code, forKey: .code)
+        }
+    }
+}
+
+/// What the harness hands back on `POST /api/live/relay`.
+public struct LiveRelayAnswer: Decodable, Sendable, Equatable {
+    public struct Command: Decodable, Sendable, Equatable {
+        public var type: String
+        public var kind: String?
+        public var content: String?
+        public var delegationId: String?
+    }
+
+    public var commands: [Command]
+    public var closed: Bool
+
+    private enum Key: String, CodingKey { case commands, closed }
+
+    public init(commands: [Command], closed: Bool) {
+        self.commands = commands
+        self.closed = closed
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Key.self)
+        commands = try c.decodeIfPresent([Command].self, forKey: .commands) ?? []
+        closed = try c.decodeIfPresent(Bool.self, forKey: .closed) ?? false
+    }
 }

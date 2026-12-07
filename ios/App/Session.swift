@@ -51,7 +51,9 @@ final class Session: ObservableObject {
         case offline(String)
     }
 
-    @Published private(set) var state = CompanionState()
+    @Published private(set) var state = CompanionState() {
+        didSet { keepScreenAwake() }
+    }
     @Published private(set) var connection: Connection?
     @Published private(set) var connections: [Connection] = []
     let threadSelection = BotThreadSelection()
@@ -980,7 +982,19 @@ final class Session: ObservableObject {
     /// lands right after you swipe home still reaches the Live Activity and
     /// the island. After that, iOS suspends us anyway; disconnect cleanly so
     /// the cursor is written down at a known point.
+    /// A free call keeps talking with the screen locked, so the stream to the computer stays open meanwhile.
+    var holdsForFreeCall = false {
+        didSet { keepScreenAwake() }
+    }
+
+    /// The screen stays on while you talk with an agent or one is working; it sleeps again once neither is true.
+    private func keepScreenAwake() {
+        let awake = holdsForFreeCall || state.bots.contains { $0.busy == true }
+        if UIApplication.shared.isIdleTimerDisabled != awake { UIApplication.shared.isIdleTimerDisabled = awake }
+    }
+
     func linger() {
+        guard !holdsForFreeCall else { return }
         guard streamTask != nil, lingerTask == .invalid else { disconnect(); return }
         // A previous request can leave a sleeper behind when iOS refuses the
         // background assertion. Never let it outlive the assertion it belongs
@@ -2516,6 +2530,9 @@ final class Session: ObservableObject {
             throw error
         }
     }
+
+    /// The computer a relayed call reports to: the one that started it.
+    var liveRelayClient: CompanionClient? { client }
 
     /// Hang up on the Mac. Nothing to show on failure: the bar is already
     /// closing, and the Mac's idle timer ends a call a dead network kept.

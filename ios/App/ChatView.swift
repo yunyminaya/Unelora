@@ -85,6 +85,13 @@ struct ChatView: View {
     @State private var threadOpenTask: Task<Void, Never>?
     /// The bot whose Live call waits on the first-call disclosure.
     @State private var disclosingLiveCall: Bot?
+    /// The free call the phone button starts in this chat (this device's
+    /// voice, no cost): you talk instead of typing.
+    @State private var freeCallBotId: String?
+    @State private var freeCallMuted = false
+    @StateObject private var freeCall = WalkieController()
+    @State private var freeCallScreen = FreeCallNowPlaying()
+    @StateObject private var freeCallCamera = FreeCallCamera()
     @FocusState private var composerFocused: Bool
     @StateObject private var dictation = SpeechDictation()
     /// The opening beat: the island grows with the bot's face in it, then
@@ -365,6 +372,9 @@ struct ChatView: View {
         .onValueChange(of: dictation.isListening) { listening in
             if listening { composerFocused = false }
         }
+        .onReceive(session.$state) { if freeCallBotId != nil { freeCall.observe($0) } }
+        .onReceive(freeCall.$phase) { _ in showFreeCallStatus() }
+        .onDisappear { endFreeCall() }
         .sheet(isPresented: $showingTasks) {
             if current.supportsTasks {
                 TaskManagerView(chat: current) { selectedThreadId = $0 }
@@ -945,8 +955,82 @@ struct ChatView: View {
     /// whichever chat is open. Its tap switches thread when the call is on
     /// this bot, and otherwise goes back to the roster, whose own banner
     /// opens the call's chat. The bars are for bot chats only, as calls are.
+    private func startFreeCall(_ bot: Bot) {
+        dictation.stop()
+        freeCallMuted = false
+        freeCallBotId = bot.id
+        session.holdsForFreeCall = true
+        freeCallScreen.start(botName: bot.name, color: bot.color) { mute in setFreeCallMuted(mute) }
+        let camera = freeCallCamera
+        freeCall.turnImage = { camera.running ? await camera.snapshot() : nil }
+        Task {
+            await freeCall.prepare()
+            resumeFreeCall()
+        }
+    }
+
+    private func resumeFreeCall() {
+        guard let id = freeCallBotId, !freeCallMuted else { return }
+        freeCall.speaksReplies = true
+        freeCall.startHandsFree(session: session) { [weak session] in
+            session?.state.bots.first { $0.id == id }
+        }
+    }
+
+    private func setFreeCallMuted(_ muted: Bool) {
+        guard freeCallBotId != nil, muted != freeCallMuted else { return }
+        freeCallMuted = muted
+        if muted { freeCall.endHandsFree() } else { resumeFreeCall() }
+        showFreeCallStatus()
+    }
+
+    private func showFreeCallStatus() {
+        guard let id = freeCallBotId, let bot = session.state.bots.first(where: { $0.id == id }) else { return }
+        freeCallScreen.update(status: FreeCallBar.status(call: freeCall, botName: bot.name, muted: freeCallMuted), muted: freeCallMuted)
+    }
+
+    private func endFreeCall() {
+        guard freeCallBotId != nil else { return }
+        freeCallBotId = nil
+        freeCall.shutdown()
+        session.holdsForFreeCall = false
+        freeCallScreen.stop()
+        freeCallCamera.stop()
+        if UIApplication.shared.applicationState == .background { session.linger() }
+    }
+
     @ViewBuilder private var liveCallBars: some View {
-        if case let .bot(bot) = current, liveCall.concerns(threadId: threadId) {
+        if case let .bot(bot) = current, freeCallBotId == bot.id {
+            VStack(spacing: 8) {
+                if freeCallCamera.running {
+                    FreeCallCameraPreview(capture: freeCallCamera.capture)
+                        .frame(height: 220)
+                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .overlay(alignment: .topTrailing) {
+                            Button { freeCallCamera.flip() } label: {
+                                Image(systemName: "arrow.triangle.2.circlepath.camera.fill")
+                                    .foregroundStyle(.white)
+                                    .padding(8)
+                                    .background(Circle().fill(.black.opacity(0.45)))
+                            }
+                            .padding(8)
+                            .accessibilityLabel("Switch camera")
+                        }
+                        .padding(.horizontal, 12)
+                }
+                if freeCallCamera.denied {
+                    Text("Allow the camera for Unelora in Settings so the agent can see.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 16)
+                }
+                FreeCallBar(call: freeCall, botName: bot.name, muted: freeCallMuted, cameraOn: freeCallCamera.running, onCamera: {
+                    if freeCallCamera.running { freeCallCamera.stop() } else { Task { await freeCallCamera.start() } }
+                }, onMute: {
+                    setFreeCallMuted(!freeCallMuted)
+                }, onHangUp: endFreeCall)
+            }
+        } else if case let .bot(bot) = current, liveCall.concerns(threadId: threadId) {
             LiveCallBar(botName: bot.name)
         } else if liveCall.machine.isActive {
             LiveCallBanner { target in
@@ -967,7 +1051,7 @@ struct ChatView: View {
     /// device holds the line. A call that stopped on some other chat does
     /// not hide it: that notice is only visible there.
     private var canStartLiveCall: Bool {
-        liveCall.machine.allowsStart(onThread: threadId) && session.state.liveCall?.isRunning != true
+        freeCallBotId == nil && liveCall.machine.allowsStart(onThread: threadId) && session.state.liveCall?.isRunning != true
     }
 
     // MARK: - Header
@@ -1008,11 +1092,7 @@ struct ChatView: View {
             if case let .bot(bot) = current, canStartLiveCall {
                 GlassButton(systemImage: "phone", size: 44, weight: .medium) {
                     Haptics.selection()
-                    if LiveCallDisclosure().isDue {
-                        disclosingLiveCall = bot
-                    } else {
-                        startLiveCall(bot)
-                    }
+                    startFreeCall(bot)
                 }
                 .accessibilityLabel("Start a Live call with \(current.name)")
                 .accessibilityIdentifier("live-call-start")

@@ -233,7 +233,14 @@ final class LiveCallController: ObservableObject {
                     dispatch(.started(start.call))
                     return
                 }
-                try await media.accept(answer: start.transport.sdp)
+                if start.transport.type == "elevenlabs" {
+                    try await relayElevenLabs(start, replacing: media, session: session)
+                    return
+                }
+                guard let answer = start.transport.sdp else {
+                    throw LiveCallMediaError.answerRejected("The computer sent no answer.")
+                }
+                try await media.accept(answer: answer)
                 try Task.checkCancellation()
                 media.setSpeaker(speakerOn)
                 media.setMuted(isMuted)
@@ -258,6 +265,30 @@ final class LiveCallController: ObservableObject {
                 }
                 dispatch(.startFailed(notice))
             }
+        }
+    }
+
+    /// With ElevenLabs chosen on the computer, the offer was not needed: the
+    /// phone opens the conversation itself and relays it.
+    private func relayElevenLabs(_ start: LiveCallStart, replacing offerMedia: LiveCallMedia, session: Session) async throws {
+        guard let conversation = start.transport.session, let token = start.transport.relayToken,
+              let client = session.liveRelayClient else {
+            throw LiveCallMediaError.answerRejected("The computer sent a call this app couldn't read.")
+        }
+        offerMedia.close()
+        let relayed = ElevenLabsLiveCallMedia(session: conversation, relayToken: token, client: client)
+        media = relayed
+        observe(relayed)
+        relayed.setSpeaker(speakerOn)
+        relayed.setMuted(isMuted)
+        dispatch(.started(start.call))
+        if let latest = session.state.liveCall { dispatch(.serverCall(latest)) }
+        do {
+            try await relayed.start()
+        } catch {
+            log.error("live call: ElevenLabs did not start: \(error.localizedDescription, privacy: .public)")
+            guard !Task.isCancelled else { return }
+            dispatch(.mediaFailed)
         }
     }
 

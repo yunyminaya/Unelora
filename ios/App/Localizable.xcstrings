@@ -2,6 +2,206 @@
   "sourceLanguage" : "en",
   "strings" : {
     "" : {},
+    "%@ is talking" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está hablando"
+          }
+        }
+      }
+    },
+    "%@ is thinking…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está pensando…"
+          }
+        }
+      }
+    },
+    "Allow the camera for Unelora in Settings so the agent can see." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permite la cámara para Unelora en Ajustes para que el agente pueda ver."
+          }
+        }
+      }
+    },
+    "Call with %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Llamada con %@"
+          }
+        }
+      }
+    },
+    "Free call" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Llamada gratis"
+          }
+        }
+      }
+    },
+    "Free call (hands-free)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Llamada gratis (manos libres)"
+          }
+        }
+      }
+    },
+    "Health: heart, oxygen, breathing, sleep and exercise" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salud: corazón, oxígeno, respiración, sueño y ejercicio"
+          }
+        }
+      }
+    },
+    "Last shared %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartido por última vez a las %@"
+          }
+        }
+      }
+    },
+    "Listening… pause when you're done" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escuchando… haz una pausa al terminar"
+          }
+        }
+      }
+    },
+    "Location" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ubicación"
+          }
+        }
+      }
+    },
+    "Motion and activity" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movimiento y actividad"
+          }
+        }
+      }
+    },
+    "Muted" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silenciado"
+          }
+        }
+      }
+    },
+    "Not sent. Check that your iPhone and computer are connected." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se envió. Revisa que tu iPhone y tu computadora estén conectados."
+          }
+        }
+      }
+    },
+    "Senses" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sentidos"
+          }
+        }
+      }
+    },
+    "Show the camera" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar la cámara"
+          }
+        }
+      }
+    },
+    "Switch camera" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar de cámara"
+          }
+        }
+      }
+    },
+    "Talking" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hablando"
+          }
+        }
+      }
+    },
+    "Turn camera off" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apagar la cámara"
+          }
+        }
+      }
+    },
+    "What your agents can sense through this phone and your Apple Watch." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que tus agentes pueden sentir con este teléfono y tu Apple Watch."
+          }
+        }
+      }
+    },
+    "Your agents see only what you turn on here, and it goes only to your own computer. It is not a medical device: in an emergency call 911." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus agentes solo ven lo que actives aquí, y solo llega a tu propia computadora. No es un aparato médico: en una emergencia llama al 911."
+          }
+        }
+      }
+    },
     " ▍" : {},
     "-%@" : {},
     "·" : {},

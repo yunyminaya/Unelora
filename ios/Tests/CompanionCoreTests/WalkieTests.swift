@@ -23,6 +23,33 @@ final class WalkieTests: XCTestCase {
         return try! JSONDecoder().decode(Message.self, from: Data(json.utf8))
     }
 
+    // MARK: - liveReply
+
+    func testLiveReplyReadsOnlyTheBotsNewWordsWhileItWrites() {
+        let transcript = [text("a", "Old"), text("u", "hola", role: .user), text("b", "Claro. Estoy revisando"), digest("d")]
+        XCTAssertEqual(Walkie.liveReply(transcript: transcript, baseline: ["a"]), "Claro. Estoy revisando")
+        XCTAssertNil(Walkie.liveReply(transcript: [text("a", "Old")], baseline: ["a"]))
+    }
+
+    func testSentenceEndFindsTheLastCompleteSentenceOnly() {
+        let text: Substring = "Claro. Estoy revisando tu correo? Tienes dos"
+        let end = Walkie.sentenceEnd(in: text)
+        XCTAssertEqual(end.map { String(text[..<$0]) }, "Claro. Estoy revisando tu correo?")
+        XCTAssertNil(Walkie.sentenceEnd(in: "Sin punto todavía"))
+        XCTAssertNil(Walkie.sentenceEnd(in: "Termina en punto."), "a final period may still be 3.5; wait for what follows")
+    }
+
+    func testHandsFreeKeepsThinkingPausesAndStartsWithOneSentence() {
+        XCTAssertEqual(Walkie.endOfTurnPause("Quiero buscar"), .milliseconds(900))
+        XCTAssertEqual(Walkie.endOfTurnPause("¿Qué hora es? "), .milliseconds(450))
+        XCTAssertEqual(Walkie.endOfTurnPause("Revisa el correo y"), .milliseconds(1_500))
+        XCTAssertEqual(Walkie.endOfTurnPause("Primero, "), .milliseconds(1_500))
+        let reply = "Hola, Yuny. Ya encontré tu mensaje. Te lo leo."
+        XCTAssertEqual(Walkie.utterances(reply, firstSentenceAlone: true),
+                       ["Hola, Yuny.", "Ya encontré tu mensaje. Te lo leo."])
+        XCTAssertEqual(Walkie.utterances(reply), [reply])
+    }
+
     // MARK: - settledReply
 
     func testNothingNewMeansNoReply() {

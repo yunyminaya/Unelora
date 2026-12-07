@@ -95,6 +95,8 @@ targets:
     entitlements:
       path: App/UneloraCompanion.entitlements
       properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
         com.apple.security.application-groups:
           - group.com.unelora.mobile.shared
         keychain-access-groups:
@@ -152,8 +154,22 @@ targets:
           Unelora finds your computer on this network so your bots can
           reach you here.
         NSCameraUsageDescription: >-
-          Unelora uses the camera only to scan a pairing QR code shown on
-          your computer.
+          Unelora uses the camera to scan a pairing QR code shown on your
+          computer, and during a call to show your bot what you see.
+        # Keeps a free call talking while the phone is locked.
+        UIBackgroundModes:
+          - audio
+          - bluetooth-peripheral
+          - bluetooth-central
+        NSHealthShareUsageDescription: >-
+          Unelora reads your heart, oxygen, breathing, sleep, steps and
+          workouts only when you turn on Senses, so your bot can help you.
+        NSLocationWhenInUseUsageDescription: >-
+          Unelora shares where you are with your bot only when you turn on
+          Senses, for directions, nearby help and emergencies.
+        NSMotionUsageDescription: >-
+          Unelora reads whether you are walking, running or driving only
+          when you turn on Senses.
         NSMicrophoneUsageDescription: >-
           Unelora listens while you dictate a message to a bot or talk
           to it on a Live call.
@@ -167,9 +183,6 @@ targets:
           recibir sus fotos y videos.
         NSBluetoothPeripheralUsageDescription: >-
           Unelora usa Bluetooth para conectar tus gafas de Unelora.
-        UIBackgroundModes:
-          - bluetooth-peripheral
-          - bluetooth-central
         NSBonjourServices:
           - _unelora._tcp
         # The companion listener is plain HTTP on a local address. ATS has

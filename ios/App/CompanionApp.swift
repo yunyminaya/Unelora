@@ -59,6 +59,7 @@ struct CompanionApp: App {
                     liveActivities.attach(to: session)
                     widgetSync.attach(to: session)
                     liveCall.attach(to: session)
+                    PhoneSenses.shared.attach(to: session)
                 }
                 .onOpenURL { session.receiveURL($0) }
                 .onValueChange(of: scenePhase) { phase in
