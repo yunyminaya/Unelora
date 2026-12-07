@@ -97,6 +97,8 @@ final class WalkieController: ObservableObject {
     private let log = Logger(subsystem: "com.unelora.mobile", category: "free-call")
     /// The part of the reply already queued to be spoken.
     private var liveSpoken = ""
+    /// The language the person spoke this turn; the answer is read in it, so a stray English word never switches a Spanish reply to the English voice.
+    private var turnLanguage: String?
     private var liveQueued = 0
     private var liveGeneration = 0
     private var turnFinished = true
@@ -669,7 +671,7 @@ final class WalkieController: ObservableObject {
             turnFinished = true
             reply = settled
             replyFrom = pending.name
-            if live.isEmpty { rest = Substring(settled) }
+            if live.isEmpty { rest = settled.hasPrefix(liveSpoken) ? settled.dropFirst(liveSpoken.count) : Substring(liveSpoken.isEmpty ? settled : "") }
             sayLive(String(rest))
             liveSpoken = live
             if liveQueued == 0 { phase = .idle; listenHandsFree() }
@@ -689,7 +691,7 @@ final class WalkieController: ObservableObject {
     private func sayLive(_ text: String) {
         let words = Walkie.speakable(text, limit: 4_000)
         guard !words.isEmpty, handsFree else { return }
-        let language = NaturalVoiceLanguage.of(words)
+        let language = turnLanguage ?? NaturalVoiceLanguage.of(words)
         let parts = Walkie.utterances(words, firstSentenceAlone: liveQueued == 0)
         liveQueued += parts.count
         sentences.append(contentsOf: parts.map { ($0, language) })
@@ -767,9 +769,10 @@ final class WalkieController: ObservableObject {
         utterance.prefersAssistiveTechnologySettings = false
         let mic = self.mic
         await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            let once = OnceFlag()
             liveSynth.write(utterance) { buffer in
                 guard let pcm = buffer as? AVAudioPCMBuffer else { return }
-                if pcm.frameLength > 0 { mic.play(pcm) } else { mic.afterQueued { done.resume() } }
+                if pcm.frameLength > 0 { mic.play(pcm) } else if once.claim() { mic.afterQueued { done.resume() } }
             }
         }
     }
@@ -815,6 +818,7 @@ final class WalkieController: ObservableObject {
                 self.silenceLive()
                 self.liveSpoken = ""
                 self.turnFinished = false
+                self.turnLanguage = NaturalVoiceLanguage.of(self.draft)
                 self.log.info("free call: sending \(self.draft.count, privacy: .public) chars")
                 await self.send(session: talk.session, target: talk.target())
                 self.log.info("free call: sent, phase \(String(describing: self.phase), privacy: .public) note \(self.note ?? "-", privacy: .public)")

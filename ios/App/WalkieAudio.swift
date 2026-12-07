@@ -139,7 +139,10 @@ final class WalkieMic: @unchecked Sendable {
     }
 
     /// Calls `done` once everything queued before it has been heard.
-    func afterQueued(_ done: @escaping @Sendable () -> Void) {
+    func afterQueued(_ callback: @escaping @Sendable () -> Void) {
+        // AVAudioPlayerNode can call a buffer's completion more than once (iOS 18–26, on stop or an engine reset), and a continuation resumed twice traps.
+        let once = OnceFlag()
+        let done: @Sendable () -> Void = { if once.claim() { callback() } }
         queue.async {
             guard self.engine?.isRunning == true, let silence = AVAudioPCMBuffer(pcmFormat: self.voiceFormat, frameCapacity: 1) else { return done() }
             silence.frameLength = 1
@@ -222,5 +225,17 @@ final class WalkiePlayer: NSObject, AVAudioPlayerDelegate {
         guard let player, ObjectIdentifier(player) == id else { return }
         self.player = nil
         finish()
+    }
+}
+
+/// True the first time only, from any thread.
+final class OnceFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var used = false
+    func claim() -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        if used { return false }
+        used = true
+        return true
     }
 }

@@ -9,8 +9,11 @@ enum NaturalVoiceLanguage {
         let recognizer = NLLanguageRecognizer()
         recognizer.languageConstraints = [.spanish, .english]
         recognizer.processString(text)
-        if let found = recognizer.dominantLanguage { return found == .spanish ? "es" : "en" }
-        return Locale.preferredLanguages.first?.hasPrefix("es") == true ? "es" : "en"
+        let home = Locale.preferredLanguages.first?.hasPrefix("es") == true ? "es" : "en"
+        let other = home == "es" ? NLLanguage.english : NLLanguage.spanish
+        // Short or mixed text stays in the phone's language: the other voice reading it is not understood.
+        let confidence = recognizer.languageHypotheses(withMaximum: 2)[other] ?? 0
+        return text.count >= 12 && confidence > 0.85 ? (home == "es" ? "en" : "es") : home
     }
 
     /// A WAV from the computer as one buffer. Pocket TTS streams its WAV with
@@ -63,7 +66,7 @@ enum NaturalVoiceLanguage {
         vDSP_maxmgv(samples, 1, &peak, count)
         vDSP_rmsqv(samples, 1, &rms, count)
         if rms.isFinite, peak.isFinite, rms > 0.003, peak > 0 {
-            var gain = min(4, 0.16 / rms, 0.95 / peak)
+            var gain = min(2.5, 0.12 / rms, 0.9 / peak)
             if gain > 1 { vDSP_vsmul(samples, 1, &gain, samples, 1, count) }
         }
         buffer.frameLength = AVAudioFrameCount(frames)
@@ -119,10 +122,10 @@ struct NaturalVoiceStreamDecoder {
         if gain == nil {
             var rms: Float = 0
             vDSP_rmsqv(samples, 1, &rms, count)
-            if rms.isFinite, peak.isFinite, rms > 0.003, peak > 0 { gain = min(4, 0.16 / rms, 0.95 / peak) }
+            if rms.isFinite, peak.isFinite, rms > 0.003, peak > 0 { gain = min(2.5, 0.12 / rms, 0.9 / peak) }
         }
         guard var current = gain, current > 1 else { return }
-        if peak.isFinite, peak > 0, peak * current > 0.95 { current = max(1, 0.95 / peak); gain = current }
+        if peak.isFinite, peak > 0, peak * current > 0.9 { current = max(1, 0.9 / peak); gain = current }
         vDSP_vsmul(samples, 1, &current, samples, 1, count)
     }
 
