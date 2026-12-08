@@ -1,0 +1,9 @@
+{
+  "id": "ads-audit",
+  "name": "Ads Audit",
+  "version": "1.0.0",
+  "description": "Audit Meta, Google and TikTok ads against real sales, find waste, and propose pauses and budget moves the owner approves.",
+  "defaultEnabled": true,
+  "triggerTerms": ["audit my ads", "ads audit", "ad spend", "meta ads", "facebook ads", "google ads", "tiktok ads", "wasting money on ads", "revisa mis anuncios", "auditar anuncios", "gasto en anuncios", "anuncios de meta", "anuncios de facebook", "anuncios de google", "anuncios de tiktok", "campañas de anuncios"],
+  "requiredCapabilities": []
+}

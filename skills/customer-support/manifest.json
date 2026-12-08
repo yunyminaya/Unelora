@@ -1,0 +1,9 @@
+{
+  "id": "customer-support",
+  "name": "Customer Support",
+  "version": "1.0.0",
+  "description": "Answer customers' questions and problems on every channel from the business's own information, and hand to a person what needs one.",
+  "defaultEnabled": true,
+  "triggerTerms": ["customer support", "support tickets", "answer customers", "complaint", "refund request", "where is my order", "soporte al cliente", "atención al cliente", "responder a los clientes", "queja", "reclamo", "devolución", "dónde está mi pedido"],
+  "requiredCapabilities": []
+}

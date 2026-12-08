@@ -1,0 +1,27 @@
+{
+  "id": "bookkeeping",
+  "name": "Bookkeeping and Collections",
+  "version": "1.0.0",
+  "description": "Keep the books in order: invoices, collections, expenses, receipts and monthly close, ready for the accountant.",
+  "defaultEnabled": true,
+  "triggerTerms": [
+    "unpaid invoices",
+    "collect payment",
+    "bookkeeping",
+    "monthly close",
+    "quickbooks",
+    "xero",
+    "cobros",
+    "contabilidad",
+    "cierre del mes",
+    "quién me debe",
+    "send an invoice",
+    "create an invoice",
+    "make an invoice",
+    "hazme una factura",
+    "enviar factura",
+    "facturas pendientes",
+    "mis gastos del mes"
+  ],
+  "requiredCapabilities": []
+}

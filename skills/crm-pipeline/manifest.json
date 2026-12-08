@@ -1,0 +1,9 @@
+{
+  "id": "crm-pipeline",
+  "name": "CRM and Sales Pipeline",
+  "version": "1.0.0",
+  "description": "Keep the customer list or CRM up to date, move deals through the pipeline, prepare quotes, and remind the owner who to call.",
+  "defaultEnabled": true,
+  "triggerTerms": ["crm", "pipeline", "deals", "update the crm", "hubspot", "salesforce", "pipedrive", "quote for", "cotización", "cotizar", "embudo de ventas", "actualiza el crm", "mis prospectos", "prospectos", "oportunidades de venta"],
+  "requiredCapabilities": []
+}

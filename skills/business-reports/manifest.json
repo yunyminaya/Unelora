@@ -1,0 +1,9 @@
+{
+  "id": "business-reports",
+  "name": "Business Reports",
+  "version": "1.0.0",
+  "description": "Build clear business reports: weekly and monthly numbers, investor and board updates, and live dashboards from the owner's connected tools.",
+  "defaultEnabled": true,
+  "triggerTerms": ["investor update", "board report", "monthly report", "kpi", "kpis", "dashboard of sales", "revenue report", "business report", "informe para inversionistas", "informe mensual", "reporte mensual", "indicadores", "informe del negocio", "reporte del negocio", "cuánto vendimos", "how much did we sell"],
+  "requiredCapabilities": []
+}
