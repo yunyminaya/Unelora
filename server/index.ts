@@ -338,9 +338,7 @@ import { engineCommandCpuMs, engineProcessExited, engineProcessGone, ENGINE_EXIT
 import { TurnResources, type TurnOwner } from "./turn-resources.ts";
 import { createPhoneHold } from "./phone-screen/hold.ts"; import { createPhoneGate } from "./routes/phone-gate.ts";
 import { endHoldUnlessOn, usbPhoneOffered, usbPhoneTakeoverEnabled } from "./phone-screen/flag.ts"; import { dataPrompts } from "./data-prompt.ts";
-import { createPhoneScreenRoutes } from "./routes/phone-screen.ts";
-import { createPhoneSenses } from "./phone-senses.ts"; import { createPhoneSensesRoutes } from "./routes/phone-senses.ts";
-import { NaturalVoice } from "./voice/natural-voice.ts"; import { createVoiceRoutes } from "./routes/voice.ts"; import { createVoiceProxyRoute } from "./routes/voice-proxy.ts";
+import { createPhoneScreenRoutes } from "./routes/phone-screen.ts"; import { createPhoneCompanion } from "./phone-companion.ts";
 import {
   ensureWorkspace,
   workspaceLocationsPrompt,
@@ -4580,10 +4578,7 @@ function audienceChanged(): void {
 }
 // Before any revocation callback: Cloud boot can revoke sessions before routes are registered.
 const upgrades = createUpgrades();
-const phoneSenses = createPhoneSenses({ dataDir: DATA_DIR }); ROUTES.push(createPhoneSensesRoutes(phoneSenses));
-const VOICE_SOCKET = process.env.UNELORA_VOICE_SOCKET ?? "/run/unelora/voice.sock";
-ROUTES.push(existsSync(VOICE_SOCKET) ? createVoiceProxyRoute(VOICE_SOCKET) : createVoiceRoutes(new NaturalVoice({ dataDir: DATA_DIR, keep: ["es"] })));
-const phoneScreen = createPhoneScreenRoutes({ upgrades, hold: phoneHold, enabled: usbPhoneTakeoverOn, live: (auth) => auth.kind === "loopback" || sessions.isLive(auth.session.id), dataDir: DATA_DIR });
+const phoneCompanion = createPhoneCompanion(DATA_DIR); const phoneSenses = phoneCompanion.senses; ROUTES.push(...phoneCompanion.routes); const phoneScreen = createPhoneScreenRoutes({ upgrades, hold: phoneHold, enabled: usbPhoneTakeoverOn, live: (auth) => auth.kind === "loopback" || sessions.isLive(auth.session.id), dataDir: DATA_DIR });
 const desktopViewer = createDesktopViewer({
   upgrades,
   target: (id) => {
@@ -8247,8 +8242,7 @@ async function beginTurn(
         { id: "credential", label: "Credentials", text: credentialPrompt }, { id: "just-do-it", label: "Full access", text: approvalModeForTurn(bot, commsDepth > 0, threadId) === "full" && !isUnattended(bot.id, threadId) && coordinationNode?.origin?.kind !== "outside" ? JUST_DO_IT_PROMPT : "" },
         { id: "recall", label: "Recall", text: recallPrompt },
         { id: "routine", label: "Routines", text: routinePrompt },
-        { id: "phone-senses", label: "Phone and watch senses", text: !confined && !CLOUD_TEAM && (!CLOUD_HOME || cloudOwnerOnlyThread(threadId)) ? phoneSenses.prompt() : "" },
-        { id: "active-routines", label: "Active automations", text: integrations.agents && !confined && (!CLOUD_HOME || cloudOwnerOnlyThread(threadId)) ? activeRoutinesContext({
+        { id: "phone-senses", label: "Phone and watch senses", text: !confined && !CLOUD_TEAM && (!CLOUD_HOME || cloudOwnerOnlyThread(threadId)) ? phoneSenses.prompt() : "" }, { id: "active-routines", label: "Active automations", text: integrations.agents && !confined && (!CLOUD_HOME || cloudOwnerOnlyThread(threadId)) ? activeRoutinesContext({
           botId: bot.id, routines: routines?.listRoutines() ?? [], appTriggers: appTriggers.manager.list(), webhooks: webhooks.list(),
           include: (CLOUD_TEAM || CLOUD_HOME) ? (id) => Boolean(threadOwner(id)) && (recentWorkFilter(threadId).include?.(id) ?? false) : undefined,
           title: (id) => store.taskByThread(bot.id, id)?.title ?? store.groupByThread(id)?.name,
