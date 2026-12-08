@@ -87,11 +87,11 @@ struct ChatView: View {
     @State private var disclosingLiveCall: Bot?
     /// The free call the phone button starts in this chat (this device's
     /// voice, no cost): you talk instead of typing.
-    @State private var freeCallBotId: String?
-    @State private var freeCallMuted = false
-    @StateObject private var freeCall = WalkieController()
-    @State private var freeCallScreen = FreeCallNowPlaying()
-    @StateObject private var freeCallCamera = FreeCallCamera()
+    @ObservedObject private var freeCallHub = FreeCallHub.shared
+    @ObservedObject private var freeCall = FreeCallHub.shared.call
+    @ObservedObject private var freeCallCamera = FreeCallHub.shared.camera
+    private var freeCallBotId: String? { freeCallHub.botId }
+    private var freeCallMuted: Bool { freeCallHub.muted }
     @FocusState private var composerFocused: Bool
     @StateObject private var dictation = SpeechDictation()
     /// The opening beat: the island grows with the bot's face in it, then
@@ -372,9 +372,6 @@ struct ChatView: View {
         .onValueChange(of: dictation.isListening) { listening in
             if listening { composerFocused = false }
         }
-        .onReceive(session.$state) { if freeCallBotId != nil { freeCall.observe($0) } }
-        .onReceive(freeCall.$phase) { _ in showFreeCallStatus() }
-        .onDisappear { endFreeCall() }
         .sheet(isPresented: $showingTasks) {
             if current.supportsTasks {
                 TaskManagerView(chat: current) { selectedThreadId = $0 }
@@ -957,47 +954,12 @@ struct ChatView: View {
     /// opens the call's chat. The bars are for bot chats only, as calls are.
     private func startFreeCall(_ bot: Bot) {
         dictation.stop()
-        freeCallMuted = false
-        freeCallBotId = bot.id
-        session.holdsForFreeCall = true
-        freeCallScreen.start(botName: bot.name, color: bot.color) { mute in setFreeCallMuted(mute) }
-        let camera = freeCallCamera
-        freeCall.turnImage = { camera.running ? await camera.snapshot() : nil }
-        Task {
-            await freeCall.prepare()
-            resumeFreeCall()
-        }
+        freeCallHub.start(bot, session: session)
     }
 
-    private func resumeFreeCall() {
-        guard let id = freeCallBotId, !freeCallMuted else { return }
-        freeCall.speaksReplies = true
-        freeCall.startHandsFree(session: session) { [weak session] in
-            session?.state.bots.first { $0.id == id }
-        }
-    }
+    private func setFreeCallMuted(_ muted: Bool) { freeCallHub.setMuted(muted) }
 
-    private func setFreeCallMuted(_ muted: Bool) {
-        guard freeCallBotId != nil, muted != freeCallMuted else { return }
-        freeCallMuted = muted
-        if muted { freeCall.endHandsFree() } else { resumeFreeCall() }
-        showFreeCallStatus()
-    }
-
-    private func showFreeCallStatus() {
-        guard let id = freeCallBotId, let bot = session.state.bots.first(where: { $0.id == id }) else { return }
-        freeCallScreen.update(status: FreeCallBar.status(call: freeCall, botName: bot.name, muted: freeCallMuted), muted: freeCallMuted)
-    }
-
-    private func endFreeCall() {
-        guard freeCallBotId != nil else { return }
-        freeCallBotId = nil
-        freeCall.shutdown()
-        session.holdsForFreeCall = false
-        freeCallScreen.stop()
-        freeCallCamera.stop()
-        if UIApplication.shared.applicationState == .background { session.linger() }
-    }
+    private func endFreeCall() { freeCallHub.end() }
 
     @ViewBuilder private var liveCallBars: some View {
         if case let .bot(bot) = current, freeCallBotId == bot.id {
