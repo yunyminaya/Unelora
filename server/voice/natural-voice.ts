@@ -26,7 +26,7 @@ export interface NaturalVoiceOptions {
   idleMs?: number;
   /** Voices never unloaded. Each loaded voice holds about 700 MB, so a small server keeps one. */
   keep?: VoiceLanguage[];
-  /** Reload a voice once it has been quiet a minute and holds more than this much memory. Pocket TTS 4.0.1 grows with use (935 MB → 2.2 GB in a few hours on the .83). Default 1300 MB. */
+  /** Reload a voice once it has been quiet a minute and holds more than this much memory. Pocket TTS 4.0.1 grows with use (935 MB → 2.2 GB in a few hours on the .83). Default 1600 MB. */
   maxRssMb?: number;
 }
 
@@ -68,7 +68,7 @@ export class NaturalVoice {
     this.log = options.log ?? ((line) => console.log(`[voice] ${line}`));
     this.idleMs = options.idleMs ?? IDLE_MS;
     this.keep = new Set(options.keep ?? []);
-    this.maxRssMb = options.maxRssMb ?? 1300;
+    this.maxRssMb = options.maxRssMb ?? 1600;
     this.sweeper = setInterval(() => this.sweepIdle(), 60_000);
     this.sweeper.unref();
   }
@@ -201,11 +201,12 @@ export class NaturalVoice {
       const bloated = idle > 60_000 && (rssMb(engine.child?.pid) ?? 0) > this.maxRssMb;
       if (bloated || (!this.keep.has(language) && idle > this.idleMs)) {
         this.engines.delete(language);
-        engine.child?.kill();
         if (bloated) {
           this.log(`${MODEL[language]} voice reloaded: it had grown past ${this.maxRssMb} MB`);
-          if (this.keep.has(language)) this.warm(language);
+          // Two voices at once do not fit a small server: load the fresh one only after the old one has gone.
+          if (this.keep.has(language)) engine.child?.once("exit", () => this.warm(language));
         }
+        engine.child?.kill();
       }
     }
   }
