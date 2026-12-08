@@ -32,9 +32,6 @@ struct CompanionApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
-                .safeAreaInset(edge: .top, spacing: 0) {
-                    FreeCallStrip(hub: FreeCallHub.shared, call: FreeCallHub.shared.call, session: session)
-                }
                 .environmentObject(session)
                 .environmentObject(liveCall)
                 .environment(\.avatarLoader, AvatarLoader(session: session))

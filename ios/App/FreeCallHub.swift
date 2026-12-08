@@ -74,34 +74,3 @@ final class FreeCallHub: ObservableObject {
         screen.update(status: FreeCallBar.status(call: call, botName: bot.name, muted: muted), muted: muted)
     }
 }
-
-/// The call's strip at the top of every screen while it goes on: who you are talking to, mute and hang up.
-struct FreeCallStrip: View {
-    @ObservedObject var hub: FreeCallHub
-    @ObservedObject var call: WalkieController
-    let session: Session
-
-    var body: some View {
-        if let bot = hub.bot(in: session) {
-            HStack(spacing: 10) {
-                Image(systemName: "phone.fill").foregroundStyle(.green)
-                Text(FreeCallBar.status(call: call, botName: bot.name, muted: hub.muted))
-                    .font(.footnote.weight(.semibold))
-                    .lineLimit(1)
-                Spacer(minLength: 4)
-                Button { hub.setMuted(!hub.muted) } label: {
-                    Image(systemName: hub.muted ? "mic.slash.fill" : "mic.fill")
-                }
-                .accessibilityLabel(hub.muted ? "Unmute" : "Mute")
-                Button { hub.end() } label: {
-                    Image(systemName: "phone.down.fill").foregroundStyle(.red)
-                }
-                .accessibilityLabel("Hang up")
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .background(.regularMaterial, in: Capsule())
-            .padding(.horizontal, 12)
-        }
-    }
-}
