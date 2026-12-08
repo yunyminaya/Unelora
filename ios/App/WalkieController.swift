@@ -226,6 +226,9 @@ final class WalkieController: ObservableObject {
     }
 
     /// Give the microphone back: leaving Walkie, or the app leaving the screen.
+    /// Talking, listening, or waiting on an answer: what must not stop when the app leaves the screen.
+    var inConversation: Bool { handsFree || continuous || phase != .idle }
+
     func suspend() {
         generation += 1
         preparation?.cancel()

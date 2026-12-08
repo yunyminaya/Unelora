@@ -55,19 +55,24 @@ struct WalkieView: View {
         }
         .onAppear {
             walkie.speaksReplies = speakReplies
+            session.holdsForFreeCall = true
             if target == nil { targetId = session.state.walkieRoster.first?.bot.id ?? "" }
             Task { await walkie.warmIfAuthorized() }
         }
         .onValueChange(of: scenePhase) { phase in
             switch phase {
             case .active: Task { await walkie.warmIfAuthorized() }
-            case .background: walkie.suspend()
+            // A conversation in progress keeps going while the person looks something up in another app.
+            case .background: if !walkie.inConversation { walkie.suspend() }
             default: break
             }
         }
         .onValueChange(of: speakReplies) { on in walkie.speaksReplies = on }
         .onReceive(session.$state) { walkie.observe($0) }
-        .onDisappear { walkie.shutdown() }
+        .onDisappear {
+            walkie.shutdown()
+            session.holdsForFreeCall = false
+        }
     }
 
     // MARK: - Header
