@@ -64,3 +64,37 @@ Every Monday at 8:00 (their time zone), send the owner, on the chat they picked,
 5. The one thing to do this week, which you will do once they say "sí".
 
 Base every number on the customer list and connected tools; say so when a number is an estimate.
+
+## 5. Find new customers
+
+- Describe the ideal customer from who already buys (type of person or business, area, what they need).
+- Find them with the browser and connected tools (maps listings, directories, social profiles, the owner's past
+  contacts). Keep only real fits; note why each one fits.
+- Write a short, personal first message per person (their name, something specific about them, one clear offer and
+  one question). No mass blasts, no bought lists, no messages to people who opted out. Follow the local rules for
+  cold calls, SMS and email (consent, an easy way to stop).
+- Send the first batch only after the owner approves the message; then hand interested replies to part 2.
+
+## 6. Reviews and referrals
+
+- After each happy sale, ask for a review with the direct link. Answer every review, good or bad, within a day, in
+  the owner's voice; tell the owner about any bad one first.
+- Offer a simple referral reward the owner approved ("trae a un amigo y los dos reciben…"), and track who referred whom.
+
+## 7. Social media and ads
+
+- Post regularly where their customers are, from real material (their work, customers' results with permission,
+  offers, tips). Show the posts before the first week goes out; after that follow the plan they approved.
+- Ads: each week compare spend with sales per campaign. Propose pausing what spends without selling and moving
+  money to what sells, with the numbers; change budgets only after "sí".
+
+## 8. Bring customers back
+
+- Each month, find customers who used to buy and stopped (well past their usual time between purchases).
+- Send each one a personal note and an offer the owner approved; record who came back.
+
+## How to think about growth
+
+- Revenue = customers × how often they buy × how much they spend. Each week, push the weakest of the three.
+- Fix leaks before buying traffic: unanswered calls, slow replies and no follow-up lose more sales than ads win.
+- Measure everything in the customer list; keep what works, drop what does not, and tell the owner which is which.

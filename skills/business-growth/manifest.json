@@ -2,7 +2,7 @@
   "id": "business-growth",
   "name": "Business Growth",
   "version": "1.0.0",
-  "description": "Grow a client's business: answer every call, text and WhatsApp around the clock, follow up with every lead until they buy or say no, and send the owner a short weekly growth report.",
+  "description": "Grow a client's business: answer every call, text and WhatsApp around the clock, follow up with every lead, find new customers, get reviews and referrals, run social posts and ads with the owner's yes, win back old customers, and send a short weekly growth report.",
   "defaultEnabled": true,
   "triggerTerms": [
     "grow my business",
@@ -29,7 +29,14 @@
     "reporte de ventas",
     "seguimiento a clientes",
     "seguimiento de clientes",
-    "weekly sales report"
+    "weekly sales report",
+    "find customers",
+    "get reviews",
+    "conseguir clientes",
+    "buscar clientes",
+    "reseñas",
+    "clientes que no vuelven",
+    "hacer crecer"
   ],
   "requiredCapabilities": []
 }
