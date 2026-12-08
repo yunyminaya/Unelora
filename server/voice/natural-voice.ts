@@ -148,7 +148,7 @@ export class NaturalVoice {
 
   private run(command: string, args: string[], logFile: NodeJS.WritableStream): Promise<void> {
     return new Promise((resolve, reject) => {
-      const child = spawn(command, args, { env: this.env(), stdio: ["ignore", "pipe", "pipe"] });
+      const child = spawn(command, args, { env: this.env(), stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
       child.stdout?.pipe(logFile, { end: false });
       child.stderr?.pipe(logFile, { end: false });
       child.on("error", reject);
@@ -169,7 +169,7 @@ export class NaturalVoice {
       this.log(`starting ${MODEL[language]} voice on 127.0.0.1:${port}`);
       // No --quantize: torch.ao int8 ran slower than float on an x86 server CPU (pocket-tts 4.0.1).
       const child = spawn(this.binary, ["serve", "--host", "127.0.0.1", "--port", String(port), "--language", MODEL[language]], {
-        env: this.env(), stdio: ["ignore", "ignore", "pipe"],
+        env: this.env(), stdio: ["ignore", "ignore", "pipe"], windowsHide: true,
       });
       child.stderr?.pipe(createWriteStream(join(this.root, `${language}.log`), { flags: "a" }));
       placeholder.child = child;
