@@ -15,6 +15,7 @@ import { AccountsCard, AddAccount, accountGroupOf, accountGroupTitle, accountsRe
 import { engineDisplayName } from "@/lib/engine-name";
 import { ClaudeEndpoints, CodexEndpoints } from "./ClaudeEndpoints";
 import { ClaudeBedrockEndpoints } from "./ClaudeBedrock";
+import { AguiAgents } from "./AguiAgents";
 import { DEVICE_SIGN_IN_COPY, deviceSignInProvider } from "./DeviceSignIn";
 import { AntigravityFreeSpace } from "./AntigravityFreeSpace";
 import { CacheKeepWarmSettings } from "./CacheKeepWarmSettings";
@@ -598,6 +599,7 @@ export function EnginesSettings({ simple = false, more }: { simple?: boolean; mo
       offerModelgo={modelgoOfferable(state.policy)} />
     {orphanEndpoints && <div className="px-4"><ClaudeEndpoints /><ClaudeBedrockEndpoints /></div>}
     {orphanCodexEndpoints && <div className="px-4"><CodexEndpoints /></div>}
+    {!hostedWorkspace && <AguiAgents />}
   </>;
 
   return (
@@ -612,6 +614,7 @@ export function EnginesSettings({ simple = false, more }: { simple?: boolean; mo
       <EngineSections instances={rows} isReady={isReady} renderEngine={renderEngine} offerModelgo={modelgoOfferable(state.policy)} />
       {orphanEndpoints && <div className="px-4"><ClaudeEndpoints /><ClaudeBedrockEndpoints /></div>}
       {orphanCodexEndpoints && <div className="px-4"><CodexEndpoints /></div>}
+      {!hostedWorkspace && <AguiAgents />}
       <HiddenEngines />
       <CacheKeepWarmSettings />
     </div>

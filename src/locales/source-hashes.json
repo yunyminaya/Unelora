@@ -17678,7 +17678,19 @@
       "chat.widget.title": "0af740805c8f69eb9a9fe6e25a372944ae653c9ffecc3f287bae96f31abd15a1",
       "chat.widget.note": "6fee93bf7bc46ded369dbd1710617e87e4c9975d51bfe5d69d27e94b36c33f0f",
       "chat.widget.inComposer": "2afb5b1d0a7f5914595ec3082865aec10b5be764a20870eea14079ccf73e8c3b",
-      "chat.widget.tooBig": "15ce3f00f61c194ceba9b74c77269de115f680d16d415341a4bbca9aad81ecf3"
+      "chat.widget.tooBig": "15ce3f00f61c194ceba9b74c77269de115f680d16d415341a4bbca9aad81ecf3",
+      "aguiAgents.title": "fbdb90eff808fd1c76eb9adade3b71aa66919f99b71b09605bb49fa4cb6d3746",
+      "aguiAgents.hint": "3f0315307193bb9197e67c1beef6a476ff739d1535e6c49dc23605de1877d755",
+      "aguiAgents.add": "ce504be3ae48d0c3b173966c1e72716a5064febbbb0895fe18b9edd20a4a2a19",
+      "aguiAgents.name": "dcd1d5223f73b3a965c07e3ff5dbee3eedcfedb806686a05b9b3868a2c3d6d50",
+      "aguiAgents.url": "0e3900486741e769df2421253a2e94f070a965036bb2994a55830a23f7c87fa6",
+      "aguiAgents.token": "a1140b7c9b247f5d9d41996261c51a20c19f00a936cc248c72cd7ce4efc2501b",
+      "aguiAgents.tokenHint": "bbb4ca0df68e1a5376cd6329d178e784fa0c8cd65e23d9af8c2af78dfc5858da",
+      "aguiAgents.connect": "1a2303ede07493acc7caaa7c737f3c52bcc9cf04372be19ed1b0af6b9f2c791e",
+      "aguiAgents.failed": "aa14804800f6358de68d805cba124c5589d2a7ea879ef793d1690c430f10beb0",
+      "aguiAgents.rowSubtitle": "3873ca4422ab7b31fd3b04a59c9f24b6b65d66101593fa18e31e87bbe497e8e2",
+      "aguiAgents.remove": "e6a3c4a1250a6ad3f10faa22333e5e50a6ba78e5b28a3b26f5743d9f8c7ede93",
+      "aguiAgents.removeBody": "2c8bf0146cc3f025e0e8b6cec3ca7bc207f0b42eef631490748c29bad15d5dd8"
     },
     "fr": {
       "decider.jobs.turnEffort": "8b804811264677dfc4654be1b156c2a87f82826a816ab6c78b6a585c7b836875",
