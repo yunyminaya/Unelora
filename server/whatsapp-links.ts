@@ -93,10 +93,26 @@ export interface OwnerBot {
   read(botId: string, thread: string): BotApiReply | null;
 }
 
+/** The card a thread is stopped on. `answerable`: an ordinary permission the owner may answer from their own chat; the
+ * cards the app holds for the owner in person (team setup, MCP servers, settings, access) are never answerable here. */
+export interface PendingApproval { requestId: string; title: string; detail: string; answerable: boolean }
+export interface OwnerApprovals {
+  pending(botId: string, threadId: string): PendingApproval | null;
+  /** The app's own answer to that card, as the owner pressing Allow or Deny; false when it was refused. */
+  answer(botId: string, threadId: string, requestId: string, allow: boolean): Promise<boolean>;
+}
+
+const YES = /^(s[ií]|si+|yes|y|ok|okay|dale|claro|aprobar|aprueba|permitir|permite|allow|approve|sim)[.!]*$/i;
+const NO = /^(no|n|nop|nope|negar|niega|denegar|rechazar|deny|não|nao)[.!]*$/i;
+
 const PHRASES = {
   en: {
     fresh: "New conversation. What can I do for you?",
     approval: "I need your approval for this. Open the conversation in Unelora to answer.",
+    ask: "I need your approval:\n*{title}*{detail}\n\nReply *yes* to allow or *no* to deny.",
+    allowed: "Allowed. Carrying on.",
+    denied: "Denied.",
+    unanswered: "I couldn't answer that approval. Answer it in Unelora.",
     failed: "I couldn't answer that. The reason is in the conversation in Unelora.",
     slow: "This is taking long. I'll keep working; the answer will be in Unelora.",
     never: "I can only act for you on a server that one person uses.",
@@ -105,6 +121,10 @@ const PHRASES = {
   es: {
     fresh: "Conversación nueva. ¿Qué hago por ti?",
     approval: "Necesito tu aprobación para esto. Abre la conversación en Unelora para responder.",
+    ask: "Necesito tu aprobación:\n*{title}*{detail}\n\nResponde *sí* para permitir o *no* para negar.",
+    allowed: "Permitido. Sigo.",
+    denied: "Negado.",
+    unanswered: "No pude responder esa aprobación. Respóndela en Unelora.",
     failed: "No pude responder eso. El motivo está en la conversación en Unelora.",
     slow: "Esto está tardando. Sigo trabajando; la respuesta quedará en Unelora.",
     never: "Solo puedo actuar por ti en un servidor que usa una sola persona.",
@@ -113,6 +133,10 @@ const PHRASES = {
   pt: {
     fresh: "Conversa nova. O que posso fazer por você?",
     approval: "Preciso da sua aprovação para isso. Abra a conversa no Unelora para responder.",
+    ask: "Preciso da sua aprovação:\n*{title}*{detail}\n\nResponda *sim* para permitir ou *não* para negar.",
+    allowed: "Permitido. Continuando.",
+    denied: "Negado.",
+    unanswered: "Não consegui responder essa aprovação. Responda no Unelora.",
     failed: "Não consegui responder. O motivo está na conversa no Unelora.",
     slow: "Está demorando. Continuo trabalhando; a resposta ficará no Unelora.",
     never: "Só posso agir por você em um servidor que uma só pessoa usa.",
@@ -141,6 +165,7 @@ export const maskedNumber = (number: string | null): string | null => (number ? 
 
 export interface WhatsAppLinksOptions {
   owner: OwnerBot;
+  approvals?: OwnerApprovals;
   connect: ConnectWhatsApp;
   botName(botId: string): string | null;
   dir?: string;
@@ -172,6 +197,7 @@ export class WhatsAppLinks {
   readonly #seen = new Set<string>();
   readonly #sent = new Set<string>();
   readonly #queues = new Map<string, Promise<void>>();
+  readonly #awaiting = new Map<string, { threadId: string; requestId: string }>();
 
   constructor(options: WhatsAppLinksOptions) {
     this.#o = options;
@@ -317,6 +343,12 @@ export class WhatsAppLinks {
     if (!text || text.startsWith(WHATSAPP_REPLY_MARK)) return;
     if (line.at < Math.max(live.startedAt, live.link.linkedAt ?? 0) - STALE_MS) return;
     const key = `${live.link.botId}|${line.chat}`;
+    const awaiting = this.#awaiting.get(key);
+    if (awaiting && (YES.test(text) || NO.test(text))) {
+      this.#awaiting.delete(key);
+      void this.#decide(live, line.chat, awaiting, YES.test(text)).catch((error: unknown) => this.#log(`whatsapp: ${error instanceof Error ? error.message : String(error)}`));
+      return;
+    }
     const run = (this.#queues.get(key) ?? Promise.resolve()).then(() => this.#answer(live, line.chat, text))
       .catch((error: unknown) => this.#log(`whatsapp: ${error instanceof Error ? error.message : String(error)}`));
     this.#queues.set(key, run);
@@ -334,6 +366,13 @@ export class WhatsAppLinks {
         if (this.#sent.size > SEEN_MAX) this.#sent.delete(this.#sent.values().next().value!);
       }
     }
+  }
+
+  async #decide(live: Live, chat: string, card: { threadId: string; requestId: string }, allow: boolean): Promise<void> {
+    const say = phrasesFor(live.link.language);
+    const still = this.#o.approvals?.pending(live.link.botId, card.threadId);
+    const answered = still?.requestId === card.requestId && still.answerable && this.#o.approvals ? await this.#o.approvals.answer(live.link.botId, card.threadId, card.requestId, allow) : false;
+    await this.#say(live, chat, answered ? (allow ? say.allowed : say.denied) : say.unanswered);
   }
 
   async #answer(live: Live, chat: string, text: string): Promise<void> {
@@ -363,21 +402,36 @@ export class WhatsAppLinks {
       try { this.#save(); } catch { /* kept in memory */ }
     }
     if ("reply" in body) { await this.#say(live, chat, body.reply || say.empty); return; }
-    let toldApproval = body.status === "needs_approval";
-    if (toldApproval) await this.#say(live, chat, say.approval);
+    let told: string | null = null;
+    const tell = async () => {
+      const card = this.#o.approvals?.pending(botId, body.thread) ?? null;
+      const id = card?.requestId ?? "?";
+      if (told === id) return;
+      told = id;
+      if (card?.answerable) {
+        this.#awaiting.set(key, { threadId: body.thread, requestId: card.requestId });
+        const detail = card.detail.trim() ? `\n${card.detail.trim().slice(0, 600)}` : "";
+        await this.#say(live, chat, say.ask.replace("{title}", card.title.trim().slice(0, 200) || "?").replace("{detail}", detail));
+      } else {
+        this.#awaiting.delete(key);
+        await this.#say(live, chat, say.approval);
+      }
+    };
+    if (body.status === "needs_approval") await tell();
     const until = this.#now() + GIVE_UP_MS;
     while (this.#now() < until && this.#live.get(botId) === live) {
       await new Promise((resolve) => setTimeout(resolve, this.#o.readEveryMs ?? READ_EVERY_MS));
       const state = this.#o.owner.read(botId, body.thread);
-      if (!state) return;
-      if ("reply" in state) { await this.#say(live, chat, state.reply || say.empty); return; }
-      if (state.status === "needs_approval") {
-        if (!toldApproval) { toldApproval = true; await this.#say(live, chat, say.approval); }
-      } else {
-        toldApproval = false;
+      if (!state) { this.#awaiting.delete(key); return; }
+      if ("reply" in state) { this.#awaiting.delete(key); await this.#say(live, chat, state.reply || say.empty); return; }
+      if (state.status === "needs_approval") await tell();
+      else {
+        told = null;
+        this.#awaiting.delete(key);
         void live.connection?.typing(chat).catch(() => {});
       }
     }
+    this.#awaiting.delete(key);
     if (this.#live.get(botId) === live) await this.#say(live, chat, say.slow);
   }
 }

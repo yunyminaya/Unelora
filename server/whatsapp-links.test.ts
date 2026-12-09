@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import type { BotApiReply } from "../shared/bot-api.ts";
 import { requiredScope } from "./request-auth.ts";
-import { maskedNumber, WHATSAPP_REPLY_MARK, WhatsAppLinks, whatsappParts, type OwnerBot, type WhatsAppEvents, type WhatsAppLine } from "./whatsapp-links.ts";
+import { maskedNumber, WHATSAPP_REPLY_MARK, WhatsAppLinks, whatsappParts, type OwnerApprovals, type OwnerBot, type PendingApproval, type WhatsAppEvents, type WhatsAppLine } from "./whatsapp-links.ts";
 import { messageText, withoutDevice } from "./whatsapp-baileys.ts";
 
 const SELF = "15551234567@s.whatsapp.net";
@@ -16,7 +16,7 @@ afterEach(() => { for (const folder of folders.splice(0)) rmSync(folder, { recur
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
 
-function world(options: { available?: boolean; replies?: Array<{ status: number; body: BotApiReply | { error: string } }>; reads?: Array<BotApiReply | null> } = {}) {
+function world(options: { available?: boolean; replies?: Array<{ status: number; body: BotApiReply | { error: string } }>; reads?: Array<BotApiReply | null>; card?: () => PendingApproval | null; answerOk?: boolean; read?: () => BotApiReply | null } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "omb-whatsapp-"));
   folders.push(dir);
   const asked: Array<{ botId: string; message: string; thread?: string }> = [];
@@ -31,10 +31,15 @@ function world(options: { available?: boolean; replies?: Array<{ status: number;
   const owner: OwnerBot = {
     available: () => options.available ?? true,
     ask: async (botId, message, thread) => { asked.push({ botId, message, ...(thread ? { thread } : {}) }); return replies.shift() ?? { status: 200, body: { reply: "otra", thread: thread ?? "t1" } }; },
-    read: () => (reads.length ? reads.shift()! : null),
+    read: () => (options.read ? options.read() : reads.length ? reads.shift()! : null),
+  };
+  const decisions: Array<{ threadId: string; requestId: string; allow: boolean }> = [];
+  const approvals: OwnerApprovals = {
+    pending: () => options.card?.() ?? null,
+    answer: async (_botId, threadId, requestId, allow) => { decisions.push({ threadId, requestId, allow }); return options.answerOk ?? true; },
   };
   const links = new WhatsAppLinks({
-    owner, dir, now: () => clock, log: () => {}, readEveryMs: 1,
+    owner, approvals, dir, now: () => clock, log: () => {}, readEveryMs: 1,
     botName: (botId) => (botId === "bot-1" ? "Ayudante" : null),
     connect: async (_folder, given) => {
       events = given;
@@ -48,7 +53,7 @@ function world(options: { available?: boolean; replies?: Array<{ status: number;
   });
   const line = (over: Partial<WhatsAppLine> = {}): WhatsAppLine => ({ id: `in-${next++}`, chat: SELF, fromMe: true, text: "¿Qué hay hoy?", at: clock, ...over });
   return {
-    dir, links, asked, sent,
+    dir, links, asked, sent, decisions,
     get events() { return events!; },
     get loggedOut() { return loggedOut; },
     get stopped() { return stopped; },
@@ -158,6 +163,61 @@ describe("WhatsApp links", () => {
     const texts = w.sent.map((one) => one.text);
     expect(texts.filter((text) => text.includes("aprobación"))).toHaveLength(1);
     expect(texts.at(-1)).toBe(`${WHATSAPP_REPLY_MARK} *Ayudante*\nHecho`);
+  });
+
+  it("asks for an ordinary permission in the chat and takes yes as Allow", async () => {
+    let answered = false;
+    const w = world({
+      replies: [{ status: 202, body: { thread: "t1", status: "needs_approval" } }],
+      card: () => (answered ? null : { requestId: "r1", title: "Run npm test", detail: "in /work/app", answerable: true }),
+      read: () => (answered ? { reply: "Pasaron todas", thread: "t1" } : { thread: "t1", status: "needs_approval" }),
+    });
+    await w.linked();
+    w.events.line(w.line({ text: "Corre las pruebas" }));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const asks = w.sent.filter((one) => one.text.includes("Run npm test"));
+    expect(asks).toHaveLength(1);
+    expect(asks[0]!.text).toContain("in /work/app");
+    expect(asks[0]!.text).toContain("*sí*");
+    w.events.line(w.line({ text: "Sí" }));
+    answered = true;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(w.decisions).toEqual([{ threadId: "t1", requestId: "r1", allow: true }]);
+    expect(w.asked).toHaveLength(1);
+    const texts = w.sent.map((one) => one.text);
+    expect(texts).toContain(`${WHATSAPP_REPLY_MARK} *Ayudante*\nPermitido. Sigo.`);
+    expect(texts.at(-1)).toBe(`${WHATSAPP_REPLY_MARK} *Ayudante*\nPasaron todas`);
+  });
+
+  it("takes no as Deny, and says so when the app refused the answer", async () => {
+    const w = world({ replies: [{ status: 202, body: { thread: "t1", status: "needs_approval" } }], card: () => ({ requestId: "r1", title: "Delete build", detail: "", answerable: true }), read: () => ({ thread: "t1", status: "needs_approval" }), answerOk: false });
+    await w.linked();
+    w.events.line(w.line());
+    await new Promise((resolve) => setTimeout(resolve, 15));
+    w.events.line(w.line({ text: "no" }));
+    await new Promise((resolve) => setTimeout(resolve, 15));
+    expect(w.decisions).toEqual([{ threadId: "t1", requestId: "r1", allow: false }]);
+    expect(w.sent.map((one) => one.text)).toContain(`${WHATSAPP_REPLY_MARK} *Ayudante*\nNo pude responder esa aprobación. Respóndela en Unelora.`);
+  });
+
+  it("sends a card held for the owner in person to the app, and never takes a yes for it", async () => {
+    const w = world({ replies: [{ status: 202, body: { thread: "t1", status: "needs_approval" } }], card: () => ({ requestId: "r1", title: "Add an MCP server", detail: "", answerable: false }), read: () => ({ thread: "t1", status: "needs_approval" }) });
+    await w.linked();
+    w.events.line(w.line());
+    await new Promise((resolve) => setTimeout(resolve, 15));
+    expect(w.sent.map((one) => one.text)).toContain(`${WHATSAPP_REPLY_MARK} *Ayudante*\nNecesito tu aprobación para esto. Abre la conversación en Unelora para responder.`);
+    w.events.line(w.line({ text: "sí" }));
+    await new Promise((resolve) => setTimeout(resolve, 15));
+    expect(w.decisions).toEqual([]);
+  });
+
+  it("treats yes as an ordinary line when nothing is waiting", async () => {
+    const w = world();
+    await w.linked();
+    w.events.line(w.line({ text: "sí" }));
+    await settle();
+    expect(w.asked).toEqual([{ botId: "bot-1", message: "sí" }]);
+    expect(w.decisions).toEqual([]);
   });
 
   it("says so where nobody may act as the owner, and starts no turn", async () => {

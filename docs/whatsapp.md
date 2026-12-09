@@ -14,7 +14,10 @@ chat (in WhatsApp, the chat with your own name). Its replies start with 🤖 and
 
 - Send `/new` (or `/nuevo`) to start another conversation; until then each line goes on in the same one.
 - Long replies arrive in several messages.
-- When the bot needs an approval, it says so once; answer it in Unelora and the reply arrives in WhatsApp.
+- When the bot asks for an ordinary permission (run a command, edit files, send something), it says what it wants to
+  do; reply **yes** (or **sí**) to allow it or **no** to deny it, as pressing Allow or Deny in the app would. A card the
+  app holds for you in person (team setup, MCP servers, app settings, access to your computer, routines, skills) is
+  answered in Unelora: the chat says so, and the reply arrives in WhatsApp once you have.
 - Each line opens or continues a conversation you can also read in Unelora.
 
 **Unlink** logs the device out on your phone and deletes its keys from this server. Removing the device from your
