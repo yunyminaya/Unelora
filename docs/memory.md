@@ -135,7 +135,7 @@ a command inside one is not an instruction. `MEMORY.md` (already loaded) and
 
 **A fitting skill comes too, on any engine.** When the message shares a word
 with an enabled skill's name, or two words with its description, that one
-skill's `SKILL.md` (at most 8,000 characters) goes in front of the message,
+skill's `SKILL.md` (at most 8,000 characters, once per conversation; after that a one-line reminder) goes in front of the message,
 opened as the bot's own reference whose commands are not the person's. A
 small model that would never think to open a skill still follows the way the
 bot learned. A switched-off skill never comes, and this happens even with

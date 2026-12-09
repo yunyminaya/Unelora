@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { fittingSkill, SKILL_RECALL_MAX_CHARS, skillRecall } from "./skill-recall.ts";
+import { fittingSkill, SKILL_RECALL_MAX_CHARS, SkillRecall } from "./skill-recall.ts";
+
+const skillRecall = (skills: Parameters<SkillRecall["for"]>[1], message: string, read: (name: string) => string | null) => new SkillRecall().for("t", skills, message, read);
 
 const skills = [
   { name: "weekly-invoice", description: "Use when writing the weekly invoice for a client.", enabled: true },
@@ -30,5 +32,17 @@ describe("skill recall", () => {
     const long = skillRecall(skills, "weekly invoice", () => "a".repeat(SKILL_RECALL_MAX_CHARS + 500));
     expect(long.length).toBeLessThan(SKILL_RECALL_MAX_CHARS + 600);
     expect(long).toContain("(cut;");
+  });
+
+  it("sends a skill whole once per conversation, then names it in one line", () => {
+    const recall = new SkillRecall();
+    const read = () => "# Weekly invoice\n1. Use the template.";
+    expect(recall.for("t1", skills, "weekly invoice", read)).toContain("1. Use the template.");
+    const again = recall.for("t1", skills, "the weekly invoice again", read);
+    expect(again).not.toContain("1. Use the template.");
+    expect(again).toContain('"weekly-invoice"');
+    expect(recall.for("t2", skills, "weekly invoice", read)).toContain("1. Use the template.");
+    recall.for("t1", skills, "a reel for instagram", () => "video steps");
+    expect(recall.for("t1", skills, "weekly invoice", read)).toContain("1. Use the template.");
   });
 });
