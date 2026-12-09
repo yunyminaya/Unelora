@@ -7547,5 +7547,20 @@
   "pair.backTo": "Wróć do: {place}",
   "chat.notice.kimiSignInExpired": "Logowanie do Kimi wygasło. Zaloguj się ponownie w Ustawienia → AI.",
   "settings.companySignIn.title": "Logowanie firmowe",
-  "settings.teamRules.title": "Zasady zespołu"
+  "settings.teamRules.title": "Zasady zespołu",
+  "whatsapp.title": "WhatsApp",
+  "whatsapp.hint": "Rozmawiaj z {name} przez własny WhatsApp: zeskanuj kod raz, a potem pisz na czacie „Wiadomość do siebie”.",
+  "whatsapp.link": "Połącz WhatsApp",
+  "whatsapp.linkAgain": "Połącz ponownie",
+  "whatsapp.risk": "Połączenie działa jak WhatsApp Web, przez łącze, którego WhatsApp oficjalnie nie obsługuje. WhatsApp może je zakończyć lub ograniczyć numer, więc najbezpieczniej użyć numeru, bez którego się obejdziesz.",
+  "whatsapp.starting": "Przygotowywanie kodu…",
+  "whatsapp.scan": "Na telefonie otwórz WhatsApp → Ustawienia → Połączone urządzenia → Połącz urządzenie i zeskanuj ten kod.",
+  "whatsapp.cancel": "Anuluj",
+  "whatsapp.linked": "Połączono z numerem kończącym się na {account}.",
+  "whatsapp.linkedNoNumber": "Połączono.",
+  "whatsapp.use": "Pisz do {name} na czacie „Wiadomość do siebie”. Wyślij /new, aby zacząć nową rozmowę. Inne czaty nie są czytane.",
+  "whatsapp.notOwner": "Na tym serwerze {name} nie może działać w Twoim imieniu, więc nie odpowie przez WhatsApp.",
+  "whatsapp.unlink": "Rozłącz",
+  "whatsapp.loggedOut": "Telefon usunął to urządzenie. Połącz je ponownie, aby dalej rozmawiać.",
+  "whatsapp.error": "Nie udało się połączyć z WhatsApp. Spróbuj ponownie."
 }

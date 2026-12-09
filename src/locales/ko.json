@@ -8078,5 +8078,20 @@
   "pair.backTo": "{place}(으)로 돌아가기",
   "chat.notice.kimiSignInExpired": "Kimi 로그인이 만료되었습니다. 설정 → AI에서 다시 로그인하세요.",
   "settings.companySignIn.title": "회사 계정 로그인",
-  "settings.teamRules.title": "팀 규칙"
+  "settings.teamRules.title": "팀 규칙",
+  "whatsapp.title": "WhatsApp",
+  "whatsapp.hint": "내 WhatsApp에서 {name}와 대화하세요. 코드를 한 번 스캔한 뒤 “나에게 메시지 보내기” 채팅에 쓰면 됩니다.",
+  "whatsapp.link": "WhatsApp 연결",
+  "whatsapp.linkAgain": "다시 연결",
+  "whatsapp.risk": "연결은 WhatsApp Web처럼 작동하지만 WhatsApp이 공식적으로 지원하지 않는 방식을 사용합니다. WhatsApp이 연결을 끊거나 번호를 제한할 수 있으니, 없어도 괜찮은 번호를 쓰는 것이 가장 안전합니다.",
+  "whatsapp.starting": "코드를 준비하는 중…",
+  "whatsapp.scan": "휴대폰에서 WhatsApp → 설정 → 연결된 기기 → 기기 연결을 열고 이 코드를 스캔하세요.",
+  "whatsapp.cancel": "취소",
+  "whatsapp.linked": "{account}(으)로 끝나는 번호에 연결됨.",
+  "whatsapp.linkedNoNumber": "연결됨.",
+  "whatsapp.use": "“나에게 메시지 보내기” 채팅에서 {name}에게 쓰세요. /new를 보내면 새 대화를 시작합니다. 다른 채팅은 읽지 않습니다.",
+  "whatsapp.notOwner": "이 서버에서는 {name}가 사용자를 대신할 수 없으므로 WhatsApp에서 응답하지 않습니다.",
+  "whatsapp.unlink": "연결 해제",
+  "whatsapp.loggedOut": "휴대폰에서 이 기기를 제거했습니다. 계속 대화하려면 다시 연결하세요.",
+  "whatsapp.error": "WhatsApp에 연결할 수 없습니다. 다시 시도하세요."
 }

@@ -12657,5 +12657,20 @@
   "boatSignIn.usesSignIn": "I desktop cloud usano questo accesso: è stato impostato dopo la chiave API Boat sotto.",
   "boatSignIn.usesKey": "I desktop cloud usano la chiave API Boat sotto: è stata salvata dopo questo accesso.",
   "settings.companySignIn.title": "Accesso aziendale",
-  "settings.teamRules.title": "Regole del team"
+  "settings.teamRules.title": "Regole del team",
+  "whatsapp.title": "WhatsApp",
+  "whatsapp.hint": "Parla con {name} dal tuo WhatsApp: scansiona un codice una volta, poi scrivi nella chat “Messaggio a te stesso”.",
+  "whatsapp.link": "Collega WhatsApp",
+  "whatsapp.linkAgain": "Collega di nuovo",
+  "whatsapp.risk": "Il collegamento funziona come WhatsApp Web, tramite una connessione che WhatsApp non supporta ufficialmente. WhatsApp può interromperla o limitare il numero; la scelta più sicura è un numero di cui puoi fare a meno.",
+  "whatsapp.starting": "Preparazione del codice…",
+  "whatsapp.scan": "Sul telefono apri WhatsApp → Impostazioni → Dispositivi collegati → Collega un dispositivo e scansiona questo codice.",
+  "whatsapp.cancel": "Annulla",
+  "whatsapp.linked": "Collegato al numero che termina con {account}.",
+  "whatsapp.linkedNoNumber": "Collegato.",
+  "whatsapp.use": "Scrivi a {name} nella chat “Messaggio a te stesso”. Invia /new per iniziare un’altra conversazione. Nessun’altra chat viene letta.",
+  "whatsapp.notOwner": "Su questo server {name} non può agire per te, quindi non risponderà da WhatsApp.",
+  "whatsapp.unlink": "Scollega",
+  "whatsapp.loggedOut": "Il telefono ha rimosso questo dispositivo. Collegalo di nuovo per continuare.",
+  "whatsapp.error": "Impossibile raggiungere WhatsApp. Riprova."
 }

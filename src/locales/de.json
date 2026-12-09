@@ -4696,5 +4696,20 @@
   "settings.continueAfterLimit.desc": "Wenn ein Durchlauf am Nutzungslimit stoppt und die KI sagt, wann es zurückgesetzt wird, macht er danach dort weiter, wo er aufgehört hat – ohne Knopfdruck. Er nutzt dein Kontingent wieder, sobald das Limit zurückgesetzt ist.",
   "settings.continueAfterLimit.error": "Diese Einstellung konnte nicht gespeichert werden. Bitte versuche es erneut.",
   "settings.companySignIn.title": "Firmenanmeldung",
-  "settings.teamRules.title": "Team-Regeln"
+  "settings.teamRules.title": "Team-Regeln",
+  "whatsapp.title": "WhatsApp",
+  "whatsapp.hint": "Sprich mit {name} über dein eigenes WhatsApp: Scanne einmal einen Code und schreibe dann in deinen Chat „Nachricht an dich selbst“.",
+  "whatsapp.link": "WhatsApp verknüpfen",
+  "whatsapp.linkAgain": "Erneut verknüpfen",
+  "whatsapp.risk": "Die Verknüpfung funktioniert wie WhatsApp Web, über eine Verbindung, die WhatsApp nicht offiziell unterstützt. WhatsApp kann sie beenden oder die Nummer einschränken; am sichersten ist eine Nummer, auf die du verzichten kannst.",
+  "whatsapp.starting": "Code wird vorbereitet …",
+  "whatsapp.scan": "Öffne auf deinem Telefon WhatsApp → Einstellungen → Verknüpfte Geräte → Gerät verknüpfen und scanne diesen Code.",
+  "whatsapp.cancel": "Abbrechen",
+  "whatsapp.linked": "Verknüpft mit der Nummer, die auf {account} endet.",
+  "whatsapp.linkedNoNumber": "Verknüpft.",
+  "whatsapp.use": "Schreib {name} in deinem Chat „Nachricht an dich selbst“. Sende /new, um ein neues Gespräch zu beginnen. Andere Chats werden nicht gelesen.",
+  "whatsapp.notOwner": "Auf diesem Server kann {name} nicht in deinem Namen handeln und antwortet daher nicht über WhatsApp.",
+  "whatsapp.unlink": "Verknüpfung aufheben",
+  "whatsapp.loggedOut": "Dein Telefon hat dieses Gerät entfernt. Verknüpfe es erneut, um weiterzuschreiben.",
+  "whatsapp.error": "WhatsApp war nicht erreichbar. Versuch es noch einmal."
 }

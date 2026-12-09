@@ -12987,5 +12987,20 @@
   "aguiAgents.failed": "Não foi possível conectar o agente. Confira o endereço e tente de novo.",
   "aguiAgents.rowSubtitle": "Agente de outro app (AG-UI)",
   "aguiAgents.remove": "Remover {name}",
-  "aguiAgents.removeBody": "Os bots deixam de poder usar este agente. O agente em si não muda."
+  "aguiAgents.removeBody": "Os bots deixam de poder usar este agente. O agente em si não muda.",
+  "whatsapp.title": "WhatsApp",
+  "whatsapp.hint": "Fale com {name} pelo seu próprio WhatsApp: escaneie um código uma vez e depois escreva na sua conversa “Mensagem para você”.",
+  "whatsapp.link": "Conectar WhatsApp",
+  "whatsapp.linkAgain": "Conectar de novo",
+  "whatsapp.risk": "A conexão funciona como o WhatsApp Web, por um meio que o WhatsApp não suporta oficialmente. O WhatsApp pode encerrá-la ou restringir o número, então o mais seguro é usar um número que você possa dispensar.",
+  "whatsapp.starting": "Preparando o código…",
+  "whatsapp.scan": "No celular, abra o WhatsApp → Configurações → Dispositivos conectados → Conectar um dispositivo e escaneie este código.",
+  "whatsapp.cancel": "Cancelar",
+  "whatsapp.linked": "Conectado ao número terminado em {account}.",
+  "whatsapp.linkedNoNumber": "Conectado.",
+  "whatsapp.use": "Escreva para {name} na sua conversa “Mensagem para você”. Envie /new para começar outra conversa. Nenhuma outra conversa é lida.",
+  "whatsapp.notOwner": "Neste servidor, {name} não pode agir por você, então não responderá pelo WhatsApp.",
+  "whatsapp.unlink": "Desconectar",
+  "whatsapp.loggedOut": "Seu celular removeu este dispositivo. Conecte de novo para continuar conversando.",
+  "whatsapp.error": "Não foi possível falar com o WhatsApp. Tente de novo."
 }

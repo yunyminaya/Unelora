@@ -12495,5 +12495,20 @@
   "keys.vps.field.inherited": "{value}（預設）",
   "publishedApps.access.owner": "僅限你自己",
   "settings.companySignIn.title": "公司帳號登入",
-  "settings.teamRules.title": "團隊規則"
+  "settings.teamRules.title": "團隊規則",
+  "whatsapp.title": "WhatsApp",
+  "whatsapp.hint": "用你自己的 WhatsApp 和 {name} 對話：掃描一次 QR 碼，然後在「傳訊息給自己」聊天中輸入。",
+  "whatsapp.link": "連結 WhatsApp",
+  "whatsapp.linkAgain": "重新連結",
+  "whatsapp.risk": "連結方式與 WhatsApp 網頁版相同，但使用的是 WhatsApp 未正式支援的連線。WhatsApp 可能會中斷連線或限制該號碼，因此最穩妥的是使用一個可以捨棄的號碼。",
+  "whatsapp.starting": "正在準備 QR 碼…",
+  "whatsapp.scan": "在手機上開啟 WhatsApp → 設定 → 已連結的裝置 → 連結裝置，然後掃描這個 QR 碼。",
+  "whatsapp.cancel": "取消",
+  "whatsapp.linked": "已連結末碼為 {account} 的號碼。",
+  "whatsapp.linkedNoNumber": "已連結。",
+  "whatsapp.use": "在「傳訊息給自己」聊天中傳訊息給 {name}。傳送 /new 可開始新的對話。不會讀取其他任何聊天。",
+  "whatsapp.notOwner": "在這台伺服器上 {name} 無法代表你行事，因此不會在 WhatsApp 回覆。",
+  "whatsapp.unlink": "取消連結",
+  "whatsapp.loggedOut": "你的手機移除了這個裝置。重新連結即可繼續對話。",
+  "whatsapp.error": "無法連線到 WhatsApp，請再試一次。"
 }

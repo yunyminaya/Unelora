@@ -12381,5 +12381,20 @@
   "server.github.card.description": "连接 GitHub 后，{bot} 就能把工作推送到你的仓库。",
   "server.github.card.connectInApps": "请在电脑上的应用中通过此卡片连接 GitHub，或在“应用”中连接。",
   "settings.companySignIn.title": "公司账号登录",
-  "settings.teamRules.title": "团队规则"
+  "settings.teamRules.title": "团队规则",
+  "whatsapp.title": "WhatsApp",
+  "whatsapp.hint": "用你自己的 WhatsApp 和 {name} 对话：扫描一次二维码，然后在“给自己发消息”聊天里输入。",
+  "whatsapp.link": "关联 WhatsApp",
+  "whatsapp.linkAgain": "重新关联",
+  "whatsapp.risk": "关联方式与 WhatsApp 网页版相同，但使用的是 WhatsApp 未正式支持的连接。WhatsApp 可能会断开连接或限制该号码，因此最稳妥的是使用一个可以舍弃的号码。",
+  "whatsapp.starting": "正在准备二维码…",
+  "whatsapp.scan": "在手机上打开 WhatsApp → 设置 → 已关联的设备 → 关联新设备，然后扫描此二维码。",
+  "whatsapp.cancel": "取消",
+  "whatsapp.linked": "已关联尾号为 {account} 的号码。",
+  "whatsapp.linkedNoNumber": "已关联。",
+  "whatsapp.use": "在“给自己发消息”聊天里给 {name} 发消息。发送 /new 开始新的对话。不会读取其他任何聊天。",
+  "whatsapp.notOwner": "在此服务器上 {name} 无法代表你行事，因此不会在 WhatsApp 中回复。",
+  "whatsapp.unlink": "取消关联",
+  "whatsapp.loggedOut": "你的手机移除了此设备。重新关联即可继续对话。",
+  "whatsapp.error": "无法连接 WhatsApp，请重试。"
 }

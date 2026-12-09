@@ -8386,5 +8386,20 @@
   "pair.backTo": "{place}に戻る",
   "chat.notice.kimiSignInExpired": "Kimi のサインインの有効期限が切れました。「設定 → AI」でもう一度サインインしてください。",
   "settings.companySignIn.title": "会社アカウントでのサインイン",
-  "settings.teamRules.title": "チームのルール"
+  "settings.teamRules.title": "チームのルール",
+  "whatsapp.title": "WhatsApp",
+  "whatsapp.hint": "自分の WhatsApp から {name} と話せます。コードを一度スキャンしたら、「自分へのメッセージ」チャットに書き込んでください。",
+  "whatsapp.link": "WhatsApp をリンク",
+  "whatsapp.linkAgain": "もう一度リンク",
+  "whatsapp.risk": "リンクは WhatsApp Web と同じしくみですが、WhatsApp が公式にサポートしていない接続を使います。WhatsApp が接続を切ったり番号を制限したりすることがあるため、手放しても困らない番号を使うのが最も安全です。",
+  "whatsapp.starting": "コードを準備しています…",
+  "whatsapp.scan": "スマートフォンで WhatsApp → 設定 → リンク済みデバイス → デバイスをリンク を開き、このコードをスキャンしてください。",
+  "whatsapp.cancel": "キャンセル",
+  "whatsapp.linked": "末尾が {account} の番号にリンクしました。",
+  "whatsapp.linkedNoNumber": "リンクしました。",
+  "whatsapp.use": "「自分へのメッセージ」チャットで {name} に書き込んでください。/new を送ると新しい会話を始めます。ほかのチャットは読みません。",
+  "whatsapp.notOwner": "このサーバーでは {name} はあなたの代わりに動けないため、WhatsApp からは応答しません。",
+  "whatsapp.unlink": "リンク解除",
+  "whatsapp.loggedOut": "スマートフォンがこのデバイスを削除しました。話を続けるにはもう一度リンクしてください。",
+  "whatsapp.error": "WhatsApp に接続できませんでした。もう一度お試しください。"
 }

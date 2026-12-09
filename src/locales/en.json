@@ -12987,5 +12987,20 @@
   "aguiAgents.failed": "Could not connect the agent. Check the address and try again.",
   "aguiAgents.rowSubtitle": "Agent from another app (AG-UI)",
   "aguiAgents.remove": "Remove {name}",
-  "aguiAgents.removeBody": "Bots stop being able to use this agent. The agent itself is not changed."
+  "aguiAgents.removeBody": "Bots stop being able to use this agent. The agent itself is not changed.",
+  "whatsapp.title": "WhatsApp",
+  "whatsapp.hint": "Talk to {name} from your own WhatsApp: scan a code once, then write in your “Message yourself” chat.",
+  "whatsapp.link": "Link WhatsApp",
+  "whatsapp.linkAgain": "Link again",
+  "whatsapp.risk": "Linking works like WhatsApp Web, through a connection WhatsApp doesn't officially support. WhatsApp may end it or restrict the number, so a number you can spare is the safest choice.",
+  "whatsapp.starting": "Preparing the code…",
+  "whatsapp.scan": "On your phone, open WhatsApp → Settings → Linked devices → Link a device, and scan this code.",
+  "whatsapp.cancel": "Cancel",
+  "whatsapp.linked": "Linked to the number ending {account}.",
+  "whatsapp.linkedNoNumber": "Linked.",
+  "whatsapp.use": "Write to {name} in your “Message yourself” chat. Send /new to start another conversation. Nobody else's chats are read.",
+  "whatsapp.notOwner": "On this server {name} can't act for you, so it won't answer from WhatsApp.",
+  "whatsapp.unlink": "Unlink",
+  "whatsapp.loggedOut": "Your phone removed this device. Link it again to keep talking.",
+  "whatsapp.error": "WhatsApp couldn't be reached. Try again."
 }

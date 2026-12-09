@@ -12442,5 +12442,20 @@
   "server.github.card.description": "เชื่อมต่อ GitHub เพื่อให้ {bot} push งานไปยังคลังของคุณได้",
   "server.github.card.connectInApps": "เชื่อมต่อ GitHub จากการ์ดนี้ในแอปบนคอมพิวเตอร์ หรือในแอป",
   "settings.companySignIn.title": "ลงชื่อเข้าใช้ด้วยบัญชีบริษัท",
-  "settings.teamRules.title": "กฎของทีม"
+  "settings.teamRules.title": "กฎของทีม",
+  "whatsapp.title": "WhatsApp",
+  "whatsapp.hint": "คุยกับ {name} จาก WhatsApp ของคุณเอง: สแกนโค้ดครั้งเดียว แล้วพิมพ์ในแชต “ส่งข้อความถึงตัวเอง”",
+  "whatsapp.link": "เชื่อมโยง WhatsApp",
+  "whatsapp.linkAgain": "เชื่อมโยงอีกครั้ง",
+  "whatsapp.risk": "การเชื่อมโยงทำงานเหมือน WhatsApp Web แต่ใช้การเชื่อมต่อที่ WhatsApp ไม่ได้รองรับอย่างเป็นทางการ WhatsApp อาจตัดการเชื่อมต่อหรือจำกัดหมายเลขได้ จึงปลอดภัยที่สุดหากใช้หมายเลขที่คุณเสียได้",
+  "whatsapp.starting": "กำลังเตรียมโค้ด…",
+  "whatsapp.scan": "บนโทรศัพท์ เปิด WhatsApp → การตั้งค่า → อุปกรณ์ที่เชื่อมโยง → เชื่อมโยงอุปกรณ์ แล้วสแกนโค้ดนี้",
+  "whatsapp.cancel": "ยกเลิก",
+  "whatsapp.linked": "เชื่อมโยงกับหมายเลขที่ลงท้ายด้วย {account} แล้ว",
+  "whatsapp.linkedNoNumber": "เชื่อมโยงแล้ว",
+  "whatsapp.use": "พิมพ์ถึง {name} ในแชต “ส่งข้อความถึงตัวเอง” ส่ง /new เพื่อเริ่มบทสนทนาใหม่ จะไม่มีการอ่านแชตอื่น",
+  "whatsapp.notOwner": "บนเซิร์ฟเวอร์นี้ {name} ทำงานแทนคุณไม่ได้ จึงจะไม่ตอบจาก WhatsApp",
+  "whatsapp.unlink": "ยกเลิกการเชื่อมโยง",
+  "whatsapp.loggedOut": "โทรศัพท์ของคุณนำอุปกรณ์นี้ออกแล้ว เชื่อมโยงอีกครั้งเพื่อคุยต่อ",
+  "whatsapp.error": "ติดต่อ WhatsApp ไม่ได้ ลองอีกครั้ง"
 }

@@ -6348,5 +6348,20 @@
   "pair.backTo": "Geri dön: {place}",
   "chat.notice.kimiSignInExpired": "Kimi oturumunun süresi doldu. Ayarlar → AI bölümünden yeniden oturum açın.",
   "settings.companySignIn.title": "Şirket girişi",
-  "settings.teamRules.title": "Ekip kuralları"
+  "settings.teamRules.title": "Ekip kuralları",
+  "whatsapp.title": "WhatsApp",
+  "whatsapp.hint": "{name} ile kendi WhatsApp’ınızdan konuşun: bir kez kod tarayın, sonra “Kendinize mesaj” sohbetine yazın.",
+  "whatsapp.link": "WhatsApp’ı bağla",
+  "whatsapp.linkAgain": "Yeniden bağla",
+  "whatsapp.risk": "Bağlantı WhatsApp Web gibi çalışır, ancak WhatsApp’ın resmi olarak desteklemediği bir yolla. WhatsApp bağlantıyı sonlandırabilir veya numarayı kısıtlayabilir; en güvenlisi gözden çıkarabileceğiniz bir numara kullanmaktır.",
+  "whatsapp.starting": "Kod hazırlanıyor…",
+  "whatsapp.scan": "Telefonunuzda WhatsApp → Ayarlar → Bağlı cihazlar → Cihaz bağla’yı açın ve bu kodu tarayın.",
+  "whatsapp.cancel": "İptal",
+  "whatsapp.linked": "{account} ile biten numaraya bağlandı.",
+  "whatsapp.linkedNoNumber": "Bağlandı.",
+  "whatsapp.use": "{name} ile “Kendinize mesaj” sohbetinde yazışın. Yeni bir konuşma başlatmak için /new gönderin. Başka hiçbir sohbet okunmaz.",
+  "whatsapp.notOwner": "Bu sunucuda {name} sizin adınıza hareket edemez, bu yüzden WhatsApp’tan yanıt vermez.",
+  "whatsapp.unlink": "Bağlantıyı kaldır",
+  "whatsapp.loggedOut": "Telefonunuz bu cihazı kaldırdı. Konuşmaya devam etmek için yeniden bağlayın.",
+  "whatsapp.error": "WhatsApp’a ulaşılamadı. Tekrar deneyin."
 }

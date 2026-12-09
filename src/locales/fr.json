@@ -4263,5 +4263,20 @@
   "settings.continueAfterLimit.desc": "Quand un tour s'arrête sur une limite d'utilisation et que l'IA indique quand elle sera réinitialisée, il reprend là où il s'était arrêté après la réinitialisation, sans bouton à presser. Il utilise de nouveau votre forfait une fois la limite réinitialisée.",
   "settings.continueAfterLimit.error": "Impossible d'enregistrer ce réglage. Réessayez.",
   "settings.companySignIn.title": "Connexion d’entreprise",
-  "settings.teamRules.title": "Règles de l’équipe"
+  "settings.teamRules.title": "Règles de l’équipe",
+  "whatsapp.title": "WhatsApp",
+  "whatsapp.hint": "Parlez à {name} depuis votre propre WhatsApp : scannez un code une fois, puis écrivez dans votre discussion « Message à vous-même ».",
+  "whatsapp.link": "Associer WhatsApp",
+  "whatsapp.linkAgain": "Associer à nouveau",
+  "whatsapp.risk": "L’association fonctionne comme WhatsApp Web, via une connexion que WhatsApp ne prend pas officiellement en charge. WhatsApp peut y mettre fin ou restreindre le numéro ; le plus sûr est d’utiliser un numéro dont vous pouvez vous passer.",
+  "whatsapp.starting": "Préparation du code…",
+  "whatsapp.scan": "Sur votre téléphone, ouvrez WhatsApp → Réglages → Appareils connectés → Connecter un appareil, puis scannez ce code.",
+  "whatsapp.cancel": "Annuler",
+  "whatsapp.linked": "Associé au numéro se terminant par {account}.",
+  "whatsapp.linkedNoNumber": "Associé.",
+  "whatsapp.use": "Écrivez à {name} dans votre discussion « Message à vous-même ». Envoyez /new pour commencer une autre conversation. Aucune autre discussion n’est lue.",
+  "whatsapp.notOwner": "Sur ce serveur, {name} ne peut pas agir pour vous ; il ne répondra donc pas depuis WhatsApp.",
+  "whatsapp.unlink": "Dissocier",
+  "whatsapp.loggedOut": "Votre téléphone a retiré cet appareil. Associez-le à nouveau pour continuer.",
+  "whatsapp.error": "Impossible de joindre WhatsApp. Réessayez."
 }

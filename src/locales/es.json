@@ -12987,5 +12987,20 @@
   "aguiAgents.failed": "No se pudo conectar el agente. Revisa la dirección e inténtalo de nuevo.",
   "aguiAgents.rowSubtitle": "Agente de otra app (AG-UI)",
   "aguiAgents.remove": "Quitar {name}",
-  "aguiAgents.removeBody": "Los agentes dejan de poder usarlo. El agente en sí no cambia."
+  "aguiAgents.removeBody": "Los agentes dejan de poder usarlo. El agente en sí no cambia.",
+  "whatsapp.title": "WhatsApp",
+  "whatsapp.hint": "Habla con {name} desde tu propio WhatsApp: escanea un código una vez y luego escribe en tu chat «Mensaje a ti mismo».",
+  "whatsapp.link": "Vincular WhatsApp",
+  "whatsapp.linkAgain": "Vincular de nuevo",
+  "whatsapp.risk": "La vinculación funciona como WhatsApp Web, mediante una conexión que WhatsApp no admite oficialmente. WhatsApp puede cortarla o restringir el número, así que lo más seguro es usar un número del que puedas prescindir.",
+  "whatsapp.starting": "Preparando el código…",
+  "whatsapp.scan": "En tu teléfono, abre WhatsApp → Ajustes → Dispositivos vinculados → Vincular un dispositivo, y escanea este código.",
+  "whatsapp.cancel": "Cancelar",
+  "whatsapp.linked": "Vinculado al número que termina en {account}.",
+  "whatsapp.linkedNoNumber": "Vinculado.",
+  "whatsapp.use": "Escríbele a {name} en tu chat «Mensaje a ti mismo». Envía /nuevo para empezar otra conversación. No se lee ningún otro chat.",
+  "whatsapp.notOwner": "En este servidor {name} no puede actuar por ti, así que no responderá desde WhatsApp.",
+  "whatsapp.unlink": "Desvincular",
+  "whatsapp.loggedOut": "Tu teléfono quitó este dispositivo. Vincúlalo de nuevo para seguir hablando.",
+  "whatsapp.error": "No se pudo conectar con WhatsApp. Inténtalo de nuevo."
 }
