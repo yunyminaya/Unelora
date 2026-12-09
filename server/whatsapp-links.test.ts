@@ -73,7 +73,7 @@ describe("WhatsApp links", () => {
     expect(w.links.view("bot-1")).toMatchObject({ status: "linked", qr: null, account: "…4567" });
     const saved = readFileSync(join(w.dir, "links.json"), "utf8");
     expect(saved).not.toContain("15551234567");
-    expect(statSync(join(w.dir, "links.json")).mode & 0o777).toBe(0o600);
+    if (process.platform !== "win32") expect(statSync(join(w.dir, "links.json")).mode & 0o777).toBe(0o600);
   });
 
   it("stops showing a QR that has gone stale", async () => {
@@ -174,8 +174,7 @@ describe("WhatsApp links", () => {
     const w = world({ replies: [{ status: 202, body: { thread: "t1", status: "needs_approval" } }], read: () => (++calls < 4 ? { thread: "t1", status: "needs_approval" } : { reply: "Listo, aprobado", thread: "t1" }) });
     await w.linked();
     w.events.line(w.line());
-    await new Promise((resolve) => setTimeout(resolve, 30));
-    expect(w.sent.map((one) => one.text)).toEqual(["Déjame consultarlo y te respondo en breve.", "Listo, aprobado"]);
+    await expect.poll(() => w.sent.map((one) => one.text)).toEqual(["Déjame consultarlo y te respondo en breve.", "Listo, aprobado"]);
   });
 
   it("apologises, without naming Unelora, when the turn can't start", async () => {
