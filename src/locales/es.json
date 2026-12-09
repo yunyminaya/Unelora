@@ -12975,5 +12975,17 @@
   "chat.widget.title": "Vista interactiva del agente",
   "chat.widget.note": "Vista interactiva. No ve tus datos ni se conecta a internet.",
   "chat.widget.inComposer": "Se agregó a tu mensaje. Revísalo y pulsa Enviar.",
-  "chat.widget.tooBig": "Esta vista interactiva es demasiado grande para mostrarla."
+  "chat.widget.tooBig": "Esta vista interactiva es demasiado grande para mostrarla.",
+  "aguiAgents.title": "Agentes de otras apps",
+  "aguiAgents.hint": "Conecta un agente que funciona en otro lugar y habla AG-UI (Claude Agent SDK, LangGraph, CrewAI, Google ADK, Mastra y otros). Aparece como un motor que puedes darle a cualquier agente.",
+  "aguiAgents.add": "Conectar un agente",
+  "aguiAgents.name": "Nombre",
+  "aguiAgents.url": "Dirección del agente",
+  "aguiAgents.token": "Clave de acceso (opcional)",
+  "aguiAgents.tokenHint": "Solo si el agente la pide. Se guarda en esta computadora y solo se envía a esa dirección.",
+  "aguiAgents.connect": "Conectar",
+  "aguiAgents.failed": "No se pudo conectar el agente. Revisa la dirección e inténtalo de nuevo.",
+  "aguiAgents.rowSubtitle": "Agente de otra app (AG-UI)",
+  "aguiAgents.remove": "Quitar {name}",
+  "aguiAgents.removeBody": "Los agentes dejan de poder usarlo. El agente en sí no cambia."
 }

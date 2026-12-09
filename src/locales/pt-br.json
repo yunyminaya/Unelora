@@ -12975,5 +12975,17 @@
   "chat.widget.title": "Visualização interativa do bot",
   "chat.widget.note": "Visualização interativa. Ela não vê seus dados nem acessa a internet.",
   "chat.widget.inComposer": "Adicionado à sua mensagem. Revise e toque em Enviar.",
-  "chat.widget.tooBig": "Esta visualização interativa é grande demais para mostrar."
+  "chat.widget.tooBig": "Esta visualização interativa é grande demais para mostrar.",
+  "aguiAgents.title": "Agentes de outros apps",
+  "aguiAgents.hint": "Conecte um agente que roda em outro lugar e fala AG-UI (Claude Agent SDK, LangGraph, CrewAI, Google ADK, Mastra e outros). Ele aparece como um motor que você pode dar a qualquer bot.",
+  "aguiAgents.add": "Conectar um agente",
+  "aguiAgents.name": "Nome",
+  "aguiAgents.url": "Endereço do agente",
+  "aguiAgents.token": "Chave de acesso (opcional)",
+  "aguiAgents.tokenHint": "Só se o agente pedir. Fica guardada neste computador e só é enviada para esse endereço.",
+  "aguiAgents.connect": "Conectar",
+  "aguiAgents.failed": "Não foi possível conectar o agente. Confira o endereço e tente de novo.",
+  "aguiAgents.rowSubtitle": "Agente de outro app (AG-UI)",
+  "aguiAgents.remove": "Remover {name}",
+  "aguiAgents.removeBody": "Os bots deixam de poder usar este agente. O agente em si não muda."
 }
