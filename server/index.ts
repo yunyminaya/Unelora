@@ -4462,7 +4462,7 @@ store.onChange((change) => {
       for (const botId of computerControl.recheck([change.threadId])) announceControl(botId);
       break;
     case "thread.deleted":
-      automaticTitles.drop(change.threadId); directRequestOwners.delete(change.threadId); keepGoing.reset(change.threadId);
+      automaticTitles.drop(change.threadId); directRequestOwners.delete(change.threadId); keepGoing.newRequest(change.threadId);
       for (const botId of computerControl.forgetThread(change.threadId)) announceControl(botId);
       stoppedTurns.delete(change.threadId); threadMaps.forget(change.threadId);
       turnStops.forget(change.threadId);
@@ -7593,7 +7593,7 @@ async function beginTurn(
   const previousRequest = directRequestOwners.get(threadId);
   // Close the previous request first, or it reads unsettled forever.
   if (previousRequest && previousRequest.messageId !== requestMessageId) {
-    keepGoing.reset(threadId);
+    keepGoing.newRequest(threadId);
     settleTrackedRequest(threadId, new Set([userMessage.id, ...(opts?.excludeMessageIds ?? [])])); savedSteps.requestEnded(threadId, previousRequest.generations);
   }
   const requestGenerations = requestMessageId && previousRequest?.messageId === requestMessageId

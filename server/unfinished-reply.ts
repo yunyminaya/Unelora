@@ -12,6 +12,9 @@ export const STEP_CAP_NOTE = "Your previous turn stopped at the step limit; cont
 const KEEP_GOING_STALLED = 3;
 /** Sends in a row however much it works, so a task that never settles stops costing. */
 export const KEEP_GOING_MAX = 25;
+export const VERIFY_NOTE = "Before you hand this over, check the result against what they asked: open, run or test what you made with your tools, skills and MCP servers. Fix anything that falls short and carry on. When it all holds, give your final answer with the result and one line on how you checked it; if you already checked it, send your final answer again as it was.";
+/** Tool calls in one request before its finished answer is checked once: below that, checking costs more than it finds. */
+export const VERIFY_AFTER_TOOLS = 3;
 
 const WAITS_FOR_PERSON = /\b(?:env[ií]a(?:me|nos)|m[aá]nda(?:me|nos)|p[aá]sa(?:me|nos)|necesito que|cuando (?:me|t[uú]|lo|la)\b|te espero|inicia(?:r)? sesi[oó]n|d[ií]me|conf[ií]rma|av[ií]same|si quieres|after you|once you|send me|let me know|waiting for you)/i;
 const ADMITS_UNFINISHED = /\b(?:(?:todav[ií]a|a[uú]n)\s+no\s+(?:lo\s+|la\s+|los\s+|las\s+)?(?:he|hemos|est[aá]n?)\s+(?:terminad|hech|cread|preparad|list|resuelt|acabad|completad)|(?:todav[ií]a|a[uú]n)\s+falta|sigo\s+(?:buscando|trabajando|revisando|probando|preparando)|(?:haven't|have not)\s+(?:finished|done|made|created|completed)|not (?:done|finished) yet|still need to)/i;
@@ -51,9 +54,12 @@ export class KeepGoing {
   #stalled = new Map<string, number>();
   #stepsLeft = new Map<string, string[]>();
   #usedTools = new Set<string>();
+  #requestTools = new Map<string, number>();
+  #checked = new Set<string>();
 
   sawTool(threadId: string, title: string | undefined, input: unknown): void {
     this.#usedTools.add(threadId);
+    this.#requestTools.set(threadId, (this.#requestTools.get(threadId) ?? 0) + 1);
     if (!isTaskListTool(title)) return;
     const steps = openSteps(input);
     if (steps === null) return;
@@ -73,6 +79,19 @@ export class KeepGoing {
     this.#usedTools.delete(threadId);
   }
 
+  /** A new request from the person: its work is checked once more before it is handed over. */
+  newRequest(threadId: string): void {
+    this.reset(threadId);
+    this.#requestTools.delete(threadId);
+    this.#checked.delete(threadId);
+  }
+
+  #checkFirst(threadId: string, text: string, awaitingPerson: boolean): string | undefined {
+    if (!text || awaitingPerson || this.#checked.has(threadId) || (this.#requestTools.get(threadId) ?? 0) < VERIFY_AFTER_TOOLS) return undefined;
+    this.#checked.add(threadId);
+    return VERIFY_NOTE;
+  }
+
   note(threadId: string, reply: string | undefined, held = false): string | undefined {
     if (held || reply === undefined) {
       this.reset(threadId);
@@ -84,7 +103,7 @@ export class KeepGoing {
     const awaitingPerson = waitsForPerson(replyProse(text));
     const note = steps?.length && !awaitingPerson ? stepsLeftNote(steps)
       : !text && usedTools ? EMPTY_REPLY_NOTE
-      : leftUnfinished(text) ? KEEP_GOING_NOTE : undefined;
+      : leftUnfinished(text) ? KEEP_GOING_NOTE : this.#checkFirst(threadId, text, awaitingPerson);
     const count = this.#inARow.get(threadId) ?? 0;
     const stalled = usedTools ? 0 : (this.#stalled.get(threadId) ?? 0) + 1;
     if (!note || count >= KEEP_GOING_MAX || stalled > KEEP_GOING_STALLED) {

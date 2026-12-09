@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_REPLY_NOTE, KEEP_GOING_MAX, KEEP_GOING_NOTE, KeepGoing, leftUnfinished } from "./unfinished-reply.ts";
+import { EMPTY_REPLY_NOTE, KEEP_GOING_MAX, KEEP_GOING_NOTE, KeepGoing, leftUnfinished, VERIFY_NOTE } from "./unfinished-reply.ts";
 
 describe("leftUnfinished", () => {
   it.each([
@@ -49,10 +49,26 @@ describe("KeepGoing", () => {
     const unfinished = "Todavía no he terminado el video.";
     const working = () => { keepGoing.sawTool("t1", "Bash", { command: "ffmpeg" }); return keepGoing.note("t1", unfinished); };
     expect(Array.from({ length: 10 }, working).every((note) => note === KEEP_GOING_NOTE)).toBe(true);
+    expect(keepGoing.note("t1", "Listo: el video está en video.mp4.")).toBe(VERIFY_NOTE);
     expect(keepGoing.note("t1", "Listo: el video está en video.mp4.")).toBeUndefined();
     const sends = Array.from({ length: KEEP_GOING_MAX + 1 }, working);
     expect(sends.slice(0, KEEP_GOING_MAX).every((note) => note === KEEP_GOING_NOTE)).toBe(true);
     expect(sends[KEEP_GOING_MAX]).toBeUndefined();
+  });
+
+  it("checks a request's finished work once, only after real work, and again for the next request", () => {
+    const keepGoing = new KeepGoing();
+    keepGoing.sawTool("t1", "Bash", { command: "ls" });
+    expect(keepGoing.note("t1", "Listo.")).toBeUndefined();
+    keepGoing.sawTool("t1", "Bash", { command: "a" });
+    keepGoing.sawTool("t1", "Bash", { command: "b" });
+    expect(keepGoing.note("t1", "¿Lo publico?")).toBeUndefined();
+    expect(keepGoing.note("t1", "Listo.")).toBe(VERIFY_NOTE);
+    keepGoing.sawTool("t1", "Bash", { command: "test" });
+    expect(keepGoing.note("t1", "Listo, comprobado.")).toBeUndefined();
+    keepGoing.newRequest("t1");
+    for (const command of ["a", "b", "c"]) keepGoing.sawTool("t1", "Bash", { command });
+    expect(keepGoing.note("t1", "Hecho.")).toBe(VERIFY_NOTE);
   });
 
   it("stops sending a bot that only says what it will do, three times in a row, even after working", () => {
