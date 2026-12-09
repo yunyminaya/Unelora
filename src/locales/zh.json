@@ -12398,5 +12398,16 @@
   "whatsapp.unlink": "取消关联",
   "whatsapp.loggedOut": "你的手机移除了此设备。请重新关联，让 {name} 继续接待。",
   "whatsapp.error": "无法连接 WhatsApp，请重试。",
-  "server.approvalReview.approved": "已由审核者批准：{action}"
+  "server.approvalReview.approved": "已由审核者批准：{action}",
+  "telegram.title": "Telegram",
+  "telegram.hint": "让 {name} 接待给你的 Telegram 机器人发消息的人。",
+  "telegram.how": "在 Telegram 中打开 @BotFather，发送 /newbot，选好名字，然后把它给你的令牌粘贴到这里。",
+  "telegram.token": "@BotFather 的令牌",
+  "telegram.link": "关联 Telegram",
+  "telegram.linked": "已关联到 {username}。",
+  "telegram.linkedNoName": "已关联。",
+  "telegram.use": "{name} 会回复在私聊中给这个 Telegram 机器人发消息的每个人，每人一个独立对话，可在 Unelora 中查看。从不在群组中回复。",
+  "telegram.unlink": "取消关联",
+  "telegram.refused": "Telegram 不再接受此机器人的令牌。请粘贴 @BotFather 的新令牌，让 {name} 继续接待。",
+  "telegram.error": "无法连接 Telegram。请重试。"
 }

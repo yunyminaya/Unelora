@@ -12,27 +12,21 @@ import { dirname, join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 
-import type { BotApiReply } from "../shared/bot-api.ts";
 import { writeFileAtomic } from "./atomic.ts";
 import { DATA_DIR } from "./config.ts";
 import { parseJson } from "./schema.ts";
+import { GuestChats, type GuestBot } from "./guest-chats.ts";
+
+export { PER_CONTACT_HOUR, type GuestBot } from "./guest-chats.ts";
 
 const PART_MAX = 3_500;
 const PARTS_MAX = 10;
 const SEEN_MAX = 2_000;
-const THREADS_MAX = 500;
-const READ_EVERY_MS = 2_500;
-const GIVE_UP_MS = 60 * 60_000;
 const QR_FOR_MS = 3 * 60_000;
 /** Lines older than this when they arrive are history WhatsApp replays on connect, not requests. */
 const STALE_MS = 2 * 60_000;
 /** Once the owner writes in a chat themselves, the bot stays quiet there this long. */
 export const HANDOFF_MS = 30 * 60_000;
-/** A contact who wrote nothing for this long starts a new conversation. */
-const FRESH_AFTER_MS = 24 * 60 * 60_000;
-/** Each contact may start this many turns an hour: every turn is paid for. */
-export const PER_CONTACT_HOUR = 30;
-const HOUR_MS = 60 * 60_000;
 /** A private chat, by phone number or by WhatsApp's LID; never a group, broadcast, status or channel. */
 export const privateChat = (chat: string): boolean => /^\d+(:\d+)?@(s\.whatsapp\.net|lid)$/.test(chat);
 
@@ -92,20 +86,6 @@ export interface WhatsAppConnection {
 
 export type ConnectWhatsApp = (folder: string, events: WhatsAppEvents) => Promise<WhatsAppConnection>;
 
-/** A stranger's fenced turn (server/bot-api-host.ts `outside`). */
-export interface GuestBot {
-  ask(botId: string, message: string, thread?: string): Promise<{ status: number; body: BotApiReply | { error: string } }>;
-  read(botId: string, thread: string): BotApiReply | null;
-}
-
-const PHRASES = {
-  en: { checking: "Let me check that and I'll get back to you shortly.", failed: "Sorry, I can't answer right now. We'll get back to you soon." },
-  es: { checking: "Déjame consultarlo y te respondo en breve.", failed: "Disculpa, ahora no puedo responder. Te escribiremos pronto." },
-  pt: { checking: "Vou verificar e já te respondo.", failed: "Desculpe, não consigo responder agora. Vamos te escrever em breve." },
-};
-type Phrases = (typeof PHRASES)["en"];
-const phrasesFor = (language: string): Phrases => (language.startsWith("es") ? PHRASES.es : language.startsWith("pt") ? PHRASES.pt : PHRASES.en);
-
 /** A reply in WhatsApp-sized parts. */
 export function whatsappParts(reply: string): string[] {
   const text = reply.trim();
@@ -155,10 +135,8 @@ export class WhatsAppLinks {
   readonly #live = new Map<string, Live>();
   readonly #seen = new Set<string>();
   readonly #sent = new Set<string>();
-  readonly #queues = new Map<string, Promise<void>>();
   readonly #quietUntil = new Map<string, number>();
-  readonly #lastAt = new Map<string, number>();
-  readonly #turns = new Map<string, number[]>();
+  readonly #chats: GuestChats;
 
   constructor(options: WhatsAppLinksOptions) {
     this.#o = options;
@@ -166,6 +144,7 @@ export class WhatsAppLinks {
     this.#file = join(this.#dir, "links.json");
     this.#now = options.now ?? Date.now;
     this.#log = options.log ?? console.log;
+    this.#chats = new GuestChats({ guest: options.guest, threads: this.#threads, now: this.#now, log: this.#log, readEveryMs: options.readEveryMs, saved: () => { try { this.#save(); } catch { /* kept in memory; a later save writes it */ } } });
     try {
       const parsed = fileSchema.safeParse(parseJson(readFileSync(this.#file, "utf8")));
       if (!parsed.success) throw parsed.error;
@@ -249,7 +228,7 @@ export class WhatsAppLinks {
   #forget(link: Link): void {
     this.#stop(link.botId);
     this.#state.links = this.#state.links.filter((one) => one.id !== link.id);
-    for (const key of this.#threads.keys()) if (key.startsWith(`${link.botId}|`)) this.#threads.delete(key);
+    this.#chats.forget(`${link.botId}|`);
     rmSync(this.#folder(link), { recursive: true, force: true });
     this.#save();
   }
@@ -307,23 +286,13 @@ export class WhatsAppLinks {
       if (this.#quietUntil.size > SEEN_MAX) this.#quietUntil.delete(this.#quietUntil.keys().next().value!);
       return;
     }
-    const text = line.text.trim();
-    if (!text || (this.#quietUntil.get(key) ?? 0) > this.#now() || !this.#withinLimit(key)) return;
-    const run = (this.#queues.get(key) ?? Promise.resolve()).then(() => this.#answer(live, line.chat, text))
-      .catch((error: unknown) => this.#log(`whatsapp: ${error instanceof Error ? error.message : String(error)}`));
-    this.#queues.set(key, run);
-    void run.finally(() => { if (this.#queues.get(key) === run) this.#queues.delete(key); });
-  }
-
-  #withinLimit(key: string): boolean {
-    const since = this.#now() - HOUR_MS;
-    const times = (this.#turns.get(key) ?? []).filter((at) => at > since);
-    const ok = times.length < PER_CONTACT_HOUR;
-    if (ok) times.push(this.#now());
-    this.#turns.set(key, times);
-    if (this.#turns.size > SEEN_MAX) this.#turns.delete(this.#turns.keys().next().value!);
-    if (!ok) this.#log("whatsapp: a contact wrote too many messages this hour");
-    return ok;
+    if ((this.#quietUntil.get(key) ?? 0) > this.#now()) return;
+    this.#chats.take(live.link.botId, key, line.text, {
+      language: live.link.language,
+      send: (text) => this.#say(live, line.chat, text),
+      typing: () => void live.connection?.typing(line.chat).catch(() => {}),
+      live: () => this.#live.get(live.link.botId) === live,
+    });
   }
 
   async #say(live: Live, chat: string, text: string): Promise<void> {
@@ -335,48 +304,6 @@ export class WhatsAppLinks {
         this.#sent.add(id);
         if (this.#sent.size > SEEN_MAX) this.#sent.delete(this.#sent.values().next().value!);
       }
-    }
-  }
-
-  #remember(key: string, thread: string | undefined): void {
-    if (thread === undefined) { this.#threads.delete(key); return; }
-    this.#threads.delete(key);
-    this.#threads.set(key, thread);
-    while (this.#threads.size > THREADS_MAX) this.#threads.delete(this.#threads.keys().next().value!);
-  }
-
-  async #answer(live: Live, chat: string, text: string): Promise<void> {
-    const botId = live.link.botId;
-    const say = phrasesFor(live.link.language);
-    const key = `${botId}|${chat}`;
-    const last = this.#lastAt.get(key);
-    this.#lastAt.set(key, this.#now());
-    if (this.#lastAt.size > THREADS_MAX) this.#lastAt.delete(this.#lastAt.keys().next().value!);
-    let thread = last !== undefined && this.#now() - last > FRESH_AFTER_MS ? undefined : this.#threads.get(key);
-    void live.connection?.typing(chat).catch(() => {});
-    let answer = await this.#o.guest.ask(botId, text, thread);
-    if (answer.status === 404 && thread) {
-      thread = undefined;
-      answer = await this.#o.guest.ask(botId, text);
-    }
-    const body = answer.body;
-    if ("error" in body) { await this.#say(live, chat, say.failed); return; }
-    if (body.thread !== this.#threads.get(key)) {
-      this.#remember(key, body.thread);
-      try { this.#save(); } catch { /* kept in memory */ }
-    }
-    if ("reply" in body) { if (body.reply.trim()) await this.#say(live, chat, body.reply); return; }
-    let toldChecking = false;
-    const until = this.#now() + GIVE_UP_MS;
-    while (this.#live.get(botId) === live) {
-      if (body.status === "needs_approval" && !toldChecking) { toldChecking = true; await this.#say(live, chat, say.checking); }
-      if (this.#now() >= until) return;
-      await new Promise((resolve) => setTimeout(resolve, this.#o.readEveryMs ?? READ_EVERY_MS));
-      const state = this.#o.guest.read(botId, body.thread);
-      if (!state) return;
-      if ("reply" in state) { if (state.reply.trim()) await this.#say(live, chat, state.reply); return; }
-      if (state.status === "needs_approval") { if (!toldChecking) { toldChecking = true; await this.#say(live, chat, say.checking); } }
-      else void live.connection?.typing(chat).catch(() => {});
     }
   }
 }

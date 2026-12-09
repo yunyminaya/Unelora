@@ -13004,5 +13004,16 @@
   "whatsapp.unlink": "Desconectar",
   "whatsapp.loggedOut": "Seu telefone removeu este dispositivo. Vincule de novo para que {name} continue atendendo.",
   "whatsapp.error": "Não foi possível falar com o WhatsApp. Tente de novo.",
-  "server.approvalReview.approved": "Aprovado pelo revisor: {action}"
+  "server.approvalReview.approved": "Aprovado pelo revisor: {action}",
+  "telegram.title": "Telegram",
+  "telegram.hint": "Deixe {name} atender quem escreve para um bot seu do Telegram.",
+  "telegram.how": "No Telegram, abra o @BotFather, envie /newbot, escolha um nome e cole aqui o token que ele te der.",
+  "telegram.token": "Token do @BotFather",
+  "telegram.link": "Vincular Telegram",
+  "telegram.linked": "Vinculado a {username}.",
+  "telegram.linkedNoName": "Vinculado.",
+  "telegram.use": "{name} responde a quem escrever para este bot do Telegram em um chat privado, cada pessoa em sua própria conversa, que você pode ler no Unelora. Nunca responde em grupos.",
+  "telegram.unlink": "Desvincular",
+  "telegram.refused": "O Telegram não aceita mais o token deste bot. Cole um novo do @BotFather para que {name} continue atendendo.",
+  "telegram.error": "Não foi possível conectar ao Telegram. Tente de novo."
 }

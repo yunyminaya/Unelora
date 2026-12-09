@@ -4280,5 +4280,16 @@
   "whatsapp.unlink": "Dissocier",
   "whatsapp.loggedOut": "Votre téléphone a retiré cet appareil. Associez-le à nouveau pour que {name} continue de répondre.",
   "whatsapp.error": "Impossible de joindre WhatsApp. Réessayez.",
-  "server.approvalReview.approved": "Approuvé par le vérificateur : {action}"
+  "server.approvalReview.approved": "Approuvé par le vérificateur : {action}",
+  "telegram.title": "Telegram",
+  "telegram.hint": "Laissez {name} répondre aux personnes qui écrivent à l'un de vos bots Telegram.",
+  "telegram.how": "Dans Telegram, ouvrez @BotFather, envoyez /newbot, choisissez un nom et collez ici le jeton qu'il vous donne.",
+  "telegram.token": "Jeton de @BotFather",
+  "telegram.link": "Associer Telegram",
+  "telegram.linked": "Associé à {username}.",
+  "telegram.linkedNoName": "Associé.",
+  "telegram.use": "{name} répond à quiconque écrit à ce bot Telegram en discussion privée, chacun dans sa propre conversation, lisible dans Unelora. Il ne répond jamais dans les groupes.",
+  "telegram.unlink": "Dissocier",
+  "telegram.refused": "Telegram n'accepte plus le jeton de ce bot. Collez-en un nouveau de @BotFather pour que {name} continue de répondre.",
+  "telegram.error": "Impossible de joindre Telegram. Réessayez."
 }

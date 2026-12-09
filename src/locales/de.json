@@ -4713,5 +4713,16 @@
   "whatsapp.unlink": "Verknüpfung aufheben",
   "whatsapp.loggedOut": "Dein Telefon hat dieses Gerät entfernt. Verknüpfe es erneut, damit {name} weiter antwortet.",
   "whatsapp.error": "WhatsApp war nicht erreichbar. Versuch es noch einmal.",
-  "server.approvalReview.approved": "Vom Prüfer genehmigt: {action}"
+  "server.approvalReview.approved": "Vom Prüfer genehmigt: {action}",
+  "telegram.title": "Telegram",
+  "telegram.hint": "Lass {name} den Leuten antworten, die einem deiner Telegram-Bots schreiben.",
+  "telegram.how": "Öffne in Telegram @BotFather, sende /newbot, wähle einen Namen und füge das Token, das du bekommst, hier ein.",
+  "telegram.token": "Token von @BotFather",
+  "telegram.link": "Telegram verknüpfen",
+  "telegram.linked": "Verknüpft mit {username}.",
+  "telegram.linkedNoName": "Verknüpft.",
+  "telegram.use": "{name} antwortet allen, die diesem Telegram-Bot privat schreiben, jeweils in einer eigenen Unterhaltung, die du in Unelora lesen kannst. In Gruppen antwortet es nie.",
+  "telegram.unlink": "Trennen",
+  "telegram.refused": "Telegram akzeptiert das Token dieses Bots nicht mehr. Füge ein neues von @BotFather ein, damit {name} weiter antwortet.",
+  "telegram.error": "Telegram ist nicht erreichbar. Versuche es erneut."
 }

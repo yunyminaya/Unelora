@@ -8403,5 +8403,16 @@
   "whatsapp.unlink": "リンク解除",
   "whatsapp.loggedOut": "スマートフォンがこのデバイスを削除しました。{name} が応対を続けるよう、もう一度リンクしてください。",
   "whatsapp.error": "WhatsApp に接続できませんでした。もう一度お試しください。",
-  "server.approvalReview.approved": "レビューが承認: {action}"
+  "server.approvalReview.approved": "レビューが承認: {action}",
+  "telegram.title": "Telegram",
+  "telegram.hint": "あなたの Telegram ボットに届くメッセージに {name} が応対します。",
+  "telegram.how": "Telegram で @BotFather を開き、/newbot を送信して名前を決め、受け取ったトークンをここに貼り付けてください。",
+  "telegram.token": "@BotFather のトークン",
+  "telegram.link": "Telegram をリンク",
+  "telegram.linked": "{username} にリンク済み。",
+  "telegram.linkedNoName": "リンク済み。",
+  "telegram.use": "{name} はこの Telegram ボットに個別チャットで届いたメッセージに、相手ごとに別の会話で返信します。会話は Unelora で読めます。グループには返信しません。",
+  "telegram.unlink": "リンク解除",
+  "telegram.refused": "Telegram がこのボットのトークンを受け付けなくなりました。{name} が応対を続けるよう、@BotFather の新しいトークンを貼り付けてください。",
+  "telegram.error": "Telegram に接続できませんでした。もう一度お試しください。"
 }

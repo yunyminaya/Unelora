@@ -7564,5 +7564,16 @@
   "whatsapp.unlink": "Rozłącz",
   "whatsapp.loggedOut": "Telefon usunął to urządzenie. Połącz je ponownie, aby {name} dalej odpowiadał.",
   "whatsapp.error": "Nie udało się połączyć z WhatsApp. Spróbuj ponownie.",
-  "server.approvalReview.approved": "Zatwierdzone przez recenzenta: {action}"
+  "server.approvalReview.approved": "Zatwierdzone przez recenzenta: {action}",
+  "telegram.title": "Telegram",
+  "telegram.hint": "Pozwól {name} odpowiadać osobom piszącym do twojego bota Telegram.",
+  "telegram.how": "W Telegramie otwórz @BotFather, wyślij /newbot, wybierz nazwę i wklej tutaj otrzymany token.",
+  "telegram.token": "Token od @BotFather",
+  "telegram.link": "Połącz Telegram",
+  "telegram.linked": "Połączono z {username}.",
+  "telegram.linkedNoName": "Połączono.",
+  "telegram.use": "{name} odpowiada każdemu, kto napisze do tego bota Telegram na czacie prywatnym, każdemu w osobnej rozmowie, którą przeczytasz w Unelora. Nigdy nie odpowiada w grupach.",
+  "telegram.unlink": "Rozłącz",
+  "telegram.refused": "Telegram nie akceptuje już tokenu tego bota. Wklej nowy od @BotFather, aby {name} dalej odpowiadał.",
+  "telegram.error": "Nie można połączyć się z Telegramem. Spróbuj ponownie."
 }

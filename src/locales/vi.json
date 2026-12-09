@@ -6545,5 +6545,16 @@
   "whatsapp.unlink": "Hủy liên kết",
   "whatsapp.loggedOut": "Điện thoại đã gỡ thiết bị này. Hãy liên kết lại để {name} tiếp tục trả lời.",
   "whatsapp.error": "Không thể kết nối WhatsApp. Hãy thử lại.",
-  "server.approvalReview.approved": "Đã được trình xem xét duyệt: {action}"
+  "server.approvalReview.approved": "Đã được trình xem xét duyệt: {action}",
+  "telegram.title": "Telegram",
+  "telegram.hint": "Để {name} trả lời những người nhắn tới bot Telegram của bạn.",
+  "telegram.how": "Trong Telegram, mở @BotFather, gửi /newbot, chọn tên và dán mã token nhận được vào đây.",
+  "telegram.token": "Token từ @BotFather",
+  "telegram.link": "Liên kết Telegram",
+  "telegram.linked": "Đã liên kết với {username}.",
+  "telegram.linkedNoName": "Đã liên kết.",
+  "telegram.use": "{name} trả lời bất kỳ ai nhắn riêng tới bot Telegram này, mỗi người một cuộc trò chuyện riêng mà bạn đọc được trong Unelora. Không bao giờ trả lời trong nhóm.",
+  "telegram.unlink": "Hủy liên kết",
+  "telegram.refused": "Telegram không còn chấp nhận token của bot này. Hãy dán token mới từ @BotFather để {name} tiếp tục trả lời.",
+  "telegram.error": "Không thể kết nối Telegram. Hãy thử lại."
 }

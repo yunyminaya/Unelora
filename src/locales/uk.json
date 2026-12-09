@@ -4550,5 +4550,16 @@
   "whatsapp.unlink": "Відв’язати",
   "whatsapp.loggedOut": "Телефон видалив цей пристрій. Прив'яжіть його знову, щоб {name} і далі відповідав.",
   "whatsapp.error": "Не вдалося зв’язатися з WhatsApp. Спробуйте ще раз.",
-  "server.approvalReview.approved": "Схвалено перевіряльником: {action}"
+  "server.approvalReview.approved": "Схвалено перевіряльником: {action}",
+  "telegram.title": "Telegram",
+  "telegram.hint": "Нехай {name} відповідає тим, хто пише вашому боту в Telegram.",
+  "telegram.how": "У Telegram відкрийте @BotFather, надішліть /newbot, виберіть ім'я та вставте сюди отриманий токен.",
+  "telegram.token": "Токен від @BotFather",
+  "telegram.link": "Прив'язати Telegram",
+  "telegram.linked": "Прив'язано до {username}.",
+  "telegram.linkedNoName": "Прив'язано.",
+  "telegram.use": "{name} відповідає всім, хто пише цьому боту Telegram в особистий чат, кожному в окремій розмові, яку можна прочитати в Unelora. У групах не відповідає.",
+  "telegram.unlink": "Відв'язати",
+  "telegram.refused": "Telegram більше не приймає токен цього бота. Вставте новий від @BotFather, щоб {name} і далі відповідав.",
+  "telegram.error": "Не вдалося зв'язатися з Telegram. Спробуйте ще раз."
 }

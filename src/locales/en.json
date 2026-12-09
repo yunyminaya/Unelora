@@ -13004,5 +13004,16 @@
   "whatsapp.unlink": "Unlink",
   "whatsapp.loggedOut": "Your phone removed this device. Link it again so {name} keeps answering.",
   "whatsapp.error": "WhatsApp couldn't be reached. Try again.",
-  "server.approvalReview.approved": "Approved by the reviewer: {action}"
+  "server.approvalReview.approved": "Approved by the reviewer: {action}",
+  "telegram.title": "Telegram",
+  "telegram.hint": "Let {name} answer the people who write to a Telegram bot of yours.",
+  "telegram.how": "In Telegram, open @BotFather, send /newbot, choose a name, and paste the token it gives you here.",
+  "telegram.token": "Token from @BotFather",
+  "telegram.link": "Link Telegram",
+  "telegram.linked": "Linked to {username}.",
+  "telegram.linkedNoName": "Linked.",
+  "telegram.use": "{name} answers whoever writes to this Telegram bot in a private chat, each in a conversation of their own you can read in Unelora. Groups are never answered.",
+  "telegram.unlink": "Unlink",
+  "telegram.refused": "Telegram no longer accepts this bot's token. Paste a new one from @BotFather so {name} keeps answering.",
+  "telegram.error": "Telegram could not be reached. Try again."
 }

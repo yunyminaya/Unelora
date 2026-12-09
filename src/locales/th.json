@@ -12459,5 +12459,16 @@
   "whatsapp.error": "ติดต่อ WhatsApp ไม่ได้ ลองอีกครั้ง",
   "decider.jobs.approvalReview": "ตรวจการอนุมัติในโหมดอนุมัติแทนฉัน",
   "decider.jobs.approvalReviewDetail": "สำหรับบอตที่ตั้งเป็นอนุมัติแทนฉันและเอนจินไม่มีผู้ตรวจอัตโนมัติของตัวเอง โมเดลตัดสินใจจะอนุญาตขั้นตอนปกติที่ปลอดภัยชัดเจนแทนคุณ สิ่งที่ไม่แน่ใจจะยังถามคุณ ไม่ปฏิเสธเลย และไม่ตอบคำขอส่ง การตั้งค่าทีม เซิร์ฟเวอร์ MCP หรือคอมพิวเตอร์ของคุณ",
-  "server.approvalReview.approved": "ผู้ตรวจอนุมัติแล้ว: {action}"
+  "server.approvalReview.approved": "ผู้ตรวจอนุมัติแล้ว: {action}",
+  "telegram.title": "Telegram",
+  "telegram.hint": "ให้ {name} ตอบคนที่ส่งข้อความหาบอต Telegram ของคุณ",
+  "telegram.how": "ใน Telegram เปิด @BotFather ส่ง /newbot ตั้งชื่อ แล้ววางโทเค็นที่ได้ที่นี่",
+  "telegram.token": "โทเค็นจาก @BotFather",
+  "telegram.link": "เชื่อมต่อ Telegram",
+  "telegram.linked": "เชื่อมต่อกับ {username} แล้ว",
+  "telegram.linkedNoName": "เชื่อมต่อแล้ว",
+  "telegram.use": "{name} ตอบทุกคนที่ส่งข้อความหาบอต Telegram นี้ในแชตส่วนตัว แยกเป็นบทสนทนาของแต่ละคนที่อ่านได้ใน Unelora ไม่ตอบในกลุ่ม",
+  "telegram.unlink": "ยกเลิกการเชื่อมต่อ",
+  "telegram.refused": "Telegram ไม่รับโทเค็นของบอตนี้แล้ว วางโทเค็นใหม่จาก @BotFather เพื่อให้ {name} ตอบต่อ",
+  "telegram.error": "เชื่อมต่อ Telegram ไม่ได้ ลองอีกครั้ง"
 }

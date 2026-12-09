@@ -12674,5 +12674,16 @@
   "whatsapp.unlink": "Scollega",
   "whatsapp.loggedOut": "Il telefono ha rimosso questo dispositivo. Collegalo di nuovo perché {name} continui a rispondere.",
   "whatsapp.error": "Impossibile raggiungere WhatsApp. Riprova.",
-  "server.approvalReview.approved": "Approvato dal revisore: {action}"
+  "server.approvalReview.approved": "Approvato dal revisore: {action}",
+  "telegram.title": "Telegram",
+  "telegram.hint": "Lascia che {name} risponda a chi scrive a un tuo bot Telegram.",
+  "telegram.how": "In Telegram apri @BotFather, invia /newbot, scegli un nome e incolla qui il token che ti dà.",
+  "telegram.token": "Token di @BotFather",
+  "telegram.link": "Collega Telegram",
+  "telegram.linked": "Collegato a {username}.",
+  "telegram.linkedNoName": "Collegato.",
+  "telegram.use": "{name} risponde a chiunque scriva a questo bot Telegram in chat privata, ognuno in una propria conversazione che puoi leggere in Unelora. Non risponde mai nei gruppi.",
+  "telegram.unlink": "Scollega",
+  "telegram.refused": "Telegram non accetta più il token di questo bot. Incollane uno nuovo da @BotFather perché {name} continui a rispondere.",
+  "telegram.error": "Impossibile raggiungere Telegram. Riprova."
 }

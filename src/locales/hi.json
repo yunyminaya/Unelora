@@ -4133,5 +4133,16 @@
   "whatsapp.unlink": "लिंक हटाएँ",
   "whatsapp.loggedOut": "आपके फ़ोन ने यह डिवाइस हटा दिया। {name} जवाब देता रहे, इसके लिए इसे फिर से लिंक करें।",
   "whatsapp.error": "WhatsApp से कनेक्ट नहीं हो सका। फिर से कोशिश करें।",
-  "server.approvalReview.approved": "समीक्षक ने स्वीकृत किया: {action}"
+  "server.approvalReview.approved": "समीक्षक ने स्वीकृत किया: {action}",
+  "telegram.title": "Telegram",
+  "telegram.hint": "{name} को आपके Telegram बॉट पर लिखने वालों को जवाब देने दें।",
+  "telegram.how": "Telegram में @BotFather खोलें, /newbot भेजें, नाम चुनें, और मिला टोकन यहाँ चिपकाएँ।",
+  "telegram.token": "@BotFather का टोकन",
+  "telegram.link": "Telegram लिंक करें",
+  "telegram.linked": "{username} से लिंक है।",
+  "telegram.linkedNoName": "लिंक है।",
+  "telegram.use": "{name} इस Telegram बॉट पर निजी चैट में लिखने वाले हर व्यक्ति को उसकी अलग बातचीत में जवाब देता है, जिसे आप Unelora में पढ़ सकते हैं। समूहों में कभी जवाब नहीं देता।",
+  "telegram.unlink": "लिंक हटाएँ",
+  "telegram.refused": "Telegram अब इस बॉट का टोकन स्वीकार नहीं करता। {name} जवाब देता रहे, इसके लिए @BotFather से नया टोकन चिपकाएँ।",
+  "telegram.error": "Telegram से कनेक्ट नहीं हो सका। फिर से कोशिश करें।"
 }

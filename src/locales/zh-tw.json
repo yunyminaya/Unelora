@@ -12512,5 +12512,16 @@
   "whatsapp.unlink": "取消連結",
   "whatsapp.loggedOut": "你的手機移除了此裝置。請重新連結，讓 {name} 繼續接待。",
   "whatsapp.error": "無法連線到 WhatsApp，請再試一次。",
-  "server.approvalReview.approved": "已由審核者批准：{action}"
+  "server.approvalReview.approved": "已由審核者批准：{action}",
+  "telegram.title": "Telegram",
+  "telegram.hint": "讓 {name} 接待傳訊息給你的 Telegram 機器人的人。",
+  "telegram.how": "在 Telegram 中開啟 @BotFather，傳送 /newbot，選好名稱，然後把它給你的權杖貼到這裡。",
+  "telegram.token": "@BotFather 的權杖",
+  "telegram.link": "連結 Telegram",
+  "telegram.linked": "已連結到 {username}。",
+  "telegram.linkedNoName": "已連結。",
+  "telegram.use": "{name} 會回覆在私人聊天中傳訊息給這個 Telegram 機器人的每個人，每人一個獨立對話，可在 Unelora 中查看。從不在群組中回覆。",
+  "telegram.unlink": "取消連結",
+  "telegram.refused": "Telegram 不再接受此機器人的權杖。請貼上 @BotFather 的新權杖，讓 {name} 繼續接待。",
+  "telegram.error": "無法連線到 Telegram。請再試一次。"
 }
