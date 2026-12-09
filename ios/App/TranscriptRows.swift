@@ -187,6 +187,50 @@ struct TranscriptActions: Equatable {
         try await session.provideCredential(prepared)
     }
 
+    // MARK: Desktop's ask cards
+
+    @MainActor
+    func authorizeConnector(botId: String, messageId: String) async throws -> URL? {
+        try await session.cardAction { try await $0.authorizeConnector(botId: botId, messageId: messageId, threadId: threadId) }
+    }
+
+    @MainActor
+    func resumeConnector(botId: String, messageId: String) async throws {
+        try await session.cardAction { try await $0.resumeConnector(botId: botId, messageId: messageId, threadId: threadId) }
+    }
+
+    @MainActor
+    func dismissConnector(botId: String, messageId: String) async throws {
+        try await session.cardAction { try await $0.dismissConnector(botId: botId, messageId: messageId, threadId: threadId) }
+    }
+
+    @MainActor
+    func burstView(burstId: String) async throws -> BurstView {
+        try await session.cardAction { try await $0.burstView(burstId: burstId) }
+    }
+
+    @MainActor
+    func burstAction(burstId: String, action: String) async throws {
+        try await session.cardAction { try await $0.burstAction(burstId: burstId, action: action) }
+    }
+
+    @MainActor
+    func appDocument(messageId: String) async throws -> AppDocumentData {
+        try await session.cardAction { try await $0.appDocument(threadId: threadId, messageId: messageId) }
+    }
+
+    @MainActor
+    func pressWidget(botId: String, messageId: String, ref: String, rev: Int, values: [String: Any], other: [String: String]) async throws {
+        try await session.cardAction {
+            try await $0.pressWidget(botId: botId, threadId: threadId, messageId: messageId, ref: ref, rev: rev, values: values, other: other)
+        }
+    }
+
+    @MainActor
+    func answerSignIn(botId: String, messageId: String, done: Bool) async throws {
+        try await session.cardAction { try await $0.answerSignIn(botId: botId, messageId: messageId, threadId: threadId, done: done) }
+    }
+
     @MainActor
     func discardPreparedCredential(_ prepared: PreparedPhoneCredential) {
         session.discardPreparedCredential(prepared)

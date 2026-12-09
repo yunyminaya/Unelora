@@ -24,9 +24,13 @@ final class WalkieMic: @unchecked Sendable {
     private let voiceFormat = AVAudioFormat(standardFormatWithSampleRate: 24_000, channels: 1)!
     private var converters: [String: AVAudioConverter] = [:]
     private var configObserver: NSObjectProtocol?
+    /// Echo cancellation lets you talk over the voice in a free call, but it
+    /// makes every sound the app plays quieter and phone-like, so the
+    /// push-to-talk button runs without it.
+    private(set) var echoCancelling = false
 
     /// Set up the session and start the engine. Safe to call again.
-    func warm() async throws {
+    func warm(echoCancelling: Bool) async throws {
         await MainActor.run {
             // Pause the audible voice note and pin playback off before the
             // queue below reconfigures the shared session for recording.
@@ -35,6 +39,13 @@ final class WalkieMic: @unchecked Sendable {
         try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, Error>) in
             queue.async {
                 do {
+                    if let stale = self.engine, self.echoCancelling != echoCancelling {
+                        self.voice.stop()
+                        stale.inputNode.removeTap(onBus: 0)
+                        stale.stop()
+                        stale.detach(self.voice)
+                        self.engine = nil
+                    }
                     if self.engine?.isRunning == true { return done.resume() }
                     if let engine = self.engine {
                         engine.prepare()
@@ -64,8 +75,9 @@ final class WalkieMic: @unchecked Sendable {
                     }
                     let engine = AVAudioEngine()
                     let input = engine.inputNode
-                    try? input.setVoiceProcessingEnabled(true)
-                    if #available(iOS 17.0, *) {
+                    try? input.setVoiceProcessingEnabled(echoCancelling)
+                    self.echoCancelling = echoCancelling
+                    if echoCancelling, #available(iOS 17.0, *) {
                         input.voiceProcessingOtherAudioDuckingConfiguration = .init(enableAdvancedDucking: false, duckingLevel: .min)
                     }
                     engine.attach(self.voice)

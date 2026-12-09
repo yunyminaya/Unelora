@@ -8,7 +8,14 @@ struct UneloraWatchApp: App {
 
     var body: some Scene {
         WindowGroup {
-            NavigationStack { HomeView() }.environmentObject(link)
+            NavigationStack {
+                #if DEBUG
+                if ProcessInfo.processInfo.arguments.contains("-watch-chat") { AgentChatView(agentId: "a") } else { HomeView() }
+                #else
+                HomeView()
+                #endif
+            }
+            .environmentObject(link)
         }
     }
 }
@@ -67,14 +74,19 @@ struct HomeView: View {
                 }
             }
             ForEach(link.snapshot.agents) { agent in
-                TextFieldLink(prompt: Text("Message for \(agent.name)")) {
+                NavigationLink { AgentChatView(agentId: agent.id) } label: {
                     HStack {
                         AgentFace(color: agent.color)
-                        Text(agent.name)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(agent.name)
+                            if let last = agent.lines.last {
+                                Text(last.text).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
+                            }
+                        }
                         Spacer()
                         if agent.working { ProgressView().frame(width: 18).accessibilityLabel(Text("Working")) }
                     }
-                } onSubmit: { text in order(.send(text: text, agentId: agent.id)) }
+                }
             }
         }
         .disabled(link.busy)
@@ -90,6 +102,70 @@ struct HomeView: View {
             if case .done = result, quiet { return }
             notice = words(for: result)
         }
+    }
+}
+
+/// One agent's chat on the watch: the same lines the phone shows, newest at
+/// the bottom, with a reply field and the free call under them.
+struct AgentChatView: View {
+    let agentId: String
+    @EnvironmentObject private var link: WatchLink
+    @State private var notice: LocalizedStringKey?
+
+    private var agent: WatchSnapshot.Agent? { link.snapshot.agents.first { $0.id == agentId } }
+
+    var body: some View {
+        if let agent {
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(spacing: 6) {
+                        ForEach(agent.lines) { line in
+                            ChatLineView(line: line).id(line.id)
+                        }
+                        if agent.working {
+                            HStack { ProgressView().frame(width: 18); Spacer() }.id("working")
+                        }
+                        TextFieldLink(prompt: Text("Message for \(agent.name)")) {
+                            Label("Reply", systemImage: "arrowshape.turn.up.left.fill").frame(maxWidth: .infinity)
+                        } onSubmit: { text in
+                            Task { notice = words(for: await link.run(.send(text: text, agentId: agent.id))) }
+                        }
+                        .tint(.blue)
+                        .id("reply")
+                        NavigationLink { TalkView(agent: agent) } label: {
+                            Label { Text("Free call with \(agent.name)") } icon: { Image(systemName: "phone.fill").foregroundStyle(.green) }
+                        }
+                        if let notice { Text(notice).font(.caption2).foregroundStyle(.secondary) }
+                    }
+                }
+                .onAppear { proxy.scrollTo("reply", anchor: .bottom) }
+                .onChange(of: agent.lines.last?.id) { _, _ in withAnimation { proxy.scrollTo("reply", anchor: .bottom) } }
+            }
+            .disabled(link.busy)
+            .navigationTitle(Text(verbatim: agent.name))
+        } else {
+            Text("That is no longer waiting.")
+        }
+    }
+}
+
+private struct ChatLineView: View {
+    let line: WatchSnapshot.Line
+
+    var body: some View {
+        HStack(alignment: .bottom) {
+            if line.mine { Spacer(minLength: 16) }
+            HStack(alignment: .top, spacing: 4) {
+                if let icon = line.icon { Image(systemName: icon).font(.caption2) }
+                Text(line.text).font(.footnote)
+            }
+            .padding(.horizontal, 9)
+            .padding(.vertical, 6)
+            .foregroundStyle(line.mine ? Color.white : Color.primary)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(line.mine ? Color.blue : Color.gray.opacity(0.3)))
+            if !line.mine { Spacer(minLength: 16) }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

@@ -1520,6 +1520,18 @@ public struct CompanionClient: Sendable {
         ).bot
     }
 
+    /// ElevenLabs speech made by the server with its own key, so every
+    /// device speaks with the one key saved there.
+    public func speech(text: String, voiceId: String?) async throws -> Data {
+        var body: [String: Any] = ["text": String(text.prefix(500))]
+        if let voiceId { body["voiceId"] = voiceId }
+        var request = try makeRequest("POST", "/api/tts/speak", body: body)
+        request.timeoutInterval = 30
+        let (data, response) = try await perform(request)
+        try Self.check(response, data)
+        return data
+    }
+
     public func previewVoice(text: String, voiceId: String) async throws -> Data {
         let request = try makeRequest(
             "POST", "/api/tts/speak",
@@ -2009,6 +2021,57 @@ public struct CompanionClient: Sendable {
     /// Stop a room's running turn, whichever member is speaking.
     public func interrupt(groupId: String, threadId: String? = nil) async throws {
         try await send(try makeRequest("POST", "/api/groups/\(groupId)/interrupt", body: threadId.map { ["threadId": $0] }))
+    }
+
+    private struct AuthorizationLink: Decodable { let url: String? }
+
+    /// The secure page that connects a connector the bot asked for; opened in the browser, never typed into chat.
+    public func authorizeConnector(botId: String, messageId: String, threadId: String) async throws -> URL? {
+        let link = try await send(
+            try makeRequest("POST", "/api/bots/\(botId)/connector-cards/\(messageId)/authorize", body: ["threadId": threadId]),
+            as: AuthorizationLink.self
+        )
+        return link.url.flatMap(URL.init(string:))
+    }
+
+    /// "Continue task" on a connector that is connected but did not resume.
+    public func resumeConnector(botId: String, messageId: String, threadId: String) async throws {
+        try await send(try makeRequest("POST", "/api/bots/\(botId)/connector-cards/\(messageId)/resume", body: ["threadId": threadId]))
+    }
+
+    /// A burst's parts, for the card's task list.
+    public func burstView(burstId: String) async throws -> BurstView {
+        try await send(try makeRequest("GET", "/api/bursts/\(burstId)"), as: BurstView.self)
+    }
+
+    /// Run, cancel or retry a burst from its card.
+    public func burstAction(burstId: String, action: String) async throws {
+        try await send(try makeRequest("POST", "/api/bursts/\(burstId)/\(action)", body: [:]))
+    }
+
+    /// The stored page of a bot's app message.
+    public func appDocument(threadId: String, messageId: String) async throws -> AppDocumentData {
+        try await send(try makeRequest("GET", "/api/threads/\(threadId)/messages/\(messageId)/app"), as: AppDocumentData.self)
+    }
+
+    /// A press on a widget button that the bot answers (not a link).
+    public func pressWidget(botId: String, threadId: String, messageId: String, ref: String, rev: Int,
+                            values: [String: Any], other: [String: String]) async throws {
+        var action: [String: Any] = ["messageId": messageId, "ref": ref, "rev": rev]
+        if !values.isEmpty { action["values"] = values }
+        if !other.isEmpty { action["other"] = other }
+        try await send(try makeRequest("POST", "/api/bots/\(botId)/messages",
+                                       body: ["threadId": threadId, "sendId": UUID().uuidString.lowercased(), "widgetAction": action]))
+    }
+
+    /// "Not now" on a connector request.
+    public func dismissConnector(botId: String, messageId: String, threadId: String) async throws {
+        try await send(try makeRequest("POST", "/api/bots/\(botId)/connector-cards/\(messageId)/dismiss", body: ["threadId": threadId]))
+    }
+
+    /// Tell the bot the person finished (`done`) or declined (`cancel`) a sign-in.
+    public func answerSignIn(botId: String, messageId: String, threadId: String, done: Bool) async throws {
+        try await send(try makeRequest("POST", "/api/bots/\(botId)/sign-in-cards/\(messageId)/\(done ? "done" : "cancel")", body: ["threadId": threadId]))
     }
 
     public func provideCredential(

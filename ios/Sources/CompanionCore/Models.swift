@@ -144,6 +144,15 @@ public struct ToolActivity: Codable, Hashable, Sendable {
     /// characters) so it can be read without opening the teammate's thread.
     /// Previews still read `name`: the chip label is the summary.
     public var output: String?
+    /// The computer's own words for the step, when it chose some (wire `label`).
+    public var stepLabel: String?
+    /// The command line a Codex or ACP command step ran.
+    public var summary: String?
+
+    private enum CodingKeys: String, CodingKey {
+        case name, ok, spoken, setup, claudeUpdate, output, summary
+        case stepLabel = "label"
+    }
 
     /// The output worth expanding the chip for; nil when there is none.
     public var expandableOutput: String? {
@@ -175,6 +184,10 @@ public struct ThreadRef: Codable, Hashable, Sendable {
     public var botId: String
     public var threadId: String
     public var title: String
+
+    public init(botId: String, threadId: String, title: String) {
+        self.botId = botId; self.threadId = threadId; self.title = title
+    }
 }
 
 /// A credential request created by the desktop for one paused task.
@@ -228,6 +241,15 @@ public struct Message: Codable, Hashable, Identifiable, Sendable {
         /// One background routine run, upserted into the thread that asked
         /// for it and patched as the run moves. `routineRun` carries the card.
         case routineRun = "routine.run"
+        /// Desktop's other cards: a connector to connect, a sign-in to do,
+        /// a finished call, a rich widget or app, a goal run, a burst.
+        case connector
+        case signin
+        case call
+        case widget
+        case app
+        case goalRun = "goal.run"
+        case burst
         /// A kind this build has never heard of.
         ///
         /// Not decorative. `kind` is not optional, so without this a single
@@ -288,9 +310,20 @@ public struct Message: Codable, Hashable, Identifiable, Sendable {
     public var settingsCard: JSONPresence?
     public var setupSuggestion: JSONPresence?
     public var setupRequest: JSONPresence?
-    public var handoff: JSONPresence?
     public var bugReport: JSONPresence?
     public var publishedPage: JSONPresence?
+    public var connector: ConnectorCardData?
+    public var signIn: SignInCardData?
+    public var call: CallRecordData?
+    public var widget: WidgetPayload?
+    public var goalRun: GoalRunCardData?
+    public var burst: BurstCardData?
+    public var app: AppCardData?
+    public var handoff: HandoffStatusData?
+    /// What "done" means for the task this step belongs to.
+    public var doneWhen: String?
+    public var stoppedBy: StoppedByData?
+    public var askedBy: AskedByData?
     /// The message this one follows; nil at the thread root. Two messages
     /// sharing a parent are a fork.
     public var parentId: String?

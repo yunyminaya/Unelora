@@ -33,7 +33,10 @@ final class WatchRelay: NSObject {
             paired: session.connection != nil,
             computers: session.connections.map { .init(id: $0.id, name: $0.name, active: $0.id == session.connection?.id) },
             agents: session.state.bots.map {
-                .init(id: $0.id, name: $0.name, color: $0.color, working: $0.busy == true)
+                .init(id: $0.id, name: $0.name, color: $0.color, working: $0.busy == true,
+                      lines: watchLines(session.state.visibleTranscript(forThread: $0.threadId)).map {
+                          .init(id: $0.id, mine: $0.mine, icon: $0.icon, text: $0.text)
+                      })
             },
             asks: asks().compactMap { update in
                 guard let card = update.card, let requestId = card.requestId else { return nil }

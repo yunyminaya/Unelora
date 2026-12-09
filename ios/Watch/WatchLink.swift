@@ -12,7 +12,16 @@ final class WatchLink: NSObject, ObservableObject {
         if ProcessInfo.processInfo.arguments.contains("-watch-preview") {
             snapshot = WatchSnapshot(
                 paired: true,
-                agents: [.init(id: "a", name: "Pixel", color: "purple", working: true), .init(id: "b", name: "Forge", color: "orange", working: false)],
+                agents: [
+                    .init(id: "a", name: "Pixel", color: "purple", working: true, lines: [
+                        .init(id: "1", mine: true, icon: nil, text: "Revisa mi correo"),
+                        .init(id: "2", mine: false, icon: nil, text: "Hay 2 urgentes: la factura de la luz y la reunión del jueves."),
+                        .init(id: "3", mine: false, icon: "powerplug", text: "Gmail"),
+                        .init(id: "4", mine: false, icon: "phone", text: "Llamada con Pixel · 4:33"),
+                        .init(id: "5", mine: false, icon: "photo", text: "factura.png"),
+                    ]),
+                    .init(id: "b", name: "Forge", color: "orange", working: false),
+                ],
                 asks: [.init(id: "r", threadId: "t", agent: "Scout", color: "cyan", question: "Publish?", options: ["Allow", "Deny"])]
             )
             return

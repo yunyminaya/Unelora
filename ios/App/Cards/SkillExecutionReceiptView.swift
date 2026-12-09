@@ -140,7 +140,7 @@ public struct SkillExecutionReceiptView: View {
             Circle()
                 .fill(status == "success" ? Color.green : (status == "running" ? Color.orange : Color.red))
                 .frame(width: 5, height: 5)
-            Text(status.capitalized)
+            Text(status == "success" ? String(localized: "Completed") : (status == "running" ? String(localized: "Running") : String(localized: "Failed")))
                 .font(.system(size: 9, weight: .bold))
                 .foregroundColor(status == "success" ? Color.green : (status == "running" ? Color.orange : Color.red))
         }

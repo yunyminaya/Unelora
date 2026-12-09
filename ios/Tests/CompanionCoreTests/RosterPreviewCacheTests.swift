@@ -40,14 +40,14 @@ final class RosterPreviewCacheTests: XCTestCase {
         state.messages["t2"] = [text("c", "Hello")]
         let cache = RosterPreviewCache()
 
-        XCTAssertEqual(cache.preview(forThread: "t1", in: state, detail: .full), "shell")
+        XCTAssertEqual(cache.preview(forThread: "t1", in: state, detail: .full), "Run a command")
         XCTAssertEqual(cache.preview(forThread: "t2", in: state, detail: .full), "Hello")
         XCTAssertEqual(cache.folds, 2)
 
         // Another thread moving, or a streaming reply, is not this thread changing.
         state.messages["t2"]?.append(text("d", "Again"))
         state.streaming["t1"] = "typing…"
-        XCTAssertEqual(cache.preview(forThread: "t1", in: state, detail: .full), "shell")
+        XCTAssertEqual(cache.preview(forThread: "t1", in: state, detail: .full), "Run a command")
         XCTAssertEqual(cache.folds, 2)
         XCTAssertEqual(cache.preview(forThread: "t2", in: state, detail: .full), "Again")
         XCTAssertEqual(cache.folds, 3)
@@ -85,9 +85,9 @@ final class RosterPreviewCacheTests: XCTestCase {
         state.messages["t1"] = [text("a", "Deployed to staging"), activity("b", "shell")]
         let cache = RosterPreviewCache()
 
-        XCTAssertEqual(cache.preview(forThread: "t1", in: state, detail: .full), "shell")
+        XCTAssertEqual(cache.preview(forThread: "t1", in: state, detail: .full), "Run a command")
         XCTAssertEqual(cache.preview(forThread: "t1", in: state, detail: .hidden), "Deployed to staging")
-        XCTAssertEqual(cache.preview(forThread: "t1", in: state, detail: .full), "shell")
+        XCTAssertEqual(cache.preview(forThread: "t1", in: state, detail: .full), "Run a command")
         XCTAssertEqual(cache.folds, 3)
     }
 

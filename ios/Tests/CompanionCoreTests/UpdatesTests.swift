@@ -70,8 +70,8 @@ final class UpdatesTests: XCTestCase {
 
     func testWorkingLineFallsBackToTheLastToolNameThenWorkingDots() throws {
         let updates = try hydrated.updates(detail: .full)
-        XCTAssertEqual(updates.first { $0.chat.threadId == "t-busy" }?.line, "Read")
-        XCTAssertEqual(updates.first { $0.chat.threadId == "r-busy" }?.line, "Bash")
+        XCTAssertEqual(updates.first { $0.chat.threadId == "t-busy" }?.line, "Read a file")
+        XCTAssertEqual(updates.first { $0.chat.threadId == "r-busy" }?.line, "Run a command")
 
         var state = try hydrated
         state.messages["t-busy"] = [Message(id: "busy-plain", role: .bot, kind: .text, at: 7)]
@@ -150,7 +150,7 @@ final class UpdatesTests: XCTestCase {
 
         var activity = Message(id: "review-activity", role: .bot, kind: .activity, at: 5)
         activity.tool = ToolActivity(name: "WebSearch")
-        XCTAssertEqual(try reviewLine(endingWith: activity), "WebSearch")
+        XCTAssertEqual(try reviewLine(endingWith: activity), "Search the web")
 
         let screen = Message(id: "review-screen", role: .bot, kind: .screen, at: 6)
         XCTAssertEqual(try reviewLine(endingWith: screen), "Screenshot")
@@ -195,7 +195,7 @@ final class UpdatesTests: XCTestCase {
     /// surfaces too; a status notice still says what the bot is doing.
     func testHiddenActivityKeepsToolStepsOffTheUpdateLines() throws {
         var state = try hydrated
-        XCTAssertEqual(state.updates(detail: .full).first { $0.chat.threadId == "t-busy" }?.line, "Read")
+        XCTAssertEqual(state.updates(detail: .full).first { $0.chat.threadId == "t-busy" }?.line, "Read a file")
         XCTAssertEqual(state.updates(detail: .hidden).first { $0.chat.threadId == "t-busy" }?.line, "Working…")
         XCTAssertEqual(state.updates(detail: .hidden).first { $0.chat.threadId == "r-busy" }?.line, "Working…")
 

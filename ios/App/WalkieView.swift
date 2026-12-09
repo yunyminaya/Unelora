@@ -55,6 +55,7 @@ struct WalkieView: View {
         }
         .onAppear {
             walkie.speaksReplies = speakReplies
+            walkie.voiceClient = session.liveRelayClient
             session.holdsForFreeCall = true
             if target == nil { targetId = session.state.walkieRoster.first?.bot.id ?? "" }
             Task { await walkie.warmIfAuthorized() }

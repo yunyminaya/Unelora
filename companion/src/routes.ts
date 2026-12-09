@@ -279,6 +279,9 @@ const ALLOWED: ReadonlyArray<{ method: string; path: RegExp }> = [
   { method: "POST", path: /^\/api\/bots\/[\w-]+\/secret-cards\/[\w-]+\/(?:resume|dismiss)$/ },
   // Nothing secret crosses this route, only "done" or "cancel".
   { method: "POST", path: /^\/api\/bots\/[\w-]+\/sign-in-cards\/[\w-]+\/(?:done|cancel)$/ },
+  // A burst card's task list and its Run, Cancel and Retry; the server checks who may press them.
+  { method: "GET", path: /^\/api\/bursts\/[\w-]+$/ },
+  { method: "POST", path: /^\/api\/bursts\/[\w-]+\/(?:run|cancel|retry)$/ },
 ];
 
 /** Sent by the companion itself, never a device: not in ALLOWED, so a phone is

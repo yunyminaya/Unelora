@@ -88,6 +88,9 @@ final class WalkieController: ObservableObject {
     private var silenceTimer: Task<Void, Never>?
     private let liveSynth = AVSpeechSynthesizer()
     private var spanishCallVoice: AVSpeechSynthesisVoice?
+    /// The computer's natural voice instead of this phone's: off unless chosen, because each sentence made there
+    /// took 3 to 25 seconds on a small server, which left long silences in the call.
+    private var computerVoice = false
     private var liveChain: Task<Void, Never>?
     private var sentences: [(text: String, language: String)] = []
     private var prepared: (text: String, language: String, audio: AsyncStream<AVAudioPCMBuffer>, fetch: Task<Void, Never>)?
@@ -128,6 +131,8 @@ final class WalkieController: ObservableObject {
 
     private var pending: Pending?
     private var replyVoice: String?
+    /// The server whose ElevenLabs key reads replies aloud; the phone's own key only without one.
+    var voiceClient: CompanionClient?
     private var speaking: Task<Void, Never>?
     private var deviceWaiter: CheckedContinuation<Void, Never>?
 
@@ -213,7 +218,7 @@ final class WalkieController: ObservableObject {
             return fail(String(localized: "Speech recognition isn't available for this language."))
         }
         do {
-            try await mic.warm()
+            try await mic.warm(echoCancelling: handsFree)
         } catch {
             return fail(String(localized: "Couldn't start the microphone."))
         }
@@ -258,11 +263,11 @@ final class WalkieController: ObservableObject {
         heard = ""
         phase = .listening
         Haptics.impact(.medium)
-        if ready, mic.isRunning {
+        if ready, mic.isRunning, mic.echoCancelling == handsFree {
             startRecognition()
         } else if ready {
             Task {
-                try? await mic.warm()
+                try? await mic.warm(echoCancelling: handsFree)
                 log.info("free call: microphone restarted, running \(self.mic.isRunning, privacy: .public)")
                 if phase == .listening { startRecognition() }
             }
@@ -583,7 +588,8 @@ final class WalkieController: ObservableObject {
                 $0.language.hasPrefix("es-") && $0.name.components(separatedBy: " (").first == name
             }.max { $0.quality.rawValue < $1.quality.rawValue }
         }
-        if language != "es" || spanishCallVoice == nil {
+        computerVoice = UserDefaults.standard.bool(forKey: Self.computerVoiceKey)
+        if computerVoice && (language != "es" || spanishCallVoice == nil) {
             Task {
                 try? await client?.warmNaturalVoice(language: language)
                 await self.loadFillers(language: language)
@@ -593,6 +599,8 @@ final class WalkieController: ObservableObject {
         if phase == .review { discard() }
         listenHandsFree()
     }
+
+    static let computerVoiceKey = "freeCall.computerVoice"
 
     private static let fillerLines = [
         "es": ["Mmm, déjame ver.", "A ver, un momento."],
@@ -614,10 +622,13 @@ final class WalkieController: ObservableObject {
     private func sayFillerIfSlow() {
         fillerTimer?.cancel()
         let language = Locale.preferredLanguages.first?.hasPrefix("es") == true ? "es" : "en"
-        guard language != "es" || spanishCallVoice == nil else { return }
         fillerTimer = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(1_200))
             guard let self, !Task.isCancelled, self.handsFree, self.phase == .waiting, self.liveQueued == 0 else { return }
+            guard self.computerVoice, language != "es" || self.spanishCallVoice == nil else {
+                if let line = Self.fillerLines[language]?.randomElement() { await self.deviceSay(line, language: language) }
+                return
+            }
             if let filler = self.fillers[language]?.randomElement() {
                 self.mic.play(filler)
             } else {
@@ -720,7 +731,7 @@ final class WalkieController: ObservableObject {
     private func prepareSentence() {
         guard prepared == nil, !sentences.isEmpty else { return }
         let sentence = sentences.removeFirst()
-        let client = sentence.language == "es" && spanishCallVoice != nil ? nil : handsFreeTalk?.session.liveRelayClient
+        let client = !computerVoice || (sentence.language == "es" && spanishCallVoice != nil) ? nil : handsFreeTalk?.session.liveRelayClient
         let (audio, continuation) = AsyncStream.makeStream(of: AVAudioPCMBuffer.self)
         let fetch = Task.detached {
             defer { continuation.finish() }
@@ -1067,7 +1078,14 @@ final class WalkieController: ObservableObject {
     private func play(_ parts: [String], agentVoice: String?) async {
         // Hands-free is the free call: always the phone's own voice.
         if handsFree { return await deviceSpeak(parts) }
-        guard let key = WalkieVoiceKey.read() else {
+        let server = voiceClient
+        let key = WalkieVoiceKey.read()
+        let speech: @Sendable (String, String) async throws -> Data
+        if let server {
+            speech = { text, voice in try await server.speech(text: text, voiceId: voice) }
+        } else if let key {
+            speech = { text, voice in try await ElevenLabs.speech(text: text, voiceId: voice, key: key) }
+        } else {
             note = String(localized: "Add your ElevenLabs key with the voice button at the top. Using the phone's voice for now.")
             return await deviceSpeak(parts.joined(separator: " "))
         }
@@ -1084,7 +1102,7 @@ final class WalkieController: ObservableObject {
         var failure: Error?
         for candidate in candidates {
             do {
-                audio = try await ElevenLabs.speech(text: parts[0], voiceId: candidate, key: key)
+                audio = try await speech(parts[0], candidate)
                 voice = candidate
                 break
             } catch {
@@ -1103,7 +1121,16 @@ final class WalkieController: ObservableObject {
             if index + 1 < parts.count {
                 let upcoming = parts[index + 1]
                 let settled = voice
-                next = Task { try await ElevenLabs.speech(text: upcoming, voiceId: settled, key: key) }
+                next = Task {
+                    do {
+                        return try await speech(upcoming, settled)
+                    } catch {
+                        // One retry before the phone's own voice takes over, so a reply does not switch voices halfway.
+                        if let status = (error as? ElevenLabs.Failure)?.status, [401, 402, 403].contains(status) { throw error }
+                        try await Task.sleep(for: .milliseconds(400))
+                        return try await speech(upcoming, settled)
+                    }
+                }
             }
             do {
                 try await player.play(current)

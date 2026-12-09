@@ -164,6 +164,9 @@ targets:
         NSHealthShareUsageDescription: >-
           Unelora reads your heart, oxygen, breathing, sleep, steps and
           workouts only when you turn on Senses, so your bot can help you.
+        NSHealthUpdateUsageDescription: >-
+          Unelora never writes to Health; it only reads what Senses shows
+          your bot, and only when you turn Senses on.
         NSLocationWhenInUseUsageDescription: >-
           Unelora shares where you are with your bot only when you turn on
           Senses, for directions, nearby help and emergencies.

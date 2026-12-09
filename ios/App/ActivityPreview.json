@@ -1,0 +1,529 @@
+{
+ "bots": [
+  {
+   "id": "preview-ada",
+   "threadId": "preview-mail",
+   "name": "Ada",
+   "title": "Asistente personal",
+   "description": "Activity fixture",
+   "notifications": false,
+   "color": "blue",
+   "unread": false,
+   "busy": false,
+   "modelSelection": {
+    "instanceId": "preview",
+    "model": "preview"
+   },
+   "createdAt": 1789088400000,
+   "tasks": [
+    {
+     "threadId": "preview-mail",
+     "title": "Correo de hoy",
+     "createdAt": 1789088400000
+    }
+   ],
+   "activeLeafId": "widget2",
+   "messages": [
+    {
+     "id": "ask",
+     "role": "user",
+     "kind": "text",
+     "text": "Revisa mi correo de hoy y dime qué es urgente.",
+     "at": 1789088400000
+    },
+    {
+     "id": "s0",
+     "role": "bot",
+     "kind": "activity",
+     "turnId": "t1",
+     "tool": {
+      "name": "execute",
+      "ok": true
+     },
+     "at": 1789088404000,
+     "parentId": "ask"
+    },
+    {
+     "id": "s1",
+     "role": "bot",
+     "kind": "activity",
+     "turnId": "t1",
+     "tool": {
+      "name": "mcp__composio__GMAIL_FETCH_EMAILS",
+      "ok": true
+     },
+     "at": 1789088408000,
+     "parentId": "s0"
+    },
+    {
+     "id": "s2",
+     "role": "bot",
+     "kind": "activity",
+     "turnId": "t1",
+     "tool": {
+      "name": "mcp__composio__GMAIL_FETCH_EMAILS",
+      "ok": true
+     },
+     "at": 1789088412000,
+     "parentId": "s1"
+    },
+    {
+     "id": "s3",
+     "role": "bot",
+     "kind": "activity",
+     "turnId": "t1",
+     "tool": {
+      "name": "web_search",
+      "ok": true
+     },
+     "at": 1789088416000,
+     "parentId": "s2"
+    },
+    {
+     "id": "s4",
+     "role": "bot",
+     "kind": "activity",
+     "turnId": "t1",
+     "tool": {
+      "name": "Read",
+      "ok": true
+     },
+     "at": 1789088420000,
+     "parentId": "s3"
+    },
+    {
+     "id": "s5",
+     "role": "bot",
+     "kind": "activity",
+     "turnId": "t1",
+     "tool": {
+      "name": "ToolSearch",
+      "ok": true
+     },
+     "at": 1789088424000,
+     "parentId": "s4"
+    },
+    {
+     "id": "note",
+     "role": "bot",
+     "kind": "text",
+     "turnId": "t1",
+     "text": "Encontré 14 correos nuevos; reviso los que piden respuesta.",
+     "at": 1789088428000,
+     "parentId": "s5"
+    },
+    {
+     "id": "s9",
+     "role": "bot",
+     "kind": "activity",
+     "turnId": "t1",
+     "tool": {
+      "name": "mcp__agents__session_search",
+      "ok": true
+     },
+     "at": 1789088432000,
+     "parentId": "note"
+    },
+    {
+     "id": "s10",
+     "role": "bot",
+     "kind": "activity",
+     "turnId": "t1",
+     "tool": {
+      "name": "mcp__playwright__browser_click",
+      "ok": true
+     },
+     "at": 1789088436000,
+     "parentId": "s9"
+    },
+    {
+     "id": "answer",
+     "role": "bot",
+     "kind": "text",
+     "turnId": "t1",
+     "turnTerminal": true,
+     "turnSucceeded": true,
+     "text": "Hay 2 urgentes: la factura de la luz vence mañana y Ana pide confirmar la reunión del jueves.",
+     "at": 1789088440000,
+     "parentId": "s10"
+    },
+    {
+     "id": "ask2",
+     "role": "user",
+     "kind": "text",
+     "text": "Manda un SMS a Ana y revisa mi saldo de ElevenLabs.",
+     "at": 1789088445000,
+     "parentId": "answer"
+    },
+    {
+     "id": "conn1",
+     "role": "bot",
+     "kind": "connector",
+     "text": "Conecta Twilio para continuar.",
+     "connector": {
+      "slug": "twilio",
+      "label": "Twilio",
+      "description": "Envía SMS y hace llamadas desde tu número.",
+      "status": "connected",
+      "resumeKey": "k1",
+      "resumed": true
+     },
+     "at": 1789088450000,
+     "parentId": "ask2"
+    },
+    {
+     "id": "conn2",
+     "role": "bot",
+     "kind": "connector",
+     "text": "Conecta Gmail para continuar.",
+     "connector": {
+      "slug": "gmail",
+      "label": "Gmail",
+      "description": "Lee y envía correos desde tu cuenta.",
+      "status": "requested",
+      "resumeKey": "k2"
+     },
+     "at": 1789088455000,
+     "parentId": "conn1"
+    },
+    {
+     "id": "sign1",
+     "role": "bot",
+     "kind": "signin",
+     "text": "Inicia sesión en ElevenLabs.",
+     "signIn": {
+      "url": "https://elevenlabs.io/app/sign-in",
+      "site": "elevenlabs.io",
+      "place": "browser",
+      "instruction": "Inicia sesión en ElevenLabs para que pueda revisar el saldo de tu cuenta."
+     },
+     "at": 1789088460000,
+     "parentId": "conn2"
+    },
+    {
+     "id": "sign2",
+     "role": "bot",
+     "kind": "signin",
+     "text": "Listo.",
+     "signIn": {
+      "url": "https://x.com",
+      "site": "x.com",
+      "place": "browser",
+      "done": true,
+      "resumed": true
+     },
+     "at": 1789088465000,
+     "parentId": "sign1"
+    },
+    {
+     "id": "call1",
+     "role": "bot",
+     "kind": "call",
+     "text": "Call with Ada · 4:33",
+     "call": {
+      "callId": "c1",
+      "seconds": 273,
+      "endReason": "hung-up"
+     },
+     "at": 1789088470000,
+     "parentId": "sign2"
+    },
+    {
+     "id": "widget1",
+     "role": "bot",
+     "kind": "widget",
+     "text": "**Tu resumen**",
+     "widget": {
+      "v": 1,
+      "root": {
+       "type": "Card",
+       "id": "n1",
+       "title": "Tu resumen",
+       "caption": "lunes, 7 de diciembre",
+       "children": [
+        {
+         "type": "Caption",
+         "id": "n2",
+         "value": "Estoy pendiente de tu calendario y de tu correo, y dejo aquí lo que te necesita."
+        },
+        {
+         "type": "Title",
+         "id": "n3",
+         "value": "Te necesita",
+         "size": "sm"
+        },
+        {
+         "type": "Text",
+         "id": "n4",
+         "value": "Nada te necesita ahora mismo."
+        },
+        {
+         "type": "Title",
+         "id": "n5",
+         "value": "Rutinas",
+         "size": "sm"
+        },
+        {
+         "type": "Row",
+         "id": "n6",
+         "gap": 12,
+         "align": "center",
+         "children": [
+          {
+           "type": "Col",
+           "id": "n7",
+           "flex": 1,
+           "children": [
+            {
+             "type": "Text",
+             "id": "n8",
+             "value": "Avisarme solo cuando llamen",
+             "weight": "medium"
+            },
+            {
+             "type": "Caption",
+             "id": "n9",
+             "value": "Nada nuevo"
+            }
+           ]
+          },
+          {
+           "type": "Button",
+           "id": "n10",
+           "label": "Abrir",
+           "style": "secondary",
+           "onClickAction": {
+            "type": "open_thread",
+            "payload": {
+             "botId": "preview-ada",
+             "threadId": "preview-mail"
+            }
+           }
+          }
+         ]
+        }
+       ]
+      }
+     },
+     "at": 1789088475000,
+     "parentId": "call1"
+    },
+    {
+     "id": "stop1",
+     "role": "bot",
+     "kind": "activity",
+     "tool": {
+      "name": "stopped: You stopped this.",
+      "ok": false
+     },
+     "at": 1789088480000,
+     "parentId": "widget1"
+    },
+    {
+     "id": "hand1",
+     "role": "bot",
+     "kind": "activity",
+     "tool": {
+      "name": "Sent to Mochi",
+      "ok": true
+     },
+     "threadRef": {
+      "botId": "preview-mochi",
+      "threadId": "t-mochi",
+      "title": "Factura de la luz"
+     },
+     "handoff": {
+      "id": "h1",
+      "state": "waiting",
+      "waitingOn": {
+       "kind": "person"
+      },
+      "at": 1
+     },
+     "doneWhen": "la factura está pagada y hay recibo",
+     "at": 1789088485000,
+     "parentId": "stop1"
+    },
+    {
+     "id": "goal1",
+     "role": "bot",
+     "kind": "goal.run",
+     "text": "Objetivo",
+     "goalRun": {
+      "runId": "g1",
+      "goal": "Preparar el informe semanal de ventas",
+      "status": "working",
+      "coordinatorBotId": "preview-ada",
+      "coordinatorName": "Ada",
+      "turnCount": 2,
+      "maxTurns": 8,
+      "detail": "Reuniendo las cifras de cada tienda.",
+      "startedAt": 1
+     },
+     "at": 1789088490000,
+     "parentId": "hand1"
+    },
+    {
+     "id": "burst1",
+     "role": "bot",
+     "kind": "burst",
+     "text": "Ráfaga",
+     "burst": {
+      "version": 1,
+      "burstId": "b1",
+      "botId": "preview-ada",
+      "task": "Resumir 24 reseñas de clientes",
+      "phase": "preview",
+      "total": 24,
+      "requested": 24,
+      "parallel": 6,
+      "modelName": "Sonnet",
+      "estimateMinutes": 4,
+      "counts": {
+       "queued": 24,
+       "running": 0,
+       "done": 0,
+       "failed": 0,
+       "cancelled": 0
+      },
+      "sample": [
+       "Reseña de Ana",
+       "Reseña de Luis",
+       "Reseña de Marta"
+      ]
+     },
+     "at": 1789088495000,
+     "parentId": "goal1"
+    },
+    {
+     "id": "burst2",
+     "role": "bot",
+     "kind": "burst",
+     "text": "Ráfaga",
+     "burst": {
+      "version": 1,
+      "burstId": "b2",
+      "botId": "preview-ada",
+      "task": "Traducir el catálogo",
+      "phase": "running",
+      "total": 10,
+      "requested": 10,
+      "parallel": 5,
+      "modelName": "Sonnet",
+      "estimateMinutes": 3,
+      "counts": {
+       "queued": 3,
+       "running": 5,
+       "done": 2,
+       "failed": 0,
+       "cancelled": 0
+      },
+      "sample": []
+     },
+     "at": 1789088500000,
+     "parentId": "burst1"
+    },
+    {
+     "id": "app1",
+     "role": "bot",
+     "kind": "app",
+     "text": "Calculadora de presupuesto",
+     "app": {
+      "v": 1,
+      "source": "bot",
+      "title": "Calculadora de presupuesto",
+      "doc": "abc",
+      "rev": 0,
+      "bytes": 900,
+      "border": true,
+      "network": {
+       "connect": [],
+       "resources": []
+      }
+     },
+     "at": 1789088505000,
+     "parentId": "burst2"
+    },
+    {
+     "id": "widget2",
+     "role": "bot",
+     "kind": "widget",
+     "text": "Reservar mesa",
+     "widget": {
+      "v": 1,
+      "rev": 0,
+      "root": {
+       "type": "Card",
+       "id": "n1",
+       "title": "Reservar mesa",
+       "caption": "Elige día y hora",
+       "confirm": {
+        "label": "Reservar",
+        "action": {
+         "type": "book"
+        }
+       },
+       "cancel": {
+        "label": "Ahora no",
+        "action": {
+         "type": "cancel"
+        }
+       },
+       "children": [
+        {
+         "type": "Label",
+         "id": "n2",
+         "value": "Personas"
+        },
+        {
+         "type": "Select",
+         "id": "n3",
+         "name": "people",
+         "placeholder": "Personas",
+         "options": [
+          {
+           "label": "2",
+           "value": "2"
+          },
+          {
+           "label": "4",
+           "value": "4"
+          },
+          {
+           "label": "6",
+           "value": "6"
+          }
+         ],
+         "defaultValue": "2"
+        },
+        {
+         "type": "DatePicker",
+         "id": "n4",
+         "name": "day",
+         "placeholder": "Día",
+         "defaultValue": "2026-12-12"
+        },
+        {
+         "type": "TimePicker",
+         "id": "n5",
+         "name": "time",
+         "placeholder": "Hora",
+         "defaultValue": "20:30"
+        },
+        {
+         "type": "Checkbox",
+         "id": "n6",
+         "name": "terrace",
+         "label": "En la terraza"
+        }
+       ]
+      }
+     },
+     "at": 1789088510000,
+     "parentId": "app1"
+    }
+   ]
+  }
+ ],
+ "groups": []
+}

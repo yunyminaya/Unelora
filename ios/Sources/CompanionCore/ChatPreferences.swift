@@ -107,10 +107,10 @@ public struct AssistantTurnFold: Hashable, Sendable {
     public let elapsed: Double
 
     public var label: String {
-        guard elapsed >= 1_000 else { return "Worked" }
+        guard elapsed >= 1_000 else { return String(localized: "Worked", bundle: .main) }
         let seconds = Int(elapsed / 1_000)
         let duration = seconds < 60 ? "\(seconds)s" : "\(seconds / 60)m \(String(format: "%02d", seconds % 60))s"
-        return "Worked for \(duration)"
+        return String(localized: "Worked for \(duration)", bundle: .main)
     }
 }
 
@@ -197,7 +197,9 @@ func previewText(of message: Message) -> String {
     case .digest: return ""
     case .compaction: return message.compaction?.chipText ?? message.text ?? ""
     case .routineRun: return message.routineRun?.previewLine ?? message.text ?? ""
-    case .unknown: return message.text ?? ""
+    case .connector: return message.connector?.label ?? message.text ?? ""
+    case .signin: return message.text ?? message.signIn?.site ?? ""
+    case .call, .widget, .app, .goalRun, .burst, .unknown: return message.text ?? ""
     }
 }
 
@@ -229,8 +231,22 @@ public func isFailedTurn(_ message: Message) -> Bool {
 }
 
 extension ToolActivity {
-    /// What the chip and the roster say: a failed turn's cause, or the step.
-    public var label: String { failedTurnCause(name) ?? name }
+    /// What the chip and the roster say: a failed turn's cause, or the step in words.
+    public var label: String { failedTurnCause(name) ?? toolStepLabel(self) }
+}
+
+/// The receipts desktop's ChatView still draws with tool calls off: a
+/// compaction, a teammate's reply or hand-off row, a status line
+/// (notice, recovery, stopped) and a failed turn.
+public func desktopShowsWithoutToolCalls(_ message: Message) -> Bool {
+    switch message.kind {
+    case .compaction: return true
+    case .activity:
+        if message.threadRef != nil || message.comm != nil || isFailedTurn(message) { return true }
+        let name = message.tool?.name ?? ""
+        return name.hasPrefix("notice:") || name.hasPrefix("recovery:") || name.hasPrefix("stopped:")
+    default: return false
+    }
 }
 
 public func isActivityReceipt(_ message: Message) -> Bool {
@@ -279,7 +295,9 @@ public func liveNarration(_ messages: [Message], busy: Bool, detail: ActivityDet
 /// A digest is a row of its own, drawn as a chip: never folded into a run
 /// of the tool chips it summarises, never counted as one of their steps,
 /// and gone with them when activity is hidden.
-public func transcriptRows(_ messages: [Message], detail: ActivityDetail) -> [TranscriptRow] {
+/// `foldsNarration` is desktop's room rule: a room shows a member's answer and
+/// folds its working notes; a conversation with one bot keeps them in view.
+public func transcriptRows(_ messages: [Message], detail: ActivityDetail, foldsNarration: Bool = true) -> [TranscriptRow] {
     // Fold only explicitly completed turns; never guess that the last reply
     // is final on an older server or while the bot is still working.
     var narration: [String: [Message]] = [:]
@@ -289,7 +307,7 @@ public func transcriptRows(_ messages: [Message], detail: ActivityDetail) -> [Tr
     var hiddenIDs = Set<String>()
     for message in messages {
         if message.role == .user { lastUserAt = message.at }
-        guard message.role == .bot, message.kind == .text,
+        guard foldsNarration, message.role == .bot, message.kind == .text,
               let turnID = message.turnId, !turnID.isEmpty else { continue }
         if message.turnTerminal == true {
             guard let items = narration.removeValue(forKey: turnID), !items.isEmpty else { continue }
@@ -325,7 +343,7 @@ public func transcriptRows(_ messages: [Message], detail: ActivityDetail) -> [Tr
         }
         if hiddenIDs.contains(message.id) { continue }
         if detail != .full, message.card?.leavesTranscriptWhenSettled == true { continue }
-        if detail == .hidden && isActivityReceipt(message) && !isStatusNotice(message) && !isFailedTurn(message) { continue }
+        if detail == .hidden && isActivityReceipt(message) && !desktopShowsWithoutToolCalls(message) { continue }
         // A turn that touched nothing leaves a digest with nothing to show;
         // an empty row would still cost the transcript a gap.
         if message.kind == .digest && DigestSummary(text: message.text ?? "").isEmpty { continue }

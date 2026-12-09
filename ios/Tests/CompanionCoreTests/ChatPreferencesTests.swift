@@ -56,15 +56,15 @@ final class ChatPreferencesTests: XCTestCase {
         XCTAssertTrue(isFailedTurn(failedTurn))
         XCTAssertFalse(isFailedTurn(activity("b", ok: false)))
         XCTAssertEqual(failedTurn.tool?.label, "Not logged in · Please run /login")
-        XCTAssertEqual(activity("b").tool?.label, "run")
+        XCTAssertEqual(activity("b").tool?.label, "Run")
     }
 
-    // The digest and compaction receipts are the harness talking about the
-    // tool calls: hidden with them, but never folded into a run of them.
+    // As desktop with tool calls off: the digest goes with the steps, the
+    // compaction stays.
 
-    func testHiddenDropsDigestAndCompactionReceiptsToo() {
+    func testHiddenDropsDigestButKeepsCompaction() {
         let messages = [text("a"), activity("b"), digest("c"), text("d"), compaction("e")]
-        XCTAssertEqual(transcriptRows(messages, detail: .hidden).map(\.id), ["a", "d"])
+        XCTAssertEqual(transcriptRows(messages, detail: .hidden).map(\.id), ["a", "d", "e"])
     }
 
     func testReducedKeepsACompactionAsItsOwnRowAndBreaksTheRun() {

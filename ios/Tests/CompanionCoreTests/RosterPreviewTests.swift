@@ -93,7 +93,7 @@ final class RosterPreviewTests: XCTestCase {
 
     func testReducedLeavesALoneActivityAsItsToolName() {
         let messages = [text("a", "hi"), activity("b", "shell")]
-        XCTAssertEqual(rosterPreview(messages, detail: .reduced), "shell")
+        XCTAssertEqual(rosterPreview(messages, detail: .reduced), "Run a command")
     }
 
     func testAFailedTurnPreviewsAsItsCauseAtEveryLevel() {
@@ -106,7 +106,7 @@ final class RosterPreviewTests: XCTestCase {
 
     func testReducedStillShowsAFailureRatherThanFoldingIt() {
         let messages = [activity("a", "shell"), activity("b", "deploy", ok: false)]
-        XCTAssertEqual(rosterPreview(messages, detail: .reduced), "deploy")
+        XCTAssertEqual(rosterPreview(messages, detail: .reduced), "Deploy")
     }
 
     // MARK: - Everything else is untouched by the setting

@@ -1,12 +1,21 @@
 import Foundation
 
-/// What the iPhone shows the Apple Watch. No address, token or transcript ever crosses.
+/// What the iPhone shows the Apple Watch. No address or token ever crosses;
+/// of each conversation only its last few lines, in short form.
 struct WatchSnapshot: Codable, Equatable {
+    struct Line: Codable, Equatable, Identifiable {
+        let id: String
+        let mine: Bool
+        let icon: String?
+        let text: String
+    }
+
     struct Agent: Codable, Equatable, Identifiable {
         let id: String
         let name: String
         let color: String
         let working: Bool
+        var lines: [Line] = []
     }
 
     struct Ask: Codable, Equatable, Identifiable {

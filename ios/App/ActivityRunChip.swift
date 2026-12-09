@@ -20,7 +20,7 @@ struct ActivityRunChip: View {
     private var running: Bool { items.contains { $0.tool?.ok == nil } }
 
     private var summary: String {
-        running ? "Running \(items.count) steps" : "Ran \(items.count) steps"
+        describeRun(items.compactMap(\.tool))
     }
 
     private var isDark: Bool { colorScheme == .dark }

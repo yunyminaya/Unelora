@@ -211,11 +211,12 @@ struct ChatView: View {
         let detail = detail
         let key = TranscriptMemo.Key(threadId: threadId, busy: busy, detail: detail)
         if let reused = snapshotMemo.snapshot(for: key, messages: messages, all: all) { return reused }
-        let live = liveNarration(messages, busy: busy, detail: detail)
+        let isRoom: Bool = if case .room = chat { true } else { false }
+        let live = isRoom ? liveNarration(messages, busy: busy, detail: detail) : .none
         let shown = live.hiddenIds.isEmpty ? messages : messages.filter { !live.hiddenIds.contains($0.id) }
         let snapshot = TranscriptSnapshot(
             messages: messages,
-            rows: transcriptRows(shown, detail: detail),
+            rows: transcriptRows(shown, detail: detail, foldsNarration: isRoom),
             versions: session.state.userMessageVersions(inThread: threadId),
             live: live,
             hasPendingApproval: messages.contains { $0.card?.isPending == true }
@@ -2829,14 +2830,31 @@ struct MessageRow: View, Equatable {
                 bubble(presentation)
             }
         case .activity:
+            if let words = message.tool.flatMap({ stoppedTurnWords(toolName: $0.name, stoppedBy: message.stoppedBy) }) {
+                Text(words)
+                    .font(.system(size: 13))
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
             ActivityChip(
                 tool: message.tool, threadRef: message.threadRef, openThread: actions.openThread,
                 outputIsProse: message.isTeammateReport
             )
             // A turn that failed because Claude Code is too old for the
             // model: offer to run the updater for the engine this thread uses.
+            if let handoff = message.handoff {
+                HandoffStatusChipView(line: handoff).padding(.leading, 4)
+            }
+            if let doneWhen = message.doneWhen?.trimmingCharacters(in: .whitespacesAndNewlines), !doneWhen.isEmpty {
+                Text(String(localized: "Done when: \(doneWhen)"))
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .padding(.leading, 4)
+            }
             if message.tool?.claudeUpdate == true, let instanceId = context.claudeInstanceId {
                 ClaudeUpdateCard(instanceId: instanceId, tint: RobotPalette.color(context.color), actions: actions)
+            }
             }
         case .compaction:
             ReceiptChip(icon: "square.3.layers.3d", label: message.compaction?.chipText ?? message.text ?? "") {
@@ -2865,6 +2883,48 @@ struct MessageRow: View, Equatable {
             } else if let text = message.text, !text.isEmpty {
                 // A computer that sent the kind without its card: the text
                 // is written for exactly this reader.
+                bubble(presentation)
+            }
+        case .connector:
+            if let connector = message.connector {
+                ConnectorCardView(message: message, connector: connector, context: context, actions: actions)
+            } else if let text = message.text, !text.isEmpty {
+                bubble(presentation)
+            }
+        case .signin:
+            if let card = message.signIn {
+                SignInCardView(message: message, card: card, context: context, actions: actions)
+            } else if let text = message.text, !text.isEmpty {
+                bubble(presentation)
+            }
+        case .call:
+            if let call = message.call {
+                CallRecordView(call: call, botName: message.from?.name ?? context.name)
+            } else if let text = message.text, !text.isEmpty {
+                bubble(presentation)
+            }
+        case .widget:
+            if let widget = message.widget {
+                WidgetCardView(message: message, payload: widget, botId: context.botId, isRoom: !context.isBot, actions: actions)
+            } else if let text = message.text, !text.isEmpty {
+                bubble(presentation)
+            }
+        case .goalRun:
+            if let run = message.goalRun {
+                GoalRunCardView(run: run, solo: context.isBot)
+            } else if let text = message.text, !text.isEmpty {
+                bubble(presentation)
+            }
+        case .burst:
+            if let card = message.burst {
+                BurstCardView(card: card, botId: context.botId, actions: actions)
+            } else if let text = message.text, !text.isEmpty {
+                bubble(presentation)
+            }
+        case .app:
+            if let app = message.app {
+                AppCardView(message: message, app: app, actions: actions)
+            } else if let text = message.text, !text.isEmpty {
                 bubble(presentation)
             }
         case .unknown:
