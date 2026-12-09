@@ -1,0 +1,24 @@
+{
+  "id": "trading-lab",
+  "name": "Trading Lab",
+  "version": "1.0.0",
+  "description": "Search for a trading strategy that works: research, backtests with costs, walk-forward tests and paper trading before any real money.",
+  "defaultEnabled": true,
+  "triggerTerms": [
+    "stock market",
+    "trading strategy",
+    "backtest",
+    "paper trading",
+    "day trading",
+    "crypto trading",
+    "forex",
+    "bolsa de valores",
+    "estrategia de trading",
+    "invertir en la bolsa",
+    "acciones",
+    "criptomonedas",
+    "ganar dinero en la bolsa",
+    "multiplicar mi dinero"
+  ],
+  "requiredCapabilities": []
+}
