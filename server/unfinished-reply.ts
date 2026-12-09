@@ -61,6 +61,11 @@ export class KeepGoing {
     else this.#stepsLeft.delete(threadId);
   }
 
+  /** The send now going out follows a turn that used no tool: the bot is stuck, so its next turn thinks harder. */
+  stuck(threadId: string): boolean {
+    return (this.#stalled.get(threadId) ?? 0) > 0;
+  }
+
   reset(threadId: string): void {
     this.#inARow.delete(threadId);
     this.#stalled.delete(threadId);

@@ -63,6 +63,20 @@ describe("KeepGoing", () => {
     expect([1, 2, 3, 4].map(() => keepGoing.note("t1", unfinished))).toEqual([KEEP_GOING_NOTE, KEEP_GOING_NOTE, KEEP_GOING_NOTE, undefined]);
   });
 
+  it("marks a bot that came back without working as stuck, until it works or finishes", () => {
+    const keepGoing = new KeepGoing();
+    keepGoing.sawTool("t1", "Bash", { command: "ls" });
+    keepGoing.note("t1", "Voy a revisar los archivos.");
+    expect(keepGoing.stuck("t1")).toBe(false);
+    keepGoing.note("t1", "Voy a revisar los archivos.");
+    expect(keepGoing.stuck("t1")).toBe(true);
+    keepGoing.sawTool("t1", "Bash", { command: "cat a" });
+    keepGoing.note("t1", "Voy a revisar los archivos.");
+    expect(keepGoing.stuck("t1")).toBe(false);
+    keepGoing.note("t1", "Listo.");
+    expect(keepGoing.stuck("t1")).toBe(false);
+  });
+
   it("sends a turn that used tools and ended with no visible answer back to finish and answer, and lets a quiet turn without tools end", () => {
     const keepGoing = new KeepGoing();
     expect(keepGoing.note("t1", "")).toBeUndefined();
