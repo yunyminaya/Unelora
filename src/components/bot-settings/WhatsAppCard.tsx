@@ -6,7 +6,7 @@ import { t } from "@/lib/i18n";
 import { api, type Bot } from "@/state/store";
 
 type WhatsAppStatus = "off" | "starting" | "scan" | "linked" | "logged_out";
-interface WhatsAppView { status: WhatsAppStatus; qr: string | null; account: string | null; actsAsOwner: boolean }
+interface WhatsAppView { status: WhatsAppStatus; qr: string | null; account: string | null }
 
 const STATUSES: ReadonlySet<string> = new Set(["off", "starting", "scan", "linked", "logged_out"]);
 const REFRESH_MS = 2_000;
@@ -14,7 +14,7 @@ const buttonCls = "rounded-lg bg-control px-3 py-1.5 text-[13px] text-ink hover:
 
 export function whatsappView(loaded: unknown): WhatsAppView | null {
   const view = loaded as Partial<WhatsAppView> | null;
-  return view && typeof view.status === "string" && STATUSES.has(view.status) && typeof view.actsAsOwner === "boolean" ? view as WhatsAppView : null;
+  return view && typeof view.status === "string" && STATUSES.has(view.status) ? view as WhatsAppView : null;
 }
 
 const waiting = (view: WhatsAppView | null) => view?.status === "starting" || view?.status === "scan";
@@ -68,7 +68,7 @@ export function WhatsAppCard({ bot, className }: { bot: Pick<Bot, "id" | "name">
 
       {(view.status === "off" || view.status === "logged_out") && (
         <div className="mt-3 flex flex-col gap-2" data-testid="whatsapp-start">
-          {view.status === "logged_out" && <div className="text-[13px] text-warning">{t("whatsapp.loggedOut")}</div>}
+          {view.status === "logged_out" && <div className="text-[13px] text-warning">{t("whatsapp.loggedOut", { name: bot.name })}</div>}
           <div className="text-[12px] text-ink-secondary">{t("whatsapp.risk")}</div>
           <div className="flex justify-end">
             <button type="button" className={buttonCls} disabled={busy} onClick={() => void run("POST")} data-testid="whatsapp-link-button">
@@ -96,7 +96,6 @@ export function WhatsAppCard({ bot, className }: { bot: Pick<Bot, "id" | "name">
             <div className="text-[14px] text-ink">{view.account ? t("whatsapp.linked", { account: view.account }) : t("whatsapp.linkedNoNumber")}</div>
             <div className="mt-0.5 text-[12px] text-ink-secondary">{t("whatsapp.use", { name: bot.name })}</div>
           </div>
-          {!view.actsAsOwner && <div className="text-[13px] text-warning" data-testid="whatsapp-not-owner">{t("whatsapp.notOwner", { name: bot.name })}</div>}
           <div className="flex justify-end">
             <button type="button" className={buttonCls} disabled={busy} onClick={() => void run("DELETE")} data-testid="whatsapp-unlink">{t("whatsapp.unlink")}</button>
           </div>

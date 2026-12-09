@@ -1,9 +1,10 @@
-// WhatsApp by QR: a person links their own WhatsApp to one bot by scanning a code, as WhatsApp Web is linked, and then
-// talks to that bot in their "Message yourself" chat. Only that chat is read; what anyone else writes to the account is
-// never read, answered or stored.
-// Security: the linked session (WhatsApp's keys for this device) lives in its own folder under the data folder, mode 700,
-// and is never listed or sent anywhere. A line in the self chat was written by whoever holds the phone, so it is the
-// owner's own request and runs as one (server/bot-api-host.ts `owner`); where no key may act as the owner, it is refused.
+// WhatsApp by QR: a person links a WhatsApp account to one bot by scanning a code, as WhatsApp Web is linked, and the bot
+// then answers the people who write to that account in private chats. Groups, broadcasts, channels and the account's
+// own chat are never read or answered.
+// Security: whoever writes is a stranger. Each contact gets its own fenced, confined conversation, the same a phone line
+// opens (server/bot-api-host.ts `outside`): it asks from the start, with none of the bot's saved allowances, so nothing a
+// contact writes acts as the owner. The linked session (WhatsApp's keys for this device) lives in its own folder under the
+// data folder, mode 700, and is never listed or sent anywhere.
 // Known open risk: linking uses WhatsApp Web's protocol through an unofficial library; WhatsApp may end the session or
 // restrict the number.
 import { mkdirSync, readFileSync, rmSync } from "node:fs";
@@ -25,8 +26,15 @@ const GIVE_UP_MS = 60 * 60_000;
 const QR_FOR_MS = 3 * 60_000;
 /** Lines older than this when they arrive are history WhatsApp replays on connect, not requests. */
 const STALE_MS = 2 * 60_000;
-export const WHATSAPP_REPLY_MARK = "🤖";
-const NEW_CONVERSATION = /^\/(new|nuevo|nueva)$/i;
+/** Once the owner writes in a chat themselves, the bot stays quiet there this long. */
+export const HANDOFF_MS = 30 * 60_000;
+/** A contact who wrote nothing for this long starts a new conversation. */
+const FRESH_AFTER_MS = 24 * 60 * 60_000;
+/** Each contact may start this many turns an hour: every turn is paid for. */
+export const PER_CONTACT_HOUR = 30;
+const HOUR_MS = 60 * 60_000;
+/** A private chat, by phone number or by WhatsApp's LID; never a group, broadcast, status or channel. */
+export const privateChat = (chat: string): boolean => /^\d+(:\d+)?@(s\.whatsapp\.net|lid)$/.test(chat);
 
 const linkSchema = z.object({
   botId: z.string().regex(/^[\w-]{1,128}$/),
@@ -47,8 +55,6 @@ export interface WhatsAppView {
   status: WhatsAppStatus;
   qr: string | null;
   account: string | null;
-  /** Lines in the self chat run as the owner's own request on this server. */
-  actsAsOwner: boolean;
 }
 
 export class WhatsAppLinkError extends Error {
@@ -70,7 +76,7 @@ export interface WhatsAppLine {
 
 export interface WhatsAppEvents {
   qr(code: string): void;
-  /** Linked and connected; `self` is every address of the account's own chat (phone number and LID forms). */
+  /** Linked and connected; `chats` is every address of the account's own chat (phone number and LID forms). */
   open(self: { chats: string[]; number: string | null }): void;
   /** `loggedOut`: the phone removed this device, so the folder's keys are dead. */
   closed(loggedOut: boolean): void;
@@ -86,68 +92,22 @@ export interface WhatsAppConnection {
 
 export type ConnectWhatsApp = (folder: string, events: WhatsAppEvents) => Promise<WhatsAppConnection>;
 
-/** The owner's own turn (server/bot-api-host.ts `owner`). */
-export interface OwnerBot {
-  available(): boolean;
+/** A stranger's fenced turn (server/bot-api-host.ts `outside`). */
+export interface GuestBot {
   ask(botId: string, message: string, thread?: string): Promise<{ status: number; body: BotApiReply | { error: string } }>;
   read(botId: string, thread: string): BotApiReply | null;
 }
 
-/** The card a thread is stopped on. `answerable`: an ordinary permission the owner may answer from their own chat; the
- * cards the app holds for the owner in person (team setup, MCP servers, settings, access) are never answerable here. */
-export interface PendingApproval { requestId: string; title: string; detail: string; answerable: boolean }
-export interface OwnerApprovals {
-  pending(botId: string, threadId: string): PendingApproval | null;
-  /** The app's own answer to that card, as the owner pressing Allow or Deny; false when it was refused. */
-  answer(botId: string, threadId: string, requestId: string, allow: boolean): Promise<boolean>;
-}
-
-const YES = /^(s[ií]|si+|yes|y|ok|okay|dale|claro|aprobar|aprueba|permitir|permite|allow|approve|sim)[.!]*$/i;
-const NO = /^(no|n|nop|nope|negar|niega|denegar|rechazar|deny|não|nao)[.!]*$/i;
-
 const PHRASES = {
-  en: {
-    fresh: "New conversation. What can I do for you?",
-    approval: "I need your approval for this. Open the conversation in Unelora to answer.",
-    ask: "I need your approval:\n*{title}*{detail}\n\nReply *yes* to allow or *no* to deny.",
-    allowed: "Allowed. Carrying on.",
-    denied: "Denied.",
-    unanswered: "I couldn't answer that approval. Answer it in Unelora.",
-    failed: "I couldn't answer that. The reason is in the conversation in Unelora.",
-    slow: "This is taking long. I'll keep working; the answer will be in Unelora.",
-    never: "I can only act for you on a server that one person uses.",
-    empty: "Done.",
-  },
-  es: {
-    fresh: "Conversación nueva. ¿Qué hago por ti?",
-    approval: "Necesito tu aprobación para esto. Abre la conversación en Unelora para responder.",
-    ask: "Necesito tu aprobación:\n*{title}*{detail}\n\nResponde *sí* para permitir o *no* para negar.",
-    allowed: "Permitido. Sigo.",
-    denied: "Negado.",
-    unanswered: "No pude responder esa aprobación. Respóndela en Unelora.",
-    failed: "No pude responder eso. El motivo está en la conversación en Unelora.",
-    slow: "Esto está tardando. Sigo trabajando; la respuesta quedará en Unelora.",
-    never: "Solo puedo actuar por ti en un servidor que usa una sola persona.",
-    empty: "Listo.",
-  },
-  pt: {
-    fresh: "Conversa nova. O que posso fazer por você?",
-    approval: "Preciso da sua aprovação para isso. Abra a conversa no Unelora para responder.",
-    ask: "Preciso da sua aprovação:\n*{title}*{detail}\n\nResponda *sim* para permitir ou *não* para negar.",
-    allowed: "Permitido. Continuando.",
-    denied: "Negado.",
-    unanswered: "Não consegui responder essa aprovação. Responda no Unelora.",
-    failed: "Não consegui responder. O motivo está na conversa no Unelora.",
-    slow: "Está demorando. Continuo trabalhando; a resposta ficará no Unelora.",
-    never: "Só posso agir por você em um servidor que uma só pessoa usa.",
-    empty: "Pronto.",
-  },
+  en: { checking: "Let me check that and I'll get back to you shortly.", failed: "Sorry, I can't answer right now. We'll get back to you soon." },
+  es: { checking: "Déjame consultarlo y te respondo en breve.", failed: "Disculpa, ahora no puedo responder. Te escribiremos pronto." },
+  pt: { checking: "Vou verificar e já te respondo.", failed: "Desculpe, não consigo responder agora. Vamos te escrever em breve." },
 };
 type Phrases = (typeof PHRASES)["en"];
 const phrasesFor = (language: string): Phrases => (language.startsWith("es") ? PHRASES.es : language.startsWith("pt") ? PHRASES.pt : PHRASES.en);
 
-/** A reply in WhatsApp-sized parts, each marked as the bot's so the self chat reads as a conversation. */
-export function whatsappParts(botName: string, reply: string): string[] {
+/** A reply in WhatsApp-sized parts. */
+export function whatsappParts(reply: string): string[] {
   const text = reply.trim();
   const parts: string[] = [];
   let rest = text;
@@ -157,15 +117,14 @@ export function whatsappParts(botName: string, reply: string): string[] {
     parts.push(rest.slice(0, cut).trim());
     rest = rest.slice(cut).trim();
   }
-  return parts.filter(Boolean).map((part, index) => (index === 0 ? `${WHATSAPP_REPLY_MARK} *${botName}*\n${part}` : part));
+  return parts.filter(Boolean);
 }
 
 /** Shown in the app instead of the whole number. */
 export const maskedNumber = (number: string | null): string | null => (number ? `…${number.replace(/\D/g, "").slice(-4)}` : null);
 
 export interface WhatsAppLinksOptions {
-  owner: OwnerBot;
-  approvals?: OwnerApprovals;
+  guest: GuestBot;
   connect: ConnectWhatsApp;
   botName(botId: string): string | null;
   dir?: string;
@@ -197,7 +156,9 @@ export class WhatsAppLinks {
   readonly #seen = new Set<string>();
   readonly #sent = new Set<string>();
   readonly #queues = new Map<string, Promise<void>>();
-  readonly #awaiting = new Map<string, { threadId: string; requestId: string }>();
+  readonly #quietUntil = new Map<string, number>();
+  readonly #lastAt = new Map<string, number>();
+  readonly #turns = new Map<string, number[]>();
 
   constructor(options: WhatsAppLinksOptions) {
     this.#o = options;
@@ -228,7 +189,7 @@ export class WhatsAppLinks {
     const link = this.#state.links.find((one) => one.botId === botId);
     const qrFresh = live?.qr && this.#now() - live.qrAt < QR_FOR_MS ? live.qr : null;
     const status: WhatsAppStatus = live ? (live.status === "scan" && !qrFresh ? "starting" : live.status) : link ? "starting" : "off";
-    return { status, qr: status === "scan" ? qrFresh : null, account: link?.account ?? null, actsAsOwner: this.#o.owner.available() };
+    return { status, qr: status === "scan" ? qrFresh : null, account: link?.account ?? null };
   }
 
   #folder(link: Link): string {
@@ -335,31 +296,40 @@ export class WhatsAppLinks {
   }
 
   #take(live: Live, line: WhatsAppLine): void {
-    if (!line.fromMe || !live.self.has(line.chat)) return;
+    if (!privateChat(line.chat) || live.self.has(line.chat)) return;
     if (this.#sent.has(line.id) || this.#seen.has(line.id)) return;
     this.#seen.add(line.id);
     if (this.#seen.size > SEEN_MAX) this.#seen.delete(this.#seen.values().next().value!);
-    const text = line.text.trim();
-    if (!text || text.startsWith(WHATSAPP_REPLY_MARK)) return;
     if (line.at < Math.max(live.startedAt, live.link.linkedAt ?? 0) - STALE_MS) return;
     const key = `${live.link.botId}|${line.chat}`;
-    const awaiting = this.#awaiting.get(key);
-    if (awaiting && (YES.test(text) || NO.test(text))) {
-      this.#awaiting.delete(key);
-      void this.#decide(live, line.chat, awaiting, YES.test(text)).catch((error: unknown) => this.#log(`whatsapp: ${error instanceof Error ? error.message : String(error)}`));
+    if (line.fromMe) {
+      this.#quietUntil.set(key, this.#now() + HANDOFF_MS);
+      if (this.#quietUntil.size > SEEN_MAX) this.#quietUntil.delete(this.#quietUntil.keys().next().value!);
       return;
     }
+    const text = line.text.trim();
+    if (!text || (this.#quietUntil.get(key) ?? 0) > this.#now() || !this.#withinLimit(key)) return;
     const run = (this.#queues.get(key) ?? Promise.resolve()).then(() => this.#answer(live, line.chat, text))
       .catch((error: unknown) => this.#log(`whatsapp: ${error instanceof Error ? error.message : String(error)}`));
     this.#queues.set(key, run);
     void run.finally(() => { if (this.#queues.get(key) === run) this.#queues.delete(key); });
   }
 
+  #withinLimit(key: string): boolean {
+    const since = this.#now() - HOUR_MS;
+    const times = (this.#turns.get(key) ?? []).filter((at) => at > since);
+    const ok = times.length < PER_CONTACT_HOUR;
+    if (ok) times.push(this.#now());
+    this.#turns.set(key, times);
+    if (this.#turns.size > SEEN_MAX) this.#turns.delete(this.#turns.keys().next().value!);
+    if (!ok) this.#log("whatsapp: a contact wrote too many messages this hour");
+    return ok;
+  }
+
   async #say(live: Live, chat: string, text: string): Promise<void> {
     const connection = live.connection;
-    if (!connection) return;
-    const name = this.#o.botName(live.link.botId) ?? "Unelora";
-    for (const part of whatsappParts(name, text)) {
+    if (!connection || (this.#quietUntil.get(`${live.link.botId}|${chat}`) ?? 0) > this.#now()) return;
+    for (const part of whatsappParts(text)) {
       const id = await connection.send(chat, part);
       if (id) {
         this.#sent.add(id);
@@ -368,70 +338,45 @@ export class WhatsAppLinks {
     }
   }
 
-  async #decide(live: Live, chat: string, card: { threadId: string; requestId: string }, allow: boolean): Promise<void> {
-    const say = phrasesFor(live.link.language);
-    const still = this.#o.approvals?.pending(live.link.botId, card.threadId);
-    const answered = still?.requestId === card.requestId && still.answerable && this.#o.approvals ? await this.#o.approvals.answer(live.link.botId, card.threadId, card.requestId, allow) : false;
-    await this.#say(live, chat, answered ? (allow ? say.allowed : say.denied) : say.unanswered);
+  #remember(key: string, thread: string | undefined): void {
+    if (thread === undefined) { this.#threads.delete(key); return; }
+    this.#threads.delete(key);
+    this.#threads.set(key, thread);
+    while (this.#threads.size > THREADS_MAX) this.#threads.delete(this.#threads.keys().next().value!);
   }
 
   async #answer(live: Live, chat: string, text: string): Promise<void> {
     const botId = live.link.botId;
     const say = phrasesFor(live.link.language);
     const key = `${botId}|${chat}`;
-    if (NEW_CONVERSATION.test(text)) {
-      this.#threads.delete(key);
-      try { this.#save(); } catch { /* kept in memory */ }
-      await this.#say(live, chat, say.fresh);
-      return;
-    }
-    if (!this.#o.owner.available()) { await this.#say(live, chat, say.never); return; }
+    const last = this.#lastAt.get(key);
+    this.#lastAt.set(key, this.#now());
+    if (this.#lastAt.size > THREADS_MAX) this.#lastAt.delete(this.#lastAt.keys().next().value!);
+    let thread = last !== undefined && this.#now() - last > FRESH_AFTER_MS ? undefined : this.#threads.get(key);
     void live.connection?.typing(chat).catch(() => {});
-    let thread = this.#threads.get(key);
-    let answer = await this.#o.owner.ask(botId, text, thread);
+    let answer = await this.#o.guest.ask(botId, text, thread);
     if (answer.status === 404 && thread) {
       thread = undefined;
-      answer = await this.#o.owner.ask(botId, text);
+      answer = await this.#o.guest.ask(botId, text);
     }
     const body = answer.body;
-    if ("error" in body) { await this.#say(live, chat, answer.status === 403 ? say.never : say.failed); return; }
-    if (body.thread !== thread) {
-      this.#threads.delete(key);
-      this.#threads.set(key, body.thread);
-      while (this.#threads.size > THREADS_MAX) this.#threads.delete(this.#threads.keys().next().value!);
+    if ("error" in body) { await this.#say(live, chat, say.failed); return; }
+    if (body.thread !== this.#threads.get(key)) {
+      this.#remember(key, body.thread);
       try { this.#save(); } catch { /* kept in memory */ }
     }
-    if ("reply" in body) { await this.#say(live, chat, body.reply || say.empty); return; }
-    let told: string | null = null;
-    const tell = async () => {
-      const card = this.#o.approvals?.pending(botId, body.thread) ?? null;
-      const id = card?.requestId ?? "?";
-      if (told === id) return;
-      told = id;
-      if (card?.answerable) {
-        this.#awaiting.set(key, { threadId: body.thread, requestId: card.requestId });
-        const detail = card.detail.trim() ? `\n${card.detail.trim().slice(0, 600)}` : "";
-        await this.#say(live, chat, say.ask.replace("{title}", card.title.trim().slice(0, 200) || "?").replace("{detail}", detail));
-      } else {
-        this.#awaiting.delete(key);
-        await this.#say(live, chat, say.approval);
-      }
-    };
-    if (body.status === "needs_approval") await tell();
+    if ("reply" in body) { if (body.reply.trim()) await this.#say(live, chat, body.reply); return; }
+    let toldChecking = false;
     const until = this.#now() + GIVE_UP_MS;
-    while (this.#now() < until && this.#live.get(botId) === live) {
+    while (this.#live.get(botId) === live) {
+      if (body.status === "needs_approval" && !toldChecking) { toldChecking = true; await this.#say(live, chat, say.checking); }
+      if (this.#now() >= until) return;
       await new Promise((resolve) => setTimeout(resolve, this.#o.readEveryMs ?? READ_EVERY_MS));
-      const state = this.#o.owner.read(botId, body.thread);
-      if (!state) { this.#awaiting.delete(key); return; }
-      if ("reply" in state) { this.#awaiting.delete(key); await this.#say(live, chat, state.reply || say.empty); return; }
-      if (state.status === "needs_approval") await tell();
-      else {
-        told = null;
-        this.#awaiting.delete(key);
-        void live.connection?.typing(chat).catch(() => {});
-      }
+      const state = this.#o.guest.read(botId, body.thread);
+      if (!state) return;
+      if ("reply" in state) { if (state.reply.trim()) await this.#say(live, chat, state.reply); return; }
+      if (state.status === "needs_approval") { if (!toldChecking) { toldChecking = true; await this.#say(live, chat, say.checking); } }
+      else void live.connection?.typing(chat).catch(() => {});
     }
-    this.#awaiting.delete(key);
-    if (this.#live.get(botId) === live) await this.#say(live, chat, say.slow);
   }
 }

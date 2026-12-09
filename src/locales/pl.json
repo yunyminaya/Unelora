@@ -7551,7 +7551,7 @@
   "settings.companySignIn.title": "Logowanie firmowe",
   "settings.teamRules.title": "Zasady zespołu",
   "whatsapp.title": "WhatsApp",
-  "whatsapp.hint": "Rozmawiaj z {name} przez własny WhatsApp: zeskanuj kod raz, a potem pisz na czacie „Wiadomość do siebie”.",
+  "whatsapp.hint": "Pozwól {name} odpowiadać osobom piszącym na numer WhatsApp: zeskanuj kod raz, a odpowiada w ich prywatnych czatach.",
   "whatsapp.link": "Połącz WhatsApp",
   "whatsapp.linkAgain": "Połącz ponownie",
   "whatsapp.risk": "Połączenie działa jak WhatsApp Web, przez łącze, którego WhatsApp oficjalnie nie obsługuje. WhatsApp może je zakończyć lub ograniczyć numer, więc najbezpieczniej użyć numeru, bez którego się obejdziesz.",
@@ -7560,10 +7560,9 @@
   "whatsapp.cancel": "Anuluj",
   "whatsapp.linked": "Połączono z numerem kończącym się na {account}.",
   "whatsapp.linkedNoNumber": "Połączono.",
-  "whatsapp.use": "Pisz do {name} na czacie „Wiadomość do siebie”. Wyślij /new, aby zacząć nową rozmowę. Inne czaty nie są czytane.",
-  "whatsapp.notOwner": "Na tym serwerze {name} nie może działać w Twoim imieniu, więc nie odpowie przez WhatsApp.",
+  "whatsapp.use": "{name} odpowiada każdemu, kto napisze na ten numer na czacie prywatnym, każdemu w osobnej rozmowie, którą przeczytasz w Unelora. Nigdy nie odpowiada w grupach. Gdy sam odpiszesz na czacie, {name} milknie tam na 30 minut.",
   "whatsapp.unlink": "Rozłącz",
-  "whatsapp.loggedOut": "Telefon usunął to urządzenie. Połącz je ponownie, aby dalej rozmawiać.",
+  "whatsapp.loggedOut": "Telefon usunął to urządzenie. Połącz je ponownie, aby {name} dalej odpowiadał.",
   "whatsapp.error": "Nie udało się połączyć z WhatsApp. Spróbuj ponownie.",
   "server.approvalReview.approved": "Zatwierdzone przez recenzenta: {action}"
 }

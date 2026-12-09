@@ -6532,7 +6532,7 @@
   "settings.companySignIn.title": "Đăng nhập bằng tài khoản công ty",
   "settings.teamRules.title": "Quy tắc của nhóm",
   "whatsapp.title": "WhatsApp",
-  "whatsapp.hint": "Trò chuyện với {name} từ WhatsApp của bạn: quét mã một lần, rồi nhắn trong cuộc trò chuyện “Nhắn tin cho chính bạn”.",
+  "whatsapp.hint": "Để {name} trả lời những người nhắn tới một số WhatsApp: quét mã một lần, và nó trả lời trong các cuộc trò chuyện riêng.",
   "whatsapp.link": "Liên kết WhatsApp",
   "whatsapp.linkAgain": "Liên kết lại",
   "whatsapp.risk": "Việc liên kết hoạt động như WhatsApp Web, qua một kết nối WhatsApp không chính thức hỗ trợ. WhatsApp có thể ngắt kết nối hoặc hạn chế số điện thoại, nên an toàn nhất là dùng một số bạn có thể bỏ.",
@@ -6541,10 +6541,9 @@
   "whatsapp.cancel": "Hủy",
   "whatsapp.linked": "Đã liên kết với số kết thúc bằng {account}.",
   "whatsapp.linkedNoNumber": "Đã liên kết.",
-  "whatsapp.use": "Nhắn cho {name} trong cuộc trò chuyện “Nhắn tin cho chính bạn”. Gửi /new để bắt đầu cuộc trò chuyện khác. Không đọc bất kỳ cuộc trò chuyện nào khác.",
-  "whatsapp.notOwner": "Trên máy chủ này, {name} không thể thay mặt bạn nên sẽ không trả lời từ WhatsApp.",
+  "whatsapp.use": "{name} trả lời bất kỳ ai nhắn riêng tới số này, mỗi người một cuộc trò chuyện riêng mà bạn đọc được trong Unelora. Không bao giờ trả lời trong nhóm. Khi bạn tự trả lời trong một cuộc trò chuyện, {name} sẽ im lặng ở đó 30 phút.",
   "whatsapp.unlink": "Hủy liên kết",
-  "whatsapp.loggedOut": "Điện thoại của bạn đã xóa thiết bị này. Hãy liên kết lại để tiếp tục trò chuyện.",
+  "whatsapp.loggedOut": "Điện thoại đã gỡ thiết bị này. Hãy liên kết lại để {name} tiếp tục trả lời.",
   "whatsapp.error": "Không thể kết nối WhatsApp. Hãy thử lại.",
   "server.approvalReview.approved": "Đã được trình xem xét duyệt: {action}"
 }

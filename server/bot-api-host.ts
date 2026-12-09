@@ -423,31 +423,5 @@ export function createBotApiHost(deps: BotApiHostDeps) {
     },
   };
 
-  /** A message the owner wrote themselves through a linked account of theirs (their own WhatsApp): their request, at the
-   * bot's own level, as a key marked to act as them would send it. Where no key may act as the owner, it is refused. */
-  const owner = {
-    available: () => deps.actsAsOwner?.available() === true,
-    async ask(botId: string, message: string, thread?: string): Promise<{ status: number; body: BotApiReply | { error: string } }> {
-      if (!deps.store.bot(botId)) return { status: 404, body: { error: "no such bot" } };
-      if (!owner.available()) return { status: 403, body: { error: ACTS_AS_OWNER_NEVER } };
-      if (thread !== undefined && deps.store.taskByThread(botId, thread)?.botApiAsOwner !== true) return { status: 404, body: { error: "no such thread" } };
-      if (pendingFor(botId) >= BOT_API_MAX_PENDING) return { status: 409, body: { error: BUSY } };
-      const parsed = callSchema.safeParse({ message: message.slice(0, BOT_API_MAX_MESSAGE_CHARS), ...(thread ? { thread } : {}), wait: 0 });
-      if (!parsed.success) return { status: 400, body: { error: "empty message" } };
-      const release = deps.claimRequest?.();
-      try {
-        return await runCall(botId, parsed.data, () => {}, true);
-      } catch (error) {
-        return { status: statusOf(error), body: { error: callerWords(error) } };
-      } finally {
-        release?.();
-      }
-    },
-    read(botId: string, thread: string): BotApiReply | null {
-      const task = /^[\w-]{1,128}$/.test(thread) ? deps.store.taskByThread(botId, thread) : undefined;
-      return task?.botApi === true && task.botApiAsOwner === true ? threadState(botId, thread) : null;
-    },
-  };
-
-  return { manager, door, routes, retry, outside, owner };
+  return { manager, door, routes, retry, outside };
 }

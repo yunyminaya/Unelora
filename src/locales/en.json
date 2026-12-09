@@ -12991,7 +12991,7 @@
   "aguiAgents.remove": "Remove {name}",
   "aguiAgents.removeBody": "Bots stop being able to use this agent. The agent itself is not changed.",
   "whatsapp.title": "WhatsApp",
-  "whatsapp.hint": "Talk to {name} from your own WhatsApp: scan a code once, then write in your “Message yourself” chat.",
+  "whatsapp.hint": "Let {name} answer the people who write to a WhatsApp number: scan a code once, and it replies in their private chats.",
   "whatsapp.link": "Link WhatsApp",
   "whatsapp.linkAgain": "Link again",
   "whatsapp.risk": "Linking works like WhatsApp Web, through a connection WhatsApp doesn't officially support. WhatsApp may end it or restrict the number, so a number you can spare is the safest choice.",
@@ -13000,10 +13000,9 @@
   "whatsapp.cancel": "Cancel",
   "whatsapp.linked": "Linked to the number ending {account}.",
   "whatsapp.linkedNoNumber": "Linked.",
-  "whatsapp.use": "Write to {name} in your “Message yourself” chat. Send /new to start another conversation. Nobody else's chats are read.",
-  "whatsapp.notOwner": "On this server {name} can't act for you, so it won't answer from WhatsApp.",
+  "whatsapp.use": "Linked. {name} answers whoever writes to this number in a private chat, each in a conversation of their own you can read in Unelora. Groups are never answered. When you reply in a chat yourself, {name} stays quiet there for 30 minutes.",
   "whatsapp.unlink": "Unlink",
-  "whatsapp.loggedOut": "Your phone removed this device. Link it again to keep talking.",
+  "whatsapp.loggedOut": "Your phone removed this device. Link it again so {name} keeps answering.",
   "whatsapp.error": "WhatsApp couldn't be reached. Try again.",
   "server.approvalReview.approved": "Approved by the reviewer: {action}"
 }

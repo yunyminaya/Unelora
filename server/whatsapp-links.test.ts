@@ -5,41 +5,36 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import type { BotApiReply } from "../shared/bot-api.ts";
 import { requiredScope } from "./request-auth.ts";
-import { maskedNumber, WHATSAPP_REPLY_MARK, WhatsAppLinks, whatsappParts, type OwnerApprovals, type OwnerBot, type PendingApproval, type WhatsAppEvents, type WhatsAppLine } from "./whatsapp-links.ts";
+import { HANDOFF_MS, maskedNumber, PER_CONTACT_HOUR, privateChat, WhatsAppLinks, whatsappParts, type GuestBot, type WhatsAppEvents, type WhatsAppLine } from "./whatsapp-links.ts";
 import { messageText, withoutDevice } from "./whatsapp-baileys.ts";
 
 const SELF = "15551234567@s.whatsapp.net";
 const SELF_LID = "98765@lid";
-const FRIEND = "15559990000@s.whatsapp.net";
+const CUSTOMER = "15559990000@s.whatsapp.net";
+const CUSTOMER_LID = "4455@lid";
+const OTHER = "15558880000@s.whatsapp.net";
 const folders: string[] = [];
 afterEach(() => { for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true }); });
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
 
-function world(options: { available?: boolean; replies?: Array<{ status: number; body: BotApiReply | { error: string } }>; reads?: Array<BotApiReply | null>; card?: () => PendingApproval | null; answerOk?: boolean; read?: () => BotApiReply | null } = {}) {
+function world(options: { replies?: Array<{ status: number; body: BotApiReply | { error: string } }>; read?: () => BotApiReply | null } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "omb-whatsapp-"));
   folders.push(dir);
   const asked: Array<{ botId: string; message: string; thread?: string }> = [];
   const sent: Array<{ chat: string; text: string }> = [];
   const replies = [...(options.replies ?? [{ status: 200, body: { reply: "Hola", thread: "t1" } }])];
-  const reads = [...(options.reads ?? [])];
   let events: WhatsAppEvents | undefined;
   let loggedOut = false;
   let stopped = 0;
   let clock = 1_000_000;
   let next = 0;
-  const owner: OwnerBot = {
-    available: () => options.available ?? true,
+  const guest: GuestBot = {
     ask: async (botId, message, thread) => { asked.push({ botId, message, ...(thread ? { thread } : {}) }); return replies.shift() ?? { status: 200, body: { reply: "otra", thread: thread ?? "t1" } }; },
-    read: () => (options.read ? options.read() : reads.length ? reads.shift()! : null),
-  };
-  const decisions: Array<{ threadId: string; requestId: string; allow: boolean }> = [];
-  const approvals: OwnerApprovals = {
-    pending: () => options.card?.() ?? null,
-    answer: async (_botId, threadId, requestId, allow) => { decisions.push({ threadId, requestId, allow }); return options.answerOk ?? true; },
+    read: () => (options.read ? options.read() : null),
   };
   const links = new WhatsAppLinks({
-    owner, approvals, dir, now: () => clock, log: () => {}, readEveryMs: 1,
+    guest, dir, now: () => clock, log: () => {}, readEveryMs: 1,
     botName: (botId) => (botId === "bot-1" ? "Ayudante" : null),
     connect: async (_folder, given) => {
       events = given;
@@ -51,9 +46,9 @@ function world(options: { available?: boolean; replies?: Array<{ status: number;
       };
     },
   });
-  const line = (over: Partial<WhatsAppLine> = {}): WhatsAppLine => ({ id: `in-${next++}`, chat: SELF, fromMe: true, text: "¿Qué hay hoy?", at: clock, ...over });
+  const line = (over: Partial<WhatsAppLine> = {}): WhatsAppLine => ({ id: `in-${next++}`, chat: CUSTOMER, fromMe: false, text: "¿Tienen envío gratis?", at: clock, ...over });
   return {
-    dir, links, asked, sent, decisions,
+    dir, links, asked, sent,
     get events() { return events!; },
     get loggedOut() { return loggedOut; },
     get stopped() { return stopped; },
@@ -73,7 +68,7 @@ describe("WhatsApp links", () => {
     expect(w.links.view("bot-1").status).toBe("off");
     await w.links.link("bot-1", { language: "es" });
     w.events.qr("QR-CODE");
-    expect(w.links.view("bot-1")).toMatchObject({ status: "scan", qr: "QR-CODE", account: null, actsAsOwner: true });
+    expect(w.links.view("bot-1")).toMatchObject({ status: "scan", qr: "QR-CODE", account: null });
     w.events.open({ chats: [SELF], number: "15551234567" });
     expect(w.links.view("bot-1")).toMatchObject({ status: "linked", qr: null, account: "…4567" });
     const saved = readFileSync(join(w.dir, "links.json"), "utf8");
@@ -94,140 +89,101 @@ describe("WhatsApp links", () => {
     await expect(w.links.link("nobody", {})).rejects.toMatchObject({ status: 404 });
   });
 
-  it("answers a line in the self chat as the owner's request, marked as the bot's", async () => {
-    const w = world();
+  it("answers whoever writes in a private chat, in a fenced conversation of their own", async () => {
+    const w = world({ replies: [{ status: 200, body: { reply: "Sí, en todo EE. UU.", thread: "t1" } }, { status: 200, body: { reply: "Hola", thread: "t2" } }] });
     await w.linked();
-    w.events.line(w.line({ text: "Revisa el servidor" }));
+    w.events.line(w.line());
     await settle();
-    expect(w.asked).toEqual([{ botId: "bot-1", message: "Revisa el servidor" }]);
-    expect(w.sent).toEqual([{ chat: SELF, text: `${WHATSAPP_REPLY_MARK} *Ayudante*\nHola` }]);
+    w.events.line(w.line({ chat: CUSTOMER_LID, text: "Hola" }));
+    await settle();
+    expect(w.asked).toEqual([{ botId: "bot-1", message: "¿Tienen envío gratis?" }, { botId: "bot-1", message: "Hola" }]);
+    expect(w.sent).toEqual([{ chat: CUSTOMER, text: "Sí, en todo EE. UU." }, { chat: CUSTOMER_LID, text: "Hola" }]);
   });
 
-  it("reads the self chat under its LID form too", async () => {
-    const w = world();
+  it("keeps each contact's conversation going, and starts a new one after a day of silence", async () => {
+    const w = world({ replies: [{ status: 200, body: { reply: "a", thread: "t1" } }, { status: 200, body: { reply: "b", thread: "t1" } }, { status: 200, body: { reply: "c", thread: "t9" } }, { status: 200, body: { reply: "d", thread: "t5" } }] });
     await w.linked();
-    w.events.line(w.line({ chat: SELF_LID }));
+    w.events.line(w.line({ text: "uno" }));
     await settle();
-    expect(w.asked).toHaveLength(1);
-    expect(w.sent[0]!.chat).toBe(SELF_LID);
+    w.events.line(w.line({ text: "dos" }));
+    await settle();
+    w.events.line(w.line({ chat: OTHER, text: "otro cliente" }));
+    await settle();
+    w.tick(25 * 60 * 60_000);
+    w.events.line(w.line({ text: "tres" }));
+    await settle();
+    expect(w.asked).toEqual([
+      { botId: "bot-1", message: "uno" },
+      { botId: "bot-1", message: "dos", thread: "t1" },
+      { botId: "bot-1", message: "otro cliente" },
+      { botId: "bot-1", message: "tres" },
+    ]);
   });
 
-  it("never reads what anyone else writes, nor a line the account sent to someone else", async () => {
+  it("never reads groups, broadcasts or the account's own chat", async () => {
     const w = world();
     await w.linked();
-    w.events.line(w.line({ chat: FRIEND, fromMe: false, text: "hola" }));
-    w.events.line(w.line({ chat: FRIEND, fromMe: true, text: "te escribo yo" }));
-    w.events.line(w.line({ chat: SELF, fromMe: false }));
+    for (const chat of ["1203630@g.us", "status@broadcast", SELF, SELF_LID]) w.events.line(w.line({ chat }));
     await settle();
     expect(w.asked).toEqual([]);
-    expect(w.sent).toEqual([]);
+  });
+
+  it("stays quiet in a chat for a while once the owner writes there themselves", async () => {
+    const w = world();
+    await w.linked();
+    w.events.line(w.line({ fromMe: true, text: "Te atiendo yo" }));
+    w.events.line(w.line());
+    await settle();
+    expect(w.asked).toEqual([]);
+    w.events.line(w.line({ chat: OTHER }));
+    await settle();
+    expect(w.asked).toHaveLength(1);
+    w.tick(HANDOFF_MS + 1);
+    w.events.line(w.line());
+    await settle();
+    expect(w.asked).toHaveLength(2);
   });
 
   it("does not answer its own replies, a line seen twice, or history replayed on connect", async () => {
     const w = world();
     await w.linked();
-    const once = w.line();
-    w.events.line(once);
-    w.events.line(once);
-    await settle();
-    w.events.line(w.line({ id: "sent-0", text: "anything" }));
-    w.events.line(w.line({ text: `${WHATSAPP_REPLY_MARK} *Ayudante*\nHola` }));
-    w.events.line(w.line({ at: 1_000_000 - 10 * 60_000 }));
-    await settle();
-    expect(w.asked).toHaveLength(1);
-  });
-
-  it("keeps one conversation until /nuevo starts another", async () => {
-    const w = world({ replies: [{ status: 200, body: { reply: "uno", thread: "t1" } }, { status: 200, body: { reply: "dos", thread: "t1" } }, { status: 200, body: { reply: "tres", thread: "t2" } }] });
-    await w.linked();
-    w.events.line(w.line({ text: "primero" }));
-    await settle();
-    w.events.line(w.line({ text: "segundo" }));
-    await settle();
-    w.events.line(w.line({ text: "/nuevo" }));
-    await settle();
-    w.events.line(w.line({ text: "tercero" }));
-    await settle();
-    expect(w.asked.map((one) => one.thread)).toEqual([undefined, "t1", undefined]);
-    expect(w.sent.map((one) => one.text)).toContain(`${WHATSAPP_REPLY_MARK} *Ayudante*\nConversación nueva. ¿Qué hago por ti?`);
-  });
-
-  it("waits for a reply that takes time, and says once when an approval is needed", async () => {
-    const w = world({
-      replies: [{ status: 202, body: { thread: "t1", status: "working" } }],
-      reads: [{ thread: "t1", status: "needs_approval" }, { thread: "t1", status: "needs_approval" }, { reply: "Hecho", thread: "t1" }],
-    });
-    await w.linked();
     w.events.line(w.line());
-    await new Promise((resolve) => setTimeout(resolve, 40));
-    const texts = w.sent.map((one) => one.text);
-    expect(texts.filter((text) => text.includes("aprobación"))).toHaveLength(1);
-    expect(texts.at(-1)).toBe(`${WHATSAPP_REPLY_MARK} *Ayudante*\nHecho`);
-  });
-
-  it("asks for an ordinary permission in the chat and takes yes as Allow", async () => {
-    let answered = false;
-    const w = world({
-      replies: [{ status: 202, body: { thread: "t1", status: "needs_approval" } }],
-      card: () => (answered ? null : { requestId: "r1", title: "Run npm test", detail: "in /work/app", answerable: true }),
-      read: () => (answered ? { reply: "Pasaron todas", thread: "t1" } : { thread: "t1", status: "needs_approval" }),
-    });
-    await w.linked();
-    w.events.line(w.line({ text: "Corre las pruebas" }));
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    const asks = w.sent.filter((one) => one.text.includes("Run npm test"));
-    expect(asks).toHaveLength(1);
-    expect(asks[0]!.text).toContain("in /work/app");
-    expect(asks[0]!.text).toContain("*sí*");
-    w.events.line(w.line({ text: "Sí" }));
-    answered = true;
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(w.decisions).toEqual([{ threadId: "t1", requestId: "r1", allow: true }]);
-    expect(w.asked).toHaveLength(1);
-    const texts = w.sent.map((one) => one.text);
-    expect(texts).toContain(`${WHATSAPP_REPLY_MARK} *Ayudante*\nPermitido. Sigo.`);
-    expect(texts.at(-1)).toBe(`${WHATSAPP_REPLY_MARK} *Ayudante*\nPasaron todas`);
-  });
-
-  it("takes no as Deny, and says so when the app refused the answer", async () => {
-    const w = world({ replies: [{ status: 202, body: { thread: "t1", status: "needs_approval" } }], card: () => ({ requestId: "r1", title: "Delete build", detail: "", answerable: true }), read: () => ({ thread: "t1", status: "needs_approval" }), answerOk: false });
-    await w.linked();
+    await settle();
+    w.events.line({ id: "sent-0", chat: CUSTOMER, fromMe: true, text: "Hola", at: Date.now() });
+    const twice = w.line({ text: "dos veces" });
+    w.events.line(twice);
+    w.events.line(twice);
+    w.events.line(w.line({ text: "viejo", at: 0 }));
+    await settle();
+    expect(w.asked.map((one) => one.message)).toEqual(["¿Tienen envío gratis?", "dos veces"]);
     w.events.line(w.line());
-    await new Promise((resolve) => setTimeout(resolve, 15));
-    w.events.line(w.line({ text: "no" }));
-    await new Promise((resolve) => setTimeout(resolve, 15));
-    expect(w.decisions).toEqual([{ threadId: "t1", requestId: "r1", allow: false }]);
-    expect(w.sent.map((one) => one.text)).toContain(`${WHATSAPP_REPLY_MARK} *Ayudante*\nNo pude responder esa aprobación. Respóndela en Unelora.`);
+    await settle();
+    expect(w.asked).toHaveLength(3);
   });
 
-  it("sends a card held for the owner in person to the app, and never takes a yes for it", async () => {
-    const w = world({ replies: [{ status: 202, body: { thread: "t1", status: "needs_approval" } }], card: () => ({ requestId: "r1", title: "Add an MCP server", detail: "", answerable: false }), read: () => ({ thread: "t1", status: "needs_approval" }) });
-    await w.linked();
-    w.events.line(w.line());
-    await new Promise((resolve) => setTimeout(resolve, 15));
-    expect(w.sent.map((one) => one.text)).toContain(`${WHATSAPP_REPLY_MARK} *Ayudante*\nNecesito tu aprobación para esto. Abre la conversación en Unelora para responder.`);
-    w.events.line(w.line({ text: "sí" }));
-    await new Promise((resolve) => setTimeout(resolve, 15));
-    expect(w.decisions).toEqual([]);
-  });
-
-  it("treats yes as an ordinary line when nothing is waiting", async () => {
+  it("limits how many turns one contact starts in an hour", async () => {
     const w = world();
     await w.linked();
-    w.events.line(w.line({ text: "sí" }));
-    await settle();
-    expect(w.asked).toEqual([{ botId: "bot-1", message: "sí" }]);
-    expect(w.decisions).toEqual([]);
+    for (let i = 0; i < PER_CONTACT_HOUR + 5; i++) w.events.line(w.line({ text: `m${i}` }));
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(w.asked).toHaveLength(PER_CONTACT_HOUR);
   });
 
-  it("says so where nobody may act as the owner, and starts no turn", async () => {
-    const w = world({ available: false });
+  it("waits for a slow reply, and tells the contact once while it waits on the owner", async () => {
+    let calls = 0;
+    const w = world({ replies: [{ status: 202, body: { thread: "t1", status: "needs_approval" } }], read: () => (++calls < 4 ? { thread: "t1", status: "needs_approval" } : { reply: "Listo, aprobado", thread: "t1" }) });
+    await w.linked();
+    w.events.line(w.line());
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(w.sent.map((one) => one.text)).toEqual(["Déjame consultarlo y te respondo en breve.", "Listo, aprobado"]);
+  });
+
+  it("apologises, without naming Unelora, when the turn can't start", async () => {
+    const w = world({ replies: [{ status: 403, body: { error: "This bot's AI can't take Bot API calls." } }] });
     await w.linked();
     w.events.line(w.line());
     await settle();
-    expect(w.asked).toEqual([]);
-    expect(w.sent[0]!.text).toContain("una sola persona");
-    expect(w.links.view("bot-1").actsAsOwner).toBe(false);
+    expect(w.sent).toEqual([{ chat: CUSTOMER, text: "Disculpa, ahora no puedo responder. Te escribiremos pronto." }]);
   });
 
   it("forgets the keys when the phone removes the device, and shows a new QR on the next link", async () => {
@@ -257,7 +213,7 @@ describe("WhatsApp links", () => {
     const w = world();
     await w.linked();
     w.links.stopAll();
-    const again = new WhatsAppLinks({ owner: { available: () => true, ask: async () => ({ status: 500, body: { error: "x" } }), read: () => null }, dir: w.dir, botName: () => "Ayudante", log: () => {},
+    const again = new WhatsAppLinks({ guest: { ask: async () => ({ status: 500, body: { error: "x" } }), read: () => null }, dir: w.dir, botName: () => "Ayudante", log: () => {},
       connect: async (_folder, events) => { events.open({ chats: [SELF], number: "15551234567" }); return { send: async () => undefined, typing: async () => {}, logout: async () => {}, stop: () => {} }; } });
     again.resume();
     await settle();
@@ -272,13 +228,16 @@ describe("WhatsApp links", () => {
 });
 
 describe("WhatsApp text", () => {
-  it("splits a long reply into marked parts at line breaks", () => {
+  it("splits a long reply into parts at line breaks", () => {
     const long = `${"a".repeat(3_000)}\n${"b".repeat(3_000)}`;
-    const parts = whatsappParts("Ayudante", long);
-    expect(parts).toHaveLength(2);
-    expect(parts[0]).toBe(`${WHATSAPP_REPLY_MARK} *Ayudante*\n${"a".repeat(3_000)}`);
-    expect(parts[1]).toBe("b".repeat(3_000));
-    expect(whatsappParts("Ayudante", "x".repeat(100_000))).toHaveLength(10);
+    expect(whatsappParts(long)).toEqual(["a".repeat(3_000), "b".repeat(3_000)]);
+    expect(whatsappParts("x".repeat(100_000))).toHaveLength(10);
+  });
+
+  it("knows a private chat from a group, a broadcast, a status or a channel", () => {
+    expect(privateChat(CUSTOMER)).toBe(true);
+    expect(privateChat(CUSTOMER_LID)).toBe(true);
+    for (const chat of ["1203630@g.us", "status@broadcast", "123@broadcast", "1203@newsletter", ""]) expect(privateChat(chat), chat).toBe(false);
   });
 
   it("masks a number to its last four digits", () => {

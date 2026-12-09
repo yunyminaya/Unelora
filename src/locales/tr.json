@@ -6352,7 +6352,7 @@
   "settings.companySignIn.title": "Şirket girişi",
   "settings.teamRules.title": "Ekip kuralları",
   "whatsapp.title": "WhatsApp",
-  "whatsapp.hint": "{name} ile kendi WhatsApp’ınızdan konuşun: bir kez kod tarayın, sonra “Kendinize mesaj” sohbetine yazın.",
+  "whatsapp.hint": "{name}, bir WhatsApp numarasına yazanlara yanıt versin: bir kez kod tara, özel sohbetlerinde yanıt versin.",
   "whatsapp.link": "WhatsApp’ı bağla",
   "whatsapp.linkAgain": "Yeniden bağla",
   "whatsapp.risk": "Bağlantı WhatsApp Web gibi çalışır, ancak WhatsApp’ın resmi olarak desteklemediği bir yolla. WhatsApp bağlantıyı sonlandırabilir veya numarayı kısıtlayabilir; en güvenlisi gözden çıkarabileceğiniz bir numara kullanmaktır.",
@@ -6361,10 +6361,9 @@
   "whatsapp.cancel": "İptal",
   "whatsapp.linked": "{account} ile biten numaraya bağlandı.",
   "whatsapp.linkedNoNumber": "Bağlandı.",
-  "whatsapp.use": "{name} ile “Kendinize mesaj” sohbetinde yazışın. Yeni bir konuşma başlatmak için /new gönderin. Başka hiçbir sohbet okunmaz.",
-  "whatsapp.notOwner": "Bu sunucuda {name} sizin adınıza hareket edemez, bu yüzden WhatsApp’tan yanıt vermez.",
+  "whatsapp.use": "{name}, bu numaraya özel sohbetten yazan herkese, her birine Unelora'da okuyabileceğin ayrı bir konuşmada yanıt verir. Gruplarda asla yanıt vermez. Bir sohbette sen yanıt verirsen {name} orada 30 dakika sessiz kalır.",
   "whatsapp.unlink": "Bağlantıyı kaldır",
-  "whatsapp.loggedOut": "Telefonunuz bu cihazı kaldırdı. Konuşmaya devam etmek için yeniden bağlayın.",
+  "whatsapp.loggedOut": "Telefonun bu cihazı kaldırdı. {name} yanıt vermeye devam etsin diye yeniden bağla.",
   "whatsapp.error": "WhatsApp’a ulaşılamadı. Tekrar deneyin.",
   "server.approvalReview.approved": "Denetçi onayladı: {action}"
 }

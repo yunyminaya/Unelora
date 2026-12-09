@@ -12991,7 +12991,7 @@
   "aguiAgents.remove": "Quitar {name}",
   "aguiAgents.removeBody": "Los agentes dejan de poder usarlo. El agente en sí no cambia.",
   "whatsapp.title": "WhatsApp",
-  "whatsapp.hint": "Habla con {name} desde tu propio WhatsApp: escanea un código una vez y luego escribe en tu chat «Mensaje a ti mismo».",
+  "whatsapp.hint": "Deja que {name} atienda a quien escribe a un número de WhatsApp: escanea un código una vez y responde en sus chats privados.",
   "whatsapp.link": "Vincular WhatsApp",
   "whatsapp.linkAgain": "Vincular de nuevo",
   "whatsapp.risk": "La vinculación funciona como WhatsApp Web, mediante una conexión que WhatsApp no admite oficialmente. WhatsApp puede cortarla o restringir el número, así que lo más seguro es usar un número del que puedas prescindir.",
@@ -13000,10 +13000,9 @@
   "whatsapp.cancel": "Cancelar",
   "whatsapp.linked": "Vinculado al número que termina en {account}.",
   "whatsapp.linkedNoNumber": "Vinculado.",
-  "whatsapp.use": "Escríbele a {name} en tu chat «Mensaje a ti mismo». Envía /nuevo para empezar otra conversación. No se lee ningún otro chat.",
-  "whatsapp.notOwner": "En este servidor {name} no puede actuar por ti, así que no responderá desde WhatsApp.",
+  "whatsapp.use": "{name} responde a quien escriba a este número en un chat privado, cada persona en su propia conversación, que puedes leer en Unelora. Nunca responde en grupos. Si tú contestas en un chat, {name} se calla ahí 30 minutos.",
   "whatsapp.unlink": "Desvincular",
-  "whatsapp.loggedOut": "Tu teléfono quitó este dispositivo. Vincúlalo de nuevo para seguir hablando.",
+  "whatsapp.loggedOut": "Tu teléfono quitó este dispositivo. Vincúlalo de nuevo para que {name} siga atendiendo.",
   "whatsapp.error": "No se pudo conectar con WhatsApp. Inténtalo de nuevo.",
   "server.approvalReview.approved": "Aprobado por el revisor: {action}"
 }

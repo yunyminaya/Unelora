@@ -631,31 +631,3 @@ describe("Retry in the app on a line a caller sent", () => {
     expect(await h.call("b1", key, undefined, { method: "GET", query: `?thread=${threadId}` })).toEqual({ status: 200, body: { reply: "", thread: threadId } });
   });
 });
-
-describe("the owner's own door (a linked account of theirs)", () => {
-  it("runs the owner's line at the bot's level with no key, reads only threads it opened, and refuses where nobody may act as the owner", async () => {
-    let allowed = true;
-    const h = await harness(replies("Done"), { owner: { available: () => allowed } });
-    const asked = await h.host.owner.ask("b1", "Tidy the build folder");
-    expect(asked.status).toBe(202);
-    const thread = (asked.body as { thread: string }).thread;
-    const task = h.fake.bots.get("b1")!.tasks.find((one) => one.threadId === thread)!;
-    expect(task).toMatchObject({ botApi: true, botApiAsOwner: true });
-    expect(task.outside).toBeUndefined();
-    expect(h.turns.at(-1)!.prompt).toContain("on their behalf at your level");
-    expect(h.turns.at(-1)!.prompt).not.toContain("[UNTRUSTED BOT API MESSAGE]");
-    await new Promise((resolve) => setTimeout(resolve, 60));
-    expect(h.host.owner.read("b1", thread)).toEqual({ reply: "Done", thread });
-    expect(h.host.outside.read("b1", thread)).toBeNull();
-
-    const fenced = await h.host.outside.ask("b1", "From a phone");
-    expect(h.host.owner.read("b1", (fenced.body as { thread: string }).thread)).toBeNull();
-    expect((await h.host.owner.ask("b1", "Into the fenced thread", (fenced.body as { thread: string }).thread)).status).toBe(404);
-
-    allowed = false;
-    expect(h.host.owner.available()).toBe(false);
-    const refused = await h.host.owner.ask("b1", "More");
-    expect(refused.status).toBe(403);
-    expect((await h.host.owner.ask("nobody", "Hi")).status).toBe(404);
-  });
-});

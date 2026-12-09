@@ -33,7 +33,7 @@ const click = async (id: string) => { flushSync(() => find(id)!.click()); await 
 
 beforeEach(() => {
   setLocale("en");
-  Object.assign(fixture, { view: { status: "off", qr: null, account: null, actsAsOwner: true }, sent: [], refuse: false });
+  Object.assign(fixture, { view: { status: "off", qr: null, account: null }, sent: [], refuse: false });
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -51,7 +51,7 @@ describe("the WhatsApp card", () => {
   });
 
   it("once linked, says where to write and offers to unlink", async () => {
-    fixture.view = { status: "linked", qr: null, account: "…4567", actsAsOwner: true };
+    fixture.view = { status: "linked", qr: null, account: "…4567" };
     await mount();
     expect(find("whatsapp-linked")!.textContent).toContain("ending …4567");
     expect(find("whatsapp-linked")!.textContent).toContain("“Message yourself”");
@@ -61,17 +61,11 @@ describe("the WhatsApp card", () => {
     expect(find("whatsapp-link-button")).not.toBeNull();
   });
 
-  it("says when the bot can't act for the owner on this server", async () => {
-    fixture.view = { status: "linked", qr: null, account: null, actsAsOwner: false };
-    await mount();
-    expect(find("whatsapp-not-owner")!.textContent).toContain("can't act for you");
-  });
-
   it("is not drawn for someone the routes refuse, nor for an answer it doesn't understand", async () => {
     fixture.refuse = true;
     await mount();
     expect(find("whatsapp-link")).toBeNull();
-    expect(whatsappView({ status: "weird", actsAsOwner: true })).toBeNull();
-    expect(whatsappView({ status: "off" })).toBeNull();
+    expect(whatsappView({ status: "weird" })).toBeNull();
+    expect(whatsappView(null)).toBeNull();
   });
 });

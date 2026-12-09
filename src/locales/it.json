@@ -12661,7 +12661,7 @@
   "settings.companySignIn.title": "Accesso aziendale",
   "settings.teamRules.title": "Regole del team",
   "whatsapp.title": "WhatsApp",
-  "whatsapp.hint": "Parla con {name} dal tuo WhatsApp: scansiona un codice una volta, poi scrivi nella chat “Messaggio a te stesso”.",
+  "whatsapp.hint": "Lascia che {name} risponda a chi scrive a un numero WhatsApp: scansiona un codice una volta e risponde nelle loro chat private.",
   "whatsapp.link": "Collega WhatsApp",
   "whatsapp.linkAgain": "Collega di nuovo",
   "whatsapp.risk": "Il collegamento funziona come WhatsApp Web, tramite una connessione che WhatsApp non supporta ufficialmente. WhatsApp può interromperla o limitare il numero; la scelta più sicura è un numero di cui puoi fare a meno.",
@@ -12670,10 +12670,9 @@
   "whatsapp.cancel": "Annulla",
   "whatsapp.linked": "Collegato al numero che termina con {account}.",
   "whatsapp.linkedNoNumber": "Collegato.",
-  "whatsapp.use": "Scrivi a {name} nella chat “Messaggio a te stesso”. Invia /new per iniziare un’altra conversazione. Nessun’altra chat viene letta.",
-  "whatsapp.notOwner": "Su questo server {name} non può agire per te, quindi non risponderà da WhatsApp.",
+  "whatsapp.use": "{name} risponde a chiunque scriva a questo numero in chat privata, ognuno in una propria conversazione che puoi leggere in Unelora. Non risponde mai nei gruppi. Quando rispondi tu in una chat, {name} lì tace per 30 minuti.",
   "whatsapp.unlink": "Scollega",
-  "whatsapp.loggedOut": "Il telefono ha rimosso questo dispositivo. Collegalo di nuovo per continuare.",
+  "whatsapp.loggedOut": "Il telefono ha rimosso questo dispositivo. Collegalo di nuovo perché {name} continui a rispondere.",
   "whatsapp.error": "Impossibile raggiungere WhatsApp. Riprova.",
   "server.approvalReview.approved": "Approvato dal revisore: {action}"
 }

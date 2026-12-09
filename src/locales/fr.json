@@ -4267,7 +4267,7 @@
   "settings.companySignIn.title": "Connexion d’entreprise",
   "settings.teamRules.title": "Règles de l’équipe",
   "whatsapp.title": "WhatsApp",
-  "whatsapp.hint": "Parlez à {name} depuis votre propre WhatsApp : scannez un code une fois, puis écrivez dans votre discussion « Message à vous-même ».",
+  "whatsapp.hint": "Laissez {name} répondre aux personnes qui écrivent à un numéro WhatsApp : scannez un code une fois, et il répond dans leurs discussions privées.",
   "whatsapp.link": "Associer WhatsApp",
   "whatsapp.linkAgain": "Associer à nouveau",
   "whatsapp.risk": "L’association fonctionne comme WhatsApp Web, via une connexion que WhatsApp ne prend pas officiellement en charge. WhatsApp peut y mettre fin ou restreindre le numéro ; le plus sûr est d’utiliser un numéro dont vous pouvez vous passer.",
@@ -4276,10 +4276,9 @@
   "whatsapp.cancel": "Annuler",
   "whatsapp.linked": "Associé au numéro se terminant par {account}.",
   "whatsapp.linkedNoNumber": "Associé.",
-  "whatsapp.use": "Écrivez à {name} dans votre discussion « Message à vous-même ». Envoyez /new pour commencer une autre conversation. Aucune autre discussion n’est lue.",
-  "whatsapp.notOwner": "Sur ce serveur, {name} ne peut pas agir pour vous ; il ne répondra donc pas depuis WhatsApp.",
+  "whatsapp.use": "{name} répond à quiconque écrit à ce numéro en discussion privée, chacun dans sa propre conversation, lisible dans Unelora. Il ne répond jamais dans les groupes. Quand vous répondez vous-même, {name} se tait dans cette discussion pendant 30 minutes.",
   "whatsapp.unlink": "Dissocier",
-  "whatsapp.loggedOut": "Votre téléphone a retiré cet appareil. Associez-le à nouveau pour continuer.",
+  "whatsapp.loggedOut": "Votre téléphone a retiré cet appareil. Associez-le à nouveau pour que {name} continue de répondre.",
   "whatsapp.error": "Impossible de joindre WhatsApp. Réessayez.",
   "server.approvalReview.approved": "Approuvé par le vérificateur : {action}"
 }

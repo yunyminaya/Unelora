@@ -4700,7 +4700,7 @@
   "settings.companySignIn.title": "Firmenanmeldung",
   "settings.teamRules.title": "Team-Regeln",
   "whatsapp.title": "WhatsApp",
-  "whatsapp.hint": "Sprich mit {name} über dein eigenes WhatsApp: Scanne einmal einen Code und schreibe dann in deinen Chat „Nachricht an dich selbst“.",
+  "whatsapp.hint": "Lass {name} den Leuten antworten, die einer WhatsApp-Nummer schreiben: einmal einen Code scannen, und es antwortet in ihren privaten Chats.",
   "whatsapp.link": "WhatsApp verknüpfen",
   "whatsapp.linkAgain": "Erneut verknüpfen",
   "whatsapp.risk": "Die Verknüpfung funktioniert wie WhatsApp Web, über eine Verbindung, die WhatsApp nicht offiziell unterstützt. WhatsApp kann sie beenden oder die Nummer einschränken; am sichersten ist eine Nummer, auf die du verzichten kannst.",
@@ -4709,10 +4709,9 @@
   "whatsapp.cancel": "Abbrechen",
   "whatsapp.linked": "Verknüpft mit der Nummer, die auf {account} endet.",
   "whatsapp.linkedNoNumber": "Verknüpft.",
-  "whatsapp.use": "Schreib {name} in deinem Chat „Nachricht an dich selbst“. Sende /new, um ein neues Gespräch zu beginnen. Andere Chats werden nicht gelesen.",
-  "whatsapp.notOwner": "Auf diesem Server kann {name} nicht in deinem Namen handeln und antwortet daher nicht über WhatsApp.",
+  "whatsapp.use": "{name} antwortet allen, die dieser Nummer privat schreiben, jeweils in einer eigenen Unterhaltung, die du in Unelora lesen kannst. In Gruppen antwortet es nie. Wenn du selbst in einem Chat antwortest, schweigt {name} dort 30 Minuten.",
   "whatsapp.unlink": "Verknüpfung aufheben",
-  "whatsapp.loggedOut": "Dein Telefon hat dieses Gerät entfernt. Verknüpfe es erneut, um weiterzuschreiben.",
+  "whatsapp.loggedOut": "Dein Telefon hat dieses Gerät entfernt. Verknüpfe es erneut, damit {name} weiter antwortet.",
   "whatsapp.error": "WhatsApp war nicht erreichbar. Versuch es noch einmal.",
   "server.approvalReview.approved": "Vom Prüfer genehmigt: {action}"
 }
