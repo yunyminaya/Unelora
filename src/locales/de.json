@@ -900,6 +900,8 @@
   "common.save": "Speichern",
   "decider.jobs.turnEffort": "Denkaufwand pro Nachricht",
   "decider.jobs.turnEffortDetail": "Wählt bei Bots mit Aufwand „Auto“ für jede deiner Nachrichten, wie gründlich die KI nachdenkt, aus den Stufen, die ihr Modell anbietet. Nutzt deinen eigenen Schlüssel, kann bis zu anderthalb Sekunden vor einer Antwort dauern, und bei Claude startet eine neue Stufe die Sitzung neu.",
+  "decider.jobs.approvalReview": "Freigaben bei Für mich genehmigen prüfen",
+  "decider.jobs.approvalReviewDetail": "Bei Bots mit Für mich genehmigen, deren Engine keinen eigenen automatischen Prüfer hat, erlaubt das Entscheidungsmodell an deiner Stelle einen gewöhnlichen, eindeutig sicheren Schritt. Bei Zweifeln fragt es weiterhin dich. Es lehnt nie ab und beantwortet nie Sendungen, Team-Einrichtung, MCP-Server oder deinen Computer.",
   "common.cancel": "Abbrechen",
   "team.deleteKeepBotsSimple": "Ihre Bots und Gruppenchats bleiben samt Unterhaltungen erhalten, nur in keiner Abteilung mehr. Die Abteilung und ihre gemeinsamen Anweisungen werden gelöscht. Das lässt sich nicht rückgängig machen.",
   "common.add": "Hinzufügen",

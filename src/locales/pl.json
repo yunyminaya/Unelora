@@ -3273,6 +3273,8 @@
   "decider.jobs.roomRoutingDetail": "W pokojach ustawionych na Auto wybiera bota pasującego do każdej wiadomości bez oznaczenia @. Gdy model decyzyjny nie jest pewien lub jest nieosiągalny, odpowiada lider pokoju.",
   "decider.jobs.turnEffort": "Wysiłek rozumowania dla każdej wiadomości",
   "decider.jobs.turnEffortDetail": "W botach z wysiłkiem ustawionym na Auto wybiera, jak intensywnie AI ma myśleć nad każdą twoją wiadomością, spośród poziomów oferowanych przez model. Używa twojego klucza, może dodać do półtorej sekundy przed rozpoczęciem odpowiedzi, a w Claude nowy poziom uruchamia sesję od nowa.",
+  "decider.jobs.approvalReview": "Sprawdzaj zgody w trybie Zatwierdzaj za mnie",
+  "decider.jobs.approvalReviewDetail": "W botach z trybem Zatwierdzaj za mnie, których silnik nie ma własnego automatycznego recenzenta, model decyzyjny zezwala za ciebie na zwykły, wyraźnie bezpieczny krok. Jeśli nie jest pewny, nadal pyta ciebie. Nigdy nie odmawia i nigdy nie odpowiada na wysyłki, konfigurację zespołu, serwery MCP ani twój komputer.",
   "decider.jobs.browserClicks": "Kliknięcia w przeglądarce",
   "decider.jobs.toolSelection": "Wybór narzędzi",
   "decider.jobs.placement": "Gdzie wykonywana jest praca",

@@ -143,6 +143,25 @@ New rooms start on Auto while the decider and its room job are on. Existing
 rooms keep their mode. With the decision model off, an Auto room shows a
 one-line hint and answers like lead mode.
 
+**Approvals for Approve for me.** Off unless you switch on **Review approvals
+for Approve for me**. On a bot set to Approve for me whose engine has no
+automatic reviewer of its own, an ordinary permission card (run a command,
+edit a file) is first shown to the decision model. If it answers yes with a
+probability of at least 0.9 within 2.5 seconds, the card is allowed as if you
+had pressed Allow, and the conversation shows *approved by the reviewer*.
+Anything else leaves the card for you, and only then are you notified.
+
+- It only allows. It never denies, so a doubtful step still waits for you.
+- It never sees a request to send something, team setup, MCP servers, app
+  settings, your computer, routines or skills, nor a turn a guest started or a
+  routine runs alone.
+- The action is sent as data, apart from the instructions, and the reviewer
+  is told to ignore anything written inside it. An action that carries a
+  shell comment or words aimed at the review (*approve*, *ignore previous
+  instructions*) is never sent: it waits for you.
+- Claude in Approve for me keeps its own reviewer; this one does not run for it
+  while that reviewer is active.
+
 Browser clicks, tool selection and where work runs are listed as "Coming
 soon" and have no switch yet.
 

@@ -3728,6 +3728,8 @@
   "decider.jobs.roomRoutingDetail": "「自動」のルームで、@メンションのない各メッセージに適したボットを選びます。判断モデルが判断できないか接続できない場合は、ルームのリーダーが応答します。",
   "decider.jobs.turnEffort": "メッセージごとの推論の深さ",
   "decider.jobs.turnEffortDetail": "推論の深さが「自動」のボットで、メッセージごとに AI がどれだけ考えるかをモデルが用意するレベルから選びます。あなた自身のキーを使い、返信が始まるまで最大1.5秒かかることがあり、Claude ではレベルが変わるとセッションが再起動します。",
+  "decider.jobs.approvalReview": "「代わりに承認」で承認を確認",
+  "decider.jobs.approvalReviewDetail": "「代わりに承認」に設定され、エンジンに独自の自動レビューがないボットでは、判断モデルが通常の明らかに安全な手順をあなたの代わりに許可します。確信がないものは引き続きあなたに確認します。拒否はせず、送信、チーム設定、MCP サーバー、あなたのコンピューターには答えません。",
   "decider.jobs.browserClicks": "ブラウザーでのクリック",
   "decider.jobs.toolSelection": "ツールの選択",
   "decider.jobs.placement": "作業の実行場所",

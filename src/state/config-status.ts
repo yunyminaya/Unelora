@@ -150,7 +150,7 @@ export interface ConfigStatus {
     sharedKey?: boolean;
     included?: boolean;
     enabled: boolean;
-    jobs: { roomRouting: boolean; turnEffort?: boolean };
+    jobs: { roomRouting: boolean; turnEffort?: boolean; approvalReview?: boolean };
   };
   /** The decision and extraction models' keys: which of the person's own are on file, never a key. */
   helpers?: {

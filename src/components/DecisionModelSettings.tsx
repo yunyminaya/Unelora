@@ -169,6 +169,7 @@ export function DecisionModelSettings() {
   const enabled = decider?.enabled ?? false;
   const roomRouting = decider?.jobs.roomRouting ?? true;
   const turnEffort = decider?.jobs.turnEffort === true;
+  const approvalReview = decider?.jobs.approvalReview === true;
   const [value, setValue] = useState("");
   const [saving, setSaving] = useState(false);
   const [switching, setSwitching] = useState(false);
@@ -444,6 +445,16 @@ export function DecisionModelSettings() {
               checked={enabled && !included && turnEffort}
               disabled={!enabled || included || switching}
               onClick={() => void patch({ jobs: { turnEffort: !turnEffort } })}
+              className="cursor-pointer"
+            />
+          </SettingRow>
+          <SettingRow title={t("decider.jobs.approvalReview")} subtitle={t("decider.jobs.approvalReviewDetail")}>
+            <Switch
+              data-testid="decider-job-approvalReview"
+              aria-label={t("decider.jobs.approvalReview")}
+              checked={enabled && !included && approvalReview}
+              disabled={!enabled || included || switching}
+              onClick={() => void patch({ jobs: { approvalReview: !approvalReview } })}
               className="cursor-pointer"
             />
           </SettingRow>

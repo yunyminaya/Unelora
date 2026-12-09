@@ -678,6 +678,8 @@
   "common.save": "Enregistrer",
   "decider.jobs.turnEffort": "Effort de raisonnement par message",
   "decider.jobs.turnEffortDetail": "Pour les bots dont l’effort est sur Auto, choisit à quel point l’IA réfléchit à chacun de tes messages, parmi les niveaux proposés par son modèle. Utilise ta propre clé, peut ajouter jusqu’à une seconde et demie avant le début d’une réponse et, avec Claude, un nouveau niveau redémarre sa session.",
+  "decider.jobs.approvalReview": "Vérifier les autorisations en Approuver pour moi",
+  "decider.jobs.approvalReviewDetail": "Pour les bots en Approuver pour moi dont le moteur n'a pas de vérificateur automatique, le modèle de décision autorise à votre place une étape ordinaire et clairement sûre. En cas de doute, il vous demande toujours. Il ne refuse jamais et ne répond jamais aux envois, à la configuration de l'équipe, aux serveurs MCP ni à votre ordinateur.",
   "common.cancel": "Annuler",
   "team.deleteKeepBotsSimple": "Ses bots et ses discussions de groupe restent, avec leurs conversations, hors de tout département. Le département et ses instructions partagées sont supprimés. Cette action est irréversible.",
   "common.add": "Ajouter",
