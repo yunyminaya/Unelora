@@ -7618,5 +7618,6 @@
   "whatsapp.notOwner": "На этом сервере {name} не может действовать от вашего имени, поэтому не ответит из WhatsApp.",
   "whatsapp.unlink": "Отвязать",
   "whatsapp.loggedOut": "Телефон удалил это устройство. Привяжите его снова, чтобы продолжить.",
-  "whatsapp.error": "Не удалось подключиться к WhatsApp. Попробуйте ещё раз."
+  "whatsapp.error": "Не удалось подключиться к WhatsApp. Попробуйте ещё раз.",
+  "server.approvalReview.approved": "Одобрено проверяющим: {action}"
 }

@@ -6545,5 +6545,6 @@
   "whatsapp.notOwner": "Trên máy chủ này, {name} không thể thay mặt bạn nên sẽ không trả lời từ WhatsApp.",
   "whatsapp.unlink": "Hủy liên kết",
   "whatsapp.loggedOut": "Điện thoại của bạn đã xóa thiết bị này. Hãy liên kết lại để tiếp tục trò chuyện.",
-  "whatsapp.error": "Không thể kết nối WhatsApp. Hãy thử lại."
+  "whatsapp.error": "Không thể kết nối WhatsApp. Hãy thử lại.",
+  "server.approvalReview.approved": "Đã được trình xem xét duyệt: {action}"
 }

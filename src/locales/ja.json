@@ -8403,5 +8403,6 @@
   "whatsapp.notOwner": "このサーバーでは {name} はあなたの代わりに動けないため、WhatsApp からは応答しません。",
   "whatsapp.unlink": "リンク解除",
   "whatsapp.loggedOut": "スマートフォンがこのデバイスを削除しました。話を続けるにはもう一度リンクしてください。",
-  "whatsapp.error": "WhatsApp に接続できませんでした。もう一度お試しください。"
+  "whatsapp.error": "WhatsApp に接続できませんでした。もう一度お試しください。",
+  "server.approvalReview.approved": "レビューが承認: {action}"
 }

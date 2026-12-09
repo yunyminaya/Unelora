@@ -13004,5 +13004,6 @@
   "whatsapp.notOwner": "Neste servidor, {name} não pode agir por você, então não responderá pelo WhatsApp.",
   "whatsapp.unlink": "Desconectar",
   "whatsapp.loggedOut": "Seu celular removeu este dispositivo. Conecte de novo para continuar conversando.",
-  "whatsapp.error": "Não foi possível falar com o WhatsApp. Tente de novo."
+  "whatsapp.error": "Não foi possível falar com o WhatsApp. Tente de novo.",
+  "server.approvalReview.approved": "Aprovado pelo revisor: {action}"
 }

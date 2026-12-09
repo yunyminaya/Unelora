@@ -6365,5 +6365,6 @@
   "whatsapp.notOwner": "Bu sunucuda {name} sizin adınıza hareket edemez, bu yüzden WhatsApp’tan yanıt vermez.",
   "whatsapp.unlink": "Bağlantıyı kaldır",
   "whatsapp.loggedOut": "Telefonunuz bu cihazı kaldırdı. Konuşmaya devam etmek için yeniden bağlayın.",
-  "whatsapp.error": "WhatsApp’a ulaşılamadı. Tekrar deneyin."
+  "whatsapp.error": "WhatsApp’a ulaşılamadı. Tekrar deneyin.",
+  "server.approvalReview.approved": "Denetçi onayladı: {action}"
 }

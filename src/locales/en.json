@@ -13004,5 +13004,6 @@
   "whatsapp.notOwner": "On this server {name} can't act for you, so it won't answer from WhatsApp.",
   "whatsapp.unlink": "Unlink",
   "whatsapp.loggedOut": "Your phone removed this device. Link it again to keep talking.",
-  "whatsapp.error": "WhatsApp couldn't be reached. Try again."
+  "whatsapp.error": "WhatsApp couldn't be reached. Try again.",
+  "server.approvalReview.approved": "Approved by the reviewer: {action}"
 }

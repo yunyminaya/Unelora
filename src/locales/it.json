@@ -12674,5 +12674,6 @@
   "whatsapp.notOwner": "Su questo server {name} non può agire per te, quindi non risponderà da WhatsApp.",
   "whatsapp.unlink": "Scollega",
   "whatsapp.loggedOut": "Il telefono ha rimosso questo dispositivo. Collegalo di nuovo per continuare.",
-  "whatsapp.error": "Impossibile raggiungere WhatsApp. Riprova."
+  "whatsapp.error": "Impossibile raggiungere WhatsApp. Riprova.",
+  "server.approvalReview.approved": "Approvato dal revisore: {action}"
 }

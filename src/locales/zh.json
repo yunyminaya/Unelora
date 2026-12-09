@@ -12398,5 +12398,6 @@
   "whatsapp.notOwner": "在此服务器上 {name} 无法代表你行事，因此不会在 WhatsApp 中回复。",
   "whatsapp.unlink": "取消关联",
   "whatsapp.loggedOut": "你的手机移除了此设备。重新关联即可继续对话。",
-  "whatsapp.error": "无法连接 WhatsApp，请重试。"
+  "whatsapp.error": "无法连接 WhatsApp，请重试。",
+  "server.approvalReview.approved": "已由审核者批准：{action}"
 }

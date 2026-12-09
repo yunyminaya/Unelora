@@ -7564,5 +7564,6 @@
   "whatsapp.notOwner": "Na tym serwerze {name} nie może działać w Twoim imieniu, więc nie odpowie przez WhatsApp.",
   "whatsapp.unlink": "Rozłącz",
   "whatsapp.loggedOut": "Telefon usunął to urządzenie. Połącz je ponownie, aby dalej rozmawiać.",
-  "whatsapp.error": "Nie udało się połączyć z WhatsApp. Spróbuj ponownie."
+  "whatsapp.error": "Nie udało się połączyć z WhatsApp. Spróbuj ponownie.",
+  "server.approvalReview.approved": "Zatwierdzone przez recenzenta: {action}"
 }

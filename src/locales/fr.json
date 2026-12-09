@@ -4280,5 +4280,6 @@
   "whatsapp.notOwner": "Sur ce serveur, {name} ne peut pas agir pour vous ; il ne répondra donc pas depuis WhatsApp.",
   "whatsapp.unlink": "Dissocier",
   "whatsapp.loggedOut": "Votre téléphone a retiré cet appareil. Associez-le à nouveau pour continuer.",
-  "whatsapp.error": "Impossible de joindre WhatsApp. Réessayez."
+  "whatsapp.error": "Impossible de joindre WhatsApp. Réessayez.",
+  "server.approvalReview.approved": "Approuvé par le vérificateur : {action}"
 }

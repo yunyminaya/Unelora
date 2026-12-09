@@ -4550,5 +4550,6 @@
   "whatsapp.notOwner": "На цьому сервері {name} не може діяти від вашого імені, тому не відповідатиме з WhatsApp.",
   "whatsapp.unlink": "Відв’язати",
   "whatsapp.loggedOut": "Телефон видалив цей пристрій. Прив’яжіть його знову, щоб продовжити.",
-  "whatsapp.error": "Не вдалося зв’язатися з WhatsApp. Спробуйте ще раз."
+  "whatsapp.error": "Не вдалося зв’язатися з WhatsApp. Спробуйте ще раз.",
+  "server.approvalReview.approved": "Схвалено перевіряльником: {action}"
 }

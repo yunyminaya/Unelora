@@ -12512,5 +12512,6 @@
   "whatsapp.notOwner": "在這台伺服器上 {name} 無法代表你行事，因此不會在 WhatsApp 回覆。",
   "whatsapp.unlink": "取消連結",
   "whatsapp.loggedOut": "你的手機移除了這個裝置。重新連結即可繼續對話。",
-  "whatsapp.error": "無法連線到 WhatsApp，請再試一次。"
+  "whatsapp.error": "無法連線到 WhatsApp，請再試一次。",
+  "server.approvalReview.approved": "已由審核者批准：{action}"
 }

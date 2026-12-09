@@ -4133,5 +4133,6 @@
   "whatsapp.notOwner": "इस सर्वर पर {name} आपकी ओर से काम नहीं कर सकता, इसलिए WhatsApp से जवाब नहीं देगा।",
   "whatsapp.unlink": "लिंक हटाएँ",
   "whatsapp.loggedOut": "आपके फ़ोन ने यह डिवाइस हटा दिया। बात जारी रखने के लिए फिर से लिंक करें।",
-  "whatsapp.error": "WhatsApp से कनेक्ट नहीं हो सका। फिर से कोशिश करें।"
+  "whatsapp.error": "WhatsApp से कनेक्ट नहीं हो सका। फिर से कोशिश करें।",
+  "server.approvalReview.approved": "समीक्षक ने स्वीकृत किया: {action}"
 }

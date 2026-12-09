@@ -4713,5 +4713,6 @@
   "whatsapp.notOwner": "Auf diesem Server kann {name} nicht in deinem Namen handeln und antwortet daher nicht über WhatsApp.",
   "whatsapp.unlink": "Verknüpfung aufheben",
   "whatsapp.loggedOut": "Dein Telefon hat dieses Gerät entfernt. Verknüpfe es erneut, um weiterzuschreiben.",
-  "whatsapp.error": "WhatsApp war nicht erreichbar. Versuch es noch einmal."
+  "whatsapp.error": "WhatsApp war nicht erreichbar. Versuch es noch einmal.",
+  "server.approvalReview.approved": "Vom Prüfer genehmigt: {action}"
 }
