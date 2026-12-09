@@ -1,15 +1,18 @@
 ---
 name: research-then-build
-description: "Before building something, find out how the best do it: search GitHub, the web and papers wide, compare the strongest projects, pick the best way, then build it, test it and hand over the best result. Use whenever they ask to investigate how something is done, to build the best version of something, or to look on GitHub first."
+description: "Before building something, find out how the best do it: search the whole internet (the web, GitHub, forums, videos, docs, papers), compare the strongest projects, pick the best way, then build it, test it and hand over the best result. Use whenever they ask to investigate how something is done, to build the best version of something, or to look on GitHub first."
 ---
 
 # Research, then build the best
 
 ## 1. Search wide before deciding
+- The whole internet, not one site: web search in several languages, forums and communities (Reddit, Stack Overflow,
+  Hacker News), videos and their transcripts, official docs, papers and benchmarks, and stores or marketplaces when it
+  is a product.
 - GitHub: search repositories, code and topics with several phrasings and languages (`gh search repos`, `gh search code`,
   or the web search). Sort by stars and by recent activity; open the README, the issues and the latest commits of the
   top 10–20.
-- Also the web, docs, papers and benchmarks. Stop searching only when new searches keep returning projects you have
+- Stop searching only when new searches keep returning projects you have
   already seen.
 - Keep `research/<topic>.md`: each candidate with link, stars, last update, license, what it does best, its weak points.
 
