@@ -177,6 +177,9 @@ final class WalkieController: ObservableObject {
         // audio session, which stops this engine while `ready` stays true.
         if ready, !mic.isRunning { ready = false }
         guard !ready else { return }
+#if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-store-preview") { return }
+#endif
         if let preparation { return await preparation.value }
         let token = generation
         let job = Task { await self.prepareInput(token) }
