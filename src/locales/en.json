@@ -12996,7 +12996,7 @@
   "whatsapp.linkAgain": "Link again",
   "whatsapp.risk": "Linking works like WhatsApp Web, through a connection WhatsApp doesn't officially support. WhatsApp may end it or restrict the number, so a number you can spare is the safest choice.",
   "whatsapp.starting": "Preparing the code…",
-  "whatsapp.scan": "On your phone, open WhatsApp → Settings → Linked devices → Link a device, and scan this code.",
+  "whatsapp.scan": "On your phone, open WhatsApp, go to Linked devices, tap Link a device, and scan this code.",
   "whatsapp.cancel": "Cancel",
   "whatsapp.linked": "Linked to the number ending {account}.",
   "whatsapp.linkedNoNumber": "Linked.",

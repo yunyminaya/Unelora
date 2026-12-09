@@ -54,8 +54,7 @@ describe("the WhatsApp card", () => {
     fixture.view = { status: "linked", qr: null, account: "…4567" };
     await mount();
     expect(find("whatsapp-linked")!.textContent).toContain("ending …4567");
-    expect(find("whatsapp-linked")!.textContent).toContain("“Message yourself”");
-    expect(find("whatsapp-not-owner")).toBeNull();
+    expect(find("whatsapp-linked")!.textContent).toContain("answers whoever writes to this number");
     await click("whatsapp-unlink");
     expect(fixture.sent.at(-1)).toEqual({ path: "/api/whatsapp/bots/b1", method: "DELETE" });
     expect(find("whatsapp-link-button")).not.toBeNull();

@@ -61,7 +61,7 @@ describe("Telegram links", () => {
     expect(w.telegram.view("bot-1")).toEqual({ status: "off", username: null });
     expect(await w.telegram.link("bot-1", { token: TOKEN, language: "es" })).toEqual({ status: "linked", username: "tienda_bot" });
     const file = join(w.dir, "links.json");
-    expect(statSync(file).mode & 0o777).toBe(0o600);
+    if (process.platform !== "win32") expect(statSync(file).mode & 0o777).toBe(0o600);
     expect(JSON.stringify(w.telegram.view("bot-1"))).not.toContain(TOKEN);
     expect(readFileSync(file, "utf8")).toContain(TOKEN);
   });

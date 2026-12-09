@@ -808,6 +808,15 @@ the copy OMB installed is the one bots run. The package name comes from the
 engine's own install descriptor, never from the browser. Engines installed
 by a `curl | bash` script still need the command on the server.
 
+## Checking work before it is handed over
+
+Set `OMB_CHECK_BEFORE_HANDOVER=1` to have a bot check a person's request once
+before its final answer, when the request took at least three steps on the
+bot's computer: it opens, runs or tests what it made and fixes what falls
+short. Steps that act outside the computer (connected apps, messages, other
+bots) never count, so a check never repeats them. It costs one more turn for
+such requests, and is off by default.
+
 ## Provider keys, billed per token
 
 **Settings → Connections → Model providers** takes the keys a whole workspace

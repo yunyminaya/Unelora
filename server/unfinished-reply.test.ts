@@ -49,18 +49,23 @@ describe("KeepGoing", () => {
     const unfinished = "Todavía no he terminado el video.";
     const working = () => { keepGoing.sawTool("t1", "Bash", { command: "ffmpeg" }); return keepGoing.note("t1", unfinished); };
     expect(Array.from({ length: 10 }, working).every((note) => note === KEEP_GOING_NOTE)).toBe(true);
-    expect(keepGoing.note("t1", "Listo: el video está en video.mp4.")).toBe(VERIFY_NOTE);
     expect(keepGoing.note("t1", "Listo: el video está en video.mp4.")).toBeUndefined();
     const sends = Array.from({ length: KEEP_GOING_MAX + 1 }, working);
     expect(sends.slice(0, KEEP_GOING_MAX).every((note) => note === KEEP_GOING_NOTE)).toBe(true);
     expect(sends[KEEP_GOING_MAX]).toBeUndefined();
   });
 
-  it("checks a request's finished work once, only after real work, and again for the next request", () => {
-    const keepGoing = new KeepGoing();
+  it("checks a person's request once after real work on the computer, and again for their next request", () => {
+    const keepGoing = new KeepGoing({ checkWork: true });
+    for (const command of ["a", "b", "c"]) keepGoing.sawTool("t1", "Bash", { command });
+    expect(keepGoing.note("t1", "Listo.")).toBeUndefined();
+    keepGoing.newRequest("t1");
     keepGoing.sawTool("t1", "Bash", { command: "ls" });
     expect(keepGoing.note("t1", "Listo.")).toBeUndefined();
-    keepGoing.sawTool("t1", "Bash", { command: "a" });
+    keepGoing.sawTool("t1", "COMPOSIO_MULTI_EXECUTE_TOOL", {});
+    keepGoing.sawTool("t1", "coordinate_bots", {});
+    expect(keepGoing.note("t1", "Listo.")).toBeUndefined();
+    keepGoing.sawTool("t1", "Write", { path: "a" });
     keepGoing.sawTool("t1", "Bash", { command: "b" });
     expect(keepGoing.note("t1", "¿Lo publico?")).toBeUndefined();
     expect(keepGoing.note("t1", "Listo.")).toBe(VERIFY_NOTE);
@@ -69,6 +74,10 @@ describe("KeepGoing", () => {
     keepGoing.newRequest("t1");
     for (const command of ["a", "b", "c"]) keepGoing.sawTool("t1", "Bash", { command });
     expect(keepGoing.note("t1", "Hecho.")).toBe(VERIFY_NOTE);
+    const off = new KeepGoing();
+    off.newRequest("t1");
+    for (const command of ["a", "b", "c"]) off.sawTool("t1", "Bash", { command });
+    expect(off.note("t1", "Hecho.")).toBeUndefined();
   });
 
   it("stops sending a bot that only says what it will do, three times in a row, even after working", () => {
@@ -77,20 +86,6 @@ describe("KeepGoing", () => {
     keepGoing.sawTool("t1", "Bash", { command: "ls" });
     expect(keepGoing.note("t1", unfinished)).toBe(KEEP_GOING_NOTE);
     expect([1, 2, 3, 4].map(() => keepGoing.note("t1", unfinished))).toEqual([KEEP_GOING_NOTE, KEEP_GOING_NOTE, KEEP_GOING_NOTE, undefined]);
-  });
-
-  it("marks a bot that came back without working as stuck, until it works or finishes", () => {
-    const keepGoing = new KeepGoing();
-    keepGoing.sawTool("t1", "Bash", { command: "ls" });
-    keepGoing.note("t1", "Voy a revisar los archivos.");
-    expect(keepGoing.stuck("t1")).toBe(false);
-    keepGoing.note("t1", "Voy a revisar los archivos.");
-    expect(keepGoing.stuck("t1")).toBe(true);
-    keepGoing.sawTool("t1", "Bash", { command: "cat a" });
-    keepGoing.note("t1", "Voy a revisar los archivos.");
-    expect(keepGoing.stuck("t1")).toBe(false);
-    keepGoing.note("t1", "Listo.");
-    expect(keepGoing.stuck("t1")).toBe(false);
   });
 
   it("sends a turn that used tools and ended with no visible answer back to finish and answer, and lets a quiet turn without tools end", () => {

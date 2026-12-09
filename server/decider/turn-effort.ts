@@ -78,14 +78,3 @@ export async function resolveTurnEffort(
   const levels = turnEffortLevels(config, selection, instance);
   return levels ? decideTurnEffort(decider, signals, levels, signal) : undefined;
 }
-
-/** Never "ultra": it can fan one turn out into many. */
-const STRONGEST_ORDER: readonly EffortLevel[] = ["max", "xhigh", "high"];
-
-/** For a stuck turn: the strongest level the model offers, short of "ultra"; undefined when it offers none or the bot
- * or thread names a level or variant of its own. */
-export function strongestEffort(selection: Pick<ModelSelection, "model" | "effort" | "variant">, instance: EffortInstance): EffortLevel | undefined {
-  const levels = offeredEffortLevels(instance, selection.model);
-  if (!autoEffortEligible(selection, levels)) return undefined;
-  return STRONGEST_ORDER.find((level) => levels.includes(level));
-}
