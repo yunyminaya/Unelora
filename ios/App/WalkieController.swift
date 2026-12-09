@@ -578,6 +578,7 @@ final class WalkieController: ObservableObject {
     func startHandsFree(session: Session, target: @escaping () -> Bot?) {
         log.info("free call: start, ready \(self.ready, privacy: .public) phase \(String(describing: self.phase), privacy: .public)")
         handsFreeTalk = (session, target)
+        voiceClient = session.liveRelayClient
         handsFree = true
         let client = session.liveRelayClient
         let language = Locale.preferredLanguages.first?.hasPrefix("es") == true ? "es" : "en"
@@ -626,7 +627,8 @@ final class WalkieController: ObservableObject {
             try? await Task.sleep(for: .milliseconds(1_200))
             guard let self, !Task.isCancelled, self.handsFree, self.phase == .waiting, self.liveQueued == 0 else { return }
             guard self.computerVoice, language != "es" || self.spanishCallVoice == nil else {
-                if let line = Self.fillerLines[language]?.randomElement() { await self.deviceSay(line, language: language) }
+                // With ElevenLabs reading the answer, a filler in the device's voice would be a second voice.
+                if self.voiceClient == nil, let line = Self.fillerLines[language]?.randomElement() { await self.deviceSay(line, language: language) }
                 return
             }
             if let filler = self.fillers[language]?.randomElement() {
@@ -733,8 +735,18 @@ final class WalkieController: ObservableObject {
         let sentence = sentences.removeFirst()
         let client = !computerVoice || (sentence.language == "es" && spanishCallVoice != nil) ? nil : handsFreeTalk?.session.liveRelayClient
         let (audio, continuation) = AsyncStream.makeStream(of: AVAudioPCMBuffer.self)
+        let eleven = client == nil && !computerVoice ? voiceClient : nil
+        let elevenVoice = UserDefaults.standard.string(forKey: WalkieVoicePrefs.voiceId) ?? ElevenLabs.defaultVoiceId
         let fetch = Task.detached {
             defer { continuation.finish() }
+            if let eleven {
+                // Without it, or on any failure, the stream ends empty and the device's own voice reads the sentence.
+                if let mp3 = try? await eleven.speech(text: sentence.text, voiceId: elevenVoice), !Task.isCancelled,
+                   let pcm = Self.decoded(mp3) {
+                    continuation.yield(pcm)
+                }
+                return
+            }
             guard let client, let bytes = try? await client.naturalVoiceStream(text: SpokenNumbers.words(sentence.text, language: sentence.language), language: sentence.language) else { return }
             var decoder = NaturalVoiceStreamDecoder()
             var chunk: [UInt8] = []
@@ -1044,6 +1056,16 @@ final class WalkieController: ObservableObject {
     }
 
     // MARK: - Voice
+
+    /// Compressed speech (MP3 from ElevenLabs) as one buffer the call's engine can play.
+    nonisolated private static func decoded(_ data: Data) -> AVAudioPCMBuffer? {
+        let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).mp3")
+        defer { try? FileManager.default.removeItem(at: url) }
+        guard (try? data.write(to: url)) != nil, let file = try? AVAudioFile(forReading: url),
+              let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)),
+              (try? file.read(into: buffer)) != nil, buffer.frameLength > 0 else { return nil }
+        return buffer
+    }
 
     /// A short line in the current voice settings, for the voice sheet.
     func sample(agentVoice: String?) {
