@@ -1,0 +1,20 @@
+{
+  "id": "ai-builder",
+  "name": "AI Builder",
+  "version": "1.0.0",
+  "description": "Build an AI from scratch: an agent on any model, a fine-tuned open model or a small model trained from zero, measured with evals.",
+  "defaultEnabled": true,
+  "triggerTerms": [
+    "build an ai",
+    "train a model",
+    "fine-tune",
+    "create an agent",
+    "build an agent",
+    "crear una inteligencia artificial",
+    "construir una ia",
+    "entrenar un modelo",
+    "crear un agente",
+    "ia desde cero"
+  ],
+  "requiredCapabilities": []
+}

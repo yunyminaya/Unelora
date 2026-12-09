@@ -74,10 +74,12 @@ export function deciderEnabled(cfg: AppConfig): boolean {
   return helpersOn(cfg, deciderAccount(cfg));
 }
 
-/** Absent means on, except turnEffort, which is on only when switched on. */
+const SWITCHED_ON_ONLY: ReadonlySet<DeciderJob> = new Set(["turnEffort", "approvalReview"]);
+
+/** Absent means on, except turnEffort and approvalReview, which are on only when switched on. */
 export function deciderJobOn(cfg: AppConfig, job: DeciderJob): boolean {
   const set = cfg.decider?.jobs?.[job];
-  return job === "turnEffort" ? set === true : set !== false;
+  return SWITCHED_ON_ONLY.has(job) ? set === true : set !== false;
 }
 
 export function deciderReady(cfg: AppConfig, job: DeciderJob): boolean {
@@ -118,8 +120,11 @@ export function describeDecider(cfg: AppConfig) {
     ...(provider === "openrouter" && deciderSharedKeyUsable(cfg) ? { sharedKey: true as const } : {}),
     ...(account?.included ? { included: true as const } : {}),
     enabled: deciderEnabled(cfg),
-    // turnEffort is listed only when switched on.
-    jobs: { roomRouting: deciderJobOn(cfg, "roomRouting"), ...(deciderJobOn(cfg, "turnEffort") ? { turnEffort: true as const } : {}) },
+    jobs: {
+      roomRouting: deciderJobOn(cfg, "roomRouting"),
+      ...(deciderJobOn(cfg, "turnEffort") ? { turnEffort: true as const } : {}),
+      ...(deciderJobOn(cfg, "approvalReview") ? { approvalReview: true as const } : {}),
+    },
   };
 }
 

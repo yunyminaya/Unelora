@@ -1,0 +1,21 @@
+{
+  "id": "research-then-build",
+  "name": "Research, Then Build",
+  "version": "1.0.0",
+  "description": "Search the whole internet, compare the best projects, then build, test and deliver the best version.",
+  "defaultEnabled": true,
+  "triggerTerms": [
+    "investigate on github",
+    "how is this done",
+    "build the best",
+    "look on github",
+    "investiga en github",
+    "cómo se hace",
+    "construye el mejor",
+    "busca en github",
+    "investiga cómo",
+    "busca en internet",
+    "investiga en internet"
+  ],
+  "requiredCapabilities": []
+}

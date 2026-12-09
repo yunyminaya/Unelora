@@ -11,8 +11,10 @@ export type CustomApi = "systemone" | "decisions" | "chat";
 
 /** turnEffort: Auto effort picks a person's turn's reasoning level; off unless switched on (it waits on the decision and
  * can restart a warm session). */
-export type DeciderJob = "roomRouting" | "inboxTriage" | "turnEffort";
-export const DECIDER_JOBS: readonly DeciderJob[] = ["roomRouting", "inboxTriage", "turnEffort"];
+/** approvalReview: Approve for me allows an ordinary permission card on an engine with no reviewer of its own; off unless
+ * switched on (it answers in place of the person). */
+export type DeciderJob = "roomRouting" | "inboxTriage" | "turnEffort" | "approvalReview";
+export const DECIDER_JOBS: readonly DeciderJob[] = ["roomRouting", "inboxTriage", "turnEffort", "approvalReview"];
 
 /** botDecide: a bot's own `decide` tool call. */
 export type DeciderSeam = DeciderJob | "keyCheck" | "botDecide";

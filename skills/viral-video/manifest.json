@@ -1,0 +1,20 @@
+{
+  "id": "viral-video",
+  "name": "Viral Video",
+  "version": "1.0.0",
+  "description": "Research what holds attention in the niche, then script, make, publish and measure short videos for social networks.",
+  "defaultEnabled": true,
+  "triggerTerms": [
+    "reels",
+    "tiktok",
+    "shorts",
+    "viral video",
+    "video for instagram",
+    "videos para redes",
+    "video viral",
+    "más enganche",
+    "más vistas",
+    "contenido para redes sociales"
+  ],
+  "requiredCapabilities": []
+}

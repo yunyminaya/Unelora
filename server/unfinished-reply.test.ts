@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_REPLY_NOTE, KEEP_GOING_NOTE, KeepGoing, leftUnfinished } from "./unfinished-reply.ts";
+import { EMPTY_REPLY_NOTE, KEEP_GOING_MAX, KEEP_GOING_NOTE, KeepGoing, leftUnfinished, VERIFY_NOTE } from "./unfinished-reply.ts";
 
 describe("leftUnfinished", () => {
   it.each([
@@ -42,6 +42,50 @@ describe("KeepGoing", () => {
     expect(keepGoing.note("t1", "Ya está listo.")).toBeUndefined();
     expect(keepGoing.note("t1", unfinished)).toBe(KEEP_GOING_NOTE);
     expect(keepGoing.note("t2", undefined)).toBeUndefined();
+  });
+
+  it("keeps sending a bot that works on, until the work is done or the ceiling is reached", () => {
+    const keepGoing = new KeepGoing();
+    const unfinished = "Todavía no he terminado el video.";
+    const working = () => { keepGoing.sawTool("t1", "Bash", { command: "ffmpeg" }); return keepGoing.note("t1", unfinished); };
+    expect(Array.from({ length: 10 }, working).every((note) => note === KEEP_GOING_NOTE)).toBe(true);
+    expect(keepGoing.note("t1", "Listo: el video está en video.mp4.")).toBeUndefined();
+    const sends = Array.from({ length: KEEP_GOING_MAX + 1 }, working);
+    expect(sends.slice(0, KEEP_GOING_MAX).every((note) => note === KEEP_GOING_NOTE)).toBe(true);
+    expect(sends[KEEP_GOING_MAX]).toBeUndefined();
+  });
+
+  it("checks a person's request once after real work on the computer, and again for their next request", () => {
+    const keepGoing = new KeepGoing({ checkWork: true });
+    for (const command of ["a", "b", "c"]) keepGoing.sawTool("t1", "Bash", { command });
+    expect(keepGoing.note("t1", "Listo.")).toBeUndefined();
+    keepGoing.newRequest("t1");
+    keepGoing.sawTool("t1", "Bash", { command: "ls" });
+    expect(keepGoing.note("t1", "Listo.")).toBeUndefined();
+    keepGoing.sawTool("t1", "COMPOSIO_MULTI_EXECUTE_TOOL", {});
+    keepGoing.sawTool("t1", "coordinate_bots", {});
+    expect(keepGoing.note("t1", "Listo.")).toBeUndefined();
+    keepGoing.sawTool("t1", "Write", { path: "a" });
+    keepGoing.sawTool("t1", "Bash", { command: "b" });
+    expect(keepGoing.note("t1", "¿Lo publico?")).toBeUndefined();
+    expect(keepGoing.note("t1", "Listo.")).toBe(VERIFY_NOTE);
+    keepGoing.sawTool("t1", "Bash", { command: "test" });
+    expect(keepGoing.note("t1", "Listo, comprobado.")).toBeUndefined();
+    keepGoing.newRequest("t1");
+    for (const command of ["a", "b", "c"]) keepGoing.sawTool("t1", "Bash", { command });
+    expect(keepGoing.note("t1", "Hecho.")).toBe(VERIFY_NOTE);
+    const off = new KeepGoing();
+    off.newRequest("t1");
+    for (const command of ["a", "b", "c"]) off.sawTool("t1", "Bash", { command });
+    expect(off.note("t1", "Hecho.")).toBeUndefined();
+  });
+
+  it("stops sending a bot that only says what it will do, three times in a row, even after working", () => {
+    const keepGoing = new KeepGoing();
+    const unfinished = "Voy a revisar los archivos.";
+    keepGoing.sawTool("t1", "Bash", { command: "ls" });
+    expect(keepGoing.note("t1", unfinished)).toBe(KEEP_GOING_NOTE);
+    expect([1, 2, 3, 4].map(() => keepGoing.note("t1", unfinished))).toEqual([KEEP_GOING_NOTE, KEEP_GOING_NOTE, KEEP_GOING_NOTE, undefined]);
   });
 
   it("sends a turn that used tools and ended with no visible answer back to finish and answer, and lets a quiet turn without tools end", () => {
@@ -93,10 +137,10 @@ describe("KeepGoing with a checklist", () => {
     expect(keepGoing.note("t1", "Listo.")).toBeUndefined();
   });
 
-  it("drops a checklist the bot left open after three sends in a row", () => {
+  it("drops a checklist the bot left open after three sends in a row without touching a tool", () => {
     const keepGoing = new KeepGoing();
     keepGoing.sawTool("t1", "TodoWrite", list(["publicar", "pending"]));
-    expect([1, 2, 3, 4].map(() => Boolean(keepGoing.note("t1", "Listo.")))).toEqual([true, true, true, false]);
+    expect([1, 2, 3, 4, 5].map(() => Boolean(keepGoing.note("t1", "Listo.")))).toEqual([true, true, true, true, false]);
     expect(keepGoing.note("t1", "Listo.")).toBeUndefined();
   });
 });
