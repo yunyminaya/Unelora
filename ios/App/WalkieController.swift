@@ -742,7 +742,7 @@ final class WalkieController: ObservableObject {
             if let eleven {
                 // Without it, or on any failure, the stream ends empty and the device's own voice reads the sentence.
                 if let mp3 = try? await eleven.speech(text: sentence.text, voiceId: elevenVoice), !Task.isCancelled,
-                   let pcm = Self.decoded(mp3) {
+                   let pcm = NaturalVoiceLanguage.decodedMP3(mp3) {
                     continuation.yield(pcm)
                 }
                 return
@@ -1056,16 +1056,6 @@ final class WalkieController: ObservableObject {
     }
 
     // MARK: - Voice
-
-    /// Compressed speech (MP3 from ElevenLabs) as one buffer the call's engine can play.
-    nonisolated private static func decoded(_ data: Data) -> AVAudioPCMBuffer? {
-        let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).mp3")
-        defer { try? FileManager.default.removeItem(at: url) }
-        guard (try? data.write(to: url)) != nil, let file = try? AVAudioFile(forReading: url),
-              let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)),
-              (try? file.read(into: buffer)) != nil, buffer.frameLength > 0 else { return nil }
-        return buffer
-    }
 
     /// A short line in the current voice settings, for the voice sheet.
     func sample(agentVoice: String?) {

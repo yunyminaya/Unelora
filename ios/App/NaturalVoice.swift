@@ -16,6 +16,16 @@ enum NaturalVoiceLanguage {
         return text.count >= 12 && confidence > 0.85 ? (home == "es" ? "en" : "es") : home
     }
 
+    /// Compressed speech (MP3 from ElevenLabs) as one buffer.
+    static func decodedMP3(_ data: Data) -> AVAudioPCMBuffer? {
+        let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).mp3")
+        defer { try? FileManager.default.removeItem(at: url) }
+        guard (try? data.write(to: url)) != nil, let file = try? AVAudioFile(forReading: url),
+              let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)),
+              (try? file.read(into: buffer)) != nil, buffer.frameLength > 0 else { return nil }
+        return buffer
+    }
+
     /// A WAV from the computer as one buffer. Pocket TTS streams its WAV with
     /// unknown sizes in the header, so the samples are read from the data
     /// chunk to the end rather than through AVAudioFile.

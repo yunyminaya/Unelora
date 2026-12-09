@@ -117,11 +117,12 @@ final class WatchRelay: NSObject {
         return .done(reached: 1, of: 1)
     }
 
-    /// The natural voice for one sentence, as AAC small enough for one watch reply; nil and the watch speaks it itself.
+    /// The ElevenLabs voice, made by the server with its key, for one sentence, as AAC small enough for one watch reply; nil and the watch speaks it itself.
     private func voice(_ text: String, language: String) async -> Data? {
+        let voiceId = UserDefaults.standard.string(forKey: WalkieVoicePrefs.voiceId) ?? ElevenLabs.defaultVoiceId
         guard let session = await ready(),
-              let wav = try? await session.liveRelayClient?.naturalVoice(text: SpokenNumbers.words(String(text.prefix(1_200)), language: language), language: language),
-              let pcm = NaturalVoiceLanguage.pcm(wav) else { return nil }
+              let mp3 = try? await session.liveRelayClient?.speech(text: text, voiceId: voiceId),
+              let pcm = NaturalVoiceLanguage.decodedMP3(mp3) else { return nil }
         for bitRate in [64_000, 48_000, 32_000] {
             if let aac = Self.aac(pcm, bitRate: bitRate), aac.count <= WatchWire.audioLimit { return aac }
         }
