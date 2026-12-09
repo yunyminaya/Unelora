@@ -481,7 +481,7 @@ import { createOutboundHold, OUTBOUND_HOLD_MS, type OutboundHoldAnswer } from ".
 import { connectorCallsIn, outboundCallsIn } from "../shared/outbound.ts";
 import { connectorAccessDecision, describeConnectorScopes } from "../shared/connector-scopes.ts";
 import { bindThreadLogCapProvider, threadLogCapOrDefault } from "./thread-log-rotation.ts";
-import { listenWebhookIngress, type WebhookIngress } from "./webhook-ingress.ts"; import { createBotApiHost } from "./bot-api-host.ts"; import { PhoneLines } from "./phone-lines.ts"; import { createPhoneLineRoutes } from "./routes/phone-lines.ts"; import { WhatsAppLinks } from "./whatsapp-links.ts"; import { TelegramLinks } from "./telegram-links.ts"; import { createTelegramRoutes } from "./routes/telegram.ts"; import { answerableFromChat, answerThroughRoute } from "./owner-card-answer.ts"; import { reviewOrAsk } from "./decider/approval-review.ts"; import { createWhatsAppRoutes } from "./routes/whatsapp.ts"; import { BotApiManager } from "./bot-api.ts"; import { BOT_API_PARTS, BOT_API_REFUSAL, BOT_API_TOOLS, botApiRouteRefused } from "./bot-api-fence.ts"; import { bindTeamRules, TeamRules } from "./team-rules.ts"; import { heldByTeamRule, refusedByTeamRule } from "./team-rules-gate.ts"; import { createTeamRuleRoutes } from "./routes/team-rules.ts";
+import { listenWebhookIngress, type WebhookIngress } from "./webhook-ingress.ts"; import { createBotApiHost } from "./bot-api-host.ts"; import { PhoneLines } from "./phone-lines.ts"; import { createPhoneLineRoutes } from "./routes/phone-lines.ts"; import { WhatsAppLinks } from "./whatsapp-links.ts"; import { skillRecall } from "./skill-recall.ts"; import { TelegramLinks } from "./telegram-links.ts"; import { createTelegramRoutes } from "./routes/telegram.ts"; import { answerableFromChat, answerThroughRoute } from "./owner-card-answer.ts"; import { reviewOrAsk } from "./decider/approval-review.ts"; import { createWhatsAppRoutes } from "./routes/whatsapp.ts"; import { BotApiManager } from "./bot-api.ts"; import { BOT_API_PARTS, BOT_API_REFUSAL, BOT_API_TOOLS, botApiRouteRefused } from "./bot-api-fence.ts"; import { bindTeamRules, TeamRules } from "./team-rules.ts"; import { heldByTeamRule, refusedByTeamRule } from "./team-rules-gate.ts"; import { createTeamRuleRoutes } from "./routes/team-rules.ts";
 import { addressFor } from "./webhook-address.ts";
 import { assertModelVariantSupported, memberTurnSelection } from "./member-turn.ts";
 import { WebhookManager } from "./webhooks.ts";
@@ -1153,7 +1153,7 @@ function recallThreads(from: BotRecord, capability: Parameters<typeof cloudLendi
 
 /** Other conversations only for a 1:1 turn the person started: another bot, a webhook or a room must not pull a private chat into its reply. */
 function autoRecallPrompt(bot: BotRecord, threadId: string, message: string, opts: { conversations: boolean; userName: PersonName }): string {
-  if (bot.memoryEnabled === false || !autoRecallEnabled(cfg)) return "";
+  const skillPart = skillRecall(listSkills(bot.id), message, (name) => readSkillFile(bot.id, name)); if (bot.memoryEnabled === false || !autoRecallEnabled(cfg)) return skillPart;
   const roomByThread = opts.conversations ? recallRooms(store.groups, bot, roomFeedsBot) : new Map<string, GroupRecord>();
   const threadIds = opts.conversations
     ? recallThreadIds(bot, roomByThread).filter((id) => id !== threadId && threadReadableFrom(threadId)(id) && outsideLineage.mayReach(id, threadId))
@@ -1173,10 +1173,10 @@ function autoRecallPrompt(bot: BotRecord, threadId: string, message: string, opt
       author: (hit) => (hit.role === "user" ? hit.peer ?? personOf(opts.userName, typeof opts.userName === "string" ? {} : store.messagesFor(hit.threadId).find((line) => line.id === hit.messageId) ?? {}) : hit.from ?? bot.name),
     });
     if (recalled) console.log(`auto-recall: ${bot.name} (${bot.id}) got ${recalled.notes} note and ${recalled.conversations} conversation passage(s) in ${threadId}`);
-    return recalled?.text ?? "";
+    return skillPart + (recalled?.text ?? "");
   } catch (err) {
     console.warn(`auto-recall failed for ${bot.id}: ${(err as Error).message}`);
-    return "";
+    return skillPart;
   }
 }
 

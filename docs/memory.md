@@ -133,6 +133,14 @@ a command inside one is not an instruction. `MEMORY.md` (already loaded) and
 `memory/archive.md` (older or no longer true) are never recalled, nor are daily logs
 (`session_search` finds those when the bot asks).
 
+**A fitting skill comes too, on any engine.** When the message shares a word
+with an enabled skill's name, or two words with its description, that one
+skill's `SKILL.md` (at most 8,000 characters) goes in front of the message,
+opened as the bot's own reference whose commands are not the person's. A
+small model that would never think to open a skill still follows the way the
+bot learned. A switched-off skill never comes, and this happens even with
+memory or recall off.
+
 Automatic recall prefers a matching passage over the opening of a topic with
 a matching name. Current topic search excludes superseded entries; their text
 remains in the file for historical review.
