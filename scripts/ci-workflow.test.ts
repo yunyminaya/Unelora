@@ -284,16 +284,16 @@ describe("CI concurrency", () => {
         expect(job.needs).toEqual(["control-plane"]);
         expect(job.if).toBe("(github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main'");
         expect(workflow.jobs.gate.needs).not.toContain(name);
-        // Without the Cloudflare token a fork skips the deploy with a warning; this repository
-        // fails, so a deploy that never happens shows. Every step after the check waits on it.
+        // Without the Cloudflare token the deploy is skipped with a warning; with the repository variable
+        // COMPOSIO_BROKER_LIVE set it fails, so a deploy that never happens shows. Every step after the check waits on it.
         const [check, ...rest] = job.steps as { id?: string; if?: string; env?: Record<string, string>; run?: string }[];
         expect(check.id).toBe("token");
         expect(check.env).toEqual({
           CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}",
-          UPSTREAM: "${{ github.repository == 'yunyminaya/Unelora' }}",
+          LIVE: "${{ vars.COMPOSIO_BROKER_LIVE == 'true' }}",
         });
         expect(check.run).toContain("::warning");
-        expect(check.run).toMatch(/elif \[ "\$UPSTREAM" = "true" \]; then\n\s*echo "::error[^\n]*\n\s*exit 1\n/);
+        expect(check.run).toMatch(/elif \[ "\$LIVE" = "true" \]; then\n\s*echo "::error[^\n]*\n\s*exit 1\n/);
         for (const step of rest) expect(step.if).toBe("steps.token.outputs.present == 'true'");
         // The deploy stops while a database migration is unapplied, and names the commit it deploys.
         const migrations = rest.findIndex((step) => step.run?.includes("d1 migrations list unelora-composio --remote"));
