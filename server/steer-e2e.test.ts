@@ -453,9 +453,10 @@ posixOnly("mid-turn steering e2e", () => {
         .split("\n")
         .map((line) => JSON.parse(line));
       // A new session's first message also carries the volatile half of the bot's instructions: read it as the prompt.
-      const followUp = splitLaunchNote(nativeRows
+      const followUp = nativeRows
         .filter((row) => row.dir === "out" && row.source === "claude.sdk.message")
-        .at(-1)?.msg).prompt;
+        .map((row) => splitLaunchNote(row.msg).prompt)
+        .findLast((prompt) => Array.isArray(prompt?.message?.content));
       expect(followUp.message.content.map((block: any) => block.type === "text" ? { ...block, text: withoutTurnClock(block.text) } : block)).toEqual([
         {
           type: "image",
