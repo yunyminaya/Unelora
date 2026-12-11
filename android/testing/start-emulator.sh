@@ -2,25 +2,42 @@
 # Boots one headless emulator from a Google system image and waits until it is ready.
 # Usage: start-emulator.sh SYSTEM_IMAGE DEVICE_PROFILE
 # The system image comes from the SDK manager with the licenses already accepted on the runner; stdin is closed so
-# a new license prompt fails the step instead of being answered.
+# a new license prompt fails the step instead of being answered. Every wait has a limit, so a stuck emulator fails
+# the step with its log instead of running out the job's time.
 set -euo pipefail
 image="$1"
 device="$2"
 sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-"$sdk/cmdline-tools/latest/bin/sdkmanager" --install "$image" "emulator" "platform-tools" < /dev/null > /dev/null
-echo no | "$sdk/cmdline-tools/latest/bin/avdmanager" create avd --force -n test -k "$image" -d "$device" > /dev/null
-"$sdk/emulator/emulator" -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
-  -camera-back none -camera-front none > "${RUNNER_TEMP:-/tmp}/emulator.log" 2>&1 &
-"$sdk/platform-tools/adb" wait-for-device
-for _ in $(seq 1 150); do
-  [ "$("$sdk/platform-tools/adb" shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = "1" ] && break
-  sleep 4
-done
 adb="$sdk/platform-tools/adb"
-[ "$($adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ] || { tail -50 "${RUNNER_TEMP:-/tmp}/emulator.log"; exit 1; }
-$adb shell settings put global window_animation_scale 0
-$adb shell settings put global transition_animation_scale 0
-$adb shell settings put global animator_duration_scale 0
-$adb shell input keyevent 82 || true
-$adb shell mkdir -p /data/local/tmp/unelora-shots
-$adb shell chmod 777 /data/local/tmp/unelora-shots
+log="${RUNNER_TEMP:-/tmp}/emulator.log"
+
+fail() {
+  echo "::error::$1"
+  tail -80 "$log" 2> /dev/null || true
+  exit 1
+}
+
+echo "KVM: $(ls -l /dev/kvm 2>&1)"
+echo "Installing $image"
+timeout 900 "$sdk/cmdline-tools/latest/bin/sdkmanager" --install "$image" "emulator" "platform-tools" < /dev/null \
+  > "${RUNNER_TEMP:-/tmp}/sdkmanager.log" 2>&1 || { tr '\r' '\n' < "${RUNNER_TEMP:-/tmp}/sdkmanager.log" | tail -40; fail "the SDK manager could not install $image"; }
+echo "Creating the $device AVD"
+echo no | timeout 120 "$sdk/cmdline-tools/latest/bin/avdmanager" create avd --force -n test -k "$image" -d "$device" \
+  || fail "could not create the AVD"
+echo "Starting the emulator"
+"$sdk/emulator/emulator" -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
+  -camera-back none -camera-front none -accel on > "$log" 2>&1 &
+emulator_pid=$!
+timeout 300 "$adb" wait-for-device || fail "the emulator never showed up to adb"
+for i in $(seq 1 180); do
+  kill -0 "$emulator_pid" 2> /dev/null || fail "the emulator stopped"
+  [ "$("$adb" shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = "1" ] && { echo "Booted after $((i * 5)) s"; break; }
+  sleep 5
+done
+[ "$("$adb" shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = "1" ] || fail "the emulator did not finish booting in 15 minutes"
+"$adb" shell settings put global window_animation_scale 0
+"$adb" shell settings put global transition_animation_scale 0
+"$adb" shell settings put global animator_duration_scale 0
+"$adb" shell input keyevent 82 || true
+"$adb" shell mkdir -p /data/local/tmp/unelora-shots
+"$adb" shell chmod 777 /data/local/tmp/unelora-shots
