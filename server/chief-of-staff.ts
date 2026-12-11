@@ -1,4 +1,7 @@
+import { totalmem } from "node:os";
+
 import { botOwner, nameFromEmail } from "../shared/bot-owner.ts";
+import { agentComputersThatFit } from "./container-limits.ts";
 import { canManage, hasAuthority, inChargeOfEvery, linkedLayout, peerName, renderRoster, reachablePeers, type RosterMember, type TeamPrompt } from "./peer-roster.ts"; import { chiefLevel } from "./chief-level.ts";
 import type { TaskRecord } from "./store.ts"; import type { LinkedChiefView } from "./host/linked-roster.ts";
 
@@ -103,6 +106,7 @@ export function chiefOfStaffPrompt(
     delegation,
     canDelegate ? "Housekeeping: list_threads also shows threads one teammate opened on another (marked \"opened by\"), and you may close_thread those once they are idle and their work is done. Threads the person started are theirs: never close them." : "",
     canDelegate ? "When the user asks you to assemble or configure a team, get the exact authorized teams, bot IDs and model catalog from list_team_setup, then call propose_team_setup once with all named specialists and their profile/model changes, new teams included: the plan covers their creation and your access. Existing thread models and other bots' execution permissions stay unchanged. The plan applies immediately at every access level and the person can undo it; after an applied result, continue already-requested work without another confirmation, using the coordination tools. Only if review is pending, end your turn: the user's decision resumes you once with a structured result. Report failed or cancelled results honestly; never ask for another yes, poll or repeat the proposal. For explicitly requested bot deletion, use propose_bot_deletion separately and follow its applied or pending result too." : "",
+    canDelegate && isChief ? smallMachineNote() : "",
   ].filter(Boolean).join("\n");
   const listed = [
     person ? `Bots that report to ${person} (your team):` : everywhere ? "Your team, in every department:" : chief?.managedSections?.length ? "Your team, in the departments you are responsible for:" : `Current ${sectionName} department (your team):`,
@@ -112,4 +116,11 @@ export function chiefOfStaffPrompt(
     layout ? layout.far : linked?.roster,
   ].filter(Boolean).join("\n");
   return { rules, roster: listed };
+}
+
+/** On a small machine the Chief says how many bots should work at once, so each keeps a 2 GiB computer and none is slow. */
+export function smallMachineNote(hostMemoryBytes: number = totalmem()): string {
+  const fit = agentComputersThatFit(hostMemoryBytes);
+  if (!fit) return "";
+  return `This machine has ${fit.hostGb} GB of memory: ${fit.bots === 1 ? "one bot can use its own computer" : `${fit.bots} bots can each use their own computer`} at once without slowing down. When the person wants more bots, or asks how many to use, recommend ${fit.bots === 1 ? "one bot doing all the work" : `${fit.bots} bots that split the work`}.`;
 }
