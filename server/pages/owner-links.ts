@@ -32,14 +32,15 @@ const MAX_TOKENS = 2_000;
 const MAX_CODES = 200;
 
 /** An owner-only page opened directly: its own files load, inline code runs, and it stays in an opaque origin, so it can
- * reach neither the app's cookies nor its API. */
+ * reach neither the app's cookies nor its API. No site may frame it: the app never does, and a frame around it could
+ * steer the owner's clicks or be navigated by it. */
 export function ownerPageCsp(origin: string): string {
   return BOT_HTML_CSP.split("; ").map((directive) => {
     if (/^(script|style|font|img|media|connect|worker)-src /.test(directive)) return `${directive} ${origin}`;
     // The page's relative URLs resolve to its token folder through the <base> written ahead of it.
     if (directive === "base-uri 'none'") return `base-uri ${origin}${OWNER_PAGE_FILES_PREFIX}`;
     return directive === "default-src 'none'" ? `default-src ${origin}` : directive;
-  }).join("; ").concat("; sandbox allow-scripts allow-forms allow-modals allow-downloads allow-top-navigation-by-user-activation");
+  }).join("; ").concat("; frame-ancestors 'none'; sandbox allow-scripts allow-forms allow-modals allow-downloads allow-top-navigation-by-user-activation");
 }
 
 /** Who a page was opened for: `key` names them, and `allowed()` is asked again on every request. */
