@@ -636,10 +636,8 @@ export function nextOpenThread<T extends OpenThreadCandidate>(tasks: readonly T[
 
 export interface OptionCardData extends WaitCardField, ComputerAskField, AccessRequestCardField, OutsideWriteCardField, AppSettingCardField {
   /** The harness asks the owner to let this line of theirs use the lent computer (server/host/lending-lifts.ts). */ lendingLift?: { requestMessageId: string; memoryToken?: string; outside?: true; botOpened?: true; allowedAt?: number; checkBack?: { id: string; ownerLine: string } };
-  /** calls: one per outbound call the card covers, in subtitle order. `parked`: nobody answered while the call waited,
-   * so the card stays open past it. `key` names those exact calls; an Allow lets them through once (`used`), and
-   * `resumed` marks that the bot was told the answer. */
-  outboundRequest?: { tool: string; app: string | null; calls?: Array<{ app: string | null; label: string }>; parked?: ParkedSend };
+  /** calls: one per outbound call the card covers, in subtitle order. parked: nobody answered while the call waited, so the card stays open; key names those exact calls, an Allow lets them through once (used), resumed marks that the bot was told. */
+  outboundRequest?: { tool: string; app: string | null; calls?: Array<{ app: string | null; label: string }>; parked?: { key: string; used?: true; resumed?: true } };
   /** `revision`: the entry as it applied without a person, so Undo can tell it changed since. */
   teamMemoryRequest?: { section: string; entryId: string; kind: string; revision?: string };
   title: string;
@@ -706,12 +704,6 @@ export interface OptionCardData extends WaitCardField, ComputerAskField, AccessR
   quotaSwitch?: QuotaSwitchCardData;
   /** Asks before a bot uses the person's own computer; what its first call names, for the question in their language. */
   yourComputer?: { app?: string; site?: string; files?: boolean };
-}
-
-export interface ParkedSend {
-  key: string;
-  used?: true;
-  resumed?: true;
 }
 
 /** Kept on the card so the offer survives a restart. `engines` follow the card's options; `messageId` is the

@@ -55,3 +55,6 @@ export function anyCardLive(store: Pick<Store, "messagesFor">, threadId: string,
   const open = new Set(resumableCards({ activePath: (id) => store.messagesFor(id) as ReturnType<Store["activePath"]> }, threadId, 0).map((card) => card.id));
   return ids.some((id) => open.has(id));
 }
+
+export const connectionUpdateText = (labels: readonly string[]): string =>
+  `Unelora connection update: the user securely connected ${labels.join(", ")}. Continue the task that paused for this connection. Do not ask them to connect it again.`;

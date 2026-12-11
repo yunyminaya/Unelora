@@ -75,6 +75,16 @@ export function parkedSendAnswerText(card: OptionCardData): string {
     : `Unelora: the person declined the send that waited on them (${what}), so it was not sent. Do not retry it; ask them what they would like instead.`;
 }
 
+/** A parked turn hears once how the person answered its parked send card. Null when the message is no answered parked send. */
+export function resumeParkedSend(store: Pick<Store, "patchMessage">, threadId: string, message: Message, answer: (text: string) => boolean): boolean | null {
+  const card = message.card;
+  const parked = card?.outboundRequest?.parked;
+  if (!card || !parked || parked.resumed || (card.answered !== "allow" && card.answered !== "deny")) return null;
+  if (!answer(parkedSendAnswerText(card))) return false;
+  store.patchMessage(threadId, message.id, { card: { ...card, outboundRequest: { ...card.outboundRequest!, parked: { ...parked, resumed: true } } } });
+  return true;
+}
+
 export interface OutboundHold {
   /** A send goes out without asking (Full access with no rule of its own, or "allow") or waits on the "Send on your behalf?" card. `fullAccess`: the turn runs at Full access. */
   hold(input: { bot: OutboundHoldBot; threadId: string; tool: string; calls: CardCall[]; opaque: boolean; fullAccess: boolean; level?: LongGoalLevel | null; active: () => boolean }): Promise<OutboundHoldAnswer>;
