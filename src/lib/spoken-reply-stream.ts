@@ -33,11 +33,16 @@ interface SpeechGateState {
   liveCall: LiveCallState | null;
 }
 
-/** The speak gates: the thread's bot speaks its replies, and no call (in-app or live) holds the speaker. */
+/** The speak gates: the thread's bot speaks its replies, and no call (in-app or live) holds the speaker. The one call that
+ * does not hold it is a Take turns call on that bot's own chat: there its replies speak as they stream, whatever the
+ * bot's own Speak replies setting, so the call is heard from the first sentence instead of after the whole reply
+ * (CallView waits on `playback` before it listens again). */
 export function speechOwner(state: SpeechGateState, threadId: string, playbackRate?: number): SpokenReplyOwner | null {
   const owner = state.bots.find((b) => b.threadId === threadId || b.tasks?.some((task) => task.threadId === threadId));
   const live = state.liveCall;
-  if (!owner?.speakReplies || currentCall() !== null || (live && live.status !== "ended" && live.botId === owner.id)) return null;
+  if (!owner || (live && live.status !== "ended" && live.botId === owner.id)) return null;
+  const call = currentCall();
+  if (call === null ? !owner.speakReplies : call !== owner.id || owner.threadId !== threadId) return null;
   const rate = owner.voicePlaybackRate ?? playbackRate;
   return { botId: owner.id, voiceId: owner.voice, ...(rate !== undefined ? { playbackRate: rate } : {}) };
 }
@@ -80,8 +85,47 @@ const sameTurn = (turn: TurnSpeech, turnId: string | undefined): boolean =>
 
 export class SpokenReplyStream {
   private readonly turns = new Map<string, TurnSpeech>();
+  /** Per thread, the last reply this class began speaking: the message it became, and when its audio settled. */
+  private readonly played = new Map<string, { messageId?: string; done: Promise<void> }>();
 
   constructor(private readonly speech: ReplySpeechSink) {}
+
+  /** When the reply `messageId` in `threadId` stops playing (played out, stopped or failed), or null if this class is
+   * not speaking it, so the caller speaks it itself. */
+  playback(threadId: string, messageId: string): Promise<void> | null {
+    const entry = this.played.get(threadId);
+    return entry?.messageId === messageId ? entry.done : null;
+  }
+
+  /** A reply in `threadId` is streaming now: anything else spoken would cut it off. */
+  speaking(threadId: string): boolean {
+    return this.turns.has(threadId);
+  }
+
+  /** The sink's stream, noted as this thread's latest reply until a later one begins. */
+  private begin(threadId: string, owner: SpokenReplyOwner, messageId?: string): SpeechStream {
+    const stream = this.speech.begin({ botId: owner.botId, voiceId: owner.voiceId, messageId, playbackRate: owner.playbackRate });
+    let settle: () => void = () => {};
+    const entry: { messageId?: string; done: Promise<void> } = { messageId, done: new Promise<void>((resolve) => { settle = resolve; }) };
+    this.played.set(threadId, entry);
+    return {
+      push: (block) => stream.push(block),
+      end: () => stream.end().finally(settle),
+      prepare: (text) => stream.prepare(text),
+      identify: (id) => {
+        entry.messageId = id;
+        stream.identify(id);
+      },
+      cancel: () => {
+        stream.cancel();
+        settle();
+      },
+      fail: (error) => {
+        stream.fail(error);
+        settle();
+      },
+    };
+  }
 
   onRuntimeEvent(event: RuntimeEvent, owner: SpokenReplyOwner | null): void {
     if (event.type === "turn.started") {
@@ -133,7 +177,7 @@ export class SpokenReplyStream {
       threadId,
       botId: owner.botId,
       turnId,
-      stream: this.speech.begin({ botId: owner.botId, voiceId: owner.voiceId, messageId, playbackRate: owner.playbackRate }),
+      stream: this.begin(threadId, owner, messageId),
       buffer: "",
       authoritativeCut: 0,
       spoken: [],
@@ -161,7 +205,7 @@ export class SpokenReplyStream {
       botId: owner.botId,
       turnId,
       // begin stops whatever was speaking: a new turn's audio supersedes it.
-      stream: this.speech.begin({ botId: owner.botId, voiceId: owner.voiceId, playbackRate: owner.playbackRate }),
+      stream: this.begin(threadId, owner),
       buffer: delta,
       authoritativeCut: 0,
       spoken: [],
