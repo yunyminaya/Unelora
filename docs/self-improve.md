@@ -36,3 +36,16 @@ use it. The agent proposes; the owner merges.
 GitHub's own auto-merge can merge a `unelora-fix/` pull request once every required check passes, the guard included.
 It is off until the owner turns it on for the repository and for each pull request. Leave it off until the mechanic's
 pull requests have earned it.
+
+## Keeping the encryption current
+
+Reviewing Unelora's encryption is part of the mechanic's work, because attackers get better too. On its own branch,
+it checks and proposes, never merges:
+
+- the algorithms and versions in use: TLS settings, how keys and secrets are stored, how pairing codes and sessions are
+  made, and any link that still allows plain http (today a LAN address may be used without encryption);
+- key rotation: how old a key may get before it is replaced, and that a rotated key stops working;
+- what changed in the advisories for the libraries that handle crypto.
+
+Each finding becomes a draft pull request with what it changes and why, for the owner to merge. A change to encryption
+that is already in use is always called out in the pull request's first line, so it is never a surprise.
