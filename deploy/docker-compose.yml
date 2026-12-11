@@ -54,6 +54,8 @@ services:
       # "1": phones pair by QR through Unelora Relay (docs/phone-relay-server.md). Sign the
       # container in once first: docker compose exec omb unelora login --relay
       OMB_PHONE_RELAY:
+      # The account server (billing, licence, the installer's --tunnel name), when .env names another than accounts.unelora.com.
+      OMB_ACCOUNTS_URL:
       # The licence, when .env sets it. A license.key in the data folder (/data/.unelora)
       # is read first, and both are read again while the server runs.
       OMB_LICENSE_KEY:

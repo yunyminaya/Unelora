@@ -13,6 +13,7 @@ import { accountsUrl, createBillingClient, DEFAULT_ACCOUNTS_URL } from "./client
 import { BILLING_IDENTITY_FILE, BILLING_KEY_FILE, billingIdentityExists, loadInstallIdentity, type InstallIdentity } from "./identity.ts";
 import { keepLicence, startLicenceTimer } from "./licence.ts";
 import { createBillingService } from "./service.ts";
+import { runAccountTunnel } from "./tunnel-cli.ts";
 import { bodyDigest, SIGNATURE_HEADER, signedHeaders, signedText } from "./signing.ts";
 
 const LICENCE_A = "omb1.eyJwbGFuIjoicHJvIn0.c2lnbmF0dXJlLWE";
@@ -203,6 +204,28 @@ describe("account server client", () => {
     expect(accountsUrl({ OMB_ACCOUNTS_URL: "https://accounts.example.test/" })).toBe("https://accounts.example.test");
     expect(accountsUrl({ OMB_ACCOUNTS_URL: "http://accounts.example.test" })).toBe(DEFAULT_ACCOUNTS_URL);
     expect(accountsUrl({ OMB_ACCOUNTS_URL: "http://127.0.0.1:8787" })).toBe("http://127.0.0.1:8787");
+  });
+});
+
+describe("unelora account-tunnel", () => {
+  const TOKEN = "eyJhIjoiYWNjb3VudCIsInQiOiJ0dW5uZWwiLCJzIjoic2VjcmV0In0";
+  it("asks with a signed request and prints the secret name and token for the installer, nothing else", async () => {
+    const server = fakeServer({ "POST /billing/v1/installs": { body: { ok: true } }, "POST /billing/v1/tunnel": { body: { hostname: "k3x7q2mz9vbw4ntr8cyd5hfa.unelora.com", token: TOKEN } } });
+    const out: string[] = [];
+    const status = await runAccountTunnel(dir, { env: { OMB_ACCOUNTS_URL: "https://accounts.example" }, fetch: server.fetch, out: (line) => out.push(line), err: () => {} });
+    expect(status).toBe(0);
+    expect(out).toEqual(["hostname k3x7q2mz9vbw4ntr8cyd5hfa.unelora.com", `token ${TOKEN}`]);
+    expect(server.sent[1]!.headers[SIGNATURE_HEADER]).toBeTruthy();
+  });
+
+  it("fails with the account server's reason and prints no token when it says no", async () => {
+    const server = fakeServer({ "POST /billing/v1/installs": { body: { ok: true } }, "POST /billing/v1/tunnel": { status: 403, body: { error: "this install is suspended" } } });
+    const out: string[] = [];
+    const err: string[] = [];
+    const status = await runAccountTunnel(dir, { env: { OMB_ACCOUNTS_URL: "https://accounts.example" }, fetch: server.fetch, out: (line) => out.push(line), err: (line) => err.push(line) });
+    expect(status).toBe(1);
+    expect(out).toEqual([]);
+    expect(err[0]).toMatch(/suspended/);
   });
 });
 

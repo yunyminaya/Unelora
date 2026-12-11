@@ -7,6 +7,7 @@
 #   ... | sudo sh -s -- --uninstall                          stops the server; keeps your data
 #   ... | sudo sh -s -- --domain unelora.example.com <code>     also connects the server to Unelora with a one-time code
 #   ... | sudo OMB_LICENSE_KEY="$(cat licence.txt)" sh -s -- --domain unelora.example.com   also gives it its licence (kept in .env)
+#   ... | sudo sh -s -- --tunnel                                    no domain and no open port: an encrypted tunnel with a secret name
 #
 # A licence can also be put in later: the server reads license.key in its data folder (and OMB_LICENSE_KEY), checks the
 # file once a minute and takes a newer licence without a restart. From a file, so the licence stays out of your history:
@@ -54,6 +55,7 @@ settings() {
   LICENSE_KEY="${OMB_LICENSE_KEY:-}"
   INSTALL_DOCKER="${OMB_INSTALL_DOCKER:-}"
   SANDBOX=yes
+  TUNNEL=""
   FAILED=0
   DOCKER_STATE=unknown
   DOCKER_PROBLEM=""
@@ -85,6 +87,8 @@ usage() {
   say "       $(command_line '--uninstall')                        stops the server; keeps your data"
   say ""
   say "  --domain NAME      the name people will open, already pointing at this server"
+  say "  --tunnel           no domain and no open port: Unelora's account server gives this install an encrypted"
+  say "                     Cloudflare tunnel with a secret name; it is kept on every later run"
   say "  --email ADDRESS    the first admin's email, so they can sign in with an emailed code"
   say "  --voice            also run a free natural voice on this server (needs about 2 GB more memory)"
   say "  --install-docker   install Docker with Docker's official script when it is missing, without asking"
@@ -103,6 +107,7 @@ parse() {
       --install-docker) INSTALL_DOCKER=1 ;;
       --voice) VOICE=yes ;;
       --no-sandbox) SANDBOX=no ;;
+      --tunnel) TUNNEL=yes ;;
       --domain | --email | --dir)
         [ $# -ge 2 ] || fail "$1 needs a value. $(usage)"
         case "$1" in
@@ -642,14 +647,14 @@ preflight() {
   check_memory
   check_docker
   check_disk
-  check_ports
+  if [ "$TUNNEL" = yes ]; then ok "ports 80 and 443: not needed, this install is reached through its tunnel"; else check_ports; fi
   check_userns
   check_sandbox
   if ! command -v curl >/dev/null 2>&1; then
     note "The domain, outbound reach, the clock and the version were not checked, because they need curl."
     return
   fi
-  check_dns
+  if [ "$TUNNEL" != yes ]; then check_dns; fi
   check_outbound
   check_clock
   check_version
@@ -727,6 +732,8 @@ services:
       OMB_SIGNIN_SMTP_FROM:
       # "1": phones pair by QR through Unelora Relay. Sign in once: docker compose exec omb unelora login --relay
       OMB_PHONE_RELAY:
+      # The account server (billing, licence, the --tunnel name), when .env names another than accounts.unelora.com.
+      OMB_ACCOUNTS_URL:
       # The licence, when .env sets it. A license.key in the data folder is read first, and again while the server runs.
       OMB_LICENSE_KEY:
       # The free voice below (profile `voice`), when .env turns it on.
@@ -776,6 +783,8 @@ COMPOSE
 }
 
 write_caddyfile() {
+  # Through the tunnel, Cloudflare holds the certificate and cloudflared hands Caddy plain HTTP inside this server's
+  # Docker network; nothing listens outside it. Otherwise Caddy gets its own certificate for the domain.
   write_file "$INSTALL_DIR/Caddyfile" <<'CADDY'
 {$DOMAIN} {
 	encode zstd gzip
@@ -802,6 +811,9 @@ write_caddyfile() {
 	}
 }
 CADDY
+  if [ "$TUNNEL" = yes ]; then
+    { printf '%s\n' 'http://{$DOMAIN} {'; sed 1d "$INSTALL_DIR/Caddyfile"; } | write_file "$INSTALL_DIR/Caddyfile"
+  fi
 }
 
 set_env() { # name value: that one line of .env, leaving every other line as the person wrote it
@@ -888,6 +900,58 @@ fetch_update() {
 }
 
 # update.sh (deploy/update.sh) updates with a backup and a way back; it is this repository's file, placed as it is.
+# --tunnel: the account server gives this install its own Cloudflare tunnel, under a random name nobody can guess, and
+# the same name on every later run. The install's own key signs the request; the token goes only into .env (mode 600)
+# and the tunnel container, never the server's: its bots can't read it. The tunnel container runs cloudflared from the
+# Unelora image, as its own unprivileged user, and Caddy publishes no port.
+prepare_tunnel() {
+  if [ "$TUNNEL" != yes ]; then
+    if [ "$(env_value UNELORA_TUNNEL)" = 1 ]; then unset_env UNELORA_TUNNEL; unset_env UNELORA_TUNNEL_TOKEN; fi
+    rm -f "$INSTALL_DIR/compose.tunnel.yaml"
+    tunnel_files
+    return
+  fi
+  say "Asking Unelora's account server for this install's encrypted tunnel..."
+  answer=$(compose run --rm --no-deps -T omb unelora account-tunnel) || fail "This install's tunnel could not be made (the reason is above). Nothing was started; run this again in a few minutes."
+  name=$(printf '%s\n' "$answer" | sed -n 's/^hostname \([a-z0-9.-]*\)$/\1/p' | head -n 1)
+  token=$(printf '%s\n' "$answer" | sed -n 's/^token \([A-Za-z0-9+/_=-]*\)$/\1/p' | head -n 1)
+  [ -n "$name" ] && [ -n "$token" ] || fail "Unelora's account server did not answer with a tunnel. Nothing was started; run this again in a few minutes."
+  DOMAIN=$name
+  set_env DOMAIN "$DOMAIN"
+  set_env UNELORA_TUNNEL 1
+  set_env UNELORA_TUNNEL_TOKEN "$token"
+  write_file "$INSTALL_DIR/compose.tunnel.yaml" <<'TUNNEL'
+# Written by Unelora's installer (deploy/install.sh) because it ran with --tunnel: no port is opened on this server.
+# cloudflared, from the Unelora image and as its own user, carries the tunnel to Caddy inside this Docker network.
+services:
+  caddy:
+    ports: !reset []
+  tunnel:
+    image: ${OMB_IMAGE:?run the installer again}
+    restart: unless-stopped
+    user: omb-tunnel
+    entrypoint: ["/usr/local/bin/cloudflared"]
+    command: ["tunnel", "--no-autoupdate", "--loglevel", "info", "run"]
+    read_only: true
+    cap_drop: [ALL]
+    environment:
+      TUNNEL_TOKEN: ${UNELORA_TUNNEL_TOKEN:?run the installer again with --tunnel}
+    depends_on:
+      caddy:
+        condition: service_started
+TUNNEL
+  tunnel_files
+  ok "tunnel: https://$DOMAIN (a secret name; signing in still takes a paired device)"
+}
+
+# compose.tunnel.yaml goes last in COMPOSE_FILE when the install runs through its tunnel, and out of it otherwise.
+tunnel_files() {
+  files=$(env_value COMPOSE_FILE)
+  files=$(printf '%s' "${files:-compose.yaml}" | tr ':' '\n' | grep -vx 'compose.tunnel.yaml' | tr '\n' ':' | sed 's/:*$//')
+  if [ "$TUNNEL" = yes ]; then files="$files:compose.tunnel.yaml"; fi
+  if [ "$files" = compose.yaml ]; then unset_env COMPOSE_FILE; else set_env COMPOSE_FILE "$files"; fi
+}
+
 place_update() {
   if from_repository fetch_update; then note "update.sh is $SOURCE_NAME."; fi
 }
@@ -1070,6 +1134,10 @@ wait_healthy() {
 }
 
 https_answers() {
+  if [ "$TUNNEL" = yes ]; then
+    curl -fsS --max-time 10 "https://$DOMAIN/api/health" 2>/dev/null | grep -q unelora
+    return
+  fi
   curl -fsS --max-time 10 --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/api/health" 2>/dev/null | grep -q unelora
 }
 
@@ -1114,11 +1182,17 @@ install_server() {
   place_update
   prepare_sandbox
   prepare_data
+  prepare_tunnel
   place_button
   say "Starting Unelora..."
   compose_quietly up -d --remove-orphans || fail "Unelora could not be started (Docker's message is above). Fix that, then run this again."
   wait_healthy || fail "Unelora started but did not report healthy within $HEALTH_WAIT_S seconds. Its log: cd $INSTALL_DIR && sudo docker compose logs omb --tail 50"
   check_sandbox_runs
+  if [ "$TUNNEL" = yes ]; then
+    say "Waiting for the encrypted tunnel to $DOMAIN..."
+    wait_https || fail "Unelora is running, but its tunnel did not answer at https://$DOMAIN within $HTTPS_WAIT_S seconds. Check this server's outbound HTTPS, then run this again. The tunnel's reason: cd $INSTALL_DIR && sudo docker compose logs tunnel --tail 30"
+    return
+  fi
   say "Waiting for the HTTPS certificate of $DOMAIN..."
   wait_https || fail "Unelora is running, but https://$DOMAIN did not answer within $HTTPS_WAIT_S seconds, usually because the certificate could not be issued. Check that $DOMAIN points at this server and that ports 80 and 443 are open in your provider's firewall, then run this again. Caddy's reason: cd $INSTALL_DIR && sudo docker compose logs caddy --tail 30"
 }
@@ -1193,6 +1267,16 @@ finish() {
 }
 
 run_install() {
+  # An install that already runs through its tunnel keeps it, so running this again as it was first run repairs it.
+  if [ -z "$TUNNEL" ] && [ -z "$DOMAIN" ] && [ "$(env_value UNELORA_TUNNEL)" = 1 ]; then TUNNEL=yes; fi
+  if [ "$TUNNEL" = yes ]; then
+    [ -z "$DOMAIN" ] || fail "--tunnel gives this install its own secret name, so it takes no --domain. Run it with one or the other."
+    need_root "--tunnel"
+    DOMAIN=$(env_value DOMAIN)
+    [ "$(env_value UNELORA_TUNNEL)" = 1 ] || DOMAIN=""
+    # Until the account server names it, a placeholder: Compose needs one, and nothing is started before the name is set.
+    [ -n "$DOMAIN" ] || DOMAIN=tunnel.invalid
+  fi
   need_root "--domain ${DOMAIN:-unelora.example.com}"
   if [ -z "$DOMAIN" ]; then DOMAIN=$(env_value DOMAIN); fi
   [ -n "$DOMAIN" ] || fail "Say which name people will open, like this: $(command_line '--domain unelora.example.com')"

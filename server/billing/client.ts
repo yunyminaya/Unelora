@@ -53,11 +53,18 @@ export interface BillingClient {
   invoices(): Promise<BillingInvoice[]>;
   licence(): Promise<string | null>;
   addExtra(kind: BillingExtraKind): Promise<void>;
+  /** This installation's own Cloudflare tunnel: a random, unguessable name under the account server's zone, and the
+   * connector token that runs it. Asking again gives the same name. */
+  tunnel(): Promise<{ hostname: string; token: string }>;
 }
 
 const okSchema = z.object({ ok: z.literal(true) });
 const licenceSchema = z.object({ licence: z.string().max(64 * 1024).nullable() });
 const checkoutSchema = z.object({ url: httpsUrlSchema });
+const tunnelSchema = z.object({
+  hostname: z.string().max(253).regex(/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/u),
+  token: z.string().regex(/^[A-Za-z0-9+/_=-]{32,4096}$/u),
+});
 
 export function createBillingClient(options: BillingClientOptions): BillingClient {
   const send = options.fetch ?? fetch;
@@ -107,5 +114,6 @@ export function createBillingClient(options: BillingClientOptions): BillingClien
     invoices: async () => (await signed("GET", "/invoices", billingInvoicesSchema)).invoices,
     licence: async () => (await signed("GET", "/licence", licenceSchema)).licence,
     addExtra: async (kind) => { await signed("POST", "/extras", okSchema, { kind }); },
+    tunnel: () => signed("POST", "/tunnel", tunnelSchema),
   };
 }

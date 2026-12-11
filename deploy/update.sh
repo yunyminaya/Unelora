@@ -476,6 +476,8 @@ services:
       OMB_SIGNIN_SMTP_FROM:
       # "1": phones pair by QR through Unelora Relay. Sign in once: docker compose exec omb unelora login --relay
       OMB_PHONE_RELAY:
+      # The account server (billing, licence, the --tunnel name), when .env names another than accounts.unelora.com.
+      OMB_ACCOUNTS_URL:
       # The licence, when .env sets it. A license.key in the data folder is read first, and again while the server runs.
       OMB_LICENSE_KEY:
       # The free voice below (profile `voice`), when .env turns it on.
