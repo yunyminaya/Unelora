@@ -1,0 +1,28 @@
+name: Self-improve guard
+# The limit on Unelora's self-improvement agent (docs/self-improve.md). pull_request_target runs the base branch's copy
+# of this workflow and of scripts/self-improve-guard.mjs; the pull request's code is fetched only to list its changed
+# files and is never run.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited]
+permissions:
+  contents: read
+jobs:
+  guard:
+    name: Self-improve guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch the pull request's commits to list its files
+        run: git fetch --no-tags origin "+refs/pull/${{ github.event.pull_request.number }}/head:refs/remotes/pr/head"
+      - name: Check the changed files
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/self-improve-guard.mjs "$BRANCH" "$BASE" "$BASE_SHA" "$HEAD_SHA"

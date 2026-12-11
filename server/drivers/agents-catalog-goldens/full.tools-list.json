@@ -1039,6 +1039,10 @@
                         "type": "string"
                       },
                       "description": "update: the bot's full MCP server list by name."
+                    },
+                    "checkBeforeDone": {
+                      "type": "boolean",
+                      "description": "Check before done: on or off."
                     }
                   }
                 }

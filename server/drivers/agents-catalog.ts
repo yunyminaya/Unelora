@@ -413,6 +413,7 @@ const TOOL_DEFINITIONS = [
                 instanceId: { type: "string" }, model: { type: "string" }, effort: { type: "string" }, variant: { type: "string" },
               }, required: ["instanceId", "model"] },
               mcpServers: { type: "array", maxItems: 20, items: { type: "string" }, description: "update: the bot's full MCP server list by name." },
+              checkBeforeDone: { type: "boolean", description: "Check before done: on or off." },
             } },
           }, required: ["action", "fields"],
         } },

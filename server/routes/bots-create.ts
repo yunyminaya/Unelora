@@ -252,6 +252,8 @@ export function createBotCreateRoutes(deps: BotCreateRouteDeps): RouteHandler {
           browserProfile: ordinary.browserProfile || undefined,
           voiceNoteEveryReply: ordinary.voiceNoteEveryReply ?? undefined,
           autoApprove: ordinary.approvalMode === "auto",
+          // A new bot checks its work before it is done (server/host/check-work.ts); its Settings turn it off. A bot moved in keeps its own.
+          ...(kept.id ? {} : { checkWork: {} }),
           ...(arriving ? { movedTo: arrivalMark(arriving.team, Date.now()), hidden: true } : {}),
         } as Partial<BotRecord>);
       } });

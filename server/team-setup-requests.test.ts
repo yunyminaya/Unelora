@@ -232,7 +232,7 @@ describe("reviewed Chief team setup", () => {
   it("names where an unknown key is and what that level takes", () => {
     const h = harness();
     expect(() => h.propose([{ action: "update", botId: h.peer.id, fields: { model: "gpt" } }]))
-      .toThrow(/^operations\.0\.fields: Unrecognized key: "model"\. It takes chiefOfStaff, name, title, description, soul, soulAppend, cwd, section, modelSelection, mcpServers\.$/);
+      .toThrow(/^operations\.0\.fields: Unrecognized key: "model"\. It takes chiefOfStaff, name, title, description, soul, soulAppend, cwd, section, modelSelection, mcpServers, checkBeforeDone\.$/);
     expect(() => h.service.propose({ botId: h.chief.id, threadId: h.chief.threadId, plan: { reason: "Requested", operations: [{ action: "update", botId: h.peer.id, fields: { title: "Lead" } }], teams: [] } }))
       .toThrow(/^Unrecognized key: "teams"\. It takes reason, newTeams, operations\.$/);
   });
@@ -634,6 +634,24 @@ describe("team setup that applies on its own", () => {
     expect(h.chief.lastTeamSetupReceipt?.result.state).toBe("applied");
     expect(h.apply).toHaveBeenCalledTimes(1);
     expect(h.messages).toHaveLength(0);
+  });
+});
+
+describe("check before done in team setup", () => {
+  it("shows the change on the card and applies it once the person confirms", async () => {
+    const h = harness();
+    const response = await h.submit([{ action: "update", botId: h.peer.id, fields: { checkBeforeDone: true } }]);
+    expect(response).toMatchObject({ applied: false, state: "pending" });
+    expect(response.detail).toContain("Check before done: Off → On.");
+    expect(h.apply).not.toHaveBeenCalled();
+    expect(await h.resolve(response.requestId)).toMatchObject({ result: { state: "applied" } });
+    expect(h.apply.mock.calls.at(-1)![0].operations[0].fields).toMatchObject({ checkBeforeDone: true });
+  });
+  it("cancels when the bot's setting changed after the card was shown", async () => {
+    const h = harness();
+    const card = h.propose([{ action: "update", botId: h.peer.id, fields: { checkBeforeDone: true } }]);
+    h.peer.checkWork = {};
+    expect((await h.resolve(card.requestId))?.result.state).toBe("cancelled");
   });
 });
 
