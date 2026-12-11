@@ -29,6 +29,7 @@ import { prepareVpsSsh } from "./vps-ssh.ts";
 import { loadEnvironmentId } from "./environment.ts";
 import { SPAWNED_PROXIES } from "./proxy-paths.ts";
 import { dockerCliMissing, dockerCliMissingProblem } from "./vps-hints.ts";
+import { ensureVpsHomeVolume, removeVpsHomeVolume, vpsHomeMountArgs, vpsMountsAreSafe } from "./vps-home-volume.ts";
 
 export const VPS_IMAGE = CUA_IMAGE;
 export const VPS_MANAGED_LABEL = "com.unelora.vps";
@@ -313,18 +314,6 @@ function viewerPassword(env: string[] | undefined): string | null {
   return value && /^[A-Za-z0-9_-]{8,128}$/.test(value) ? value : null;
 }
 
-function hasNoHostMounts(detail: {
-  Mounts?: unknown;
-  HostConfig?: { Binds?: string[] | null; VolumesFrom?: string[] | null };
-}): boolean {
-  return (
-    Array.isArray(detail.Mounts) &&
-    detail.Mounts.length === 0 &&
-    (!detail.HostConfig?.Binds || detail.HostConfig.Binds.length === 0) &&
-    (!detail.HostConfig?.VolumesFrom || detail.HostConfig.VolumesFrom.length === 0)
-  );
-}
-
 function hasNoPublishedPorts(config: {
   NetworkMode?: string;
   PortBindings?: Record<string, unknown> | null;
@@ -441,7 +430,7 @@ async function computeVpsComputerStatus(
       ((!requireEnvironmentLabel && environmentLabel === undefined) || environmentLabel === vpsEnvironmentId());
     if (status.managed && status.container_id) raisePidsLimit(status.container_id, detail?.HostConfig?.PidsLimit, run);
     status.network = hasNoPublishedPorts(detail?.HostConfig, detail?.NetworkSettings?.Networks) ? "private" : "unsafe";
-    status.mounts = hasNoHostMounts(detail ?? {}) ? "none" : "unsafe";
+    status.mounts = vpsMountsAreSafe(detail ?? {}, status.container_name) ? "none" : "unsafe";
     status.security = dockerSecurityIsHardened(detail?.HostConfig, { restartPolicy: "any" })
       ? "hardened"
       : "unsafe";
@@ -748,7 +737,8 @@ export function vpsContainerRunArgs(
     "private",
     "--cgroupns",
     "private",
-    // No host mounts, so root in this desktop can install packages without reaching the host's files.
+    // No host path, only the desktop's own Docker volume, so root in this desktop can install packages without reaching the host's files.
+    ...vpsHomeMountArgs(containerName),
     ...desktopCapArgs("docker"),
     "--shm-size",
     "512m",
@@ -939,6 +929,7 @@ export async function removeManagedVpsComputer(
     invalidateVpsStatus(key);
     viewerConnections.delete(key);
     if (instance.ownerBotId) stopDesktopTunnel(instance.ownerBotId);
+    await removeVpsHomeVolume((args) => runner(vpsDockerArgs(alias, args), { timeoutMs: 2 * 60_000 }), instance.name);
     return { removed: true, name: instance.name };
   });
 }
@@ -975,6 +966,7 @@ export async function vpsComputerAction(
             imageRef = (await computeVpsComputerStatus(cfg, botId, runner)).image_id;
           }
           if (!imageRef) throw Object.assign(new Error("The prepared VPS image could not be identified"), { status: 409 });
+          await ensureVpsHomeVolume(run, before.container_name, vpsEnvironmentId());
           await run(vpsContainerRunArgs(before.container_name, imageRef, undefined, vpsResources(cfg)));
         } else {
           assertUsableContainer(before);

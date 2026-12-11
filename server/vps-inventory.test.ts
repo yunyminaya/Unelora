@@ -33,7 +33,7 @@ interface ContainerFixture {
   labels?: Record<string, string>;
 }
 
-function inventoryRunner(initial: ContainerFixture[]) {
+function inventoryRunner(initial: ContainerFixture[], volumes = new Map<string, Record<string, string>>()) {
   let containers = [...initial];
   let removeFailure: Error | null = null;
   const calls: string[][] = [];
@@ -61,6 +61,15 @@ function inventoryRunner(initial: ContainerFixture[]) {
         stderr: "",
       };
     }
+    if (command[0] === "volume" && command[1] === "inspect") {
+      const volumeLabels = volumes.get(command[2]!);
+      if (!volumeLabels) throw new Error(`Error: No such volume: ${command[2]}`);
+      return { stdout: JSON.stringify([{ Name: command[2], Driver: "local", Labels: volumeLabels }]), stderr: "" };
+    }
+    if (command[0] === "volume" && command[1] === "rm") {
+      volumes.delete(command[2]!);
+      return { stdout: `${command[2]}\n`, stderr: "" };
+    }
     if (command[0] === "rm") {
       if (removeFailure) throw removeFailure;
       const ref = command[2];
@@ -72,6 +81,7 @@ function inventoryRunner(initial: ContainerFixture[]) {
   return {
     calls,
     runner,
+    volumes,
     failRemove(error: Error) {
       removeFailure = error;
     },
@@ -276,11 +286,11 @@ describe("managed VPS inventory", () => {
 
   it("freshly revalidates identity and confirmation before explicit removal", async () => {
     const name = vpsContainerName(OWNER.botId);
-    const fake = inventoryRunner([{ id: "d".repeat(64), name }]);
+    const fake = inventoryRunner([{ id: "d".repeat(64), name }], new Map([[`${name}-home`, labels(name)]]));
 
     await expect(removeManagedVpsComputer(CONFIG, [OWNER], name, "stale-name", fake.runner))
       .rejects.toMatchObject({ status: 400 });
-    expect(fake.calls.some((call) => call[0] === "rm")).toBe(false);
+    expect(fake.calls.some((call) => call[0] === "rm" || call[0] === "volume")).toBe(false);
 
     await expect(removeManagedVpsComputer(CONFIG, [{ ...OWNER, inUse: true }], name, name, fake.runner))
       .rejects.toMatchObject({ status: 409 });
@@ -290,7 +300,16 @@ describe("managed VPS inventory", () => {
       removed: true,
       name,
     });
-    expect(fake.calls.at(-1)).toEqual(["rm", "-f", "d".repeat(64)]);
+    expect(fake.calls.slice(-3)).toEqual([["rm", "-f", "d".repeat(64)], ["volume", "inspect", `${name}-home`], ["volume", "rm", `${name}-home`]]);
+    expect(fake.volumes.size).toBe(0);
+  });
+
+  it("removes a desktop made before its home volume without touching any other volume", async () => {
+    const name = vpsContainerName(OWNER.botId);
+    const fake = inventoryRunner([{ id: "a".repeat(64), name }], new Map([["unrelated", labels(name)]]));
+    await expect(removeManagedVpsComputer(CONFIG, [OWNER], name, name, fake.runner)).resolves.toEqual({ removed: true, name });
+    expect(fake.calls.some((call) => call[0] === "volume" && call[1] === "rm")).toBe(false);
+    expect(fake.volumes.has("unrelated")).toBe(true);
   });
 
   it("surfaces provider removal failures and never reports success", async () => {
