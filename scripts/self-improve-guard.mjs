@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // The hard limit on Unelora's self-improvement agent, enforced by CI and not by any prompt: a branch the agent opens
 // (prefix AGENT_BRANCH_PREFIX) may never be main and may never change the tests, the evaluator, the evals, the safety
 // brakes, the update and merge gate, CI itself, or this guard. The workflow that runs it is pull_request_target, so it
