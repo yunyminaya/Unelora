@@ -123,6 +123,45 @@ class CompanionClient internal constructor(
         call(request("POST", "/api/groups/$groupId/read"))
     }
 
+    /**
+     * Starts a Live call: the phone's SDP offer goes to the computer, which creates the voice session with its own key
+     * and returns the answer. The two 409s carry structure the plain error drops (no key, somebody already on the
+     * line), so they are read first and thrown as [LiveCallStartException].
+     */
+    suspend fun startLiveCall(botId: String, threadId: String?, sdp: String): LiveCallStart {
+        val body = buildMap {
+            put("botId", JsonPrimitive(botId))
+            put("sdp", JsonPrimitive(sdp))
+            put("client", JsonPrimitive("android"))
+            threadId?.let { put("threadId", JsonPrimitive(it)) }
+        }
+        val response = liveStartHttp.newCall(request("POST", "/api/live/session", body = JsonObject(body))).await()
+        val text = response.use {
+            if (it.code == 409) {
+                val refusal = runCatching { WireJson.decodeFromString<LiveCallRefusalBody>(it.peekBody(64_000).string()) }.getOrNull()
+                if (refusal?.needsKey == true) throw LiveCallStartException.NeedsKey(refusal.error)
+                refusal?.activeCall?.let { active -> throw LiveCallStartException.Busy(active, refusal.error) }
+            }
+            ensureOk(it)
+            it.body?.string().orEmpty()
+        }
+        return runCatching { WireJson.decodeFromString<LiveCallStart>(text) }.getOrElse {
+            throw ApiException(0, "La computadora envió algo que esta app no puede leer.")
+        }
+    }
+
+    /** Hangs up. A 404 means the computer no longer runs that call, which is what the caller wanted: null. */
+    suspend fun endLiveCall(callId: String): LiveCallState? = try {
+        val text = call(request("POST", "/api/live/call/end", body = JsonObject(mapOf("callId" to JsonPrimitive(callId)))))
+        WireJson.decodeFromString<LiveCallEnvelope>(text).call
+    } catch (error: ApiException) {
+        if (error.status == 404) null else throw error
+    }
+
+    /** The call the computer runs right now, if any; a phone that connects mid-call asks once after hydrating. */
+    suspend fun liveCall(): LiveCallState? =
+        WireJson.decodeFromString<LiveCallEnvelope>(call(request("GET", "/api/live/call"))).call
+
     suspend fun logout() {
         call(request("POST", "/api/auth/logout"))
     }
@@ -174,6 +213,9 @@ class CompanionClient internal constructor(
         }
         return builder.method(method, payload).build()
     }
+
+    /** The computer creates the voice session (up to 20 s) before it answers; the usual 20 s would give up first. */
+    private val liveStartHttp: OkHttpClient by lazy { http.newBuilder().readTimeout(35, TimeUnit.SECONDS).callTimeout(40, TimeUnit.SECONDS).build() }
 
     private suspend fun call(request: Request, client: OkHttpClient = http): String {
         val response = client.newCall(request).await()

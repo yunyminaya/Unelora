@@ -142,4 +142,31 @@ class ClientTest {
         val result = WatchCommandRunner(client()).run(WatchCommand("c", WatchCommand.SEND_ALL, text = "standup"), state)
         assertEquals(WatchResult("c", WatchResult.DONE, 5, 5), result)
     }
+
+    @Test fun startsALiveCallAsAndroidAndReadsBothRefusals() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(201).setBody("""{"call":{"callId":"c1","botId":"b1","threadId":"t1","client":"android","voice":"marin","startedAt":1,"status":"connecting"},"transport":{"type":"webrtc","sdp":"v=0 answer"}}"""))
+        val start = client().startLiveCall("b1", "t1", "v=0 offer")
+        assertEquals("v=0 answer", start.transport.sdp)
+        assertEquals("c1", start.call.callId)
+        val request = server.takeRequest()
+        assertEquals("/api/live/session", request.path)
+        assertEquals("""{"botId":"b1","sdp":"v=0 offer","client":"android","threadId":"t1"}""", request.body.readUtf8())
+
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"error":"Sin clave.","needsKey":true}"""))
+        try { client().startLiveCall("b1", null, "o"); fail("expected needsKey") } catch (e: LiveCallStartException.NeedsKey) { assertEquals("Sin clave.", e.message) }
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"error":"Ocupado.","activeCall":{"callId":"c0","botId":"b2","threadId":"t9","client":"desktop","status":"live"}}"""))
+        try { client().startLiveCall("b1", null, "o"); fail("expected busy") } catch (e: LiveCallStartException.Busy) { assertEquals("desktop", e.active.client) }
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"error":"El bot está ocupado."}"""))
+        try { client().startLiveCall("b1", null, "o"); fail("expected api error") } catch (e: ApiException) { assertEquals(409, e.status) }
+    }
+
+    @Test fun endingACallTheComputerNoLongerRunsIsNotAnError() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(404).setBody("""{"error":"No call."}"""))
+        assertEquals(null, client().endLiveCall("c1"))
+        assertEquals("""{"callId":"c1"}""", server.takeRequest().body.readUtf8())
+        server.enqueue(MockResponse().setBody("""{"call":{"callId":"c1","botId":"b1","threadId":"t1","status":"ending"}}"""))
+        assertEquals(LiveCallStatus.Ending, client().endLiveCall("c1")?.status)
+        server.enqueue(MockResponse().setBody("""{"call":null}"""))
+        assertEquals(null, client().liveCall())
+    }
 }

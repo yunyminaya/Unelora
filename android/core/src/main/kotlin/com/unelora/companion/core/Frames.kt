@@ -36,6 +36,8 @@ sealed interface Frame {
     data class Notify(val notification: NotificationFrame) : Frame
     data class Runtime(val event: RuntimeEvent) : Frame
     data object Config : Frame
+    /** The computer's one call line: [call] null means the line is free. */
+    data class LiveCall(val botId: String, val threadId: String, val call: LiveCallState?) : Frame
     data class Unknown(val kind: String) : Frame
 }
 
@@ -63,6 +65,7 @@ object Frames {
         "notify" -> Frame.Notify(WireJson.decodeFromJsonElement(root["notification"]!!))
         "runtime" -> Frame.Runtime(WireJson.decodeFromJsonElement(root["event"]!!))
         "config" -> Frame.Config
+        "live.call" -> liveCallFrame(root)
         else -> Frame.Unknown(kind)
     }
 
