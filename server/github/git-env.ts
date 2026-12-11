@@ -43,11 +43,17 @@ export function boxGitEnv(input: { port: number; token: string }): Record<string
 export const GIT_CREDENTIAL_HEADER = "x-omb-git-credential";
 export const GIT_CREDENTIAL_PATH = "/api/github/git-credential";
 
-/** The credential helper of an unboxed bot (This computer): for github.com only, asked after the person's own helpers,
- * so their own working credentials still win; it asks this server for the token with the spawn's secret. curl comes with
- * macOS, Windows 10 and later, and Git for Windows' shell, so the helper names no path of this machine. */
-export function unboxedGitEnv(input: { port: number; secret: string; existing?: string }): Record<string, string> {
+/** The most repositories one unboxed spawn's git gets the credential helper for: each adds two settings to one variable. */
+export const UNBOXED_REPOS_MAX = 50;
+
+/** The credential helper of an unboxed bot (This computer): for the github.com repositories `repos` (owner/name) only,
+ * matched by git's own URL rules, asked after the person's own helpers, so their own working credentials still win; it
+ * asks this server for the token with the spawn's secret and the repository. curl comes with macOS, Windows 10 and
+ * later, and Git for Windows' shell, so the helper names no path of this machine. */
+export function unboxedGitEnv(input: { port: number; secret: string; repos: readonly string[]; existing?: string }): Record<string, string> {
   if (!/^[A-Za-z0-9_-]{16,128}$/.test(input.secret) || !Number.isInteger(input.port) || input.port < 1 || input.port > 65_535) throw new Error("Not a git credential helper.");
-  const helper = `!f() { test "$1" = get || exit 0; curl -fsS --noproxy 127.0.0.1 --max-time 30 -H "${GIT_CREDENTIAL_HEADER}: ${input.secret}" "http://127.0.0.1:${input.port}${GIT_CREDENTIAL_PATH}"; }; f`;
-  return { GIT_CONFIG_PARAMETERS: gitConfigParameters([["credential.https://github.com.helper", helper]], input.existing) };
+  if (!input.repos.length || input.repos.length > UNBOXED_REPOS_MAX || !input.repos.every((repo) => /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/.test(repo) && !/\/\.\.?$/.test(repo))) throw new Error("Not GitHub repositories.");
+  const helper = (repo: string) => `!f() { test "$1" = get || exit 0; curl -fsS --noproxy 127.0.0.1 --max-time 30 -H "${GIT_CREDENTIAL_HEADER}: ${input.secret}" "http://127.0.0.1:${input.port}${GIT_CREDENTIAL_PATH}?repo=${repo}"; }; f`;
+  const entries = input.repos.flatMap((repo) => [[`credential.https://github.com/${repo}.helper`, helper(repo)], [`credential.https://github.com/${repo}.git.helper`, helper(repo)]] as const);
+  return { GIT_CONFIG_PARAMETERS: gitConfigParameters(entries, input.existing) };
 }
