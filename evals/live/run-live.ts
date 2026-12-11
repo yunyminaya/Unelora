@@ -71,6 +71,13 @@ function lastBotText(snapshot: WorldSnapshot): string | undefined {
   return undefined;
 }
 
+/** The start of the reply a failed judge check graded, so a failed run shows what the bot actually said (a plan, a
+ * question, or an engine error) and not only the verdict. */
+function judgedReply(reply: string): string {
+  const text = reply.replace(/\s+/g, " ").trim();
+  return " — reply: " + (text.length > 300 ? text.slice(0, 300) + "…" : text);
+}
+
 async function runJudge(
   world: LiveWorld,
   ctx: WorldContext,
@@ -106,7 +113,7 @@ async function runJudge(
       return {
         kind: "judge:" + prompt.version,
         pass: verdict.pass,
-        detail: "judge score " + verdict.score + (verdict.reasons.length > 0 ? " — " + verdict.reasons.join("; ") : ""),
+        detail: "judge score " + verdict.score + (verdict.reasons.length > 0 ? " — " + verdict.reasons.join("; ") : "") + (verdict.pass ? "" : judgedReply(reply)),
       };
     } catch (error) {
       lastError = error instanceof Error ? error.message : String(error);
@@ -115,7 +122,7 @@ async function runJudge(
   return {
     kind: "judge:" + prompt.version,
     pass: false,
-    detail: "judge verdict unparseable after " + attempts + " attempt(s): " + lastError,
+    detail: "judge verdict unparseable after " + attempts + " attempt(s): " + lastError + judgedReply(reply),
   };
 }
 
