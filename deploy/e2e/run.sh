@@ -370,6 +370,7 @@ if [ -n "${OMB_INSTALL_IMAGE:-}" ]; then
   through_caddy "the update"
 
   step "update.sh run again changes nothing more"
+  # shellcheck disable=SC2024 # the evidence file is the runner's, not root's, so the artifact upload can read it
   sudo grep -c '^COMPOSE_FILE=' "$DIR/.env" >"$OUT/compose-file-lines-after-update"
   status=0
   # --replace-local-build: as for the downgrade below, this checkout's image comes from the runner's own registry, which
