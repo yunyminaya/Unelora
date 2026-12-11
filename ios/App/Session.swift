@@ -1282,6 +1282,9 @@ final class Session: ObservableObject {
     // the source of truth, and a phone that draws its own version of events
     // is a phone that disagrees with the laptop.
 
+    /// The computer's address, for a card the phone opens on the web.
+    var webURL: URL? { client?.connection.baseURL }
+
     func send(_ text: String, to chat: Chat) async {
         let runtime = runtimeGeneration
         let connectionID = client?.connection.id

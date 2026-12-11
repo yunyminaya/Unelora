@@ -474,3 +474,7 @@ distribution scope:
    simulator build already run in the repository CI.
 5. **Optional expansion:** voice/call mode or Local VM/host-computer
    interaction. Each requires its own threat-model review.
+
+## Cards on a chat line
+
+The iPhone draws the common cards that ride on a bot's text line natively: an email draft (To, Cc, Bcc, subject, body, and "Open in Gmail"), a draft block with Copy, a pending check-back with its due date, and setup choices as buttons that send the chosen words. Card types the phone doesn't draw yet (settings, setup suggestion or request, hand-off, bug report, published page) show an "Open on the web" button that opens the same chat on the paired server, so nothing is hidden. New card types decode as present without breaking older builds.
