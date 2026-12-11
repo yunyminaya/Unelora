@@ -1,18 +1,24 @@
+import { createHash } from "node:crypto";
+
+import { canonicalJson } from "../shared/package-format.ts";
 import type { OutboundPolicy } from "../shared/outbound.ts";
 import { effectiveOutboundPolicy } from "../shared/outbound.ts";
 import type { LongGoalLevel } from "../shared/long-goals.ts";
 import type { Notification } from "../shared/notification.ts";
+import type { OptionCardData } from "../shared/wire.ts";
 import { HELD_NOTE } from "./auto-approve.ts";
 import { appendDecision } from "./decision-log.ts";
 import { buildNotification } from "./notify.ts";
 import type { OutboundRequestService } from "./outbound-requests.ts";
 import { outboundCard, type CardCall } from "./outbound-requests.ts";
 import { trustedSendKey } from "./trusted-recipients.ts";
-import type { BotRecord, GroupRecord, Store } from "./store.ts";
+import type { BotRecord, GroupRecord, Message, Store } from "./store.ts";
 import { turnWaitedOnPerson } from "./waiting-on-person.ts";
 
-/** How long a "Send on your behalf?" card waits on the person before it times out. */
+/** How long a send waits on its "Send on your behalf?" card before the bot carries on; the card itself stays open. */
 export const OUTBOUND_HOLD_MS = 9 * 60_000;
+
+export const PARKED_SEND_TEXT = "Not sent yet: the person has not answered the \"Send on your behalf?\" card. It stays open for them, so do not send this again or ask about it in chat. Carry on with the rest of the work and mention that this send is waiting on their approval. You will be told when they answer; if they allow it, make exactly this call again then and it goes out.";
 
 /** The bot fields the hold reads. */
 export type OutboundHoldBot = Pick<BotRecord, "id" | "name" | "color" | "outbound" | "avatarUrl" | "notifications" | "alwaysAllow">;
@@ -50,6 +56,25 @@ function grantKey(calls: readonly CardCall[], opaque: boolean): string | null {
   return opaque || calls.some((call) => call.files?.length) ? null : trustedSendKey(calls);
 }
 
+/** The exact calls a parked card shows: the same tool, arguments and files, whatever their key order. */
+export function parkedSendKey(tool: string, calls: readonly CardCall[]): string {
+  return createHash("sha256").update(canonicalJson([tool, calls.map((call) => [call.slug, call.arguments ?? null, call.files ?? []])])).digest("hex");
+}
+
+/** The parked card the person allowed for exactly these calls, not yet used. */
+function allowedParkedSend(messages: readonly Message[], botId: string, key: string): Message | undefined {
+  return messages.find((message) => message.card?.answered === "allow" && message.card.outboundRequest?.parked?.key === key
+    && !message.card.outboundRequest.parked.used && (message.from?.botId ?? botId) === botId);
+}
+
+/** What the bot hears in its next turn when the person answers a parked card. */
+export function parkedSendAnswerText(card: OptionCardData): string {
+  const what = card.subtitle.split("\n")[0];
+  return card.answered === "allow"
+    ? `Unelora: the person allowed the send that waited on them (${what}). Make exactly that call again now, with the same arguments, once; it goes out without another card.\n\nThe card showed:\n${card.subtitle}`
+    : `Unelora: the person declined the send that waited on them (${what}), so it was not sent. Do not retry it; ask them what they would like instead.`;
+}
+
 export interface OutboundHold {
   /** A send goes out without asking (Full access with no rule of its own, or "allow") or waits on the "Send on your behalf?" card. `fullAccess`: the turn runs at Full access. */
   hold(input: { bot: OutboundHoldBot; threadId: string; tool: string; calls: CardCall[]; opaque: boolean; fullAccess: boolean; level?: LongGoalLevel | null; active: () => boolean }): Promise<OutboundHoldAnswer>;
@@ -67,6 +92,13 @@ export function createOutboundHold(deps: OutboundHoldDeps): OutboundHold {
       const refuseOutbound = (text: string): OutboundHoldAnswer => ({ ok: false, text });
       if (level === "prepare") return refuseOutbound(PREPARE_ONLY_REFUSAL);
       if (level === "ask" || (!sendsWithoutAsking(currentSender.outbound, fullAccess, opaque) && !standing(currentSender, outboundCalls, opaque))) {
+        const sendKey = parkedSendKey(outboundTool, outboundCalls);
+        const allowed = allowedParkedSend(store.messagesFor(threadId), currentSender.id, sendKey);
+        if (allowed?.card?.outboundRequest?.parked) {
+          const { outboundRequest } = allowed.card;
+          store.patchMessage(threadId, allowed.id, { card: { ...allowed.card, outboundRequest: { ...outboundRequest, parked: { ...outboundRequest.parked!, used: true, resumed: true } } } });
+          return { ok: true, approved: true };
+        }
         const allowKey = grantKey(outboundCalls, opaque);
         const { app, calls, summary } = outboundCard(outboundCalls);
         const owner = connectorThread(currentSender.id, threadId);
@@ -106,18 +138,19 @@ export function createOutboundHold(deps: OutboundHoldDeps): OutboundHold {
             store.setTaskActivity(currentSender.id, threadId, "working");
           }
         }
-        if (answer !== "allow") {
-          if (answer === "timeout") {
-            const stale = store.messagesFor(threadId).find((message) => message.id === card.id);
-            if (stale?.card && !stale.card.answered) {
-              store.patchMessage(threadId, stale.id, { card: { ...stale.card, answered: "unavailable", dismissed: true } });
+        if (answer === "timeout") {
+          const stale = store.messagesFor(threadId).find((message) => message.id === card.id);
+          if (stale?.card?.outboundRequest && !stale.card.answered && !stale.card.dismissed) {
+            if (active()) {
+              store.patchMessage(threadId, stale.id, { card: { ...stale.card, outboundRequest: { ...stale.card.outboundRequest, parked: { key: sendKey } } } });
+              return refuseOutbound(PARKED_SEND_TEXT);
             }
+            store.patchMessage(threadId, stale.id, { card: { ...stale.card, answered: "unavailable", dismissed: true } });
           }
-          return refuseOutbound(
-            answer === "timeout"
-              ? "Unelora did not send this: nobody answered the approval in time. Ask the user before trying again."
-              : "Unelora did not send this: the user declined. Do not retry it; ask the user what they would like instead.",
-          );
+          return refuseOutbound("Unelora did not send this: the turn ended before anybody answered the approval. Ask the user before trying again.");
+        }
+        if (answer !== "allow") {
+          return refuseOutbound("Unelora did not send this: the user declined. Do not retry it; ask the user what they would like instead.");
         }
         return { ok: true, approved: true };
       }
