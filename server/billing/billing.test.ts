@@ -165,6 +165,13 @@ describe("account server client", () => {
     expect(verifyText(id.publicKey, signedText("GET", "/billing/v1/account", 42, ""), read.headers[SIGNATURE_HEADER]!)).toBe(true);
   });
 
+  it("sends this Unelora's version with its signed requests, for the owner panel", async () => {
+    const server = fakeServer({ "POST /billing/v1/installs": { body: { ok: true } }, "GET /billing/v1/account": { body: ACCOUNT } });
+    const client = createBillingClient({ baseUrl: "https://accounts.example", identity, fetch: server.fetch, version: "0.1.205" });
+    await client.account();
+    expect(server.sent[1]!.headers["x-unelora-version"]).toBe("0.1.205");
+  });
+
   it("asks for plans without signing", async () => {
     const plans = { currency: "USD", plans: [], extras: { cloudServer: { monthly: 900 }, publication: { monthly: 300 } }, team: { monthly: 1200 }, trialCredit: null };
     const server = fakeServer({ "GET /billing/v1/plans": { body: plans } });

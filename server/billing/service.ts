@@ -1,5 +1,6 @@
 // Billing for this installation: its identity, the account server's client and the hourly licence sync, made together
 // so server/index.ts wires them with one call.
+import { serverVersion } from "../environment.ts";
 import { accountsUrl, createBillingClient, type BillingClient } from "./client.ts";
 import { billingIdentityExists, loadInstallIdentity, type InstallIdentity } from "./identity.ts";
 import { keepLicence, startLicenceTimer, type LicenceSync } from "./licence.ts";
@@ -25,6 +26,7 @@ export function createBillingService(options: {
   const client = createBillingClient({
     baseUrl: accountsUrl(options.env),
     identity: () => (identity ??= loadInstallIdentity(options.dataDir)),
+    version: serverVersion(),
     ...(options.fetch ? { fetch: options.fetch } : {}),
   });
   const syncLicence = async () => {

@@ -43,6 +43,8 @@ export interface BillingClientOptions {
   identity: () => InstallIdentity;
   fetch?: typeof fetch;
   now?: () => number;
+  /** This Unelora's version, sent with each signed request so the owner panel can show it. */
+  version?: string;
 }
 
 export interface BillingClient {
@@ -77,6 +79,7 @@ export function createBillingClient(options: BillingClientOptions): BillingClien
     const headers: Record<string, string> = { accept: "application/json" };
     if (payload !== undefined) headers["content-type"] = "application/json";
     if (signed) Object.assign(headers, signedHeaders(options.identity(), method, `${url.pathname}${url.search}`, body, now()));
+    if (signed && options.version) headers["x-unelora-version"] = options.version;
     let res: Response;
     try {
       res = await send(url, { method, headers, ...(payload === undefined ? {} : { body }), redirect: "error", signal: AbortSignal.timeout(TIMEOUT_MS) });
