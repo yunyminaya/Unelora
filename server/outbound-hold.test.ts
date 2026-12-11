@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Notification } from "../shared/notification.ts";
 import { flushDecisionLog, readDecisions } from "./decision-log.ts";
-import { createOutboundHold, type OutboundHold, type OutboundHoldDeps } from "./outbound-hold.ts";
+import { createOutboundHold, PARKED_SEND_TEXT, parkedSendAnswerText, parkedSendKey, type OutboundHold, type OutboundHoldDeps } from "./outbound-hold.ts";
 import { OutboundRequestService } from "./outbound-requests.ts";
 
 type HoldBot = Parameters<OutboundHold["hold"]>[0]["bot"];
@@ -39,6 +39,8 @@ function setup(bot: HoldBot) {
     messagesFor: (threadId: string) => appended.filter((entry) => entry.threadId === threadId).map((entry) => entry.message),
     patchMessage: (threadId: string, messageId: string, patch: Record<string, unknown>) => {
       patches.push({ threadId, messageId, patch });
+      const row = appended.find((entry) => entry.threadId === threadId && entry.message.id === messageId);
+      if (row) Object.assign(row.message, patch);
       return null;
     },
     setActivity: (_botId: string, value: string) => {
@@ -151,21 +153,75 @@ describe("createOutboundHold", () => {
     for (const row of held.appended) held.outboundRequests.resolve({ threadId: "t1", requestId: row.message.card!.requestId as string, behavior: "deny" });
   });
 
-  it("deny answers the decline text; timeout marks the card unavailable", async () => {
+  it("deny answers the decline text", async () => {
     const denied = setup(bot(undefined));
     const pending = denied.hold.hold({ ...denied.input, active: () => true });
     const requestId = denied.appended[0].message.card!.requestId as string;
     denied.outboundRequests.resolve({ threadId: "t1", requestId, behavior: "deny" });
     await expect(pending).resolves.toEqual({ ok: false, text: expect.stringMatching(/the user declined/) });
     expect(denied.patches).toEqual([]);
+  });
 
+  it("an unanswered card outlives the call: it stays open, and the bot is told the send waits on the person", async () => {
     vi.useFakeTimers();
     const timed = setup(bot(undefined));
     const waiting = timed.hold.hold({ ...timed.input, active: () => true });
     await vi.advanceTimersByTimeAsync(1_000);
-    await expect(waiting).resolves.toEqual({ ok: false, text: expect.stringMatching(/nobody answered/) });
-    expect(timed.patches).toHaveLength(1);
-    expect(timed.patches[0]).toMatchObject({ threadId: "t1", messageId: timed.appended[0].message.id, patch: { card: { answered: "unavailable", dismissed: true, title: "Send on your behalf?" } } });
+    await expect(waiting).resolves.toEqual({ ok: false, text: PARKED_SEND_TEXT });
+    expect(PARKED_SEND_TEXT).not.toMatch(/Ask the user before trying again/);
+    const card = timed.appended[0].message.card!;
+    expect(card).toMatchObject({ outboundRequest: { tool: "GMAIL_SEND_EMAIL", parked: { key: parkedSendKey("GMAIL_SEND_EMAIL", calls) } } });
+    expect(card).not.toHaveProperty("answered");
+    expect(card).not.toHaveProperty("dismissed");
+    expect(timed.outboundRequests.pending("t1")).toEqual([]);
+
+    const ended = setup(bot(undefined));
+    const late = ended.hold.hold({ ...ended.input, active: () => false });
+    await vi.advanceTimersByTimeAsync(1_000);
+    await expect(late).resolves.toEqual({ ok: false, text: expect.stringMatching(/turn ended before anybody answered/) });
+    expect(ended.appended[0].message.card).toMatchObject({ answered: "unavailable", dismissed: true });
+    expect(ended.appended[0].message.card).not.toHaveProperty("outboundRequest.parked");
+  });
+
+  it("an Allow on a parked card lets exactly that send through once, and nothing else without its own card", async () => {
+    vi.useFakeTimers();
+    const held = setup(bot({ policy: "ask" }));
+    const waiting = held.hold.hold({ ...held.input, active: () => true });
+    await vi.advanceTimersByTimeAsync(1_000);
+    await waiting;
+    const parked = held.appended[0].message;
+
+    void held.hold.hold({ ...held.input, active: () => true });
+    expect(held.appended, "not answered yet: the same send asks again").toHaveLength(2);
+    held.outboundRequests.resolve({ threadId: "t1", requestId: held.appended[1].message.card!.requestId as string, behavior: "deny" });
+
+    parked.card = { ...parked.card, answered: "deny" };
+    void held.hold.hold({ ...held.input, active: () => true });
+    expect(held.appended, "a Deny lets nothing through").toHaveLength(3);
+    held.outboundRequests.resolve({ threadId: "t1", requestId: held.appended[2].message.card!.requestId as string, behavior: "deny" });
+
+    parked.card = { ...parked.card, answered: "allow" };
+    const other = [{ slug: "GMAIL_SEND_EMAIL", arguments: { to: "eve@example.com", subject: "Hello" } }];
+    void held.hold.hold({ ...held.input, calls: other, active: () => true });
+    expect(held.appended, "another recipient asks").toHaveLength(4);
+    held.outboundRequests.resolve({ threadId: "t1", requestId: held.appended[3].message.card!.requestId as string, behavior: "deny" });
+
+    const reordered = [{ slug: "GMAIL_SEND_EMAIL", arguments: { subject: "Hello", to: "ana@example.com" } }];
+    await expect(held.hold.hold({ ...held.input, calls: reordered, active: () => true })).resolves.toEqual({ ok: true, approved: true });
+    expect(held.appended, "the redo goes out without a card").toHaveLength(4);
+    expect(() => held.hold.beforeDispatch({ ...held.input, calls: reordered, approved: true })).not.toThrow();
+    expect(parked.card).toMatchObject({ answered: "allow", outboundRequest: { parked: { used: true, resumed: true } } });
+
+    void held.hold.hold({ ...held.input, active: () => true });
+    expect(held.appended, "once: a second send asks again").toHaveLength(5);
+    held.outboundRequests.resolve({ threadId: "t1", requestId: held.appended[4].message.card!.requestId as string, behavior: "deny" });
+  });
+
+  it("tells the bot what the person answered on a parked card", () => {
+    const card = { title: "Send on your behalf?", subtitle: "Gmail · Send email\n{\"to\":\"ana@example.com\"}", options: ["Allow", "Deny"] };
+    expect(parkedSendAnswerText({ ...card, answered: "allow" })).toMatch(/allowed the send that waited on them \(Gmail · Send email\)\. Make exactly that call again now/);
+    expect(parkedSendAnswerText({ ...card, answered: "allow" })).toContain("ana@example.com");
+    expect(parkedSendAnswerText({ ...card, answered: "deny" })).toMatch(/declined the send .* Do not retry it/);
   });
 
   it("refuses at dispatch when the hold was not approved and the policy is ask", async () => {

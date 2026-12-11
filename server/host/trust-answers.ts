@@ -2,6 +2,7 @@ import type { ServerResponse } from "node:http";
 
 import { appendDecision } from "../decision-log.ts";
 import { json } from "../harness/http.ts";
+import { parkedSendAnswerText } from "../outbound-hold.ts";
 import type { OutboundRequestService } from "../outbound-requests.ts";
 import type { Store } from "../store.ts";
 
@@ -16,9 +17,12 @@ export interface TrustAnswerDeps {
   teamMemoryRequests: Remembered;
   outsideWrites: Remembered;
   outboundRequests: OutboundRequestService;
+  /** Hands the person's answer to the turn parked on this card; false when none is parked on it yet. */
+  answerCardNode(threadId: string, messageId: string, text: string): boolean;
 }
 
-/** The person's answer to a team-memory, outside-write or "Send on your behalf?" card. */
+/** The person's answer to a team-memory, outside-write or "Send on your behalf?" card. A send card that outlived its
+ * call records the answer, and the turn parked on it hears it; an Allow lets exactly that send through once. */
 export function createTrustAnswers(deps: TrustAnswerDeps) {
   const { store, teamMemoryRequests, outsideWrites, outboundRequests } = deps;
   const DATA_DIR = deps.dataDir;
@@ -35,6 +39,29 @@ export function createTrustAnswers(deps: TrustAnswerDeps) {
     if (outboundCard?.card?.outboundRequest) {
       const outboundBot = outboundCard.from?.botId ? store.bot(outboundCard.from.botId) : store.botByThread(threadId);
       const result = outboundRequests.resolve({ threadId, requestId, behavior });
+      const parked = outboundCard.card.outboundRequest.parked;
+      if (!result.claimed && parked && !outboundCard.card.dismissed && !outboundCard.card.expired) {
+        if (outboundCard.card.answered) {
+          json(res, 200, { ok: true, outcome: outboundCard.card.answered === "allow" ? "allowed-once" : "rejected", alreadySettled: true });
+          return true;
+        }
+        const allowed = behavior === "allow";
+        const answered = { ...outboundCard.card, answered: allowed ? "allow" : "deny" };
+        store.patchMessage(threadId, outboundCard.id, { card: answered });
+        appendDecision(DATA_DIR, {
+          threadId, requestId, botId: outboundBot?.id, botName: outboundBot?.name,
+          tool: outboundCard.card.tool, summary: outboundCard.card.subtitle,
+          decision: allowed ? "user-approved" : "user-denied", source: "user",
+        });
+        if (deps.answerCardNode(threadId, outboundCard.id, parkedSendAnswerText(answered))) {
+          const now = store.messagesFor(threadId).find((message) => message.id === outboundCard.id)?.card;
+          if (now?.outboundRequest?.parked && !now.outboundRequest.parked.resumed) {
+            store.patchMessage(threadId, outboundCard.id, { card: { ...now, outboundRequest: { ...now.outboundRequest, parked: { ...now.outboundRequest.parked, resumed: true } } } });
+          }
+        }
+        json(res, 200, { ok: true, outcome: allowed ? "allowed-once" : "rejected" });
+        return true;
+      }
       if (!result.claimed) {
         if (!outboundCard.card.answered) {
           store.patchMessage(threadId, outboundCard.id, { card: { ...outboundCard.card, answered: "unavailable", dismissed: true } });

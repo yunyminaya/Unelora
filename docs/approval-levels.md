@@ -116,7 +116,9 @@ that reaches depends on who runs the tools:
   the change applies from the next request, up or down.
 
 A request already on screen stays for you to answer, and an action already
-running finishes. A team change sets the level on working bots too.
+running finishes. A connected-app send you have not answered after 9 minutes
+stays on screen too: the bot carries on and the conversation waits on that card,
+and your Allow later sends exactly that one send (docs/composio.md). A team change sets the level on working bots too.
 
 A department's sidebar menu has **Settings for all bots…**, for the owner
 or an admin. It sets one approval level (Ask, Auto-accept edits, Approve for
