@@ -58,6 +58,15 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
 
     LaunchedEffect(chat.threadId) { session.markRead(chat) }
 
+    // New lines go in at index 0 of the reversed list, and a keyed list keeps the line that was at the bottom where
+    // it was, so a reply or a question card would land below the screen. Follow the conversation while the reader is
+    // at the bottom (a reply, a card and the streaming line can all arrive at once); leave them be when they scrolled
+    // up to read older lines.
+    val newest = messages.lastOrNull()?.id
+    LaunchedEffect(chat.threadId, newest, streaming.isNullOrEmpty()) {
+        if (list.firstVisibleItemIndex <= 3) list.animateScrollToItem(0)
+    }
+
     // The list is reversed, so the last visible index is the oldest line on screen.
     LaunchedEffect(chat.threadId, canLoadOlder, messages.size) {
         snapshotFlow { list.layoutInfo.visibleItemsInfo.lastOrNull()?.index }

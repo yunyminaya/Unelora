@@ -149,7 +149,7 @@ class CompanionFlowTest {
                             node.config.getOrNull(SemanticsProperties.ProgressBarRangeInfo)?.let { "[progreso]" },
                         )
                 }
-        }.filter { it.isNotBlank() }.distinct().joinToString(" | ")
+        }.filter { it.isNotBlank() }.joinToString(" | ")
     }.getOrElse { "(could not read it: ${it.message})" }
 
     private fun androidx.compose.ui.test.junit4.ComposeTestRule.onNodeWithContentDescriptionText(description: String) {
