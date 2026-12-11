@@ -56,6 +56,8 @@ export function excludedWorkspaceAuthPath(path: string): boolean {
   // Saved website logins and their key never leave the computer they were saved on, nor does the key sealing webhook secrets
   // or the Grok Bot connector's key.
   if (/^(?:logins\.json\.enc|member-secrets\.json\.enc|logins-key|webhook-key|grok-connector-key)(?:$|\.\d+\.[0-9a-f-]+\.tmp$)/.test(path)) return true;
+  // This installation's billing identity: a copy elsewhere would be billed as this installation.
+  if (/^(?:billing-identity\.json\.enc|billing-key)(?:$|\.\d+\.[0-9a-f-]+\.tmp$)/.test(path)) return true;
   // A mailbox's sealed store and the key beside it: together they would restore its passwords in the clear.
   if (legacyMailboxCredentialPath(path)) return true;
   // A Cloud home's connected-apps installation: its connected accounts belong to it, so a copy would share them.
