@@ -146,6 +146,15 @@ case "$*" in
   *" exec "*"status"*) echo "running" ;;
   *" exec "*"rm -f"*) : ;;
   *" rm -f "*) : ;;
+  *" volume inspect "*)
+    if [ -f "$FAKE_DOCKER_DIR/volume.json" ]; then cat "$FAKE_DOCKER_DIR/volume.json"; else echo "Error: No such volume" >&2; exit 1; fi ;;
+  *" volume create "*)
+    labels=""; previous=""
+    for arg in "$@"; do
+      if [ "$previous" = "--label" ]; then labels="$labels\${labels:+,}\\"\${arg%%=*}\\":\\"\${arg#*=}\\""; fi
+      previous="$arg"
+    done
+    printf '[{"Driver":"local","Options":null,"Labels":{%s}}]' "$labels" > "$FAKE_DOCKER_DIR/volume.json" ;;
   *" inspect "*)
     if [ -f "$FAKE_DOCKER_DIR/container-missing" ]; then echo "No such container" >&2; exit 1; fi
     for arg in "$@"; do name="$arg"; done

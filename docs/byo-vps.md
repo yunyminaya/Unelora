@@ -187,8 +187,11 @@ internet, so firewall the machine: its SSH and Docker ports should accept connec
   and members of a shared workspace receive — they get configured-or-not, never the name. An SSH or Docker
   error that a bot reports in its conversation can still quote a server's name.
 - The container itself runs hardened: capabilities dropped, private network/IPC/cgroup namespaces, no host
-  mounts or devices, and no automatic removal. Ownership, pinned-image and isolation checks still apply
-  when reusing a container; a container that fails them is refused, not repaired.
+  mounts or devices, and no automatic removal. Its one mount is its own Docker volume (below), and only a
+  plain `local` volume carrying this install's labels for that container is accepted: a volume with driver
+  options (which could bind a host path) or another container's volume is refused. Ownership, pinned-image
+  and isolation checks still apply when reusing a container; a container that fails them is refused, not
+  repaired.
 
 ## Container lifecycle
 
@@ -217,12 +220,26 @@ machine does not have. A host that does not answer does not hold the save up.
 - **Start** only wakes an existing stopped container; it never creates one.
 - **Sleep** stops the container. The VPS stops spending CPU on it; the filesystem stays put.
 - **Remove** is yours, done by hand when a bot no longer needs the server:
-  `docker -H ssh://my-vps rm -f <container>`. Unelora never deletes a container on its own.
+  `docker -H ssh://my-vps rm -f <container>`, then `docker -H ssh://my-vps volume rm <container>-home` to
+  erase its files too. Unelora never deletes a container or its volume on its own.
 
-What survives what: sleep/start preserves the container's filesystem; removal — including the recreate that
-follows a Cua image upgrade, since a container pinned to an old image is refused rather than reused — wipes
-it. Treat the container filesystem as **disposable**: anything a bot must keep should leave the VPS (pushed,
-uploaded, or pasted back into chat) before the container is removed.
+Each container keeps its workspace on a Docker volume named `<container>-home` (for example
+`unelora-vps-research-1a2b3c4d5e6f-home`), mounted at `/home/cua/workspace`, the same folder the Local VM keeps
+on this computer. The image already keeps the bot's files there, along with its Chrome, Chromium and Firefox
+profiles (so website sign-ins) and the apps it installs under `~/.local`. Unelora creates the volume the first
+time it creates the container, labelled with the container's name and this install, and reuses it every time
+after.
+
+What survives what: sleep/start and a VPS reboot keep everything. **Replace the desktop on your VPS** (the
+recreate that follows a Cua image upgrade, since a container pinned to an old image is refused rather than
+reused) removes only the container: the new one mounts the same volume, so files, sign-ins and `~/.local`
+apps come back, while system packages installed outside the workspace (with `apt`, say) do not. Deleting the
+desktop from the VPS list in Settings, after you confirm, or deleting its bot removes the container and then its
+volume; Unelora removes a volume only when its labels name that container. Nothing else removes it.
+
+A container created before this volume existed has no mount. It keeps working as before, its filesystem
+surviving sleep/start, and gets its volume the next time it is replaced; replacing it still erases what it
+held, so move anything a bot must keep off it first (pushed, uploaded, or pasted back into chat).
 
 A bot set to **Auto** is lifecycle-read-only by default. It attaches only when the container is already
 running and verified. If no local fallback exists, the turn still runs, so work that needs no screen (a

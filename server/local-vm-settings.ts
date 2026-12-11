@@ -36,6 +36,7 @@ export const localVmConfigSchema = z.object({
     .min(MIN_LOCAL_VM_IDLE_TIMEOUT_MINUTES)
     .max(MAX_LOCAL_VM_IDLE_TIMEOUT_MINUTES)
     .optional(),
+  /** Whether an image replacement keeps apps installed in ~/.local; true when unset. */
   preserveInstalledApps: z.boolean().optional(),
   /** Each desktop's memory limit in GiB, with no swap beyond it; 4 when unset. New desktops take a change; on Docker and Podman a stopped one takes it when it next starts. */
   memoryGb: z.number().int().min(MIN_DESKTOP_MEMORY_GB).max(MAX_DESKTOP_MEMORY_GB).optional(),
@@ -66,9 +67,9 @@ export function localVmIdleTimeoutMinutes(cfg: AppConfig): number {
   return cfg.localVm?.idleTimeoutMinutes ?? DEFAULT_LOCAL_VM_IDLE_TIMEOUT_MINUTES;
 }
 
-/** App preservation is deliberately opt-in: a normal image replacement keeps its existing small, predictable footprint. */
+/** On unless set to false: an image replacement carries apps the person installed in ~/.local into the new desktop. */
 export function localVmPreservesInstalledApps(cfg: AppConfig): boolean {
-  return cfg.localVm?.preserveInstalledApps === true;
+  return cfg.localVm?.preserveInstalledApps !== false;
 }
 
 export function localVmResources(cfg: AppConfig): DesktopResources {
