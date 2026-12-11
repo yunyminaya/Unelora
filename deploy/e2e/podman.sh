@@ -75,22 +75,27 @@ finding "host: kernel.apparmor_restrict_unprivileged_userns=$(cat /proc/sys/kern
 step "the repository's fake engine, wired into the data folder before the first start"
 fake="$DIR/data/.unelora/fake-engine"
 mkdir -p "$fake"
-# The fake and every file of server/testing it imports, however that list grows (CI runs this on the merge with main).
+# The fake and every file of the repository it imports, at the same paths under the fake's folder, however that list
+# grows (CI runs this on the merge with main): server/testing/ files import server/ and src/ ones too.
 copy_fake() {
-  local dep
+  local dep target
   if [ -e "$fake/$1" ]; then return 0; fi
-  cp "$ROOT/server/testing/$1" "$fake/"
-  { grep -o 'from "\./[A-Za-z0-9_-]*\.ts"' "$ROOT/server/testing/$1" || true; } | sed 's|^from "\./\(.*\)"$|\1|' >"$fake/.imports-$1"
-  while read -r dep; do copy_fake "$dep"; done <"$fake/.imports-$1"
-  rm -f "$fake/.imports-$1"
+  mkdir -p "$fake/$(dirname "$1")"
+  cp "$ROOT/$1" "$fake/$1"
+  { grep -oE 'from "\.\.?/[A-Za-z0-9_./-]*\.ts"' "$ROOT/$1" || true; } | sed -E 's|^from "(.*)"$|\1|' >"$fake/.imports"
+  while read -r dep; do
+    target=$(realpath -m --relative-to="$ROOT" "$ROOT/$(dirname "$1")/$dep")
+    case "$target" in ../*) fail "the fake engine imports $dep, outside the repository" ;; esac
+    copy_fake "$target"
+  done < <(cat "$fake/.imports"; rm -f "$fake/.imports")
 }
-copy_fake fake-claude-cli.ts
-chmod 755 "$fake/fake-claude-cli.ts"
+copy_fake server/testing/fake-claude-cli.ts
+chmod 755 "$fake/server/testing/fake-claude-cli.ts"
 cat >"$DIR/data/.unelora/config.json" <<'JSON'
 {
   "features": { "smartSetupChoices": false },
   "instances": {
-    "claude": { "driver": "claudeAgent", "displayName": "E2E fake engine", "config": { "cli": "/data/.unelora/fake-engine/fake-claude-cli.ts" } }
+    "claude": { "driver": "claudeAgent", "displayName": "E2E fake engine", "config": { "cli": "/data/.unelora/fake-engine/server/testing/fake-claude-cli.ts" } }
   }
 }
 JSON
