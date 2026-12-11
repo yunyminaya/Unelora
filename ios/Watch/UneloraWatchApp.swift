@@ -30,6 +30,15 @@ struct HomeView: View {
             if !link.snapshot.paired {
                 Text("Open Unelora on your iPhone and connect your computer.")
             }
+            if (link.snapshot.computers ?? []).count > 1 {
+                Section("Servers") {
+                    ForEach(link.snapshot.computers ?? []) { computer in
+                        Button { order(.useComputer(id: computer.id), quiet: true) } label: {
+                            Label(computer.name, systemImage: computer.active ? "checkmark.circle.fill" : "server.rack")
+                        }
+                    }
+                }
+            }
             ForEach(link.snapshot.asks) { ask in
                 NavigationLink { AskView(ask: ask) } label: {
                     HStack {
@@ -64,8 +73,12 @@ struct HomeView: View {
         }
     }
 
-    private func order(_ command: WatchCommand) {
-        Task { notice = words(for: await link.run(command)) }
+    private func order(_ command: WatchCommand, quiet: Bool = false) {
+        Task {
+            let result = await link.run(command)
+            if case .done = result, quiet { return }
+            notice = words(for: result)
+        }
     }
 }
 

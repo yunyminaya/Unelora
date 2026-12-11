@@ -110,8 +110,10 @@ export class ServerLinks {
   }
 
   /** What the settings page shows: the links, and whether this server can make or take a code. */
-  view(): { links: ServerLink[]; encryptedOnly: boolean; reachable: boolean; coordinator: string | null } {
-    return { links: this.list(), encryptedOnly: this.deps.teammates.encryptedOnly(), reachable: this.reachable(), coordinator: this.deps.coordinator()?.name ?? null };
+  view(): { links: (ServerLink & { host?: string })[]; encryptedOnly: boolean; reachable: boolean; coordinator: string | null } {
+    // The other server's host name only (no key, no path), so the phone can switch to it when it is paired there too.
+    const host = (id: string) => { try { return new URL(this.deps.teammates.get(id)?.base ?? "").hostname || undefined; } catch { return undefined; } };
+    return { links: this.list().map((link) => ({ ...link, ...(host(link.teammateId) ? { host: host(link.teammateId) } : {}) })), encryptedOnly: this.deps.teammates.encryptedOnly(), reachable: this.reachable(), coordinator: this.deps.coordinator()?.name ?? null };
   }
 
   /** A one-use code for `group`, naming this server `name` to the one that joins. */

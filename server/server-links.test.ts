@@ -62,6 +62,17 @@ describe("joining two servers into a group", () => {
     expect(readFileSync(join(pedro.dir, "server-links.json"), "utf8")).not.toContain(decodeCode(code).token);
   });
 
+  it("links a home server with no public address or open port, over its Tailscale name, and shows the phone only the other's host", async () => {
+    const { pedro, maria } = joined();
+    // María's server is at home: no https address of its own, only its tailnet name, which Tailscale reaches over its own outbound connection.
+    const { code } = pedro.links.invite({ group: "Casa", name: "Tapicería Pedro" });
+    await maria.links.join({ code, name: "Servidor de casa" });
+    const seen = pedro.links.view();
+    expect(seen.links).toEqual([expect.objectContaining({ group: "Casa", name: "Servidor de casa", host: "maria.tailnet.ts.net" })]);
+    expect(JSON.stringify(seen)).not.toMatch(/bak_|"key"|"base"/);
+    expect(maria.links.view().links).toEqual([expect.objectContaining({ host: "pedro.example.com" })]);
+  });
+
   it("takes a code once, and not after 15 minutes", async () => {
     let now = 1_000;
     const { pedro, maria } = joined(() => now);

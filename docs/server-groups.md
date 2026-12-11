@@ -29,6 +29,24 @@ server ([remote teammates](bot-api.md)), named `<server name> · <group>`.
 - **Leaving.** **Leave** on either server ends its key there and removes the other coordinator as a teammate. The other
   side's teammate then gets "wrong key" until it leaves too.
 
+## A server at home
+
+A server at home needs no open port and no public address. Install Tailscale on it and give its webhook receiver
+its Tailscale name (`OMB_WEBHOOK_PUBLIC_URL=http://<name>.<tailnet>.ts.net:<port>`). Tailscale connects out on its own
+and encrypts the traffic, so the other servers reach it without the router forwarding anything. A Mac works the same
+way. A home server can open a group as well as join one.
+
+## From the iPhone and the Apple Watch
+
+- **iPhone:** Settings → Workspace → **Server groups** does the same as on the computer: open a group and copy its
+  code, join with a code, leave, and the only-encrypted switch. Each linked server shows its name under its group.
+  When this iPhone is paired with that server too, **Talk** switches to it, so you talk to its coordinator.
+- **Apple Watch:** when the iPhone is paired with more than one server, the watch lists them under **Servers**. Tap
+  one, then talk to its coordinator or any of its agents by voice, as before. Opening or joining a group stays on the
+  iPhone or the computer, because a watch can't type or copy a code comfortably.
+
+The phone sees only the other server's host name, never its key or address path.
+
 ## Only encrypted connections
 
 **Only encrypted connections** refuses plain http to any teammate on another server, including ones added by hand

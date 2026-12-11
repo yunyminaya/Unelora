@@ -30,6 +30,7 @@ final class WatchRelay: NSObject {
         guard let session else { return WatchSnapshot() }
         return WatchSnapshot(
             paired: session.connection != nil,
+            computers: session.connections.map { .init(id: $0.id, name: $0.name, active: $0.id == session.connection?.id) },
             agents: session.state.bots.map {
                 .init(id: $0.id, name: $0.name, color: $0.color, working: $0.busy == true)
             },
@@ -60,6 +61,11 @@ final class WatchRelay: NSObject {
     }
 
     private func run(_ command: WatchCommand) async -> WatchResult {
+        if case let .useComputer(id) = command {
+            guard let session, session.connections.contains(where: { $0.id == id }) else { return .gone }
+            session.switchComputer(to: id)
+            return await ready() == nil ? .failed : .done(reached: 1, of: 1)
+        }
         let background = UIApplication.shared.beginBackgroundTask(withName: "watch.command")
         defer {
             if UIApplication.shared.applicationState == .background { session?.linger() }
@@ -78,6 +84,8 @@ final class WatchRelay: NSObject {
             session.actionError = nil
             await session.answer(chat: update.chat, card: card, choice: choice, rememberingPermission: false)
             return session.actionError == nil && session.status != .unauthorized ? .done(reached: 1, of: 1) : .failed
+        case .useComputer:
+            return .failed
         }
     }
 
