@@ -344,7 +344,7 @@ if [ -n "${OMB_INSTALL_IMAGE:-}" ]; then
 fi
 
 if [ -n "${OMB_INSTALL_IMAGE:-}" ]; then
-  step "an install from before the sandbox ($OLD_IMAGE), updated with update.sh to this version: it keeps working and says how to turn the sandbox on"
+  step "an install from before the sandbox ($OLD_IMAGE), updated with update.sh to this version: it keeps working and comes back with the sandbox on, as a new install does"
   sudo rm -rf "$DIR"
   BEFORE=("${AS_ROOT[@]}" env "${SETTINGS[@]}" "OMB_INSTALL_IMAGE=$OLD_IMAGE" "${UMASK_000[@]}" "$ROOT/deploy/install.sh")
   install_until_https "$OUT/before.txt" "${BEFORE[@]}"
@@ -360,15 +360,27 @@ if [ -n "${OMB_INSTALL_IMAGE:-}" ]; then
   [ "$(sudo cat "$DIR/data/e2e-update-marker")" = kept-through-update ] || fail "the update lost the data"
   container=$(cd "$DIR" && sudo docker compose ps -q omb)
   sudo docker inspect -f '{{json .Config.Env}}' "$container" | grep -qF '"OMB_SERVER_IMAGE=1"' || fail "the update did not start this version"
-  (cd "$DIR" && sudo docker compose logs omb 2>&1) | grep -F "bot box: off (userns-refused): bots run beside the server" || fail "the updated server did not say its bots run without the sandbox"
-  engines=$( (cd "$DIR" && sudo docker compose exec -T omb curl -sf http://127.0.0.1:8799/api/health/engines) )
-  jq -e '.sandbox == null' <<<"$engines" >/dev/null || fail "the updated server refuses bots: $engines"
+  contains "$OUT/update.txt" "The bots' sandbox is now on, as on a new install" "update.sh did not turn the sandbox on"
+  sudo grep -qx "COMPOSE_FILE=compose.yaml:compose.box.yaml" "$DIR/.env" || fail "update.sh did not add the sandbox's settings"
+  [ -e /etc/nela/seccomp-omb-home.json ] || fail "update.sh did not prepare the host's seccomp profile"
+  sudo grep -q '^omb-home-narrow ' /sys/kernel/security/apparmor/profiles || fail "update.sh did not load the AppArmor profile"
   status=$(sandbox_status)
   echo "Settings shows: $status"
-  jq -e '.state == "off" and .reason == "userns-refused" and .required == false' <<<"$status" >/dev/null || fail "Settings does not show the sandbox off, with the reason: $status"
+  jq -e '.state == "on" and .required == true' <<<"$status" >/dev/null || fail "Settings does not show the sandbox on and required after the update: $status"
   through_caddy "the update"
 
-  step "the command Settings names, the installer run again, turns the sandbox on and makes it required"
+  step "update.sh run again changes nothing more"
+  sudo cp "$DIR/.env" "$OUT/env-after-update"
+  status=0
+  # shellcheck disable=SC2024 # the evidence file is the runner's, not root's
+  sudo "$DIR/update.sh" --image "$OMB_INSTALL_IMAGE" --allow-older >"$OUT/update-again.txt" 2>&1 || status=$?
+  cat "$OUT/update-again.txt"
+  [ "$status" = 0 ] || fail "update.sh exited $status the second time"
+  if grep -qF "The bots' sandbox is now on" "$OUT/update-again.txt"; then fail "update.sh added the sandbox twice"; fi
+  [ "$(sudo grep -c '^COMPOSE_FILE=' "$DIR/.env")" = 1 ] || fail "update.sh wrote COMPOSE_FILE twice"
+  healthy_again
+
+  step "the installer run again keeps the sandbox on and required"
   install_until_https "$OUT/switch-on.txt"
   contains "$OUT/switch-on.txt" "The bots' sandbox is on: a bot cannot read the server's settings, keys or database, or other bots' work folders." "the installer did not turn the sandbox on"
   sudo grep -qx "COMPOSE_FILE=compose.yaml:compose.box.yaml" "$DIR/.env" || fail "the installer did not add the sandbox's settings"
