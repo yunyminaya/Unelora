@@ -37,8 +37,19 @@ which becomes "Checked back Fri 9:00" once it runs. Cancel is optional.
 
 - **Who may set one:** a turn the person's own request started in their
   one-to-one chat with the bot, or a check-back's own turn (so it can look again
-  later). A room, work another bot handed on, a routine, an outside event and a
-  Cloud guest get a one-line refusal, and the bot finishes in its turn.
+  later). A scheduled routine's run, and work another bot handed on for the
+  person's own request or for a scheduled routine's run, may set follow-ups
+  too (`check_back` and `wait_until`, without cancelling either): at most 3 per
+  run (per routine run, or per piece of work the person or routine handed on,
+  however deep), each at most 24 hours ahead, and that follow-up's own turn may
+  set only one more level. The follow-up keeps the origin of the turn that set
+  it and runs unattended: a routine's follow-up is still routine work, never the
+  person's own turn, and what it sends goes through the same send hold as the
+  run that set it. A wait a routine's run or a follow-up's turn sets ends in a
+  run at an outside event's level, which sets nothing further. The count is
+  kept in `follow-ups.json`, so a restart gives a run no more. A room, an
+  outside event (a webhook, an app event, or a run at its level) and a Cloud
+  guest get a one-line refusal, and the bot finishes in its turn.
 - **Limits:** at least a minute and at most 90 days ahead; 10 waiting per
   conversation and 50 per bot. Over a limit the bot is told why in one line.
 - **Reliable:** each check-back is kept in `check-backs.json`. The desktop runs
