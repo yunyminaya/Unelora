@@ -229,7 +229,7 @@ import {
   selectGroupGoalCoordinator,
   type GoalStepOutcome,
 } from "./group-goal-run.ts";
-import type { GroupGoalRunStatus } from "../shared/group-goal-run.ts";
+import type { GroupGoalPauseReason, GroupGoalRunStatus } from "../shared/group-goal-run.ts";
 import { createGoalTurns } from "./host/goal-turns.ts"; import { createGrokHandoff } from "./host/grok-handoff.ts";
 import { createGoalCards, type LiveGoalRun } from "./host/goal-cards.ts";
 import { createOneOnOneGoals } from "./host/one-on-one-goals.ts";
@@ -3761,9 +3761,12 @@ function runRoomNode(node: HandoffView, group: GroupRecord, bot: BotRecord, sign
   });
 }
 
+const GOAL_PAUSED_BY_RESTART = "Unelora restarted during this goal. Resume to carry on from the turn it reached.";
+const GOAL_STEP_PAUSED_BY_RESTART = "The goal run this step belonged to was paused by the restart; resume it from its card.";
+
 function runRoomRootTurn(node: HandoffView, group: GroupRecord, bot: BotRecord, signal: AbortSignal, composed: ComposedTurn): Promise<HostTurnResult> {
   if (composed.turn === "rerun" && node.goalRunId && !goalRunLive(group.id, node.threadId, node.goalRunId)) {
-    return Promise.resolve({ ok: false, text: "The goal run this step belonged to ended with the restart." });
+    return Promise.resolve({ ok: false, text: GOAL_STEP_PAUSED_BY_RESTART });
   }
   if (composed.turn === "rerun") {
     store.appendMessage(node.threadId, { role: "bot", kind: "activity", from: { botId: bot.id, name: bot.name, color: bot.color }, tool: noticeTool("chat.notice.resumingAfterRestart", undefined, { ok: true }) });
@@ -3777,7 +3780,7 @@ function runRoomRootTurn(node: HandoffView, group: GroupRecord, bot: BotRecord, 
 
 function runRootTurn(node: HandoffView, bot: BotRecord, signal: AbortSignal, composed: ComposedTurn): Promise<HostTurnResult> {
   if (composed.turn === "rerun" && node.goalRunId && !oneOnOneGoals.isLive(node.threadId, node.goalRunId)) {
-    return Promise.resolve({ ok: false, text: "The goal run this step belonged to ended with the restart." });
+    return Promise.resolve({ ok: false, text: GOAL_STEP_PAUSED_BY_RESTART });
   }
   if (composed.turn === "rerun") store.appendMessage(node.threadId, { role: "bot", kind: "activity", tool: noticeTool("chat.notice.resumingAfterRestart", undefined, { ok: true }) });
   parkedSeats.delete(node.id);
@@ -4119,12 +4122,12 @@ function finishGroupGoalRun(
   groupId: string,
   operation: GroupTurnOperation,
   status: Exclude<GroupGoalRunStatus, "working">,
-  detail: string, text?: Parameters<typeof goalCards.progress>[3],
+  detail: string, text?: Parameters<typeof goalCards.progress>[3], pauseReason?: GroupGoalPauseReason,
 ): void {
   goalCards.finish(operation.threadId, operation.goalRun, status, detail, () => {
     const group = store.group(groupId);
     return group?.dm ? group.threadId === operation.threadId : Boolean(group && store.groupTaskByThread(group.id, operation.threadId));
-  }, text);
+  }, text, pauseReason);
 }
 
 function updateGroupGoalRunProgress(operation: GroupTurnOperation, detail: string, text?: Parameters<typeof goalCards.progress>[3]): void {
@@ -6253,6 +6256,7 @@ bus.subscribe((event: RuntimeEvent) => {
     goalTurns.remove(event.threadId, goalCoordinatorTurn);
     return;
   }
+  if (event.type === "item.started" && event.itemType === "tool" && goalCoordinatorTurn && !goalCoordinatorTurn.discard) goalCoordinatorTurn.toolCalls += 1;
   // Buffer the whole provider turn: a model can split the private envelope across items, so item-by-item sanitizing would leak it.
   if (
     event.type === "item.completed" &&
@@ -8769,7 +8773,8 @@ const recoveredRoutineGoalRuns = new Map(
 const groupGoalRecoveryAt = Date.now();
 store.reconcileInterruptedGroupGoals((runId, threadId) => {
   const run = recoveredRoutineGoalRuns.get(runId);
-  if (!run || run.threadId !== threadId) return null;
+  if (!run) return { status: "paused", pauseReason: "infra", detail: GOAL_PAUSED_BY_RESTART, finishedAt: groupGoalRecoveryAt };
+  if (run.threadId !== threadId) return null;
   const status = run.goalStatus ?? (
     run.status === "completed"
       ? "completed"
@@ -10503,6 +10508,7 @@ async function runGroupGoalStep(args: {
       return {
         ran,
         replyText: result.replyText ?? "",
+        ...(coordinatorTurn ? { toolCalls: coordinatorTurn.toolCalls } : {}),
         outcome: result.outcome,
         stopReason: result.stopReason,
       };
@@ -10520,6 +10526,7 @@ async function runGroupGoalOperation(args: {
   coordinator: BotRecord;
   members: BotRecord[];
   operation: GroupTurnOperation;
+  firstNote?: string;
 }): Promise<void> {
   const run = args.operation.goalRun;
   if (!run) return;
@@ -10528,10 +10535,12 @@ async function runGroupGoalOperation(args: {
     run,
     coordinator: args.coordinator,
     members: args.members,
+    firstNote: args.firstNote,
     cancelled: () => args.operation.cancelled,
     current: (botId) => store.bot(botId) ?? undefined,
     step: (bot, coordinator, instructions) => runGroupGoalStep({ ...args, bot, skillAuthoringClaim, coordinator, instructions }),
     finish: (status, detail, text) => finishGroupGoalRun(args.groupId, args.operation, status, detail, text),
+    pause: (reason, detail) => finishGroupGoalRun(args.groupId, args.operation, "paused", detail, undefined, reason),
     progress: (detail, text) => updateGroupGoalRunProgress(args.operation, detail, text),
     note: (text) => store.appendMessage(args.threadId, {
       role: "bot",
@@ -10795,6 +10804,30 @@ function startGroupTurn(
   const tracked = next.finally(() => { try { for (const id of roomPickBots(operation.pick)) if (!unsentPick.includes(id)) notePickNotSent(id); } finally { finishGroupTurnOperation(groupId, operation); } });
   groupQueues.set(threadId, tracked.catch(() => {}));
   return message;
+}
+
+/** Picks a paused room goal, or one at its turn limit, up again from its card at the turn it reached. A stored goal line
+ * cannot prove who wrote it, so the resumed run is never a person's own request. */
+function resumeGroupGoal(groupId: string, threadId: string, runId: string): void {
+  const group = store.group(groupId);
+  if (!group) throw Object.assign(new Error("no such group"), { status: 404 });
+  if (group.dm ? group.threadId !== threadId : !store.groupTaskByThread(group.id, threadId)) throw Object.assign(new Error("no such room task"), { status: 404 });
+  if ([...(groupTurnOperations.get(groupId) ?? [])].some((operation) => operation.threadId === threadId && !operation.cancelled && operation.goalRun && !operation.goalRun.finished)) {
+    throw Object.assign(userErrorThrown("serverError.goal.alreadyRunning"), { status: 409 });
+  }
+  const members = group.memberIds.map((id) => store.bot(id)).filter((bot): bot is NonNullable<typeof bot> => Boolean(bot));
+  const { goalMembers } = roomTurnMembers(members, (member) => roomHeld(group, member.id), (member) => botHolds.held(member.id));
+  const resumed = goalCards.resume(threadId, runId, (coordinatorBotId) => goalMembers.some((member) => member.id === coordinatorBotId));
+  const coordinator = goalMembers.find((member) => member.id === resumed?.run.coordinatorBotId);
+  if (!resumed || !coordinator) throw Object.assign(userErrorThrown("serverError.goal.notResumable"), { status: 409 });
+  const operation = beginGroupTurnOperation(groupId, threadId, []);
+  operation.goalRun = resumed.run;
+  const next = (groupQueues.get(threadId) ?? Promise.resolve()).then(async () => {
+    if (operation.cancelled) return;
+    await runGroupGoalOperation({ groupId, threadId, coordinator, members, operation, firstNote: resumed.firstNote });
+  });
+  const tracked = next.finally(() => finishGroupTurnOperation(groupId, operation));
+  groupQueues.set(threadId, tracked.catch(() => {}));
 }
 
 let drainingQueuedChannelSends = false, queuedChannelSendsDrainOwed = false;
@@ -12054,7 +12087,7 @@ ROUTES.push(createChannelRoutes({
   resolveReplyTarget,
   runningTurnInstance,
   startGroupTurn, engineSteersImages,
-  applyRoomHoldsFromMessage,
+  applyRoomHoldsFromMessage, resumeGroupGoal,
   cancelGroupTurnOperations,
   drainQueuedChannelSends,
   clearTurnDigestState,
@@ -15077,7 +15110,7 @@ const gracefulShutdown = createGracefulShutdown({
   cleanup: [
     () => {
       followupsReady = false;
-      companyShutdown = true;
+      companyShutdown = true; goalCards.close();
       // Before any provider is torn down, so what the teardown fails stays cut for the next start.
       coordinator.close(); botLink.close(); checkpointSeeds.stop(); checkpoints.stopCollections();
       noteTurnsCutByShutdown(); signInTrace?.stopping();

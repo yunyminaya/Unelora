@@ -63,6 +63,18 @@ describe("GoalRunCard", () => {
     expect(renderToStaticMarkup(createElement(GoalRunCard, { message: message("working") }))).not.toContain("<button");
   });
 
+  it("offers Resume on a paused run and Continue at the turn limit, only when the run can be picked up", () => {
+    const onResume = () => Promise.resolve();
+    const resumable = (status: GroupGoalRunCardData["status"]): Message => {
+      const card = message(status);
+      return { ...card, goalRun: { ...card.goalRun!, resumable: true } };
+    };
+    expect(renderToStaticMarkup(createElement(GoalRunCard, { message: resumable("paused"), onResume }))).toContain(">Resume</button>");
+    expect(renderToStaticMarkup(createElement(GoalRunCard, { message: resumable("limit-reached"), onResume }))).toContain(">Continue</button>");
+    expect(renderToStaticMarkup(createElement(GoalRunCard, { message: message("limit-reached"), onResume }))).not.toContain("<button");
+    expect(renderToStaticMarkup(createElement(GoalRunCard, { message: resumable("paused") }))).not.toContain("<button");
+  });
+
   it("keeps an incomplete payload readable", () => {
     const legacy: Message = {
       id: "goal-run-fallback",

@@ -5,9 +5,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { HostTurnResult } from "../coordinator.ts";
-import { GROUP_GOAL_CONTROL_CLOSE, GROUP_GOAL_CONTROL_OPEN, GROUP_GOAL_MAX_TURNS, GROUP_GOAL_WAIT_MAX_MS, type GoalRunEnd } from "../group-goal-run.ts";
+import { GROUP_GOAL_CONTROL_CLOSE, GROUP_GOAL_CONTROL_OPEN, GROUP_GOAL_MAX_TURNS, GROUP_GOAL_NO_PROGRESS_TURNS, GROUP_GOAL_WAIT_MAX_MS, type GoalRunEnd } from "../group-goal-run.ts";
 import type { BotRecord, Message, TaskRecord } from "../store.ts";
-import type { LiveGoalRun } from "./goal-cards.ts";
+import { createGoalCards, type LiveGoalRun } from "./goal-cards.ts";
 import { createGoalTurns, type GoalLeadTurn } from "./goal-turns.ts";
 import { createOneOnOneGoals } from "./one-on-one-goals.ts";
 
@@ -44,6 +44,7 @@ function goalChat(startTurn: (call: number, lead: GoalLeadTurn, settle: (outcome
       bot: () => ({ id: "b", name: "Solo" } as BotRecord),
       taskByThread: () => ({} as TaskRecord),
       appendMessage: () => ({ id: "m1" } as Message),
+      messagesFor: () => [],
       onChange: (listener) => { botChanged = listener as typeof botChanged; return () => {}; },
       titleTaskFromFirstMessage: () => null,
     },
@@ -56,6 +57,8 @@ function goalChat(startTurn: (call: number, lead: GoalLeadTurn, settle: (outcome
         run.finished = true;
         finished.push({ status, detail });
       },
+      resume: () => null,
+      close: () => {},
     },
     turns: {
       ...turns,
@@ -132,5 +135,81 @@ describe("a one-on-one goal whose turn keeps losing its slot", () => {
     expect(chat.starts()).toBe(2);
     expect(chat.run.turnCount).toBe(1);
     expect(chat.finished).toEqual([{ status: "completed", detail: "Done." }]);
+  });
+});
+
+/** A goal in a chat with the real cards: each turn replies with the scripted text after making the scripted tool calls. */
+function goalChatWithCards(reply: (call: number, instructions: string) => { text: string; tools: number }) {
+  const messages: Message[] = [];
+  let next = 0;
+  const store = {
+    bot: () => ({ id: "b", name: "Solo", color: "blue" } as BotRecord),
+    taskByThread: () => ({} as TaskRecord),
+    appendMessage: (_threadId: string, message: Partial<Message>) => {
+      const full = { ...message, id: `m${++next}`, at: Date.now() } as Message;
+      messages.push(full);
+      return full;
+    },
+    messagesFor: () => messages,
+    patchMessage: (_threadId: string, id: string, patch: Partial<Message>) => {
+      const at = messages.findIndex((message) => message.id === id);
+      messages[at] = { ...messages[at]!, ...patch } as Message;
+      return messages[at]!;
+    },
+    onChange: () => () => {},
+    titleTaskFromFirstMessage: () => null,
+  };
+  const cards = createGoalCards({ store, routines: () => null, notify: () => {}, routineSourceOwner: () => null, routineSourceThread: () => null });
+  const turns = createGoalTurns({ retireProviderTurn() {} });
+  let lead!: GoalLeadTurn;
+  const calls: Array<{ instructions: string; requestMessageId?: string; origin: unknown }> = [];
+  const goals = createOneOnOneGoals({
+    store,
+    cards,
+    turns: { ...turns, begin: (threadId) => (lead = turns.begin(threadId)) },
+    canStart: () => true,
+    isUnattended: () => false,
+    startTurn: async (_botId, instructions, opts) => {
+      calls.push({ instructions, requestMessageId: opts.requestMessageId, origin: opts.origin });
+      const scripted = reply(calls.length, instructions);
+      lead.toolCalls += scripted.tools;
+      lead.assistantItems.push(scripted.text);
+      opts.onSettled({ ok: true, text: "" });
+    },
+  });
+  const card = () => messages.find((message) => message.kind === "goal.run")!.goalRun!;
+  return { goals, calls, card, messages };
+}
+
+const keepGoing = (call: number) => `Thinking.\n${GROUP_GOAL_CONTROL_OPEN}{"status":"continue","next":"b","instruction":"Think more ${call}","detail":"Thinking"}${GROUP_GOAL_CONTROL_CLOSE}`;
+
+describe("a one-on-one goal that pauses and is resumed from its card", () => {
+  it("pauses after turns with no tool call, then resumes at the turn it reached and finishes", async () => {
+    let done = false;
+    const chat = goalChatWithCards((call) => ({ text: done ? DONE : keepGoing(call), tools: 0 }));
+    const line = chat.goals.start("b", "t", "Fix the build");
+    await vi.waitFor(() => expect(chat.card().status).toBe("paused"));
+    expect(chat.card()).toMatchObject({ pauseReason: "no-progress", resumable: true, turnCount: GROUP_GOAL_NO_PROGRESS_TURNS });
+    expect(chat.calls).toHaveLength(GROUP_GOAL_NO_PROGRESS_TURNS);
+
+    done = true;
+    chat.goals.resume("b", "t", chat.card().runId);
+    await vi.waitFor(() => expect(chat.card().status).toBe("completed"));
+    expect(chat.calls).toHaveLength(GROUP_GOAL_NO_PROGRESS_TURNS + 1);
+    const resumedTurn = chat.calls.at(-1)!;
+    expect(resumedTurn.instructions).toContain("Harness note: This goal was paused and the person resumed it.");
+    expect(resumedTurn.instructions).toContain(`turn ${GROUP_GOAL_NO_PROGRESS_TURNS + 1} of ${GROUP_GOAL_MAX_TURNS}`);
+    expect(resumedTurn).toMatchObject({ requestMessageId: line.id, origin: { kind: "outside" } });
+    expect(chat.card()).toMatchObject({ turnCount: GROUP_GOAL_NO_PROGRESS_TURNS + 1 });
+    expect(chat.messages.filter((message) => message.kind === "goal.run")).toHaveLength(1);
+  });
+
+  it("does not pause a run whose turns use tools, and refuses to resume a finished one", async () => {
+    let calls = 0;
+    const chat = goalChatWithCards((call) => ({ text: ++calls === 4 ? DONE : keepGoing(call), tools: 1 }));
+    chat.goals.start("b", "t", "Fix the build");
+    await vi.waitFor(() => expect(chat.card().status).toBe("completed"));
+    expect(chat.calls).toHaveLength(4);
+    expect(() => chat.goals.resume("b", "t", chat.card().runId)).toThrow("can't be picked up again");
   });
 });
