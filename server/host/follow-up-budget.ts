@@ -104,6 +104,28 @@ export function followUpFacts(turn: {
   return routine(turn.run);
 }
 
+type FollowUpRun = { id: string; outside: boolean } | null;
+/** followUpFacts for a turn, read from the host's records: the request it continues, its handed assignment's root, and the
+ * routine run working in a conversation. An outside runtime's turn has none. */
+export function createTurnFollowUp(deps: {
+  run: (threadId: string) => FollowUpRun;
+  assignment: (turn: { roomHandoffId?: string; generation: string }) => string | undefined;
+  node: (id: string) => { id: string; rootId?: string; threadId: string; origin?: { kind: string } } | undefined;
+  request: (threadId: string) => { followUp?: FollowUpLineage; stopped?: boolean; generations: ReadonlySet<string> } | undefined;
+}) {
+  return (turn: { threadId: string; generation: string; depth: number; roomHandoffId?: string; externalRuntime?: unknown }): FollowUpFacts | null => {
+    if (turn.externalRuntime) return null;
+    const handed = Boolean(turn.roomHandoffId) || turn.depth > 0, request = deps.request(turn.threadId);
+    const assignment = handed ? deps.assignment(turn) : undefined;
+    const root = assignment ? deps.node(deps.node(assignment)?.rootId ?? "") : undefined;
+    return followUpFacts({
+      carried: !handed && request?.followUp && !request.stopped && request.generations.has(turn.generation) ? request.followUp : undefined,
+      handedRoot: handed ? root ? { id: root.id, personStarted: root.origin?.kind === "user", run: deps.run(root.threadId) } : null : undefined,
+      run: deps.run(turn.threadId),
+    });
+  };
+}
+
 /** The lineage a new follow-up counts against: a carried one always; a run's own only where the person's rules refuse. */
 export function countedLineage(followUp: FollowUpFacts | null | undefined, personRefusal: string | null): FollowUpLineage | null {
   return followUp && (followUp.carried || personRefusal) ? followUp.lineage : null;

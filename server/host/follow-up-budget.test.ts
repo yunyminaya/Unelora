@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { countedLineage, createFollowUpBudget, FOLLOW_UP_LIMITS, FOLLOW_UP_MESSAGES, followUpFacts, nextLevel, requestFollowUp } from "./follow-up-budget.ts";
+import { countedLineage, createFollowUpBudget, createTurnFollowUp, FOLLOW_UP_LIMITS, FOLLOW_UP_MESSAGES, followUpFacts, nextLevel, requestFollowUp } from "./follow-up-budget.ts";
 
 const HOUR = 3_600_000;
 const dirs: string[] = [];
@@ -70,5 +70,25 @@ describe("a turn's follow-up lineage", () => {
     expect(requestFollowUp(undefined, carried)).toEqual({ followUp: carried });
     expect(requestFollowUp(null, carried)).toEqual({});
     expect(requestFollowUp(undefined, undefined)).toEqual({});
+  });
+
+  it("reads a turn's lineage from the host's records", () => {
+    const carried = { run: "routine:run-1", level: 1 };
+    const nodes: Record<string, { id: string; rootId?: string; threadId: string; origin?: { kind: string } }> = {
+      assignment: { id: "assignment", rootId: "root", threadId: "t-handed" },
+      root: { id: "root", threadId: "t-root", origin: { kind: "user" } },
+    };
+    const turnFollowUp = createTurnFollowUp({
+      run: (threadId) => threadId === "t-routine" ? { id: "run-2", outside: false } : null,
+      assignment: (turn) => turn.roomHandoffId,
+      node: (id) => nodes[id],
+      request: (threadId) => threadId === "t-carried" ? { followUp: carried, generations: new Set(["g1"]) } : undefined,
+    });
+    expect(turnFollowUp({ threadId: "t-carried", generation: "g1", depth: 0 })).toEqual({ lineage: carried, carried: true });
+    expect(turnFollowUp({ threadId: "t-carried", generation: "g2", depth: 0 })).toBeNull();
+    expect(turnFollowUp({ threadId: "t-routine", generation: "g1", depth: 0 })).toEqual({ lineage: { run: "routine:run-2", level: 0 }, carried: false });
+    expect(turnFollowUp({ threadId: "t-handed", generation: "g1", depth: 1, roomHandoffId: "assignment" })).toEqual({ lineage: { run: "handoff:root", level: 0 }, carried: false });
+    expect(turnFollowUp({ threadId: "t-handed", generation: "g1", depth: 1, roomHandoffId: "gone" })).toBeNull();
+    expect(turnFollowUp({ threadId: "t-routine", generation: "g1", depth: 0, externalRuntime: "acp" })).toBeNull();
   });
 });
