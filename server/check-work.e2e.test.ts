@@ -21,6 +21,7 @@ it("checks a finished answer with the named bot, has the issues fixed, and ends 
       [worker.id]: { script: [
         { key: "first", match: ["Improve the dialogue"], reply: scene("dusk") },
         { key: "fix", match: ["Fix exactly these and nothing else"], reply: `${scene("dawn")}\n\nChanged: dusk to dawn.` },
+        { key: "recipe", match: ["check before done · approved", "## Pitfalls", "the source says dawn"], reply: "Saved the scene-dialogue skill." },
       ] },
       [checker.id]: { script: [
         { key: "r1", match: ["round 1 of 3", "She left at dusk"], reply: "issues: 1\n1. Line 1: the source says dawn; the result says dusk. Fix: dawn." },
@@ -37,8 +38,14 @@ it("checks a finished answer with the named bot, has the issues fixed, and ends 
     expect((await api(`/api/bots/${worker.id}`, { checkWork: { checker: checker.id } }, "PATCH")).bot.checkWork).toEqual({ checker: checker.id });
 
     await cli("send", "--bot", worker.id, "--task", worker.activeTaskId, "--text", "Improve the dialogue in this scene. The source says she left at dawn.");
-    await expect.poll(async () => (await messages(worker.activeTaskId)).some((message) => message.tool?.name?.startsWith("Checked by")), { timeout: 60_000, interval: 250 }).toBe(true);
-    const chat = await messages(worker.activeTaskId);
+    await expect.poll(async () => (await messages(worker.activeTaskId)).some((message) => message.text === "Saved the scene-dialogue skill."), { timeout: 60_000, interval: 250 }).toBe(true);
+    const all = await messages(worker.activeTaskId);
+    // Once approved, the worker keeps the way as a skill, after the closing line: only what passed is kept.
+    const saved = all.findIndex((message) => message.kind === "text" && message.text === "Saved the scene-dialogue skill.");
+    const checked = all.findIndex((message) => message.tool?.name === "Checked by Vera · passed in round 2");
+    expect(checked).toBeGreaterThan(-1);
+    expect(saved).toBeGreaterThan(checked);
+    const chat = all.slice(0, checked + 1);
     const shown = chat.filter((message) => message.role === "bot" && (message.kind === "text" || message.kind === "activity")).map((message) => message.kind === "text" ? message.text : message.tool.name);
     expect(shown.slice(-4)).toEqual([
       scene("dusk"),
