@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { LiveCallRecord } from "../shared/wire.ts";
 import { redactBotAuthored } from "./message-redaction.ts";
-import { recordLiveCall, spokenLineFields, titleLiveCall, type LiveCallRecordDeps, type LiveCallTitleDeps } from "./live-call-record.ts";
+import { recordLiveCall, spokenLineFields, titleLiveCall, writeSpokenSoFar, type LiveCallRecordDeps, type LiveCallTitleDeps } from "./live-call-record.ts";
 import { redactSecretsInText } from "./redact.ts";
 import type { Message } from "./store.ts";
 import { callTitleExcerpt } from "./thread-title.ts";
@@ -166,5 +166,38 @@ describe("live-call-record.ts", () => {
     const source = readFileSync(new URL("./live-call-record.ts", import.meta.url), "utf8");
     const runtimeImports = [...source.matchAll(/^import\s+(?!type\b)(?:[^;"]*?\sfrom\s+)?"([^"]+)"/gm)].map((match) => match[1]);
     expect(runtimeImports).toEqual(["../shared/live-call.ts"]);
+  });
+});
+
+describe("the voice's words in the chat", () => {
+  function thread() {
+    const rows: Message[] = [];
+    const deps: LiveCallRecordDeps = {
+      chatExists: () => true,
+      appendMessage: (_threadId, message) => { const full: Message = { id: `row${rows.length + 1}`, at: 1, ...message }; rows.push(full); return full; },
+      messagesFor: () => rows,
+      patchMessage: (_threadId, id, patch) => { const index = rows.findIndex((row) => row.id === id); if (index < 0) return null; rows[index] = { ...rows[index]!, ...patch }; return rows[index]!; },
+    };
+    return { deps, rows };
+  }
+
+  it("grows one call row while the voice speaks, then makes it the call's record", () => {
+    const { deps, rows } = thread();
+    const one = [{ at: 1, text: "You have two meetings." }];
+    writeSpokenSoFar(deps, { threadId: "t1", botId: "bot1", callId: "call-1", spoken: one });
+    writeSpokenSoFar(deps, { threadId: "t1", botId: "bot1", callId: "call-1", spoken: [...one, { at: 2, text: "Bye!" }] });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ role: "bot", kind: "call", text: "You have two meetings.\nBye!", callLive: { callId: "call-1" } });
+    recordLiveCall(deps, { threadId: "t1", botName: "Ada", record: record({ spoken: [...one, { at: 2, text: "Bye!" }] }) });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.callLive).toBeUndefined();
+    expect(rows[0]!.call).toMatchObject({ callId: "call-1", spoken: [{ text: "You have two meetings." }, { text: "Bye!" }] });
+  });
+
+  it("writes nothing for a chat that is gone, or before the voice has said anything", () => {
+    const { deps, rows } = thread();
+    expect(writeSpokenSoFar({ ...deps, chatExists: () => false }, { threadId: "t1", botId: "bot1", callId: "call-1", spoken: [{ at: 1, text: "Hi" }] })).toBeNull();
+    expect(writeSpokenSoFar(deps, { threadId: "t1", botId: "bot1", callId: "call-1", spoken: [] })).toBeNull();
+    expect(rows).toEqual([]);
   });
 });
