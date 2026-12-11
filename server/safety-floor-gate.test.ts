@@ -9,7 +9,7 @@ import { DATA_DIR, ensureDirs, loadConfig, parseConfigPatch, parseStoredConfig, 
 import type { RequestOutcome } from "./contracts.ts";
 import { flushDecisionLog, readDecisions } from "./decision-log.ts";
 import { autoVerdict } from "./auto-approve.ts";
-import { bindSafetyFloor, denyAtSafetyFloor, floorBlockForToolCall, heldAtSafetyFloor, safetyFloorBlock, safetyFloorClears, safetyFloorEnabled, safetyFloorOn, shellCommandOfToolCall } from "./safety-floor-gate.ts";
+import { bindSafetyFloor, denyAtSafetyFloor, floorBlockForToolCall, heldAtSafetyFloor, moneyAndDeletesAsk, safetyFloorBlock, safetyFloorClears, safetyFloorEnabled, safetyFloorOn, shellCommandOfToolCall } from "./safety-floor-gate.ts";
 import { floorReading } from "./safety-floor.ts";
 
 const ON: AppConfig = { safetyFloor: { enabled: true } };
@@ -85,6 +85,15 @@ describe("the safetyFloor setting", () => {
       expect(safetyFloorEnabled({}, { OMB_SAFETY_FLOOR: value }), value).toBe(false);
       expect(safetyFloorEnabled(ON, { OMB_SAFETY_FLOOR: value }), value).toBe(true);
     }
+  });
+
+  it("asks before a connected app's payment or delete unless askMoneyAndDeletes is false", () => {
+    expect(moneyAndDeletesAsk({})).toBe(true);
+    expect(moneyAndDeletesAsk({ safetyFloor: { enabled: false } })).toBe(true);
+    expect(moneyAndDeletesAsk({ safetyFloor: { askMoneyAndDeletes: true } })).toBe(true);
+    expect(moneyAndDeletesAsk({ safetyFloor: { askMoneyAndDeletes: false } })).toBe(false);
+    expect(parseConfigPatch({ safetyFloor: { askMoneyAndDeletes: false } })).toEqual({ safetyFloor: { askMoneyAndDeletes: false } });
+    expect(() => parseConfigPatch({ safetyFloor: { askMoneyAndDeletes: "no" } })).toThrow("safetyFloor.askMoneyAndDeletes");
   });
 
   it("is a typed config key that a settings save keeps", () => {

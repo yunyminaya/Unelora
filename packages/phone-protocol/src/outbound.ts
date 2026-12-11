@@ -1,6 +1,8 @@
 // Outbound actions: calls that reach a person outside the app or move money.
 // Below Full access they get their own confirmation unless the bot's rule sends
 // without asking; at Full access they run unless the bot has a rule of its own.
+// Payments and deletes in another app ask at every level unless the server's
+// `safetyFloor.askMoneyAndDeletes` is false.
 // A read-and-draft routine run never reaches them: the relay refuses every send
 // there. Shared by the harness (which enforces it) and the app.
 import { isConnectedAppsServer } from "./own-apps.ts";
@@ -127,6 +129,50 @@ export function isOutboundTool(name: string, summary?: string): boolean {
   return tokens.some((token) => CREATE_VERBS.has(token)) && tokens.some((token) => SENT_NOUNS.has(token));
 }
 
+/** Verbs that move money whatever they act on. */
+const MONEY_VERBS = new Set(["PAY", "PAYOUT", "CHARGE", "REFUND", "TRANSFER", "BUY", "PURCHASE"]);
+/** Money things that are paid, sent or started by a write: a created payment pays, a sent or finalized invoice bills,
+ * a created subscription charges again by itself. A payment method or link moves nothing until someone pays. */
+const MONEY_NOUNS = new Set(["PAYMENT", "INVOICE", "REFUND", "PAYOUT", "CHARGE", "SUBSCRIPTION", "TRANSFER"]);
+const MONEY_WRITES = new Set(["CREATE", "CREATION", "NEW", "MAKE", "SEND", "FINALIZE", "CAPTURE", "CONFIRM", "ISSUE"]);
+const NOT_YET_MONEY = new Set(["METHOD", "METHODS", "LINK", "LINKS", "DRAFT"]);
+
+/** Moving to the trash is left out: the app keeps it for the person to restore. */
+const DESTRUCTIVE_VERBS = new Set(["DELETE", "DESTROY", "PURGE", "ERASE", "WIPE", "DROP", "TRUNCATE", "REMOVE", "VOID"]);
+/** Cancelling one of these ends something paid for or promised. */
+const CANCELLED_NOUNS = new Set(["SUBSCRIPTION", "ORDER", "PLAN", "MEMBERSHIP", "PAYMENT", "INVOICE", "BOOKING", "RESERVATION"]);
+/** Taking one of these off loses nothing: a label, a tag, a reaction or a draft. */
+const LIGHT_NOUNS = new Set(["LABEL", "LABELS", "TAG", "TAGS", "REACTION", "REACTIONS", "STAR", "BOOKMARK", "ASSIGNEE", "ASSIGNEES", "DRAFT", "DRAFTS"]);
+
+/** A read either way round: a read verb first (GET_PAYMENT) or last (CHARGES_LIST). */
+function readsOnly(name: string, tokens: readonly string[]): boolean {
+  return isReadOnlyTool(name) || READ_VERBS.has(tokens[tokens.length - 1] ?? "");
+}
+
+/** Does this tool pay, charge, refund, buy or transfer, or send or start an invoice, payment or subscription? */
+export function isMoneyTool(name: string, summary?: string): boolean {
+  const resolved = effectiveToolName(name, summary);
+  const tokens = actionTokens(resolved);
+  if (tokens.length === 0 || readsOnly(resolved, tokens) || tokens.some((token) => NOT_YET_MONEY.has(token))) return false;
+  if (tokens.some((token) => MONEY_VERBS.has(token))) return true;
+  return tokens.some((token) => MONEY_NOUNS.has(token)) && tokens.some((token) => MONEY_WRITES.has(token));
+}
+
+/** Does this tool delete or destroy something, or cancel something paid for or promised? Labels, tags, reactions and
+ * drafts are exempt: taking one off loses nothing the person would miss. */
+export function isDestructiveTool(name: string, summary?: string): boolean {
+  const resolved = effectiveToolName(name, summary);
+  const tokens = actionTokens(resolved);
+  if (tokens.length === 0 || readsOnly(resolved, tokens) || tokens.some((token) => LIGHT_NOUNS.has(token))) return false;
+  if (tokens.some((token) => DESTRUCTIVE_VERBS.has(token))) return true;
+  return tokens.includes("CANCEL") && tokens.some((token) => CANCELLED_NOUNS.has(token));
+}
+
+/** Money and deletes in another app: these ask the person even at Full access and under "Send without asking". */
+export function asksEvenAtFullAccess(name: string, summary?: string): boolean {
+  return isMoneyTool(name, summary) || isDestructiveTool(name, summary);
+}
+
 /** The stored shape, or null when the value is not one. Fields other than `policy` are dropped. */
 export function normalizeOutboundPolicy(value: unknown): OutboundPolicy | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
@@ -199,4 +245,9 @@ export function connectorCallsIn(name: string, args: unknown): ConnectorCall[] {
 /** The subset of a request's app tools that would send something. */
 export function outboundCallsIn(name: string, args: unknown): ConnectorCall[] {
   return connectorCallsIn(name, args).filter((call) => isOutboundTool(call.slug));
+}
+
+/** The app tools that wait on the person's card: every send, and with `moneyAndDeletes`, every payment or delete. */
+export function heldCallsIn(name: string, args: unknown, moneyAndDeletes: boolean): ConnectorCall[] {
+  return connectorCallsIn(name, args).filter((call) => isOutboundTool(call.slug) || (moneyAndDeletes && asksEvenAtFullAccess(call.slug)));
 }

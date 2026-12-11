@@ -8,7 +8,7 @@
 import { APP_LIMITS, type AppConnectorUse } from "../shared/app.ts";
 import { pageConnectorUndeclared } from "../shared/app-frame/bridge.ts";
 import { accountLimit, connectorAccessDecision } from "../shared/connector-scopes.ts";
-import { isOutboundTool } from "../shared/outbound.ts";
+import { asksEvenAtFullAccess, isOutboundTool } from "../shared/outbound.ts";
 import { redactSecretsInText } from "../shared/redact.ts";
 import { allowsTool, canUseMcpServer } from "../shared/tool-scope.ts";
 import type { ConnectorToolGrant } from "../shared/wire.ts";
@@ -96,6 +96,8 @@ export interface ConnectorGateDeps {
   now?(): number;
   /** Overrides APP_LIMITS.pageConnectorMs. */
   callMs?: number;
+  /** Whether a payment or delete waits on the person's card in a turn, so a page may never make one; on unless given. */
+  moneyAndDeletes?(): boolean;
 }
 
 export interface ConnectorListing {
@@ -254,6 +256,9 @@ export function createConnectorGate(deps: ConnectorGateDeps): ConnectorGate {
     const allowed = accountLimit(bot!.connectorScopes, toolkit);
     const account = allowed ? active.find((id) => allowed.includes(id)) : active.length > 1 ? active[0] : undefined;
     if (allowed && !account) return refusal("not-connected", 409, `Connect the ${label} account ${bot!.name} may use in Apps first.`);
+    if ((deps.moneyAndDeletes?.() ?? true) && asksEvenAtFullAccess(tool)) {
+      return refusal("needs-access", 403, `${bot!.name} asks before it pays for or deletes anything, so ${caller.what ?? "this page"} cannot do this in ${label}. Ask ${bot!.name} in the chat to do it.`);
+    }
     const readOnly = (await installation.readOnlyTools().catch(() => new Set<string>())).has(tool);
     if (!readOnly) {
       const refused = accessRefusal(caller, bot!, label, isOutboundTool(tool));

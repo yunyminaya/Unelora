@@ -38,6 +38,11 @@ export function safetyFloorOn(): boolean {
   return host !== "win32" && safetyFloorEnabled(config());
 }
 
+/** On unless config.json sets `safetyFloor.askMoneyAndDeletes` to false; unlike the never-list, on every platform. */
+export function moneyAndDeletesAsk(cfg: AppConfig): boolean {
+  return cfg.safetyFloor?.askMoneyAndDeletes !== false;
+}
+
 export interface FloorBlock {
   /** `unreadable`: a command the floor could not read where nobody can be asked instead. */
   rule: FloorRule | "unreadable";

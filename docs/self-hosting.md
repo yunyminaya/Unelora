@@ -1623,6 +1623,13 @@ It is off unless you switch it on: set `safetyFloor.enabled` to `true` in
 `OMB_SAFETY_FLOOR=1`, which turns it on whatever the file says.
 `GET /api/config` reports whether it is in force as `safetyFloor.enabled`.
 
+The same section holds `safetyFloor.askMoneyAndDeletes`, which is on unless
+set to `false`, on every platform: a connected app's call that moves money or
+deletes something waits on the person's card at every level, Full access
+included. Set it to `false` to let Full access and "Send without asking" run
+them as before. [Approval levels](approval-levels.md#payments-and-deletes-always-ask)
+lists what counts.
+
 **It is not applied on a Windows server yet.** There the setting is accepted
 and does nothing: no command is checked, denied or held, and every approval
 behaves as it does with the setting off. The server says so once at startup
