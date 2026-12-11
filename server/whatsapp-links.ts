@@ -5,9 +5,9 @@
 // opens (server/bot-api-host.ts `outside`): it asks from the start, with none of the bot's saved allowances, so nothing a
 // contact writes acts as the owner. The linked session (WhatsApp's keys for this device) lives in its own folder under the
 // data folder, mode 700, and is never listed or sent anywhere.
-// Who it answers is the owner's choice per link (server/whatsapp-audience.ts): only the numbers on their customer list, or
-// everyone who writes, and never a number on their "never answer" list. Someone who isn't on the list gets no answer (or the
-// owner's one-line note, once), and the owner is told a new number wrote.
+// Who it answers is the owner's choice per link (server/whatsapp-audience.ts): everyone who writes (the default), or only the
+// numbers on their customer list, and never a number on their "never answer" list. In list mode someone who isn't on the list
+// gets no answer (or the owner's one-line note, once), and the owner is told a new number wrote.
 // Known open risk: linking uses WhatsApp Web's protocol through an unofficial library; WhatsApp may end the session or
 // restrict the number.
 import { mkdirSync, readFileSync, rmSync } from "node:fs";

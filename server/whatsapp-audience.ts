@@ -1,7 +1,6 @@
-// Who each WhatsApp link answers (shared/whatsapp-audience.ts): only the owner's customers, or everyone who writes, and never
-// a number on the "never answer" list. A link made before these lists existed keeps answering everyone until the owner
-// chooses; a new link starts on "only my customers", because WhatsApp does not tell a linked device which numbers are the
-// owner's saved contacts, so family and friends cannot be told apart from customers on its own.
+// Who each WhatsApp link answers (shared/whatsapp-audience.ts): everyone who writes, or only the owner's customers, and never
+// a number on the "never answer" list. A business line answers everyone, so every link, new or old, starts on "everyone"
+// with both lists empty; the customer list and the "never answer" list are optional settings the owner turns on.
 // Security: the lists are phone numbers, so they are sealed (AES-256-GCM) under a key of their own, a 0600 file beside them,
 // as the Vault is (server/vault-store.ts). A file that cannot be read or opened answers nobody in list mode and refuses
 // changes, rather than falling back to answering everyone.
@@ -154,10 +153,10 @@ export class WhatsAppAudiences {
     return { mode, customers: [...customers], never: [...never], note, pending: pending.map(({ noted: _noted, ...shown }) => ({ ...shown })) };
   }
 
-  /** A new link starts on "only my customers". */
+  /** A new link starts on "everyone", with both lists empty. */
   start(linkId: string): void {
     if (this.#unreadable || this.#links[linkId]) return;
-    this.#links[linkId] = fresh("list");
+    this.#links[linkId] = fresh("everyone");
     this.#save();
   }
 

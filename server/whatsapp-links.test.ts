@@ -233,10 +233,20 @@ describe("WhatsApp links", () => {
 });
 
 describe("WhatsApp: who it answers", () => {
-  it("starts a new link on the customer list, explained, and answers nobody until a customer is on it", async () => {
-    const w = world();
+  it("starts a new link answering everyone, with both lists empty", async () => {
+    const w = world({ replies: [{ status: 200, body: { reply: "Sí", thread: "t1" } }] });
     await w.linked(null);
-    expect(w.links.view("bot-1").audience).toEqual({ mode: "list", customers: [], never: [], note: "", pending: [] });
+    expect(w.links.view("bot-1").audience).toEqual({ mode: "everyone", customers: [], never: [], note: "", pending: [] });
+    w.events.line(w.line({ number: "15559990000" }));
+    await settle();
+    expect(w.asked).toEqual([{ botId: "bot-1", message: "¿Tienen envío gratis?" }]);
+    expect(w.sent).toEqual([{ chat: CUSTOMER, text: "Sí" }]);
+    expect(w.told).toEqual([]);
+  });
+
+  it("in list mode answers nobody until a customer is on it, and tells the owner who wrote", async () => {
+    const w = world();
+    await w.linked({ mode: "list", customers: [], never: [] });
     w.events.line(w.line({ number: "15559990000" }));
     await settle();
     expect(w.asked).toEqual([]);

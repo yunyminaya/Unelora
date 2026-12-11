@@ -13008,7 +13008,7 @@
   "whatsapp.audience.title": "Who it answers",
   "whatsapp.audience.list": "Only customers on my list",
   "whatsapp.audience.everyone": "Everyone who writes",
-  "whatsapp.audience.why": "WhatsApp doesn't tell Unelora which numbers are saved in your contacts, so {name} can't tell family and friends from customers on its own. That's why a new link starts with your customer list.",
+  "whatsapp.audience.why": "{name} answers everyone who writes to this number. To answer only your customers, choose your customer list. WhatsApp doesn't tell Unelora which numbers are saved in your contacts, so in that mode only the numbers you add get an answer.",
   "whatsapp.audience.customers": "Customers",
   "whatsapp.audience.customersHint": "One number per line, with its country code, like +1 809 555 1234.",
   "whatsapp.audience.never": "Never answer",
