@@ -15,6 +15,8 @@ export const SECRET_FILES = [
   "mcp-oauth.json",
   // A "Sign in with Boat" connection, where the app is run from source.
   "boat-sign-in.json",
+  // This installation's billing identity and the key sealing it.
+  "billing-key", "billing-identity.json.enc",
 ] as const;
 
 type Loose = { name: string; path: string; mode: number };

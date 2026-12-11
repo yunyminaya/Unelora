@@ -8,6 +8,7 @@ import { BOX_ENV_NAMES, BOX_ENV_NEVER, BOX_ENV_OMB_NAMES, BOX_ENV_OMB_PREFIXES, 
  * ending in `_` is a family (`OMB_CLOUD_*`). */
 const SERVER_ONLY_OMB: ReadonlySet<string> = new Set([
   "OMB_CHECK_BEFORE_HANDOVER",
+  "OMB_ACCOUNTS_URL", // the account server the billing card talks to; no bot reads it
   "OMB_VOICE", "OMB_VOICE_MODEL", "OMB_VOICE_SERVER",
   "OMB_OIDC_ISSUER", "OMB_OIDC_CLIENT_ID", "OMB_OIDC_CLIENT_SECRET", "OMB_OIDC_NAME",
   "OMB_ACP_LIMIT_QUIET_MS", "OMB_ACP_NO_SIGNS_STOP_MS", "OMB_ACP_PLAN_LINES", "OMB_ACP_QUIET_NOTICE_MS",
