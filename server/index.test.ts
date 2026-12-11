@@ -461,6 +461,8 @@ beforeAll(async () => {
     '  process.exit(127);',
     '}',
     'if (args[0] === "-H" && args[2] === "container" && args[3] === "ls") process.exit(0);',
+    '// A VPS desktop made before its own volume has none: removing the bot finds nothing to remove.',
+    'if (args[0] === "-H" && args[2] === "volume" && args[3] === "inspect") { process.stderr.write(`Error: No such volume: ${args[4]}\\n`); process.exit(1); }',
     'process.stderr.write("fixture docker is unavailable for this command\\n");',
     'process.exit(127);',
   ].join("\n"));
