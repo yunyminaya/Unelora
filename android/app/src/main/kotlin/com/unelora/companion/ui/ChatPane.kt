@@ -113,6 +113,9 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
                 maxLines = 6,
                 modifier = Modifier.weight(1f),
             )
+            if (draft.isBlank()) {
+                WalkieButton((androidx.compose.ui.platform.LocalContext.current.applicationContext as com.unelora.companion.UneloraApp).walkie, chat)
+            }
             IconButton(
                 onClick = {
                     val text = draft.trim()

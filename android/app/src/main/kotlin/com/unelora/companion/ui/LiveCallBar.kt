@@ -11,6 +11,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -124,4 +129,57 @@ fun LiveCallBar(controller: LiveCallController, call: LiveCallUi, threadId: Stri
             }
         }
     }
+}
+
+/** Hold to talk: press and speak, let go to send; the bot's settled reply is read aloud. */
+@Composable
+fun WalkieButton(walkie: com.unelora.companion.live.WalkieController, chat: ChatRef) {
+    val context = LocalContext.current
+    val state by walkie.ui.collectAsState()
+    val mine = state.threadId == chat.threadId
+    val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    val listening = mine && state.stage == com.unelora.companion.live.WalkieStage.Listening
+    val label = when {
+        !mine -> "Mantén para hablar"
+        state.stage == com.unelora.companion.live.WalkieStage.Listening -> "Escuchando"
+        state.stage == com.unelora.companion.live.WalkieStage.Waiting -> "Esperando la respuesta"
+        state.stage == com.unelora.companion.live.WalkieStage.Speaking -> "Leyendo la respuesta"
+        else -> "Mantén para hablar"
+    }
+    Box(
+        Modifier
+            .size(48.dp)
+            .semantics { contentDescription = label }
+            .pointerInput(chat.threadId) {
+                detectTapGestures(onPress = {
+                    val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+                    if (!granted) { askMic.launch(Manifest.permission.RECORD_AUDIO); return@detectTapGestures }
+                    walkie.press(chat)
+                    tryAwaitRelease()
+                    walkie.release()
+                })
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            MicIcon,
+            contentDescription = null,
+            tint = if (listening) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+        )
+    }
+    if (mine && state.problem != null) {
+        androidx.compose.runtime.LaunchedEffect(state.problem) {
+            android.widget.Toast.makeText(context, state.problem, android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+}
+
+/** The Material microphone glyph, drawn here so the app does not pull in the whole extended icon set for one icon. */
+private val MicIcon: androidx.compose.ui.graphics.vector.ImageVector by lazy {
+    androidx.compose.ui.graphics.vector.ImageVector.Builder("Mic", 24.dp, 24.dp, 24f, 24f).addPath(
+        pathData = androidx.compose.ui.graphics.vector.addPathNodes(
+            "M12,14c1.66,0 2.99,-1.34 2.99,-3L15,5c0,-1.66 -1.34,-3 -3,-3S9,3.34 9,5v6c0,1.66 1.34,3 3,3zM17.3,11c0,3 -2.54,5.1 -5.3,5.1S6.7,14 6.7,11H5c0,3.41 2.72,6.23 6,6.72V21h2v-3.28c3.28,-0.48 6,-3.3 6,-6.72h-1.7z",
+        ),
+        fill = androidx.compose.ui.graphics.SolidColor(androidx.compose.ui.graphics.Color.Black),
+    ).build()
 }
