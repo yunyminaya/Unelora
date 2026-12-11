@@ -1,0 +1,126 @@
+package com.unelora.companion
+
+import android.util.Base64
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.unelora.companion.core.CompanionClient
+import com.unelora.companion.core.RoutePolicy
+import okhttp3.tls.HandshakeCertificates
+import okhttp3.tls.decodeCertificatePem
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * The whole phone and tablet path against a real Unelora server (the isolated fake-engine fixture behind an HTTPS
+ * proxy, see .github/workflows/android-emulator.yml): the refusal of an unencrypted address, pairing with a typed
+ * address and code, the list of bots, a chat, an approval card answered by tap, and forgetting the computer.
+ * Instrumentation arguments: serverUrl, pairCode, serverCert (base64 PEM), shots (a name for the screenshots).
+ */
+@RunWith(AndroidJUnit4::class)
+class CompanionFlowTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    private val args = InstrumentationRegistry.getArguments()
+    private val serverUrl: String? = args.getString("serverUrl")
+    private val pairCode: String? = args.getString("pairCode")
+    private val shots: String = args.getString("shots") ?: "device"
+
+    @Before
+    fun trustTheTestServer() {
+        assumeTrue("needs the test server's arguments", serverUrl != null && pairCode != null)
+        val pem = String(Base64.decode(args.getString("serverCert")!!, Base64.DEFAULT))
+        val certificates = HandshakeCertificates.Builder()
+            .addTrustedCertificate(pem.decodeCertificatePem())
+            .addPlatformTrustedCertificates()
+            .build()
+        Network.http = CompanionClient.defaultHttp.newBuilder()
+            .sslSocketFactory(certificates.sslSocketFactory(), certificates.trustManager)
+            .build()
+    }
+
+    @Test
+    fun pairChatAnswerAndForget() {
+        waitFor("Conecta con tu computadora")
+        shot("1-emparejar")
+
+        // An unencrypted LAN address is refused before anything is sent.
+        type("Dirección (https:// o .ts.net)", "http://192.168.1.20:8799")
+        type("Código", "123456")
+        compose.onNodeWithText("Emparejar").performClick()
+        waitFor(RoutePolicy.REFUSAL)
+        shot("2-direccion-rechazada")
+        compose.onNodeWithText("Entendido").performClick()
+
+        type("Dirección (https:// o .ts.net)", serverUrl!!)
+        type("Código", pairCode!!)
+        compose.onNodeWithText("Emparejar").performClick()
+        waitFor("Pesto", timeoutMs = 30_000)
+        waitFor("Conectado", timeoutMs = 30_000)
+        shot("3-lista-de-bots")
+
+        compose.onAllNodesWithText("Pesto").onFirst().performClick()
+        val composer = hasSetTextAction() and hasText("Escribe a Pesto")
+        waitForNode(composer)
+        compose.onNode(composer).performTextInput("PREGUNTA ¿publico la versión?")
+        compose.onNodeWithContentDescriptionText("Enviar")
+        waitFor("¿Publico la versión?", timeoutMs = 60_000)
+        waitFor("Publicar")
+        shot("4-pregunta-del-bot")
+
+        compose.onAllNodesWithText("Publicar").onFirst().performClick()
+        waitFor("Respondiste: Publicar", timeoutMs = 60_000)
+        shot("5-respondida")
+
+        if (compose.onAllNodesWithText("Más").fetchSemanticsNodes().isEmpty()) {
+            compose.onNode(SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription, listOf("Volver"))).performClick()
+        }
+        waitFor("Más")
+        compose.onNodeWithText("Más").performClick()
+        compose.onNodeWithText("Olvidar esta computadora").performClick()
+        waitFor("¿Olvidar esta computadora?")
+        shot("6-olvidar")
+        compose.onNodeWithText("Olvidar").performClick()
+        waitFor("Conecta con tu computadora", timeoutMs = 15_000)
+    }
+
+    private fun type(label: String, text: String) {
+        val field = hasSetTextAction() and hasText(label)
+        waitForNode(field)
+        compose.onNode(field).performTextReplacement(text)
+    }
+
+    private fun waitFor(text: String, timeoutMs: Long = 10_000) {
+        compose.waitUntil(timeoutMs) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun waitForNode(matcher: SemanticsMatcher, timeoutMs: Long = 10_000) {
+        compose.waitUntil(timeoutMs) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun androidx.compose.ui.test.junit4.ComposeTestRule.onNodeWithContentDescriptionText(description: String) {
+        onNode(SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription, listOf(description)))
+            .performClick()
+    }
+
+    /** A PNG of the whole screen in /data/local/tmp/unelora-shots, which the workflow pulls after the run. */
+    private fun shot(name: String) {
+        compose.waitForIdle()
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val output = automation.executeShellCommand("screencap -p /data/local/tmp/unelora-shots/$shots-$name.png")
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
+    }
+}

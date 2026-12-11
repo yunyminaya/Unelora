@@ -77,7 +77,7 @@ class Session(
     suspend fun pair(invite: PairingInvite): Boolean {
         _ui.update { it.copy(pairing = true, problem = null) }
         return try {
-            val outcome = CompanionClient.pair(invite, deviceName())
+            val outcome = CompanionClient.pair(invite, deviceName(), Network.http)
             vault.save(outcome.connection, outcome.token)
             _ui.value = SessionUi(connection = outcome.connection)
             routeIndex = 0
@@ -214,7 +214,7 @@ class Session(
         val token = vault.token() ?: return null
         val routes = connection.routes.filter(RoutePolicy::allows)
         if (routes.isEmpty()) return null
-        return CompanionClient(routes[routeIndex % routes.size], token)
+        return CompanionClient(routes[routeIndex % routes.size], token, Network.http)
     }
 
     @OptIn(FlowPreview::class)
