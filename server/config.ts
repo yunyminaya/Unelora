@@ -419,9 +419,7 @@ export interface AppConfig extends HelperConfig, Pick<z.output<typeof appConfigS
   budgets?: { monthlyUsd?: number; warnAtPercent?: number }; usageCaps?: UsageCapsConfig;
   decisions?: { retentionDays?: number };
   loopGuard?: LoopGuardConfig;
-  /** `enabled`: the shell never-list, off unless true. `askMoneyAndDeletes`: a connected app's payment or delete waits on
-   * the person's card at every level, Full access included, unless false. */
-  safetyFloor?: { enabled?: boolean; askMoneyAndDeletes?: boolean };
+  safetyFloor?: { enabled?: boolean; askMoneyAndDeletes?: boolean }; // enabled: the shell never-list, off unless true; askMoneyAndDeletes: an app's payment or delete waits on the person's card at every level, Full access included, unless false
   billing?: { currency?: string; prices?: Record<string, { inputPerMillion: number; outputPerMillion: number; cachedInputPerMillion?: number }> };
   openaiCompat?: { key?: string; url?: string; model?: string; provider?: string; customHeaders?: OpenAICompatCustomHeadersConfig };
   composio?: { apiKey?: string; userId?: string; sessionId?: string };
