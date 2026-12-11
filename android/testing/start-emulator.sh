@@ -10,6 +10,10 @@ device="$2"
 sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
 adb="$sdk/platform-tools/adb"
 log="${RUNNER_TEMP:-/tmp}/emulator.log"
+# avdmanager writes the AVD under $XDG_CONFIG_HOME/.android when that is set (it is on GitHub runners), while the
+# emulator looks under $HOME/.android, so both get the same folder explicitly.
+export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$HOME/.android/avd}"
+mkdir -p "$ANDROID_AVD_HOME"
 
 fail() {
   echo "::error::$1"
@@ -20,6 +24,12 @@ fail() {
 }
 
 echo "KVM: $(ls -l /dev/kvm 2>&1)"
+# The emulator binary links against PulseAudio even with -no-audio, and the runner image no longer ships it.
+if ! ldconfig -p | grep -q 'libpulse.so.0'; then
+  echo "Installing libpulse0"
+  timeout 300 sudo apt-get update -qq > /dev/null || true
+  timeout 300 sudo apt-get install -y -qq --no-install-recommends libpulse0 > /dev/null || fail "could not install libpulse0"
+fi
 echo "Installing $image"
 timeout 900 "$sdk/cmdline-tools/latest/bin/sdkmanager" --install "$image" "emulator" "platform-tools" < /dev/null \
   > "${RUNNER_TEMP:-/tmp}/sdkmanager.log" 2>&1 || { tr '\r' '\n' < "${RUNNER_TEMP:-/tmp}/sdkmanager.log" | tail -40; fail "the SDK manager could not install $image"; }
@@ -27,6 +37,7 @@ echo "Creating the $device AVD"
 echo no | timeout 120 "$sdk/cmdline-tools/latest/bin/avdmanager" create avd --force -n test -k "$image" -d "$device" \
   || fail "could not create the AVD"
 echo "Starting the emulator"
+"$sdk/emulator/emulator" -list-avds | grep -qx test || fail "the emulator cannot see the AVD in $ANDROID_AVD_HOME"
 "$sdk/emulator/emulator" -version | head -1 || true
 stdbuf -oL -eL "$sdk/emulator/emulator" -avd test -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
   -gpu swiftshader_indirect -camera-back none -camera-front none -accel on > "$log" 2>&1 &
