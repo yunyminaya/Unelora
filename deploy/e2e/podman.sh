@@ -153,7 +153,16 @@ in_server unelora new-bot Probe --json >"$OUT/new-bot.json" 2>"$OUT/new-bot.err"
 # A new bot on a release from 0.1.19x on gets no model until the server has tested one, so the fake engine is named.
 probe=$(jq -r '.bot.id' "$OUT/new-bot.json" || true)
 if [ -z "$probe" ] || [ "$probe" = null ]; then cat "$OUT/new-bot.json"; fail "new-bot gave no bot id"; fi
-in_server unelora set-model --bot "$probe" --instance claude --model claude-sonnet-5 >"$OUT/set-model.txt" 2>&1 || { cat "$OUT/set-model.txt"; fail "set-model failed"; }
+# The server checks each engine after it starts, so the fake one is named once it shows as available, with its own model.
+model=""
+for _ in $(seq 1 60); do
+  in_server curl -sf http://127.0.0.1:8799/api/instances >"$OUT/instances.json" 2>/dev/null || true
+  model=$(jq -r '.instances[]? | select(.instanceId == "claude" and .snapshot.state == "available") | .models.default // .models.options[0].id // empty' "$OUT/instances.json" 2>/dev/null || true)
+  [ -n "$model" ] && break
+  sleep 2
+done
+if [ -z "$model" ]; then cat "$OUT/instances.json"; fail "the fake engine never showed as available"; fi
+in_server unelora set-model --bot "$probe" --instance claude --model "$model" >"$OUT/set-model.txt" 2>&1 || { cat "$OUT/set-model.txt"; fail "set-model failed"; }
 in_server unelora run Probe "hello from the podman e2e" --json --timeout 2m >"$OUT/run.json" 2>"$OUT/run.err" || { cat "$OUT/run.json" "$OUT/run.err"; fail "the turn failed"; }
 contains "$OUT/run.json" "hello from fake claude" "the turn did not answer with the fake engine's reply"
 finding "turn: new-bot + run answered \"hello from fake claude\" through the server in the rootless container"
