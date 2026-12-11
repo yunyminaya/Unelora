@@ -533,6 +533,12 @@ What the stack does, so you can adapt it:
   server bundle, and runs them as an unprivileged user with `HOME=/data`.
   `--build-arg ENGINES="…"` (or `ENGINES=` in `.env`) bakes engine CLIs
   into the image.
+- Engines that come installed (`.env.example`, `deploy/local/Dockerfile`): Pi, OpenCode, Codex, Gemini CLI and Kimi
+  Code are open source (MIT or Apache 2.0), so each is pinned to a version and npm checks it against the registry's
+  checksum. Claude Code installs from Anthropic's own package, since its license doesn't allow handing out a copy.
+  Cursor (not open source) and Qwen Code (its own standalone build) install from their makers with one tap in the
+  app. None comes with a key: each engine signs in with its own. They take about 500 MB of disk and no memory until
+  one runs, which suits a 4 GB server.
 - [`deploy/docker-compose.yml`](../deploy/docker-compose.yml) runs Caddy
   in its own container. It reaches the server over two Unix sockets in a
   shared in-memory volume (`OMB_TUNNEL_SOCKET`, `OMB_WEBHOOK_SOCKET`), so the
