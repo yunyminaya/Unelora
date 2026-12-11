@@ -18,6 +18,7 @@ const PLANS = {
   extras: { cloudServer: { monthly: 1500 }, publication: { monthly: 500 } },
   team: { monthly: 1200 },
   trialCredit: { amount: 2000, days: 30 },
+  providers: { paypal: true, stripe: false },
 };
 const PAID = {
   plan: { id: "starter", name: "Starter", interval: "monthly", status: "active", provider: "paypal", paidUntil: "2027-01-04", cancelAtPeriodEnd: false },

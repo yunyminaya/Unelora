@@ -11908,6 +11908,7 @@
   "billing.plans.payWith": "Pagar con",
   "billing.plans.payPaypal": "Pagar con PayPal",
   "billing.plans.payCard": "Pagar con tarjeta",
+  "billing.plans.noMethod": "Todavía no hay una forma de pago encendida. El dueño del servidor de cuentas puede encender PayPal.",
   "billing.plans.opening": "Abriendo…",
   "billing.plans.newsletter": "Enviarme novedades de Unelora por correo",
   "billing.plans.noSharing": "No se comparten datos con terceros. La página de pago solo ve lo que el pago necesita.",

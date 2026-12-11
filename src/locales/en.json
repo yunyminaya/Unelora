@@ -12063,6 +12063,7 @@
   "billing.plans.payWith": "Pay with",
   "billing.plans.payPaypal": "Pay with PayPal",
   "billing.plans.payCard": "Pay with card",
+  "billing.plans.noMethod": "No payment method is on yet. The account server's owner can switch PayPal on.",
   "billing.plans.opening": "Opening…",
   "billing.plans.newsletter": "Email me news about Unelora",
   "billing.plans.noSharing": "No data is shared with third parties. The payment page sees only what the payment needs.",

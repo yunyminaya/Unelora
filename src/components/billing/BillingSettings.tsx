@@ -25,7 +25,7 @@ type Load = { state: "loading" } | { state: "off" } | { state: "ready"; data: Bi
 
 const EXTRA_NAME: Record<BillingExtraKind, LocaleKey> = { cloudServer: "billing.extras.cloudServer", publication: "billing.extras.publication" };
 const INVOICE_STATUS: Record<string, LocaleKey> = {
-  paid: "billing.invoiceStatus.paid", open: "billing.invoiceStatus.open", refunded: "billing.invoiceStatus.refunded",
+  paid: "billing.invoiceStatus.paid", completed: "billing.invoiceStatus.paid", open: "billing.invoiceStatus.open", refunded: "billing.invoiceStatus.refunded",
   failed: "billing.invoiceStatus.failed", void: "billing.invoiceStatus.void",
 };
 const RANGES: ReadonlyArray<{ value: InvoiceRange; key: LocaleKey }> = [
@@ -192,10 +192,12 @@ export function BillingSettings({ go, setSub, load, startOnPlans = false, onPlan
           <div key={invoice.id} data-billing-invoice={invoice.id} className="contents">
             <SettingRow title={billingDay(invoice.date)} subtitle={INVOICE_STATUS[invoice.status] ? t(INVOICE_STATUS[invoice.status]!) : invoice.status}>
               <span className="text-[13px] leading-5 tabular-nums text-ink-secondary">{billingMoney(invoice.amount, invoice.currency)}</span>
-              <button type="button" className="settings-quiet inline-flex cursor-pointer items-center gap-1" aria-label={t("billing.invoices.openAria", { date: billingDay(invoice.date) })}
-                onClick={() => void openExternalLink(invoice.url).catch(() => {})}>
-                {t("billing.invoices.open")}<ArrowUpRight size={12} aria-hidden="true" />
-              </button>
+              {invoice.url && (
+                <button type="button" className="settings-quiet inline-flex cursor-pointer items-center gap-1" aria-label={t("billing.invoices.openAria", { date: billingDay(invoice.date) })}
+                  onClick={() => void openExternalLink(invoice.url!).catch(() => {})}>
+                  {t("billing.invoices.open")}<ArrowUpRight size={12} aria-hidden="true" />
+                </button>
+              )}
             </SettingRow>
           </div>
         ))}

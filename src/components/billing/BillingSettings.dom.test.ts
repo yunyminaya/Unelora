@@ -22,6 +22,7 @@ const PLANS: BillingPlans = {
   extras: { cloudServer: { monthly: 1500 }, publication: { monthly: 500 } },
   team: { monthly: 1200 },
   trialCredit: { amount: 2000, days: 30 },
+  providers: { paypal: true, stripe: true },
 };
 const ACCOUNT: BillingAccount = {
   plan: { id: "starter", name: "Starter", interval: "monthly", status: "active", provider: "paypal", paidUntil: "2027-01-04", cancelAtPeriodEnd: false },
@@ -34,6 +35,7 @@ const DATA: BillingData = {
   invoices: [
     { id: "in_2", date: "2026-12-04", amount: 900, currency: "USD", status: "paid", url: "https://pay.example/in_2" },
     { id: "in_1", date: "2025-11-04", amount: 900, currency: "USD", status: "refunded", url: "https://pay.example/in_1" },
+    { id: "TX9", date: "2025-10-04", amount: 900, currency: "USD", status: "completed" },
   ],
 };
 
@@ -76,7 +78,10 @@ describe("Plan & billing", () => {
     expect(text).toContain("PayPal");
     expect(q("[data-billing-credit]")?.textContent).toBe("$12.50 · expires Feb 1, 2027");
     expect(q("[data-billing-extra=cloudServer]")?.textContent).toBe("$30 / month");
-    expect(host.querySelectorAll("[data-billing-invoice]")).toHaveLength(2);
+    expect(host.querySelectorAll("[data-billing-invoice]")).toHaveLength(3);
+    expect(q("[data-billing-invoice=TX9]")?.textContent).toContain("Paid");
+    expect(q("[data-billing-invoice=TX9] button"), "a PayPal payment has no invoice page to open").toBeNull();
+    expect(q("[data-billing-invoice=in_2] button")).not.toBeNull();
     expect(q("[data-billing-upgrade]")?.className).toContain("ui-button-primary");
   });
 
@@ -107,7 +112,7 @@ describe("Plan & billing", () => {
 
   it("filters invoices by date", () => {
     const now = new Date(Date.UTC(2026, 11, 11));
-    expect(invoicesIn(DATA.invoices, "all", now).map((invoice) => invoice.id)).toEqual(["in_2", "in_1"]);
+    expect(invoicesIn(DATA.invoices, "all", now).map((invoice) => invoice.id)).toEqual(["in_2", "in_1", "TX9"]);
     expect(invoicesIn(DATA.invoices, "30d", now).map((invoice) => invoice.id)).toEqual(["in_2"]);
     expect(invoicesIn(DATA.invoices, "year", now).map((invoice) => invoice.id)).toEqual(["in_2"]);
     expect(invoicesIn(DATA.invoices, "12m", now).map((invoice) => invoice.id)).toEqual(["in_2"]);
@@ -115,8 +120,8 @@ describe("Plan & billing", () => {
 });
 
 describe("Upgrade plan", () => {
-  async function plans(open = vi.fn(async () => {})) {
-    act(() => root.render(createElement(BillingPlansPanel, { plans: PLANS, account: ACCOUNT, onBack: vi.fn(), open })));
+  async function plans(open = vi.fn(async () => {}), providers = PLANS.providers) {
+    act(() => root.render(createElement(BillingPlansPanel, { plans: { ...PLANS, providers }, account: ACCOUNT, onBack: vi.fn(), open })));
     await settle();
     return open;
   }
@@ -131,6 +136,19 @@ describe("Upgrade plan", () => {
     expect(pay[0]!.className).toContain("ui-button-primary");
     expect(pay[1]!.className).not.toContain("ui-button-primary");
     expect(host.textContent).toContain("No data is shared with third parties.");
+  });
+
+  it("offers only PayPal while the card is switched off on the account server", async () => {
+    await plans(undefined, { paypal: true, stripe: false });
+    const pay = [...host.querySelectorAll<HTMLButtonElement>("[data-billing-pay]")];
+    expect(pay.map((button) => button.dataset.billingPay)).toEqual(["paypal"]);
+    expect(pay[0]!.className).toContain("ui-button-primary");
+  });
+
+  it("says so, with no pay button, when no payment method is on", async () => {
+    await plans(undefined, { paypal: false, stripe: false });
+    expect(host.querySelectorAll("[data-billing-pay]")).toHaveLength(0);
+    expect(q("[data-billing-no-method]")?.textContent).toContain("No payment method is on yet");
   });
 
   it("checks out with newsletter false by default and opens the checkout address", async () => {

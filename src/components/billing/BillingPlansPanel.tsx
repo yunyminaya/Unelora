@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Check, ChevronLeft, Lock } from "lucide-react";
 import { openExternalLink } from "@/lib/app-links";
+import { BILLING_PROVIDERS } from "../../../shared/billing";
 import { annualSaving, billingMoney, planPrice, startCheckout, type BillingAccount, type BillingInterval, type BillingPlans, type BillingProvider } from "@/lib/billing";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
@@ -37,6 +38,8 @@ export function BillingPlansPanel({ plans, account, setSub, onBack, open = openE
   }, [setSub, title, back]);
   useEffect(() => { heading.current?.focus(); }, []);
   const saving = annualSaving(plans.plans);
+  /** PayPal first; the card only when the owner switched it on. */
+  const methods = BILLING_PROVIDERS.filter((provider) => plans.providers[provider]);
 
   const pay = async (provider: BillingProvider) => {
     if (!chosen) return;
@@ -119,14 +122,15 @@ export function BillingPlansPanel({ plans, account, setSub, onBack, open = openE
           <input type="checkbox" data-billing-newsletter="" checked={newsletter} onChange={(event) => setNewsletter(event.target.checked)} className="mt-px size-4 shrink-0 cursor-pointer accent-accent" />
           <span>{t("billing.plans.newsletter")}</span>
         </label>
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" data-billing-pay="paypal" className="ui-button ui-button-primary ui-button-pill ui-button-lg inline-flex items-center gap-1" disabled={!chosen || busy !== null} onClick={() => void pay("paypal")}>
-            {busy === "paypal" ? t("billing.plans.opening") : t("billing.plans.payPaypal")}<ArrowUpRight size={14} aria-hidden="true" />
-          </button>
-          <button type="button" data-billing-pay="stripe" className="ui-button ui-button-pill ui-button-lg inline-flex items-center gap-1" disabled={!chosen || busy !== null} onClick={() => void pay("stripe")}>
-            {busy === "stripe" ? t("billing.plans.opening") : t("billing.plans.payCard")}<ArrowUpRight size={14} aria-hidden="true" />
-          </button>
-        </div>
+        {methods.length === 0
+          ? <p data-billing-no-method="" role="status" className="text-[13px] leading-[18px] text-ink-secondary">{t("billing.plans.noMethod")}</p>
+          : <div className="flex flex-wrap items-center gap-2">
+            {methods.map((provider, index) => (
+              <button key={provider} type="button" data-billing-pay={provider} className={cn("ui-button ui-button-pill ui-button-lg inline-flex items-center gap-1", index === 0 && "ui-button-primary")} disabled={!chosen || busy !== null} onClick={() => void pay(provider)}>
+                {busy === provider ? t("billing.plans.opening") : t(provider === "paypal" ? "billing.plans.payPaypal" : "billing.plans.payCard")}<ArrowUpRight size={14} aria-hidden="true" />
+              </button>
+            ))}
+          </div>}
         {notice && <p role={notice.tone === "error" ? "alert" : "status"} className={cn("text-[13px] leading-[18px]", notice.tone === "error" ? "text-danger" : "text-ink-secondary")}>{notice.text}</p>}
         <p className="inline-flex items-center gap-1.5 text-[12px] leading-4 text-ink-tertiary"><Lock size={13} aria-hidden="true" />{t("billing.plans.noSharing")}</p>
       </section>

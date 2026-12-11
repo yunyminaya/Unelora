@@ -33,6 +33,8 @@ export const billingPlansSchema = z.object({
   extras: z.object({ cloudServer: z.object({ monthly: cents }), publication: z.object({ monthly: cents }) }),
   team: z.object({ monthly: cents }),
   trialCredit: z.object({ amount: cents, days: z.number().int().nonnegative() }).nullable(),
+  /** The payment methods the owner switched on and set up. A server that does not say offers PayPal only. */
+  providers: z.object({ paypal: z.boolean(), stripe: z.boolean() }).default({ paypal: true, stripe: false }),
 });
 export type BillingPlans = z.infer<typeof billingPlansSchema>;
 
@@ -59,7 +61,8 @@ export const billingInvoiceSchema = z.object({
   amount: cents,
   currency: z.string().min(3).max(3),
   status: z.string().min(1).max(32),
-  url: httpsUrlSchema,
+  /** Card invoices link to Stripe's page; PayPal payments come without one. */
+  url: httpsUrlSchema.optional(),
 });
 export type BillingInvoice = z.infer<typeof billingInvoiceSchema>;
 export const billingInvoicesSchema = z.object({ invoices: z.array(billingInvoiceSchema).max(500) });

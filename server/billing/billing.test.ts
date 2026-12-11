@@ -168,8 +168,22 @@ describe("account server client", () => {
     const plans = { currency: "USD", plans: [], extras: { cloudServer: { monthly: 900 }, publication: { monthly: 300 } }, team: { monthly: 1200 }, trialCredit: null };
     const server = fakeServer({ "GET /billing/v1/plans": { body: plans } });
     const client = createBillingClient({ baseUrl: "https://accounts.example", identity: () => { throw new Error("no identity needed"); }, fetch: server.fetch });
-    expect(await client.plans()).toEqual(plans);
+    expect(await client.plans()).toEqual({ ...plans, providers: { paypal: true, stripe: false } });
     expect(server.sent[0]!.headers[SIGNATURE_HEADER]).toBeUndefined();
+  });
+
+  it("passes on which payment methods the owner switched on", async () => {
+    const plans = { currency: "USD", plans: [], extras: { cloudServer: { monthly: 0 }, publication: { monthly: 0 } }, team: { monthly: 0 }, trialCredit: null, providers: { paypal: true, stripe: true } };
+    const server = fakeServer({ "GET /billing/v1/plans": { body: plans } });
+    const client = createBillingClient({ baseUrl: "https://accounts.example", identity: () => { throw new Error("no identity needed"); }, fetch: server.fetch });
+    expect((await client.plans()).providers).toEqual({ paypal: true, stripe: true });
+  });
+
+  it("takes a PayPal payment without an invoice link", async () => {
+    const id = identity();
+    const server = fakeServer({ "POST /billing/v1/installs": { body: { ok: true } }, "GET /billing/v1/invoices": { body: { invoices: [{ id: "TX1", date: "2026-12-11", amount: 2000, currency: "USD", status: "paid" }] } } });
+    const client = createBillingClient({ baseUrl: "https://accounts.example", identity: () => id, fetch: server.fetch });
+    expect(await client.invoices()).toEqual([{ id: "TX1", date: "2026-12-11", amount: 2000, currency: "USD", status: "paid" }]);
   });
 
   it("sends newsletter false unless the person ticked it, and refuses a checkout address that is not https", async () => {
