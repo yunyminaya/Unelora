@@ -106,7 +106,8 @@ export function followUpFacts(turn: {
 
 type FollowUpRun = { id: string; outside: boolean } | null;
 /** followUpFacts for a turn, read from the host's records: the request it continues, its handed assignment's root, and the
- * routine run working in a conversation. An outside runtime's turn has none. */
+ * routine run working in a conversation. An outside runtime's turn has none. `run` marks a wait's own follow-up run
+ * outside too: it is no scheduled routine, so it never opens a fresh count (that would let waits chain without end). */
 export function createTurnFollowUp(deps: {
   run: (threadId: string) => FollowUpRun;
   assignment: (turn: { roomHandoffId?: string; generation: string }) => string | undefined;

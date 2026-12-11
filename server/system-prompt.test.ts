@@ -565,9 +565,9 @@ describe("longCommandsPrompt", () => {
       expect(text).toContain("A detached job may die when the call ends");
       expect(text).not.toContain("nohup");
       expect(text).toContain("trust only the command's own fresh exit code and output");
-      expect(text).toContain("cannot set a wait, so finish in this turn");
-      expect(text).toContain("A scheduled routine's run, and work a bot handed you for the person's own request or routine, may also set a check_back or wait_until (not a trigger) and end its turn: at most 3 per run, each within 24 hours, and that follow-up may set only one more");
-      expect(text).toContain("it cannot cancel one, handed work sets one wait_until");
+      expect(text).toContain("cannot set a wait; finish in this turn");
+      expect(text).toContain("A routine's run, or work a bot handed you for the person, may too, then end its turn: no trigger, at most 3 per run, each within 24 hours, one more from that follow-up, none cancelled");
+      expect(text).toContain("handed work sets one wait_until, landing in its chat");
     }
   });
 
