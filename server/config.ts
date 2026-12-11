@@ -361,7 +361,7 @@ const appConfigSchema = z.object({
   /** Minimum days of decision-log month files kept; OMB_DECISION_RETENTION_DAYS wins. */
   decisions: z.object({ retentionDays: z.number().int().min(1).max(3650).optional() }).strict().optional(),
   loopGuard: loopGuardConfigSchema.optional(),
-  safetyFloor: z.object({ enabled: z.boolean().optional() }).strict().optional(), ...configSwitchesStoredShape, // safetyFloor: off by default (server/safety-floor-gate.ts); teammateSkills, maxTurnToolCalls: server/config-switches.ts
+  safetyFloor: z.object({ enabled: z.boolean().optional(), askMoneyAndDeletes: z.boolean().optional() }).strict().optional(), ...configSwitchesStoredShape, // safetyFloor: off by default (server/safety-floor-gate.ts); teammateSkills, maxTurnToolCalls: server/config-switches.ts
   vpsIdle: vpsIdleConfigSchema.optional(), localVm: localVmConfigSchema.optional(),
   features: featureConfigSchema.optional(),
   onboarding: onboardingConfigSchema.optional(),
@@ -419,7 +419,7 @@ export interface AppConfig extends HelperConfig, Pick<z.output<typeof appConfigS
   budgets?: { monthlyUsd?: number; warnAtPercent?: number }; usageCaps?: UsageCapsConfig;
   decisions?: { retentionDays?: number };
   loopGuard?: LoopGuardConfig;
-  safetyFloor?: { enabled?: boolean };
+  safetyFloor?: { enabled?: boolean; askMoneyAndDeletes?: boolean }; // enabled: the shell never-list, off unless true; askMoneyAndDeletes: an app's payment or delete waits on the person's card at every level, Full access included, unless false
   billing?: { currency?: string; prices?: Record<string, { inputPerMillion: number; outputPerMillion: number; cachedInputPerMillion?: number }> };
   openaiCompat?: { key?: string; url?: string; model?: string; provider?: string; customHeaders?: OpenAICompatCustomHeadersConfig };
   composio?: { apiKey?: string; userId?: string; sessionId?: string };

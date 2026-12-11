@@ -10,6 +10,12 @@ Unelora renders structured agent events as native conversation cards. Questions,
 
 When an engine supports approvals, Unelora surfaces the request instead of hiding it in terminal output. Read the requested action and scope before approving it. Denying an action sends control back to the agent so it can choose a safer path.
 
+## Payments and deletes
+
+A call through a connected app that moves money or deletes something always waits on your approval card, at every level, Full access and **Send without asking** included. That covers paying, charging, refunding, buying or transferring; sending or starting an invoice, payment or subscription; and deleting, removing or voiding something, or cancelling a subscription, order or booking. It is read from the app tool's name, so reading payments, drafts, labels, moving mail to the trash and the bot's own files never ask. The card has no **Always allow**, and a bot's page cannot make such a call at all.
+
+To go back to running them without a card at Full access, set `safetyFloor.askMoneyAndDeletes` to `false` in `config.json` (see [Configuration](/docs/getting-started/configuration#limits-for-servers-with-many-bots)).
+
 ## Changes a bot makes
 
 Unelora adds no approvals of its own on top of the access level you chose. When a bot changes its own skills, profile, working folder, or default model, when a Chief changes a teammate's profile or model or sets up the team, or when a bot saves a fact to team memory, the change applies at once, at every approval level. Each change shows in the conversation as one plain line, for example "Clive set up the team: added @Mira", with **Details** for the full text and **Undo** to put it back. After you undo it, the line ends with "Undone". If the thing changed again since, or a bot the setup created has already been used, Undo says so and changes nothing. Deleting a bot has no Undo.

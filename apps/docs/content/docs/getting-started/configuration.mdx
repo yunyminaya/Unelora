@@ -109,4 +109,10 @@ Two settings in `config.json` help a server that runs many bots. Both default to
 { "maxTurnToolCalls": 60, "teammateSkills": "ask" }
 ```
 
+A connected app's payment or delete waits on your approval card at every level, Full access included. `safetyFloor.askMoneyAndDeletes` set to `false` turns that off, so they follow the approval level and the bot's sending rule as before:
+
+```json
+{ "safetyFloor": { "askMoneyAndDeletes": false } }
+```
+
 You can also ask a bot to change either one.

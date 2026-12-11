@@ -412,6 +412,32 @@ it("sends 35 in a day at Full access with no sending rule, with no refusal and n
   for (const thread of threads) expect((await cards(thread)).filter((row: any) => row.card?.outboundRequest), "no card waits on anyone").toEqual([]);
 }, 90_000);
 
+it("asks before a delete at Full access with no sending rule, until the server turns that off", async () => {
+  const b = noRuleBot;
+  const token = await mint(b.id, b.threadId);
+  const before = relayed.length;
+  const sent = () => relayed.slice(before).filter((frame: any) => frame.method === "tools/call").length;
+  const deletion = { message_id: "m-1" };
+  const held = relay(token, "GMAIL_DELETE_MESSAGE", deletion);
+  const card = await pending(b.threadId);
+  expect(card.card.outboundRequest).toMatchObject({ tool: "GMAIL_DELETE_MESSAGE", app: "Gmail" });
+  expect(card.card.allowKey).toBeUndefined();
+  await api("POST", `/api/threads/${b.threadId}/respond`, { requestId: card.card.requestId, behavior: "deny" });
+  expect((await held).body.result.isError).toBe(true);
+  expect(sent()).toBe(0);
+  expect((await api("GET", "/api/config")).body.safetyFloor).toMatchObject({ askMoneyAndDeletes: true });
+
+  expect((await api("PUT", "/api/config", { safetyFloor: { askMoneyAndDeletes: false } })).status).toBe(200);
+  try {
+    const cardCount = (await cards(b.threadId)).filter((row: any) => row.card?.outboundRequest).length;
+    expect((await relay(token, "GMAIL_DELETE_MESSAGE", deletion)).body.result.isError).not.toBe(true);
+    expect(sent()).toBe(1);
+    expect((await cards(b.threadId)).filter((row: any) => row.card?.outboundRequest), "the old behaviour: no card").toHaveLength(cardCount);
+  } finally {
+    await api("PUT", "/api/config", { safetyFloor: { askMoneyAndDeletes: true } });
+  }
+}, 60_000);
+
 it("holds a bot to the connected accounts its scopes name", async () => {
   const b = await bot("Account limits");
   const token = await mint(b.id, b.threadId);
