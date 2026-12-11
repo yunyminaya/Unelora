@@ -1006,7 +1006,7 @@ export interface ContainerExecResult {
   timedOut: boolean;
 }
 
-type ContainerExecRunner = (
+export type ContainerExecRunner = (
   command: string,
   args: string[],
   options: { timeout: number },
@@ -1045,7 +1045,7 @@ const defaultExecRunner: ContainerExecRunner = async (command, args, options) =>
 export async function containerExec(
   target: Pick<LocalVmTarget, "containerName">,
   command: string,
-  options: { timeoutSeconds?: number; runtime?: Runtime; exec?: ContainerExecRunner } = {},
+  options: { timeoutSeconds?: number; runtime?: Runtime; exec?: ContainerExecRunner; asRoot?: boolean } = {},
 ): Promise<ContainerExecResult> {
   if (!command.trim()) throw Object.assign(new Error("command is required"), { status: 400 });
   if (command.length > 20_000) throw Object.assign(new Error("command is too long"), { status: 400 });
@@ -1059,9 +1059,9 @@ export async function containerExec(
     runtime,
     [
       "exec",
-      "-u", "cua",
-      "-w", VM_WORKSPACE_GUEST,
-      "-e", "HOME=/home/cua",
+      "-u", options.asRoot ? "root" : "cua",
+      "-w", options.asRoot ? "/root" : VM_WORKSPACE_GUEST,
+      "-e", options.asRoot ? "HOME=/root" : "HOME=/home/cua",
       "-e", `DISPLAY=${DISPLAY}`,
       target.containerName,
       "timeout", "-k", "5", String(seconds),

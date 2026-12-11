@@ -24,6 +24,7 @@ import { NELA_TOOL_DEFINITIONS } from "./agents-nela-tools.ts";
 import { PERSON_TOOL_DEFINITIONS } from "./agents-person-tools.ts";
 import { RESEARCH_TOOL_DEFINITIONS, RESEARCH_TOOL_NAMES, X_TOOL_NAMES } from "./agents-research-tools.ts";
 import { SHARE_TOOL_DEFINITIONS } from "./agents-share-tool.ts";
+import { VM_EXEC_TOOL_DEFINITIONS, VM_EXEC_TOOL_NAMES } from "./agents-vm-exec-tool.ts";
 import type { CatalogProfile } from "./agents-catalog-profile.ts";
 import { advertisedSchema } from "./agents-schema.ts"; import { withoutToolsOff } from "./agents-tool-groups.ts";
 export { catalogProfileFromEnv, type CatalogProfile } from "./agents-catalog-profile.ts";
@@ -307,20 +308,7 @@ const TOOL_DEFINITIONS = [
       properties: { search: { type: "string", maxLength: 200, description: "Words to match instead of the short list." } },
     },
   },
-  {
-    name: "vm_exec",
-    description:
-      "Run a shell command inside your own Local VM or VPS desktop (as the desktop user, starting in /home/cua/workspace) and get its exit code, stdout and stderr back as text. Use this for all command-line work in the VM: pip install --user, running a script, generating or converting a file, checking that a file exists. Do not type commands into a terminal window and read screenshots: that is slow and unreliable. GUI programs you start appear on the VM desktop. For a long job raise timeout_seconds (default 60, at most 300). Only available on a Local VM or VPS desktop.",
-    inputSchema: {
-      type: "object",
-      additionalProperties: false,
-      properties: {
-        command: { type: "string", description: "The shell command to run, for example: python3 make_report.py && ls -l report.pdf" },
-        timeout_seconds: { type: "integer", description: "How long it may run before it is stopped. Default 60." },
-      },
-      required: ["command"],
-    },
-  },
+  ...VM_EXEC_TOOL_DEFINITIONS,
   {
     name: "attach_file",
     description:
@@ -846,7 +834,6 @@ const CHIEF_TARGET_TOOL_NAMES = new Set(["propose_profile", "propose_model", "re
 const CHIEF_TARGET_FIELDS = new Set(["for_bot_id", "browserProfile"]);
 const WATCHER_TOOL_NAMES = new Set(["create_options_card"]);
 
-const LOCAL_VM_TOOL_NAMES = new Set(["vm_exec"]);
 /** Refused in a room's thread (routes/waits.ts), and list_waits, since a room holds no wait. */
 const ROOM_REFUSED_TOOL_NAMES = new Set([...WAIT_TOOL_NAMES, ...CHECK_BACK_TOOL_NAMES, ...GOAL_TOOL_NAMES, "burst", "rename_thread", "set_main_thread", "chat_folders"]);
 const CLOUD_HOME_SURFACE = {
@@ -862,13 +849,13 @@ const NO_LOCAL_VM_SURFACE = {
 export function availableTools(profile: CatalogProfile) {
   const tools = withoutToolsOff(catalogTools(profile), profile.toolsOff ?? []);
   const placed = profile.cloudHome
-    ? tools.filter(tool => !LOCAL_VM_TOOL_NAMES.has(tool.name)).map(tool => tool.name === "select_computer"
+    ? tools.filter(tool => !VM_EXEC_TOOL_NAMES.has(tool.name)).map(tool => tool.name === "select_computer"
       ? { ...tool, inputSchema: { ...tool.inputSchema, properties: { surface: CLOUD_HOME_SURFACE } } }
       : tool)
     // A model shown a tool it cannot use spends turns finding out: with no container runtime there is
     // no Local VM to run a command in, and no Local VM to pick as a place either.
     : profile.localVm === false
-      ? tools.filter(tool => !LOCAL_VM_TOOL_NAMES.has(tool.name)).map(tool => tool.name === "select_computer"
+      ? tools.filter(tool => !VM_EXEC_TOOL_NAMES.has(tool.name)).map(tool => tool.name === "select_computer"
         ? { ...tool, inputSchema: { ...tool.inputSchema, properties: { surface: NO_LOCAL_VM_SURFACE } } }
         : tool)
       : tools;

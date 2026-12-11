@@ -554,6 +554,8 @@ describe("longCommandsPrompt", () => {
     }
     for (const kind of ["vm-private", "vm-shared"] as const) {
       expect(longCommandsPrompt(kind)).toContain("vm_exec takes `timeout_seconds` instead (default 60, at most 300)");
+      expect(longCommandsPrompt(kind)).toContain("pass `background: true`: it answers at once with a process_id; follow it with vm_exec_status");
+      expect(longCommandsPrompt(kind)).toContain("pass `as_root: true`: root inside the VM only");
     }
   });
 
@@ -570,9 +572,10 @@ describe("longCommandsPrompt", () => {
     }
   });
 
-  it("keeps the Local VM's own detached path, where the container outlives the call", () => {
+  it("sends a long Local VM job to vm_exec's background mode, not a hand-made detached job", () => {
     for (const kind of ["vm-private", "vm-shared"] as const) {
-      expect(longCommandsPrompt(kind)).toContain("may start detached inside it (`nohup <command> > /tmp/<job>.log 2>&1 &`)");
+      expect(longCommandsPrompt(kind)).toContain("`stop: true` to stop it) and trust only the exit code it reports");
+      expect(longCommandsPrompt(kind)).not.toContain("nohup");
     }
   });
 });

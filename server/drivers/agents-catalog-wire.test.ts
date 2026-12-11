@@ -98,40 +98,40 @@ const FULL = "skills+shared+voice+x+team+images+hosting";
 
 /** Bytes when the budget was last set; a profile may move at most 2% either way (lower it to lock in a win). */
 const BUDGET_BASELINE: Record<string, number> = {
-  "default": 63964,
-  "voice": 64745,
-  "shared": 66229,
-  "shared+voice": 67010,
-  "skills": 67479,
-  "skills+voice": 68260,
-  "skills+shared": 69744,
-  "skills+shared+voice": 70525,
-  "non-chief": 55416,
-  "voice+non-chief": 56197,
-  "shared+non-chief": 57681,
-  "shared+voice+non-chief": 58462,
-  "skills+non-chief": 57839,
-  "skills+voice+non-chief": 58620,
-  "skills+shared+non-chief": 60104,
-  "skills+shared+voice+non-chief": 60885,
+  "default": 64451,
+  "voice": 65232,
+  "shared": 66716,
+  "shared+voice": 67497,
+  "skills": 67966,
+  "skills+voice": 68747,
+  "skills+shared": 70231,
+  "skills+shared+voice": 71012,
+  "non-chief": 55903,
+  "voice+non-chief": 56684,
+  "shared+non-chief": 58168,
+  "shared+voice+non-chief": 58949,
+  "skills+non-chief": 58326,
+  "skills+voice+non-chief": 59107,
+  "skills+shared+non-chief": 60591,
+  "skills+shared+voice+non-chief": 61372,
   "skills+shared+voice+cloud-home": 70281,
   "skills+shared+voice+non-chief+cloud-home": 60641,
-  "default+legacy-switches": 63964,
-  "default+nela": 64615,
-  "skills+shared+voice+nela": 71176,
-  "skills+shared+voice+x": 74364,
-  "skills+shared+voice+x+team": 74364,
-  "default+no-computer-pick": 62752,
-  "default+room": 58145,
-  "non-chief+room": 49597,
-  "skills+shared+voice+x+team+images": 74885,
-  "default+images": 65911,
-  "skills+shared+voice+x+team+images+hosting": 76809,
-  "default+hosting": 65888,
-  "default+tools-off": 59335,
-  "skills+shared+voice+x+team+board": 75700,
-  "default+room+board": 59189,
-  "skills+teammates-off": 67091,
+  "default+legacy-switches": 64451,
+  "default+nela": 65102,
+  "skills+shared+voice+nela": 71663,
+  "skills+shared+voice+x": 74851,
+  "skills+shared+voice+x+team": 74851,
+  "default+no-computer-pick": 63239,
+  "default+room": 58632,
+  "non-chief+room": 50084,
+  "skills+shared+voice+x+team+images": 75372,
+  "default+images": 66398,
+  "skills+shared+voice+x+team+images+hosting": 77296,
+  "default+hosting": 66375,
+  "default+tools-off": 59822,
+  "skills+shared+voice+x+team+board": 76187,
+  "default+room+board": 59676,
+  "skills+teammates-off": 67578,
 };
 
 const RPC_PREFIX = '{"jsonrpc":"2.0","id":1,"result":';
@@ -348,9 +348,9 @@ describe("agents proxy tools/list golden", () => {
       const desktop = wires[name.slice(0, -"+cloud-home".length)]!;
       const names = toolsOf(wires[name]!).map((tool) => tool.name);
       expect(names).toEqual(expect.arrayContaining(OWN_CLOUD_TOOLS));
-      expect(names.filter((tool) => !OWN_CLOUD_TOOLS.includes(tool))).toEqual(toolsOf(desktop).map((tool) => tool.name).filter((tool) => tool !== "vm_exec"));
+      expect(names.filter((tool) => !OWN_CLOUD_TOOLS.includes(tool))).toEqual(toolsOf(desktop).map((tool) => tool.name).filter((tool) => tool !== "vm_exec" && tool !== "vm_exec_status"));
       expect(select(desktop).inputSchema.properties.surface.enum).toEqual(["auto", "cloud", "vm", "local", "browser"]);
-      expect(toolsOf(desktop).map((tool) => tool.name)).toContain("vm_exec");
+      expect(toolsOf(desktop).map((tool) => tool.name)).toEqual(expect.arrayContaining(["vm_exec", "vm_exec_status"]));
       const surface = select(wires[name]!).inputSchema.properties.surface;
       expect(surface.enum).toEqual(["auto", "cloud", "browser"]);
       expect(surface.description).not.toMatch(/\b(?:vm|local) =/);
