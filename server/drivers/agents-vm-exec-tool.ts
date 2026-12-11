@@ -15,13 +15,13 @@ export const VM_EXEC_TOOL_DEFINITIONS = [
   {
     name: VM_EXEC_TOOL,
     description:
-      "Run a shell command in your own Local VM or VPS desktop (as the desktop user, in /home/cua/workspace); get its exit code, stdout and stderr. Use it for all command-line work there, never a terminal window read by screenshots. GUI programs you start show on its desktop. timeout_seconds: default 60, at most 300; longer: background.",
+      "Run a shell command in your own Local VM or VPS desktop (as the desktop user, in /home/cua/workspace); get its exit code, stdout and stderr. Use it for all command-line work there, not a terminal read by screenshots. GUI programs show on its desktop. timeout_seconds: default 60, at most 300; longer: background.",
     inputSchema: {
       type: "object",
       additionalProperties: false,
       properties: {
-        command: { type: "string", description: "The shell command to run, for example: python3 make_report.py && ls -l report.pdf" },
-        timeout_seconds: { type: "integer", description: "How long it may run before it is stopped. Default 60." },
+        command: { type: "string", description: "The command, e.g. python3 make_report.py && ls -l report.pdf" },
+        timeout_seconds: { type: "integer", description: "Seconds before it is stopped. Default 60." },
         as_root: { type: "boolean", description: "Run as root, inside this VM only, in /root: apt-get install and system changes." },
         background: { type: "boolean", description: `Answer at once with a process_id for vm_exec_status; runs up to timeout_seconds (default and most ${BACKGROUND_MAX_SECONDS}).` },
       },

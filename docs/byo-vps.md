@@ -196,7 +196,8 @@ Each bot owns one container on the VPS, named `unelora-vps-<bot>-<hash>` — sta
 independent of the bot's display name. It lives on the bot's server: the default alias, or the bot's own
 when it has one.
 
-New containers default to 4 GiB memory with no extra swap, 2 CPUs, 512 PIDs, 512 MiB shared memory and an
+New containers default to a memory limit fitted to the VPS (2 GiB on a machine of 4 to 8 GiB, 1 GiB on one of 3 GiB or less,
+4 GiB on a larger one) with no extra swap, 2 CPUs, 512 PIDs, 512 MiB shared memory and an
 `unless-stopped` restart policy. These are creation defaults, not compatibility requirements. Existing
 managed containers can keep customized resource and OOM settings, unlimited budgets, or other restart
 policies, including the legacy `no` policy. Unelora does not reset those settings or recreate a
@@ -204,7 +205,7 @@ container to enforce its defaults. Restart behavior follows the chosen Docker po
 `always` can wake a slept container after a Docker daemon restart.
 
 Memory (2–128 GiB) and CPU cores (1–64) are set in Settings under **Self-hosted VPS**, for the default server and,
-separately, for each named server. The default server uses 4 GiB and 2 cores until you change them; a named server
+separately, for each named server. The default server uses that fitted memory and 2 cores until you change them; a size you set always wins; a named server
 that leaves memory or cores empty uses the default server's.
 
 A new container takes the limits at once. A stopped one takes them when it next starts. A running container keeps

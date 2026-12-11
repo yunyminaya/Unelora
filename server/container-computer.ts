@@ -35,6 +35,7 @@ import {
 import { SPAWNED_PROXIES } from "./proxy-paths.ts";
 import { runtimeHealthy } from "./container-runtime-probe.ts";
 import { canProbeLocalVmDesktop } from "./local-vm-availability.ts";
+import { desktopSeccompProfile, desktopTerminalDockerfile, driverStartDockerfile } from "./desktop-sandbox.ts";
 
 // Its own group: a timeout also ends the docker CLI plugins and credential helpers it started.
 const run = execFileInGroupAsync;
@@ -54,7 +55,7 @@ export const BASE_IMAGE = `${BASE_IMAGE_REPOSITORY}@${BASE_IMAGE_DIGEST}`;
 // localhost/ is explicit: Podman prepends it to unqualified build tags and may then resolve the name on Docker Hub.
 // Image and container labels, not this mutable tag, decide compatibility.
 export const IMAGE_REPOSITORY = "localhost/unelora/cua-local-vm";
-export const IMAGE_LAYER_VERSION = "10";
+export const IMAGE_LAYER_VERSION = "11";
 export const IMAGE_LAYER_LABEL = "com.unelora.image-layer";
 export const IMAGE = `${IMAGE_REPOSITORY}:driver-${CUA_DRIVER_VERSION}-v${IMAGE_LAYER_VERSION}`;
 export const CONTAINER = "unelora-computer";
@@ -80,6 +81,7 @@ export interface DesktopRunOptions {
   resources: DesktopResources;
   /** The account that owns the workspace on the host. */
   hostUser: HostUser | null;
+  seccompProfile?: string; // lets a Linux desktop make the namespaces Chrome's own sandbox needs (desktop-sandbox.ts)
 }
 
 export interface LocalVmTarget {
@@ -181,19 +183,7 @@ RUN set -eux; \\
     echo '6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2  /usr/local/share/licenses/noto-cjk/OFL.txt' | sha256sum -c -; \\
     fc-cache -f
 ${workspacePreparationDockerfile(VM_WORKSPACE_GUEST)}
-# A bot's own desktop: a 200 ms (not 800) watch for windows an action opens still sees Firefox popups; no cursor glide; plain logs; Chrome's own sandbox off, since it needs namespaces this hardened container (capabilities dropped, runtime seccomp) refuses and Chrome exits with code 21; the container is the isolation boundary here. --grant existing-profile lets the bot attach the browser tools to Chromium it opened on this desktop; without it every attach is refused with browser_consent_required.
-RUN printf '%s\\n' \\
-      '#!/bin/sh' \\
-      '/usr/local/bin/prepare-unelora-workspace.sh' \\
-      'attempt=0' \\
-      'until DISPLAY=:1 xset q >/dev/null 2>&1; do' \\
-      '  attempt=$((attempt + 1))' \\
-      '  if [ "$attempt" -ge 45 ]; then echo "X display :1 did not become ready within 45 seconds" >&2; exit 1; fi' \\
-      '  sleep 1' \\
-      'done' \\
-      'exec env CUA_DRIVER_BROWSER_NO_SANDBOX=1 CUA_DRIVER_INSTALL_CHANNEL=python_package CUA_DRIVER_RS_TELEMETRY_ENABLED=0 CUA_DRIVER_WINDOW_CHANGE_TIMEOUT_MS=200 NO_COLOR=1 ${CUA_EXECUTABLE} serve --socket ${CUA_SOCKET} --permission-mode standard --grant existing-profile --cursor-reduced-motion on' \\
-      > /usr/local/bin/start-unelora-cua-driver.sh \\
-    && chmod 0755 /usr/local/bin/start-unelora-cua-driver.sh
+${driverStartDockerfile(CUA_EXECUTABLE, CUA_SOCKET)}
 RUN printf '%s\\n' \\
       '' \\
       '[program:unelora-cua-driver]' \\
@@ -206,6 +196,7 @@ RUN printf '%s\\n' \\
       'stderr_logfile=/var/log/supervisor/cua-driver.error.log' \\
       'priority=30' \\
       >> /etc/supervisor/supervisord.conf
+${desktopTerminalDockerfile(VM_WORKSPACE_GUEST)}
 LABEL ${MANAGED_LABEL}="1" \\
       ${DRIVER_LABEL}="${CUA_DRIVER_VERSION}" \\
       ${BASE_IMAGE_LABEL}="${BASE_IMAGE_DIGEST}" \\
@@ -796,6 +787,7 @@ export function containerRunArgs(
     );
   }
   if (desktopRootIsHostRoot(runtime, desktop.platform, desktop.hostUser)) common.push("--security-opt", "no-new-privileges");
+  if (desktop.seccompProfile && runtime !== "container" && desktop.platform === "linux") common.push("--security-opt", `seccomp=${desktop.seccompProfile}`);
   const guestIds = guestIdsFor(runtime, desktop.platform, desktop.hostUser);
   common.push(
     "--mount",
@@ -893,6 +885,7 @@ export async function containerComputerAction(
           platform,
           resources,
           hostUser: currentHostUser(platform),
+          seccompProfile: await desktopSeccompProfile(platform, runtime),
         })
         : action === "remove"
           ? ["rm", runtime === "container" ? "--force" : "-f", target.containerName]

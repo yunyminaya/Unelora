@@ -164,13 +164,13 @@ describe("CALL_ENDPOINT_MS", () => {
     return last;
   };
 
-  it("keeps listening through a short thinking pause in a call", () => {
-    expect(CALL_ENDPOINT_MS).toBeGreaterThanOrEqual(1_500);
-    expect(run(CALL_ENDPOINT_MS, 1_200)).toBe("speaking");
+  it("keeps listening through a breath between phrases in a call", () => {
+    expect(CALL_ENDPOINT_MS).toBeGreaterThanOrEqual(800);
+    expect(run(CALL_ENDPOINT_MS, 600)).toBe("speaking");
   });
 
   it("still ends the turn once the person has stopped speaking", () => {
-    expect(CALL_ENDPOINT_MS).toBeLessThanOrEqual(2_500);
+    expect(CALL_ENDPOINT_MS).toBeLessThan(1_000);
     expect(run(CALL_ENDPOINT_MS, CALL_ENDPOINT_MS + FRAME)).toBe("done");
   });
 });
