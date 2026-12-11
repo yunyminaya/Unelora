@@ -82,12 +82,16 @@ class CompanionFlowTest {
         waitForNode(composer)
         compose.onNode(composer).performTextInput("PREGUNTA ¿publico la versión?")
         compose.onNodeWithContentDescriptionText("Enviar")
-        waitFor("¿Publico la versión?", timeoutMs = 60_000, partOf = true)
-        waitFor("Publicar")
+        // The protocol test ran against the same bot first, so the chat already holds an answered copy of this
+        // question ("Respondiste: Publicar"). Only the new, open card shows the bare option.
+        waitFor("Publicar", timeoutMs = 60_000)
+        waitFor("¿Publico la versión?", partOf = true)
         shot("4-pregunta-del-bot")
 
         compose.onAllNodesWithText("Publicar").onFirst().performClick()
-        waitFor("Respondiste: Publicar", timeoutMs = 60_000, partOf = true)
+        waitUntilShown("the open card to turn into \"Respondiste: Publicar\"", 60_000) {
+            compose.onAllNodesWithText("Publicar").fetchSemanticsNodes().isEmpty() && count("Respondiste: Publicar") > 0
+        }
         shot("5-respondida")
 
         if (compose.onAllNodesWithText("Más").fetchSemanticsNodes().isEmpty()) {
@@ -115,6 +119,8 @@ class CompanionFlowTest {
         waitForNode(field)
         compose.onNode(field).performTextReplacement(text)
     }
+
+    private fun count(text: String) = compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().size
 
     /** [partOf] matches text inside a longer line, like the bot row "Pesto · Main". */
     private fun waitFor(text: String, timeoutMs: Long = 10_000, partOf: Boolean = false) =
