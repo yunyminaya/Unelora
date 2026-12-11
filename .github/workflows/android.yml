@@ -1,0 +1,56 @@
+# Builds and tests the Android phone, tablet and Wear OS apps under android/. The GitHub-hosted Ubuntu image already
+# carries JDK 17 and the Android SDK, so the job needs no setup action. The core tests read the iOS fixtures, which
+# were captured from a real server, so a fixture change runs this too.
+name: Android
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "android/**"
+      - "ios/Tests/CompanionCoreTests/Fixtures/**"
+      - ".github/workflows/android.yml"
+  push:
+    branches: [main]
+    paths:
+      - "android/**"
+      - "ios/Tests/CompanionCoreTests/Fixtures/**"
+      - ".github/workflows/android.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Android build and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build and test
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          ./gradlew --no-daemon :core:test :app:assembleDebug :wear:assembleDebug
+      - name: Keep the debug builds
+        if: success()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: unelora-android-debug
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            android/wear/build/outputs/apk/debug/*.apk
+          retention-days: 14
+      - name: Keep the test report
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: unelora-android-test-report
+          path: android/core/build/reports/tests/
+          retention-days: 7

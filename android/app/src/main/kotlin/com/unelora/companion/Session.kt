@@ -1,0 +1,232 @@
+package com.unelora.companion
+
+import android.content.Context
+import android.os.Build
+import com.unelora.companion.core.ApiException
+import com.unelora.companion.core.ChatRef
+import com.unelora.companion.core.CompanionClient
+import com.unelora.companion.core.CompanionState
+import com.unelora.companion.core.Connection
+import com.unelora.companion.core.Frame
+import com.unelora.companion.core.OptionCard
+import com.unelora.companion.core.PairingInvite
+import com.unelora.companion.core.RoutePolicy
+import com.unelora.companion.core.WatchCommand
+import com.unelora.companion.core.WatchCommandRunner
+import com.unelora.companion.core.WatchResult
+import com.unelora.companion.core.WatchSnapshot
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlin.math.min
+
+data class SessionUi(
+    val connection: Connection? = null,
+    val state: CompanionState = CompanionState(),
+    val live: Boolean = false,
+    val problem: String? = null,
+    val pairing: Boolean = false,
+) {
+    val paired: Boolean get() = connection != null
+}
+
+/** One paired computer: its token, its live state and every action the screens and the watch can take. */
+class Session(
+    private val context: Context,
+    private val scope: CoroutineScope,
+    private val vault: Vault,
+    val watchBridge: WatchBridge,
+) {
+    private val _ui = MutableStateFlow(SessionUi(connection = vault.connection()))
+    val ui: StateFlow<SessionUi> = _ui.asStateFlow()
+
+    private var client: CompanionClient? = null
+    private var routeIndex = 0
+    private var streamJob: Job? = null
+
+    init {
+        client = buildClient()
+        publishToWatch()
+    }
+
+    fun start() {
+        if (client == null || streamJob?.isActive == true) return
+        streamJob = scope.launch { stream() }
+    }
+
+    fun stop() {
+        streamJob?.cancel()
+        streamJob = null
+        _ui.update { it.copy(live = false) }
+    }
+
+    fun clearProblem() = _ui.update { it.copy(problem = null) }
+
+    suspend fun pair(invite: PairingInvite): Boolean {
+        _ui.update { it.copy(pairing = true, problem = null) }
+        return try {
+            val outcome = CompanionClient.pair(invite, deviceName())
+            vault.save(outcome.connection, outcome.token)
+            _ui.value = SessionUi(connection = outcome.connection)
+            routeIndex = 0
+            client = buildClient()
+            start()
+            true
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            _ui.update { it.copy(pairing = false, problem = error.message ?: "No se pudo emparejar.") }
+            false
+        }
+    }
+
+    fun forget() {
+        val previous = client
+        stop()
+        client = null
+        vault.clear()
+        _ui.value = SessionUi()
+        scope.launch { runCatching { previous?.logout() } }
+    }
+
+    fun send(chat: ChatRef, text: String) = act {
+        when (chat) {
+            is ChatRef.BotChat -> it.sendToBot(chat.bot.id, text, chat.threadId)
+            is ChatRef.RoomChat -> it.sendToRoom(chat.room.id, text)
+        }
+    }
+
+    fun answer(threadId: String, card: OptionCard, choice: String) = act { client ->
+        if (client.answer(threadId, card, choice) == "unavailable") {
+            _ui.update { it.copy(problem = "Esa pregunta ya no está abierta.") }
+        }
+    }
+
+    fun markRead(chat: ChatRef) = act {
+        when (chat) {
+            is ChatRef.BotChat -> if (chat.bot.unread) it.markRead(chat.bot.id, chat.threadId)
+            is ChatRef.RoomChat -> if (chat.room.unread) it.markRoomRead(chat.room.id)
+        }
+    }
+
+    fun loadOlder(threadId: String) = act { client ->
+        val oldest = _ui.value.state.messages(threadId).firstOrNull()?.id ?: return@act
+        val page = client.messages(threadId, before = oldest)
+        _ui.update { it.copy(state = it.state.withPage(threadId, page, older = true)) }
+    }
+
+    suspend fun runWatchCommand(command: WatchCommand): WatchResult {
+        val client = client ?: return WatchResult(command.id, WatchResult.FAILED)
+        var state = _ui.value.state
+        if (!state.hydrated || streamJob?.isActive != true) {
+            state = runCatching { refreshFrom(client) }.getOrElse { return WatchResult(command.id, WatchResult.FAILED) }
+        }
+        if (command.kind == WatchCommand.REFRESH) return WatchResult(command.id, WatchResult.DONE)
+        return WatchCommandRunner(client).run(command, state)
+    }
+
+    private fun act(block: suspend (CompanionClient) -> Unit) {
+        val client = client ?: return
+        scope.launch {
+            try {
+                block(client)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: ApiException) {
+                if (error.isUnauthorized) signedOut() else _ui.update { it.copy(problem = error.message) }
+            } catch (error: Exception) {
+                _ui.update { it.copy(problem = "No llegó a la computadora. Revisa la conexión e inténtalo otra vez.") }
+            }
+        }
+    }
+
+    private suspend fun refreshFrom(client: CompanionClient): CompanionState {
+        val (fleet, extra) = client.hydrate()
+        _ui.update { it.copy(state = it.state.hydrated(fleet, extra)) }
+        return _ui.value.state
+    }
+
+    /**
+     * Holds the event stream open, resuming from the last cursor. A resume that delivers nothing after its hello,
+     * twice in a row, starts over without a cursor, as the iOS app does.
+     */
+    private suspend fun stream() {
+        var attempt = 0
+        var emptyResumes = 0
+        while (currentCoroutineContext().isActive) {
+            val client = client ?: return
+            var delivered = false
+            try {
+                if (!_ui.value.state.hydrated) refreshFrom(client)
+                val cursor = if (emptyResumes >= 2) null else _ui.value.state.cursor
+                client.events(cursor).collect { frame ->
+                    val hello = frame.frame as? Frame.Hello
+                    _ui.update { it.copy(state = it.state.apply(frame), live = true, problem = null) }
+                    if (hello != null) {
+                        attempt = 0
+                        if (!hello.resumed) refreshFrom(client)
+                    } else {
+                        delivered = true
+                    }
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: ApiException) {
+                if (error.isUnauthorized) return signedOut()
+            } catch (_: Exception) {
+                rotateRoute()
+            }
+            emptyResumes = if (delivered) 0 else emptyResumes + 1
+            _ui.update { it.copy(live = false) }
+            delay(min(30_000L, 1_000L shl min(attempt++, 5)))
+        }
+    }
+
+    private fun signedOut() {
+        stop()
+        client = null
+        vault.clear()
+        _ui.value = SessionUi(problem = "La computadora cerró esta sesión. Empareja el teléfono otra vez.")
+    }
+
+    private fun rotateRoute() {
+        val routes = _ui.value.connection?.routes.orEmpty()
+        if (routes.size > 1) {
+            routeIndex = (routeIndex + 1) % routes.size
+            client = buildClient()
+        }
+    }
+
+    private fun buildClient(): CompanionClient? {
+        val connection = _ui.value.connection ?: return null
+        val token = vault.token() ?: return null
+        val routes = connection.routes.filter(RoutePolicy::allows)
+        if (routes.isEmpty()) return null
+        return CompanionClient(routes[routeIndex % routes.size], token)
+    }
+
+    @OptIn(FlowPreview::class)
+    private fun publishToWatch() {
+        scope.launch {
+            ui.map { WatchSnapshot.of(it.state.takeIf { state -> state.hydrated }, it.paired) }
+                .distinctUntilChanged()
+                .debounce(400)
+                .collect { watchBridge.publish(it) }
+        }
+    }
+
+    private fun deviceName(): String =
+        listOf(Build.MANUFACTURER.replaceFirstChar { it.uppercase() }, Build.MODEL).distinct().joinToString(" ").take(60)
+}

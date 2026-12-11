@@ -23,8 +23,9 @@ object RoutePolicy {
         }
     }
 
-    fun refusalReason(url: String): String? = if (allows(url)) null else
-        "Esta app solo se conecta por HTTPS o por Tailscale (una dirección .ts.net), para que tu clave nunca viaje sin cifrar."
+    const val REFUSAL = "Esta app solo se conecta por HTTPS o por Tailscale (una dirección .ts.net), para que tu clave nunca viaje sin cifrar."
+
+    fun refusalReason(url: String): String? = if (allows(url)) null else REFUSAL
 }
 
 @Serializable
