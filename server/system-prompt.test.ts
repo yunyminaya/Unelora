@@ -554,8 +554,8 @@ describe("longCommandsPrompt", () => {
     }
     for (const kind of ["vm-private", "vm-shared"] as const) {
       expect(longCommandsPrompt(kind)).toContain("vm_exec takes `timeout_seconds` instead (default 60, at most 300)");
-      expect(longCommandsPrompt(kind)).toContain("pass `background: true`: it answers at once with a process_id; follow it with vm_exec_status");
-      expect(longCommandsPrompt(kind)).toContain("pass `as_root: true`: root inside the VM only");
+      expect(longCommandsPrompt(kind)).toContain("pass `background: true` and follow the process_id with vm_exec_status");
+      expect(longCommandsPrompt(kind)).toContain("pass `as_root: true` (root in the VM only)");
     }
   });
 
@@ -574,7 +574,7 @@ describe("longCommandsPrompt", () => {
 
   it("sends a long Local VM job to vm_exec's background mode, not a hand-made detached job", () => {
     for (const kind of ["vm-private", "vm-shared"] as const) {
-      expect(longCommandsPrompt(kind)).toContain("`stop: true` to stop it) and trust only the exit code it reports");
+      expect(longCommandsPrompt(kind)).toContain("`stop: true` stops); trust only its exit code");
       expect(longCommandsPrompt(kind)).not.toContain("nohup");
     }
   });
