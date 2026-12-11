@@ -6,8 +6,8 @@ import { desktopCapabilitiesNow } from "./desktop";
 import { fishSpeech, type SpeechBridge } from "./fish-speech";
 
 /** Quiet after speech that ends the person's turn in a call, through the Mac's helper or Fish Audio alike: long enough
- * for a short thinking pause mid-sentence. */
-export const CALL_ENDPOINT_MS = 1_700;
+ * for a short thinking pause mid-sentence, short enough that the reply starts without a felt gap (it was 1.7 s). */
+export const CALL_ENDPOINT_MS = 900;
 
 const deepseekSpeech: SpeechBridge = {
   ...fishSpeech,

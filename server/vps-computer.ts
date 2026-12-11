@@ -21,14 +21,14 @@ import {
 } from "./container-computer.ts";
 import { desktopCapArgs, dockerSecurityIsHardened, type DockerHardeningConfig } from "./container-isolation.ts";
 import { applyResourcesBeforeStart, DEFAULT_DESKTOP_RESOURCES, PIDS_LIMIT, raisePidsLimit, resourceArgs, type DesktopResources } from "./container-limits.ts";
-import { DATA_DIR, isValidSshAlias, vpsResources, vpsSshAlias, type AppConfig } from "./config.ts";
+import { DATA_DIR, isValidSshAlias, vpsSshAlias, type AppConfig } from "./config.ts";
 import { augmentedPath } from "./env-path.ts";
 import { COMMAND_TIMEOUT_KILL_GRACE_MS, defaultRunner, VpsHostUnreachableError, type VpsCommandRunner } from "./vps-command.ts";
 export { defaultRunner, VpsHostUnreachableError, type VpsCommandOptions, type VpsCommandRunner } from "./vps-command.ts";
 import { prepareVpsSsh } from "./vps-ssh.ts";
 import { loadEnvironmentId } from "./environment.ts";
 import { SPAWNED_PROXIES } from "./proxy-paths.ts";
-import { dockerCliMissing, dockerCliMissingProblem } from "./vps-hints.ts";
+import { dockerCliMissing, dockerCliMissingProblem } from "./vps-hints.ts"; import { fittedVpsResources } from "./vps-desktop-memory.ts";
 
 export const VPS_IMAGE = CUA_IMAGE;
 export const VPS_MANAGED_LABEL = "com.unelora.vps";
@@ -966,7 +966,7 @@ export async function vpsComputerAction(
       if (action !== "provision" || before.container !== "running") stopDesktopTunnel(botId);
       const run = (args: string[], timeoutMs = 2 * 60_000) => runner(vpsDockerArgs(alias, args), { timeoutMs });
 
-      const containerRef = before.container_id ?? before.container_name;
+      const containerRef = before.container_id ?? before.container_name, resources = fittedVpsResources(cfg, run);
       if (action === "provision") {
         if (before.container === "missing") {
           let imageRef = before.image ? before.image_id : null;
@@ -975,11 +975,11 @@ export async function vpsComputerAction(
             imageRef = (await computeVpsComputerStatus(cfg, botId, runner)).image_id;
           }
           if (!imageRef) throw Object.assign(new Error("The prepared VPS image could not be identified"), { status: 409 });
-          await run(vpsContainerRunArgs(before.container_name, imageRef, undefined, vpsResources(cfg)));
+          await run(vpsContainerRunArgs(before.container_name, imageRef, undefined, await resources()));
         } else {
           assertUsableContainer(before);
           if (before.container === "stopped") {
-            await applyResourcesBeforeStart(containerRef, vpsResources(cfg), run);
+            await applyResourcesBeforeStart(containerRef, await resources(), run);
             await run(["start", containerRef]);
           }
         }
@@ -987,7 +987,7 @@ export async function vpsComputerAction(
         if (before.container === "missing") throw Object.assign(new Error("No VPS container exists for this bot"), { status: 409 });
         if (before.container === "running") throw Object.assign(new Error("The VPS container is already running"), { status: 409 });
         assertUsableContainer(before);
-        await applyResourcesBeforeStart(containerRef, vpsResources(cfg), run);
+        await applyResourcesBeforeStart(containerRef, await resources(), run);
         await run(["start", containerRef]);
       } else {
         // Skips the usability check (stop and remove shut down a broken or outdated container); ownership labels are the only gate.
