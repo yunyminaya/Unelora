@@ -650,7 +650,7 @@ it("R9 a one-on-one goal step hands work to a teammate from its own root, and th
 
 it("R9 does not rerun a one-on-one goal step after a restart: its goal run pauses, and Resume picks it up on its card", () => scenario(async (f) => {
   const clive = (await f.bots()).find((bot: any) => bot.id === f.clive.id);
-  f.script(f.clive.id, { key: "C-STEP", match: ["R9R-GOAL"], readyFile: f.ready("step"), gateFile: f.gate("step"), reply: "never" });
+  f.script(f.clive.id, { key: "C-STEP", match: ["R9R-GOAL", "This is turn 1 of"], readyFile: f.ready("step"), gateFile: f.gate("step"), reply: "never" });
   expect((await sendGoal(f, clive, "R9R-GOAL: publish the export page.")).status).toBe(202);
   await expect.poll(() => existsSync(f.ready("step")), { timeout: 30_000 }).toBe(true);
   const card = (await f.messages(clive.threadId)).find((message: any) => message.kind === "goal.run");
