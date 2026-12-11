@@ -20,6 +20,10 @@ class WatchBridge(context: Context) {
         runCatching { data.putDataItem(request).await() }
     }
 
+    suspend fun speak(nodeId: String, spoken: com.unelora.companion.core.WatchSpoken) {
+        runCatching { messages.sendMessage(nodeId, WatchWire.SPOKEN_PATH, WatchWire.encode(spoken)).await() }
+    }
+
     suspend fun reply(nodeId: String, result: WatchResult) {
         runCatching { messages.sendMessage(nodeId, WatchWire.RESULT_PATH, WatchWire.encode(result)).await() }
     }

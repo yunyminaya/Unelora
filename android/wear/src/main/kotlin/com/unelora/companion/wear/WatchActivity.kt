@@ -93,7 +93,7 @@ private fun WatchHome(link: WatchLink) {
         val command = if (to.agentId == null) {
             WatchCommand(UUID.randomUUID().toString(), WatchCommand.SEND_ALL, text = text)
         } else {
-            WatchCommand(UUID.randomUUID().toString(), WatchCommand.SEND, text = text, agentId = to.agentId)
+            WatchCommand(UUID.randomUUID().toString(), WatchCommand.SEND, text = text, agentId = to.agentId, speak = true)
         }
         scope.launch { link.send(command) }
     }

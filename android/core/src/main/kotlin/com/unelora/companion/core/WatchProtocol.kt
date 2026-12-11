@@ -39,6 +39,8 @@ data class WatchCommand(
     val requestId: String? = null,
     val threadId: String? = null,
     val choice: String? = null,
+    /** A SEND whose settled reply the phone sends back for the watch to read aloud. */
+    val speak: Boolean? = null,
 ) {
     companion object {
         const val SEND = "send"
@@ -47,6 +49,10 @@ data class WatchCommand(
         const val REFRESH = "refresh"
     }
 }
+
+/** A bot's settled reply, already made speakable, sent to the watch after a SEND with `speak`. */
+@Serializable
+data class WatchSpoken(val id: String, val agent: String, val text: String)
 
 @Serializable
 data class WatchResult(val id: String, val outcome: String, val reached: Int = 0, val of: Int = 0) {
@@ -61,6 +67,7 @@ object WatchWire {
     const val SNAPSHOT_PATH = "/unelora/snapshot"
     const val COMMAND_PATH = "/unelora/command"
     const val RESULT_PATH = "/unelora/result"
+    const val SPOKEN_PATH = "/unelora/spoken"
     const val TEXT_LIMIT = 4_000
 
     fun encode(snapshot: WatchSnapshot): ByteArray = WireJson.encodeToString(snapshot).encodeToByteArray()
@@ -69,6 +76,8 @@ object WatchWire {
 
     fun snapshot(bytes: ByteArray): WatchSnapshot? = runCatching { WireJson.decodeFromString<WatchSnapshot>(bytes.decodeToString()) }.getOrNull()
     fun command(bytes: ByteArray): WatchCommand? = runCatching { WireJson.decodeFromString<WatchCommand>(bytes.decodeToString()) }.getOrNull()
+    fun encode(spoken: WatchSpoken): ByteArray = WireJson.encodeToString(spoken).encodeToByteArray()
+    fun spoken(bytes: ByteArray): WatchSpoken? = runCatching { WireJson.decodeFromString<WatchSpoken>(bytes.decodeToString()) }.getOrNull()
     fun result(bytes: ByteArray): WatchResult? = runCatching { WireJson.decodeFromString<WatchResult>(bytes.decodeToString()) }.getOrNull()
 }
 
