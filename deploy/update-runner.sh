@@ -7,6 +7,11 @@
 #   sudo ./update-runner.sh --install     adds the button to this install, or refreshes it (run it again after git pull)
 #   sudo ./update-runner.sh --remove      takes it away again (your data and update.sh stay)
 #
+# Automatic updates: --install also switches on a daily timer (unelora-update-daily.timer) that runs the same steps as
+# the button, at a random time of the night, so every install takes each new stable release by itself. The same limits
+# hold: only the stable version and never an older one, a checked copy of the data first, the old version back when the
+# new one is not healthy, and never the same failed image twice. The owner's policy "updates": "hold" stops it.
+#
 # SECURITY: anything that runs as the server's user can leave the request, a bot included where the bots' sandbox is
 # off, so the requester is treated as hostile. The request is a file that exists, and nothing else: this script never
 # reads it, follows it or passes on anything from it. What any request can cause, at most once per stable image:
@@ -62,6 +67,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --install) MODE=install ;;
     --remove) MODE=remove ;;
+    --scheduled) MODE=scheduled ;;
     --dir) [ $# -ge 2 ] || fail "--dir needs a folder."; DIR=$2; shift ;;
     --user) [ $# -ge 2 ] || fail "--user needs UID:GID."; USER_IDS=$2; shift ;;
     --no-restart) RESTART=no ;;
@@ -169,7 +175,7 @@ folder_problem() {
     name=$(stat_of %U %Su "$DIR")
     case " $(id -nG "$name" 2>/dev/null) " in
       *" docker "*) ;;
-      *) [ "$TRUST_OWNER" = yes ] || { [ "$MODE" = run ] && [ "$(state_value trust dir)" = "$DIR" ]; } || { echo "owner $DIR $(folder_line "$DIR")"; return 0; } ;;
+      *) [ "$TRUST_OWNER" = yes ] || { { [ "$MODE" = run ] || [ "$MODE" = scheduled ]; } && [ "$(state_value trust dir)" = "$DIR" ]; } || { echo "owner $DIR $(folder_line "$DIR")"; return 0; } ;;
     esac
   fi
   if open_to_others "$DIR"; then echo "writable $DIR $(folder_line "$DIR")"; return 0; fi
@@ -202,10 +208,12 @@ run_requested() {
   [ -d "$STATUS" ] || exit 0
   layout=$(status_value runner layout)
   if [ -n "$layout" ]; then write_runner "$layout"; fi
-  [ -e "$REQUESTS/request" ] || [ -L "$REQUESTS/request" ] || exit 0
+  # The daily timer asks as the button does, always for a fresh answer; a run with neither has nothing to do.
+  if [ "$MODE" != scheduled ]; then [ -e "$REQUESTS/request" ] || [ -L "$REQUESTS/request" ] || exit 0; fi
   # The server's files, in the server's folder: removed (a link itself, never what it names), never read. `fresh` says the
   # server's own check knows of a newer stable version than the last answer: then that answer is checked, not reused.
   fresh=no
+  [ "$MODE" != scheduled ] || fresh=yes
   if [ -e "$REQUESTS/fresh" ] || [ -L "$REQUESTS/fresh" ]; then fresh=yes; fi
   rm -rf -- "$REQUESTS/request" "$REQUESTS/fresh"
   run=$(($(number "$(status_value last run)") + 1))
@@ -365,8 +373,31 @@ Environment=HOME=/root OMB_INSTALL_DIR=$DIR$extra
 ExecStart=$SBIN_DIR/$RUNNER
 TimeoutStartSec=4h
 UNIT
+  place "$SYSTEMD_DIR/$UNIT-daily.service" 644 <<UNIT
+[Unit]
+Description=Unelora's daily automatic update for $DIR
+
+[Service]
+Type=oneshot
+Environment=HOME=/root OMB_INSTALL_DIR=$DIR$extra
+ExecStart=$SBIN_DIR/$RUNNER --scheduled
+TimeoutStartSec=4h
+UNIT
+  place "$SYSTEMD_DIR/$UNIT-daily.timer" 644 <<UNIT
+[Unit]
+Description=Updates Unelora each night to the newest stable release
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+RandomizedDelaySec=3h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
   systemctl daemon-reload >/dev/null 2>&1 || true
   systemctl enable --now "$UNIT.path" >/dev/null 2>&1 || fail "systemd did not switch on $UNIT.path. See: systemctl status $UNIT.path"
+  systemctl enable --now "$UNIT-daily.timer" >/dev/null 2>&1 || say "systemd did not switch on automatic updates ($UNIT-daily.timer); the button still works."
   [ "$layout" = installer ] || write_override
   [ -f "$STATUS/last" ] || write_status last run=0 state=done result=updated at=0 ran=0
   rm -f "$BLOCKED" "$IDLE" "$TRUST"
@@ -376,7 +407,7 @@ UNIT
     say "Restarting the server so it sees the button's folders..."
     (cd "$DIR" && docker compose up -d --no-build) >/dev/null || fail "docker compose up -d did not finish. Run it in $DIR."
   fi
-  say "The app can update this server now: Settings, Updates, Update server. After a git pull, run this again so it uses the new update.sh. To take the button away: sudo $0 --remove"
+  say "This server updates itself each night to the newest stable release, and the app can update it now: Settings, Updates, Update server. After a git pull, run this again so it uses the new update.sh. To take the button away: sudo $0 --remove"
 }
 
 remove_button() {
@@ -385,8 +416,8 @@ remove_button() {
   if [ -n "$other" ] && [ "$other" != "$DIR" ]; then
     fail "This server's button updates $other, not $DIR, so nothing was removed. To remove it: sudo $0 --remove --dir $other"
   fi
-  if command -v systemctl >/dev/null 2>&1; then systemctl disable --now "$UNIT.path" >/dev/null 2>&1 || true; fi
-  rm -f "$SYSTEMD_DIR/$UNIT.path" "$SYSTEMD_DIR/$UNIT.service" "$SBIN_DIR/$RUNNER"
+  if command -v systemctl >/dev/null 2>&1; then systemctl disable --now "$UNIT.path" "$UNIT-daily.timer" >/dev/null 2>&1 || true; fi
+  rm -f "$SYSTEMD_DIR/$UNIT.path" "$SYSTEMD_DIR/$UNIT.service" "$SYSTEMD_DIR/$UNIT-daily.service" "$SYSTEMD_DIR/$UNIT-daily.timer" "$SBIN_DIR/$RUNNER"
   if command -v systemctl >/dev/null 2>&1; then systemctl daemon-reload >/dev/null 2>&1 || true; fi
   for file in "$DIR/compose.override.yaml" "$DIR/docker-compose.override.yml"; do
     if [ -f "$file" ] && [ ! -L "$file" ] && grep -qF "$OVERRIDE_MARK" "$file"; then rm -f "$file"; fi
