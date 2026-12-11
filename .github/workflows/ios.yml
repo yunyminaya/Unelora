@@ -1,0 +1,43 @@
+# Builds the iPhone app, its Apple Watch app and the companion core on a GitHub Mac, without signing, and runs the core's
+# tests. A compile gate for changes under ios/: nothing is signed, uploaded or published.
+name: iOS and watch build
+
+on:
+  pull_request:
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: iPhone + watch build, core tests
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode
+        run: xcodebuild -version
+      - name: Core tests (swift test)
+        working-directory: ios
+        run: swift test
+      - name: Generate the Xcode project
+        working-directory: ios
+        run: brew install xcodegen && xcodegen generate
+      - name: Build the iPhone app with its watch app (simulator, unsigned)
+        working-directory: ios
+        run: |
+          xcodebuild -project UneloraCompanion.xcodeproj -scheme UneloraCompanion \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+      - name: Build the watch app alone (simulator, unsigned)
+        working-directory: ios
+        run: |
+          xcodebuild -project UneloraCompanion.xcodeproj -target UneloraWatch \
+            -sdk watchsimulator CODE_SIGNING_ALLOWED=NO build
