@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,6 +55,9 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
     val streaming = ui.state.streaming[chat.threadId]
     val canLoadOlder = ui.state.hasMore[chat.threadId] == true
     val list = rememberLazyListState()
+    val liveCalls = (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.unelora.companion.UneloraApp).liveCalls
+    val call by liveCalls.ui.collectAsState()
+    val remote = liveCalls.remoteCall(ui.state.liveCall, chat.threadId)
     var draft by rememberSaveable(chat.threadId) { mutableStateOf("") }
 
     LaunchedEffect(chat.threadId) { session.markRead(chat) }
@@ -81,7 +85,9 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
                 }
             },
+            actions = { if (chat is ChatRef.BotChat) LiveCallButton(liveCalls, call, chat, remote) },
         )
+        LiveCallBar(liveCalls, call, chat.threadId, remote)
         LazyColumn(
             state = list,
             reverseLayout = true,

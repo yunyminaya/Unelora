@@ -53,6 +53,16 @@ class Session(
     val ui: StateFlow<SessionUi> = _ui.asStateFlow()
 
     private var client: CompanionClient? = null
+
+    /** Live calls hang up before this phone leaves its computer, and at once when the computer refuses it. */
+    interface LiveHooks {
+        fun leavingComputer()
+        fun signedOut()
+    }
+    var liveHooks: LiveHooks? = null
+
+    /** The client for the computer this phone talks to now, for the Live call controller. */
+    fun liveClient(): CompanionClient? = client
     private var routeIndex = 0
     private var streamJob: Job? = null
 
@@ -78,6 +88,7 @@ class Session(
         _ui.update { it.copy(pairing = true, problem = null) }
         return try {
             val outcome = CompanionClient.pair(invite, deviceName(), Network.http)
+            liveHooks?.leavingComputer()
             vault.save(outcome.connection, outcome.token)
             _ui.value = SessionUi(connection = outcome.connection)
             routeIndex = 0
@@ -93,6 +104,7 @@ class Session(
     }
 
     fun forget() {
+        liveHooks?.leavingComputer()
         val previous = client
         stop()
         client = null
@@ -154,7 +166,10 @@ class Session(
 
     private suspend fun refreshFrom(client: CompanionClient): CompanionState {
         val (fleet, extra) = client.hydrate()
-        _ui.update { it.copy(state = it.state.hydrated(fleet, extra)) }
+        // A phone that connects mid-call asks once; the stream carries the changes. An older computer has no
+        // Live calls and answers 404, which is the same as no call.
+        val line = runCatching { client.liveCall() }.getOrNull()?.takeIf { it.isRunning }
+        _ui.update { it.copy(state = it.state.hydrated(fleet, extra).copy(liveCall = line)) }
         return _ui.value.state
     }
 
@@ -195,6 +210,7 @@ class Session(
     }
 
     private fun signedOut() {
+        liveHooks?.signedOut()
         stop()
         client = null
         vault.clear()
