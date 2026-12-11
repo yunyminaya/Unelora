@@ -591,7 +591,7 @@ const MessagesList = memo(function MessagesList({
 }) {
   const { botId, threadId, botName, botColor, bots, hasMore, focus, showToolCalls, locale, dispatch, canReact, simple = false } = useChatRows(), busy = use(ChatBusyContext);
   const messages = useLiveTranscriptLayout(threadId, saved, transcript), forked = useForkedMessages("bot", botId, threadId);
-  // A finished turn keeps the bot's progress lines and folds only its tool steps under "Worked for", in both modes.
+  // A finished turn folds the bot's progress lines and tool steps under "Worked for", in both modes; with steps hidden the chip holds only the lines.
   const items = useMemo(() => groupTranscript(messages), [messages, locale]), earlier = useMemo(() => earlierAnswers(messages), [messages]);
   const drawnFrom = useMemo(() => drawFrom ? Math.max(0, items.findIndex((item) => item.kind === "message" ? item.message.id === drawFrom : item.messages.some((row) => row.id === drawFrom))) : 0, [items, drawFrom]);
   const newestMessageId = messages.at(-1)?.id, rowKeys = useMemo(() => transcriptRowKeys(messages), [messages]);
@@ -604,7 +604,7 @@ const MessagesList = memo(function MessagesList({
   let dividerPlaced = false;
   const layout = useMemo(() => simple ? simpleRowLayout(items, { botId, showToolCalls, unreadIds }) : null, [simple, items, unreadIds, showToolCalls, botId]);
   const durations = useMemo(() => simple ? turnDurations(messages) : null, [messages, simple]);
-  const stepChip = useCallback((step: Message) => <div key={step.id} className="contents" data-mid={step.id}><ActivityChip message={step} place={place} /></div>, [place]);
+  const stepChip = useCallback((step: Message) => <div key={step.id} className="contents" data-mid={step.id}>{step.kind === "text" ? <Bubble message={step} editing={false} pinned={false} onStartEdit={onStartEdit} onCancelEdit={onCancelEdit} onSubmitEdit={onSubmitEdit} onReply={onReply} /> : <ActivityChip message={step} place={place} />}</div>, [place, onStartEdit, onCancelEdit, onSubmitEdit, onReply]);
   const dividerAbove = (rows: readonly Message[]) => {
     if (!unreadIds || dividerPlaced || !rows.some((row) => unreadIds.has(row.id))) return null;
     dividerPlaced = true;
@@ -620,14 +620,14 @@ const MessagesList = memo(function MessagesList({
         const divider = dividerAbove(item.kind === "message" ? [item.message] : item.messages);
         if (i < drawnFrom) return null;
         if (item.kind === "turn" || item.kind === "run") {
-          if (!showToolCalls) return divider && <div key={item.id} className="contents">{divider}</div>;
-          const forceOpen = item.messages.some((step) => step.id === focusedId);
+          const shown = showToolCalls ? item.messages : item.kind === "turn" ? item.messages.filter((step) => step.kind === "text") : []; if (!shown.length) return divider && <div key={item.id} className="contents">{divider}</div>;
+          const forceOpen = shown.some((step) => step.id === focusedId);
           return (
             <div key={item.id} className="contents">
               {newDay && <DaySeparator at={first.at} today={today} simple={simple} />}
               {divider}
               {item.kind === "turn"
-                ? <TurnNarrationRun label={item.label} title={t("chat.run.showSteps")} forceOpen={forceOpen} steps={item.messages} step={stepChip} />
+                ? <TurnNarrationRun label={item.label} title={t("chat.run.showSteps")} forceOpen={forceOpen} steps={shown} step={stepChip} />
                 : <ActivityRun messages={item.messages} forceOpen={forceOpen}>{item.messages.map(stepChip)}</ActivityRun>}
             </div>
           );
