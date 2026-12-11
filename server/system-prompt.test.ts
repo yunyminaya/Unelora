@@ -678,7 +678,14 @@ describe("how every bot replies", () => {
 
   it("at Full access still asks first when the person says to, all at once", () => {
     expect(JUST_DO_IT_PROMPT).toContain("do not stop to ask the person to confirm a step or choose between options");
+    expect(JUST_DO_IT_PROMPT).toContain("when you do not know how, see how others solved it (docs, public code) and build your own");
     expect(JUST_DO_IT_PROMPT).toContain("If they ask (here or in your instructions) that you check with them first, ask clarifying questions or not assume, do that instead: ask everything in one message and wait for their answers before starting.");
+  });
+
+  it("at Full access starts at once and works the request through to its result", () => {
+    expect(JUST_DO_IT_PROMPT).toContain("Start the work in this turn, with no plan or preamble first, and keep going until all of it is done and checked");
+    expect(JUST_DO_IT_PROMPT).toContain("when a way fails, try another yourself");
+    expect(JUST_DO_IT_PROMPT).toContain("End with what you did and the result, never an offer to do what you could have done.");
   });
 });
 
