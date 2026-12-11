@@ -548,7 +548,7 @@ describe("longCommandsPrompt", () => {
       const text = longCommandsPrompt(kind);
       expect(text).toContain("pass `timeout` in milliseconds, up to 86400000, which is 1440 minutes, unless a lower limit is set here");
       expect(text).toContain("Never wait inside a command for CI, a deploy or any other job to finish (no sleep loops or polls): check once");
-      expect(text).toContain("tell the person what you made, with links. Only on a turn the person started in their own chat, set check_back (a time) or wait_until (a condition) and end your turn");
+      expect(text).toContain("tell the person what you made, with links. On a turn the person started in their own chat, set check_back (a time) or wait_until (a condition) and end your turn.");
       expect(text).toContain("When the person writes while you work, answer them first.");
       expect(text).not.toContain("vm_exec");
     }
@@ -566,7 +566,8 @@ describe("longCommandsPrompt", () => {
       expect(text).not.toContain("nohup");
       expect(text).toContain("trust only the command's own fresh exit code and output");
       expect(text).toContain("cannot set a wait, so finish in this turn");
-      expect(text).toContain("work a bot handed you for the person's own request may set one wait_until (not a trigger), cannot cancel it");
+      expect(text).toContain("A scheduled routine's run, and work a bot handed you for the person's own request or routine, may also set a check_back or wait_until (not a trigger) and end its turn: at most 3 per run, each within 24 hours, and that follow-up may set only one more");
+      expect(text).toContain("it cannot cancel one, handed work sets one wait_until");
     }
   });
 
