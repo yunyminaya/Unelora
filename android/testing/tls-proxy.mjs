@@ -10,6 +10,8 @@ const target = new URL(upstream);
 
 https
   .createServer({ key: readFileSync(keyFile), cert: readFileSync(certFile) }, (req, res) => {
+    // Paths only: no headers or bodies, so no pairing code or token reaches the log.
+    console.log(`${new Date().toISOString()} ${req.method} ${req.url.split("?")[0]}`);
     const proxied = http.request(
       { host: target.hostname, port: target.port, method: req.method, path: req.url, headers: { ...req.headers, host: target.host } },
       (answer) => {
@@ -24,4 +26,5 @@ https
     req.pipe(proxied);
     res.on("close", () => proxied.destroy());
   })
+  .on("tlsClientError", (error) => console.log(`${new Date().toISOString()} TLS error: ${error.message}`))
   .listen(Number(listenPort), "0.0.0.0", () => console.log(`tls proxy on ${listenPort} -> ${target.origin}`));

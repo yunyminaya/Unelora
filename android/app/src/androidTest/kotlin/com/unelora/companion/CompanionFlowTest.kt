@@ -1,7 +1,11 @@
 package com.unelora.companion
 
 import android.util.Base64
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -103,13 +107,31 @@ class CompanionFlowTest {
         compose.onNode(field).performTextReplacement(text)
     }
 
-    private fun waitFor(text: String, timeoutMs: Long = 10_000) {
-        compose.waitUntil(timeoutMs) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    private fun waitFor(text: String, timeoutMs: Long = 10_000) =
+        waitUntilShown("\"$text\"", timeoutMs) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+
+    private fun waitForNode(matcher: SemanticsMatcher, timeoutMs: Long = 10_000) =
+        waitUntilShown(matcher.description, timeoutMs) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+
+    /** Waits like waitUntil, and when time runs out says what the screen showed instead, with a screenshot. */
+    private fun waitUntilShown(what: String, timeoutMs: Long, shown: () -> Boolean) {
+        try {
+            compose.waitUntil(timeoutMs, shown)
+        } catch (timeout: ComposeTimeoutException) {
+            runCatching { shot("fallo") }
+            throw AssertionError("Waited ${timeoutMs / 1000} s for $what; the screen showed: ${screenText()}", timeout)
+        }
     }
 
-    private fun waitForNode(matcher: SemanticsMatcher, timeoutMs: Long = 10_000) {
-        compose.waitUntil(timeoutMs) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
-    }
+    private fun screenText(): String = runCatching {
+        compose.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes().flatMap { root ->
+            generateSequence(listOf(root)) { level -> level.flatMap { it.children }.ifEmpty { null } }.flatten()
+                .flatMap { node ->
+                    node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
+                        listOfNotNull(node.config.getOrNull(SemanticsProperties.EditableText)?.text)
+                }
+        }.filter { it.isNotBlank() }.distinct().joinToString(" | ")
+    }.getOrElse { "(could not read it: ${it.message})" }
 
     private fun androidx.compose.ui.test.junit4.ComposeTestRule.onNodeWithContentDescriptionText(description: String) {
         onNode(SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription, listOf(description)))

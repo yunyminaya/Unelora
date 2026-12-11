@@ -70,7 +70,15 @@ jobs:
             -Pandroid.testInstrumentationRunnerArguments.serverUrl="https://10.0.2.2:$PROXY_PORT" \
             -Pandroid.testInstrumentationRunnerArguments.pairCode="$code" \
             -Pandroid.testInstrumentationRunnerArguments.serverCert="$CERT_B64" \
-            -Pandroid.testInstrumentationRunnerArguments.shots="${{ matrix.shots }}"
+            -Pandroid.testInstrumentationRunnerArguments.shots="${{ matrix.shots }}" || {
+            echo "--- why the test failed"
+            grep -h -A3 '<failure' app/build/outputs/androidTest-results/connected/debug/*.xml | head -20 || true
+            echo "--- requests the HTTPS proxy saw"
+            tail -40 "$RUNNER_TEMP/unelora-fixture/proxy.log" || true
+            echo "--- app log"
+            timeout 30 "$ANDROID_HOME/platform-tools/adb" logcat -d | grep -iE 'unelora|okhttp|ssl|certif|AndroidRuntime' | tail -60 || true
+            exit 1
+          }
           if grep -h -o 'skipped="[1-9][0-9]*"' app/build/outputs/androidTest-results/connected/debug/*.xml; then exit 1; fi
       - name: Collect screenshots and logs
         if: always()

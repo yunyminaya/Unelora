@@ -37,7 +37,7 @@ jobs:
       - name: Build and test
         run: |
           export JAVA_HOME="$JAVA_HOME_17_X64"
-          ./gradlew --no-daemon :core:test :app:assembleDebug :wear:assembleDebug
+          ./gradlew --no-daemon :core:test :app:assembleDebug :wear:assembleDebug :app:assembleDebugAndroidTest :wear:assembleDebugAndroidTest
       - name: Keep the debug builds
         if: success()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
