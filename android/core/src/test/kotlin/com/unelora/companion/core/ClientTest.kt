@@ -1,6 +1,7 @@
 package com.unelora.companion.core
 
 import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
@@ -64,6 +65,26 @@ class ClientTest {
         assertEquals(Frame.Hello("s:1", true), frames[0].frame)
         assertEquals(Frame.Config, frames[1].frame)
         assertEquals("/api/events?screens=off&since=s%3A0", server.takeRequest().path)
+    }
+
+    @Test fun stoppingTheEventStreamIsACancellationNotAFailure() = runBlocking {
+        // A hello, then keep-alive comments trickling in, so the stream is still open when the collector stops.
+        fun openStream() = MockResponse().setHeader("Content-Type", "text/event-stream")
+            .setBody("data: {\"kind\":\"hello\",\"cursor\":\"s:1\",\"resumed\":false}\n\n" + ":\n".repeat(5_000))
+            .throttleBody(2, 50, java.util.concurrent.TimeUnit.MILLISECONDS)
+        repeat(10) {
+            server.enqueue(openStream())
+            val first = kotlinx.coroutines.CompletableDeferred<Unit>()
+            val failure = kotlinx.coroutines.CompletableDeferred<Throwable?>()
+            val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default +
+                kotlinx.coroutines.CoroutineExceptionHandler { _, error -> failure.complete(error) })
+            val job = scope.launch { client().events(null).collect { first.complete(Unit) } }
+            kotlinx.coroutines.withTimeout(10_000) { first.await() }
+            job.cancel()
+            job.join()
+            failure.complete(null)
+            assertEquals(null, failure.await())
+        }
     }
 
     @Test fun pairingProbesThenRedeemsTheCredential() = runBlocking {

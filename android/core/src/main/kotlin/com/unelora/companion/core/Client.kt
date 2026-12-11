@@ -1,5 +1,6 @@
 package com.unelora.companion.core
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.ensureActive
@@ -132,18 +133,26 @@ class CompanionClient internal constructor(
         val request = request("GET", "/api/events", query = query).newBuilder().header("Accept", "text/event-stream").build()
         val call = streamingHttp(http).newCall(request)
         val cancelOnClose = launch { try { awaitCancellation() } finally { call.cancel() } }
-        withContext(Dispatchers.IO) {
-            call.execute().use { response ->
-                ensureOk(response)
-                val source = response.body?.source() ?: throw ApiException(response.code, "El evento llegó vacío.")
-                val parser = SseParser()
-                while (true) {
-                    ensureActive()
-                    val line = source.readUtf8Line() ?: break
-                    parser.feed(line)?.let { data -> Frames.decode(data)?.let { frame -> send(frame) } }
+        try {
+            withContext(Dispatchers.IO) {
+                call.execute().use { response ->
+                    ensureOk(response)
+                    val source = response.body?.source() ?: throw ApiException(response.code, "El evento llegó vacío.")
+                    val parser = SseParser()
+                    while (true) {
+                        ensureActive()
+                        val line = source.readUtf8Line() ?: break
+                        parser.feed(line)?.let { data -> Frames.decode(data)?.let { frame -> send(frame) } }
+                    }
                 }
             }
+        } catch (error: IOException) {
+            // Stopping the collector cancels the call, which ends the blocking read with an IOException or an early
+            // end of the stream: that is the stop, not a dropped connection.
+            if (call.isCanceled()) throw CancellationException("event stream stopped").apply { initCause(error) }
+            throw error
         }
+        if (call.isCanceled()) throw CancellationException("event stream stopped")
         cancelOnClose.cancel()
         close(IOException("La conexión con la computadora se cerró."))
     }

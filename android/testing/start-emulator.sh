@@ -13,7 +13,9 @@ log="${RUNNER_TEMP:-/tmp}/emulator.log"
 
 fail() {
   echo "::error::$1"
-  tail -80 "$log" 2> /dev/null || true
+  echo "--- emulator log"; tail -80 "$log" 2> /dev/null || true
+  echo "--- processes"; ps aux | grep -i '[q]emu\|[e]mulator' || true
+  echo "--- adb devices"; timeout 20 "$adb" devices || true
   exit 1
 }
 
@@ -25,8 +27,9 @@ echo "Creating the $device AVD"
 echo no | timeout 120 "$sdk/cmdline-tools/latest/bin/avdmanager" create avd --force -n test -k "$image" -d "$device" \
   || fail "could not create the AVD"
 echo "Starting the emulator"
-"$sdk/emulator/emulator" -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
-  -camera-back none -camera-front none -accel on > "$log" 2>&1 &
+"$sdk/emulator/emulator" -version | head -1 || true
+stdbuf -oL -eL "$sdk/emulator/emulator" -avd test -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
+  -gpu swiftshader_indirect -camera-back none -camera-front none -accel on > "$log" 2>&1 &
 emulator_pid=$!
 timeout 300 "$adb" wait-for-device || fail "the emulator never showed up to adb"
 for i in $(seq 1 180); do
