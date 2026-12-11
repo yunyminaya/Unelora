@@ -168,12 +168,16 @@ export async function runLiveMain(args: string[]): Promise<number> {
     const ctx: WorldContext = { sends: [], observations: {} };
     let checks: LiveCheckResult[] = [];
     let error: string | undefined;
+    let workSeconds: number | undefined;
     try {
       const scenario = toScenario(live, config);
       await world.boot(scenario);
+      // How long the bot took on the scenario's own steps (from the first send until its turns ended): no boot, no judge.
+      const started = Date.now();
       for (const step of scenario.steps) {
         await world.runStep(step, ctx);
       }
+      workSeconds = Math.round((Date.now() - started) / 1000);
       const snapshot = await world.snapshot(ctx);
       checks = evaluateLiveChecks(live, snapshot);
       if (live.judged !== undefined) {
@@ -190,11 +194,13 @@ export async function runLiveMain(args: string[]): Promise<number> {
       behavior: live.behavior,
       checks,
       score: error === undefined ? scenarioScore(checks) : 0,
+      ...(workSeconds === undefined ? {} : { workSeconds }),
       ...(error === undefined ? {} : { error }),
     };
     outcomes.push(outcome);
     console.log(
-      "  " + (outcome.error === undefined && checks.every((check) => check.pass) ? "PASS" : "FAIL") + " score " + outcome.score,
+      "  " + (outcome.error === undefined && checks.every((check) => check.pass) ? "PASS" : "FAIL") + " score " + outcome.score +
+        (outcome.workSeconds === undefined ? "" : " · work " + outcome.workSeconds + "s"),
     );
     if (error !== undefined) console.log("    run error: " + error);
     for (const check of checks) {
