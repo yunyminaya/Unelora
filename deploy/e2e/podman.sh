@@ -150,6 +150,9 @@ finding "idempotent: a second run kept the version and did not restart the serve
 
 step "a bot turn with the fake engine"
 in_server unelora new-bot Probe --json >"$OUT/new-bot.json" 2>"$OUT/new-bot.err" || { cat "$OUT/new-bot.json" "$OUT/new-bot.err"; fail "new-bot failed"; }
+# A new bot on a release from 0.1.19x on gets no model until the server has tested one, so the fake engine is named.
+probe=$(jq -r '.bot.id' "$OUT/new-bot.json") && [ -n "$probe" ] && [ "$probe" != null ] || { cat "$OUT/new-bot.json"; fail "new-bot gave no bot id"; }
+in_server unelora set-model --bot "$probe" --instance claude --model claude-sonnet-5 >"$OUT/set-model.txt" 2>&1 || { cat "$OUT/set-model.txt"; fail "set-model failed"; }
 in_server unelora run Probe "hello from the podman e2e" --json --timeout 2m >"$OUT/run.json" 2>"$OUT/run.err" || { cat "$OUT/run.json" "$OUT/run.err"; fail "the turn failed"; }
 contains "$OUT/run.json" "hello from fake claude" "the turn did not answer with the fake engine's reply"
 finding "turn: new-bot + run answered \"hello from fake claude\" through the server in the rootless container"
