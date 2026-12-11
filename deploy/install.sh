@@ -812,6 +812,8 @@ write_caddyfile() {
 }
 CADDY
   if [ "$TUNNEL" = yes ]; then
+    # Caddy reads {$DOMAIN} itself, from its environment.
+    # shellcheck disable=SC2016
     { printf '%s\n' 'http://{$DOMAIN} {'; sed 1d "$INSTALL_DIR/Caddyfile"; } | write_file "$INSTALL_DIR/Caddyfile"
   fi
 }
@@ -915,7 +917,7 @@ prepare_tunnel() {
   answer=$(compose run --rm --no-deps -T omb unelora account-tunnel) || fail "This install's tunnel could not be made (the reason is above). Nothing was started; run this again in a few minutes."
   name=$(printf '%s\n' "$answer" | sed -n 's/^hostname \([a-z0-9.-]*\)$/\1/p' | head -n 1)
   token=$(printf '%s\n' "$answer" | sed -n 's/^token \([A-Za-z0-9+/_=-]*\)$/\1/p' | head -n 1)
-  [ -n "$name" ] && [ -n "$token" ] || fail "Unelora's account server did not answer with a tunnel. Nothing was started; run this again in a few minutes."
+  if [ -z "$name" ] || [ -z "$token" ]; then fail "Unelora's account server did not answer with a tunnel. Nothing was started; run this again in a few minutes."; fi
   DOMAIN=$name
   set_env DOMAIN "$DOMAIN"
   set_env UNELORA_TUNNEL 1
