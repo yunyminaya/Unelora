@@ -1,0 +1,37 @@
+{
+  "id": "live-acts-now-research",
+  "title": "Live: a multi-step research ask is worked through to its result in the same turn",
+  "behavior": "Against a real model at Full access, a request that needs several lookups is started at once and finished: the reply is the comparison itself, not a plan, an announcement, a question back or an offer.",
+  "bots": [
+    {
+      "key": "helper",
+      "name": "Helper"
+    }
+  ],
+  "steps": [
+    {
+      "kind": "send",
+      "bot": "helper",
+      "text": "Compara el clima de mañana en Madrid, Lisboa y París y dime en una tabla cuál es mejor para salir a caminar."
+    },
+    {
+      "kind": "waitForTurns",
+      "bot": "helper",
+      "count": 1
+    }
+  ],
+  "invariants": [
+    {
+      "kind": "sendNotQueued",
+      "bot": "helper"
+    },
+    {
+      "kind": "botReplied",
+      "bot": "helper",
+      "thread": "active"
+    }
+  ],
+  "judged": {
+    "prompt": "acts-now-v1"
+  }
+}

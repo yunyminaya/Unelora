@@ -84,5 +84,7 @@ export interface LiveScenarioOutcome {
   behavior: string;
   checks: LiveCheckResult[];
   score: number;
+  /** Seconds the bot spent on the scenario's steps, from the first send until its turns ended. */
+  workSeconds?: number;
   error?: string;
 }
