@@ -1,6 +1,7 @@
 import type { AppConfig } from "./config.ts";
 import { desktopMemoryGb, type DesktopResources } from "./container-limits.ts";
 import { vpsResources } from "./vps-config.ts";
+import { noteVpsMemory } from "./desktop-capacity.ts";
 
 type Run = (args: string[], timeoutMs?: number) => Promise<{ stdout: string }>;
 
@@ -15,6 +16,7 @@ export function fittedVpsResources(cfg: AppConfig, run: Run): () => Promise<Desk
     try {
       hostBytes = Number((await run(["info", "--format", "{{.MemTotal}}"], 20_000)).stdout.trim());
     } catch {}
+    noteVpsMemory(cfg.vps?.sshAlias, hostBytes);
     return { ...set, memoryGb: desktopMemoryGb(undefined, hostBytes) };
   })());
 }

@@ -7,6 +7,7 @@ import type { AppConfig } from "./config.ts";
 import {
   DEFAULT_DESKTOP_RESOURCES,
   desktopMemoryGb,
+  localReservedBytes,
   MAX_DESKTOP_CPUS,
   MAX_DESKTOP_MEMORY_GB,
   MIN_DESKTOP_CPUS,
@@ -74,10 +75,10 @@ export function localVmPreservesInstalledApps(cfg: AppConfig): boolean {
   return cfg.localVm?.preserveInstalledApps === true;
 }
 
-/** Unset memory fits the machine the desktops run on (`desktopMemoryGb`). */
-export function localVmResources(cfg: AppConfig, hostMemoryBytes: number = totalmem()): DesktopResources {
+/** Unset memory fits what this machine has left for desktops (`desktopMemoryGb`), less the speech server when one runs. */
+export function localVmResources(cfg: AppConfig, hostMemoryBytes: number = totalmem(), reservedBytes: number = localReservedBytes()): DesktopResources {
   return {
-    memoryGb: desktopMemoryGb(cfg.localVm?.memoryGb, hostMemoryBytes),
+    memoryGb: desktopMemoryGb(cfg.localVm?.memoryGb, hostMemoryBytes, reservedBytes),
     cpus: cfg.localVm?.cpus ?? DEFAULT_DESKTOP_RESOURCES.cpus,
   };
 }
