@@ -888,8 +888,7 @@ export class Store {
     ) => {
       status: Exclude<GroupGoalRunCardData["status"], "working">;
       detail: string;
-      finishedAt: number;
-      pauseReason?: GroupGoalRunCardData["pauseReason"];
+      finishedAt: number; pauseReason?: GroupGoalRunCardData["pauseReason"];
     } | null,
     fallbackDetail = "Unelora restarted before this goal finished.",
     fallbackFinishedAt = Date.now(),
@@ -917,11 +916,8 @@ export class Store {
         goalRun: {
           ...hit.message.goalRun,
           status: resolution.status,
-          detail: resolution.detail,
-          detailCode: undefined,
-          detailParams: undefined,
-          finishedAt: resolution.finishedAt,
-          ...(resolution.status === "paused" ? { pauseReason: resolution.pauseReason ?? "infra", resumable: true } : {}),
+          detail: resolution.detail, detailCode: undefined, detailParams: undefined,
+          finishedAt: resolution.finishedAt, ...(resolution.status === "paused" ? { pauseReason: resolution.pauseReason ?? "infra", resumable: true } : {}),
         },
       });
       recovered += 1;
