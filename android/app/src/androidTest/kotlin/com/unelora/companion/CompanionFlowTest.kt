@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -64,29 +65,29 @@ class CompanionFlowTest {
         // An unencrypted LAN address is refused before anything is sent.
         type("Dirección (https:// o .ts.net)", "http://192.168.1.20:8799")
         type("Código", "123456")
-        compose.onNodeWithText("Emparejar").performClick()
+        tap("Emparejar")
         waitFor(RoutePolicy.REFUSAL)
         shot("2-direccion-rechazada")
-        compose.onNodeWithText("Entendido").performClick()
+        tap("Entendido")
 
         type("Dirección (https:// o .ts.net)", serverUrl!!)
         type("Código", pairCode!!)
-        compose.onNodeWithText("Emparejar").performClick()
-        waitFor("Pesto", timeoutMs = 30_000)
+        tap("Emparejar")
+        waitFor("Pesto", timeoutMs = 30_000, partOf = true)
         waitFor("Conectado", timeoutMs = 30_000)
         shot("3-lista-de-bots")
 
-        compose.onAllNodesWithText("Pesto").onFirst().performClick()
-        val composer = hasSetTextAction() and hasText("Escribe a Pesto")
+        compose.onAllNodesWithText("Pesto ·", substring = true).onFirst().performClick()
+        val composer = hasSetTextAction() and hasText("Escribe a Pesto", substring = true)
         waitForNode(composer)
         compose.onNode(composer).performTextInput("PREGUNTA ¿publico la versión?")
         compose.onNodeWithContentDescriptionText("Enviar")
-        waitFor("¿Publico la versión?", timeoutMs = 60_000)
+        waitFor("¿Publico la versión?", timeoutMs = 60_000, partOf = true)
         waitFor("Publicar")
         shot("4-pregunta-del-bot")
 
         compose.onAllNodesWithText("Publicar").onFirst().performClick()
-        waitFor("Respondiste: Publicar", timeoutMs = 60_000)
+        waitFor("Respondiste: Publicar", timeoutMs = 60_000, partOf = true)
         shot("5-respondida")
 
         if (compose.onAllNodesWithText("Más").fetchSemanticsNodes().isEmpty()) {
@@ -101,14 +102,23 @@ class CompanionFlowTest {
         waitFor("Conecta con tu computadora", timeoutMs = 15_000)
     }
 
+    /**
+     * The pair screen scrolls and shrinks for the keyboard, so a button can sit below the visible part after typing;
+     * a tap there lands on nothing. Scroll it into view first.
+     */
+    private fun tap(text: String) {
+        compose.onNodeWithText(text).performScrollTo().performClick()
+    }
+
     private fun type(label: String, text: String) {
         val field = hasSetTextAction() and hasText(label)
         waitForNode(field)
         compose.onNode(field).performTextReplacement(text)
     }
 
-    private fun waitFor(text: String, timeoutMs: Long = 10_000) =
-        waitUntilShown("\"$text\"", timeoutMs) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    /** [partOf] matches text inside a longer line, like the bot row "Pesto · Main". */
+    private fun waitFor(text: String, timeoutMs: Long = 10_000, partOf: Boolean = false) =
+        waitUntilShown("\"$text\"", timeoutMs) { compose.onAllNodesWithText(text, substring = partOf).fetchSemanticsNodes().isNotEmpty() }
 
     private fun waitForNode(matcher: SemanticsMatcher, timeoutMs: Long = 10_000) =
         waitUntilShown(matcher.description, timeoutMs) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
@@ -128,7 +138,10 @@ class CompanionFlowTest {
             generateSequence(listOf(root)) { level -> level.flatMap { it.children }.ifEmpty { null } }.flatten()
                 .flatMap { node ->
                     node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
-                        listOfNotNull(node.config.getOrNull(SemanticsProperties.EditableText)?.text)
+                        listOfNotNull(
+                            node.config.getOrNull(SemanticsProperties.EditableText)?.text,
+                            node.config.getOrNull(SemanticsProperties.ProgressBarRangeInfo)?.let { "[progreso]" },
+                        )
                 }
         }.filter { it.isNotBlank() }.distinct().joinToString(" | ")
     }.getOrElse { "(could not read it: ${it.message})" }
