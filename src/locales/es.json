@@ -10267,6 +10267,7 @@
   "native.dialog.resetSavedKeys.detail": "{app} no puede leer sus claves guardadas aquí, así que no puede usarlas ni guardar nuevas. Al restablecer, se aparta el archivo ilegible y se reinicia {app}. Luego vuelve a ingresar tus claves y a conectar tus apps.",
   "native.dialog.resetSavedKeys.button": "Restablecer y reiniciar",
   "native.dialog.resetSavedKeys.failed": "No se pudieron restablecer las claves guardadas",
+  "native.credentials.noKeyring": "No se encontró un llavero del sistema, así que las claves no se pueden guardar de forma segura en esta computadora. Instala y desbloquea un llavero como GNOME Keyring o KWallet y reinicia la app. Para guardarlas sin él, inicia la app con {env}.",
   "native.connect.empty": "Escribe la dirección del servidor o pega su enlace.",
   "native.connect.codeOnly": "Eso es un código de vinculación. Escribe también la dirección del servidor, por ejemplo {example}.",
   "native.connect.emailCode": "Eso es un código de inicio de sesión de un correo. Para vincular hace falta un código de 12 caracteres como 7KQ2-M9XD-H4TP.",
