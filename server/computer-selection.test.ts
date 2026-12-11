@@ -49,6 +49,15 @@ describe("which computer select_computer picks", () => {
     expect(pickComputer([option("cloud", "off")], "auto", "off", false).option).toBeUndefined();
   });
 
+  it("on Auto prefers a desktop that is up, or a private one it can start, to the built-in browser", () => {
+    expect(pickComputer([option("browser", "ready"), option("cloud", "ready")], "auto", "off", false).option?.surface).toBe("cloud");
+    expect(pickComputer([option("browser", "ready"), option("vm", "asleep")], "auto", "off", false).option?.surface).toBe("vm");
+    expect(pickComputer([option("browser", "ready"), option("vm", "missing")], "auto", "off", false).option?.surface).toBe("vm");
+    // A browser that cannot start leaves Auto a desktop; a person who asks for the browser still gets it.
+    expect(pickComputer([option("browser", "off"), option("cloud", "asleep")], "auto", "off", false).option?.surface).toBe("cloud");
+    expect(pickComputer([option("browser", "ready"), option("vm", "ready")], "browser", "off", false).option?.surface).toBe("browser");
+  });
+
   it("on Auto starts a stopped private desktop before waking or creating a cloud computer", () => {
     // A stopped or recreatable private desktop reads as canCreate; a sleeping cloud computer as canStart.
     expect(pickComputer([option("cloud", "asleep"), option("vm", "missing")], "auto", "off", false).option?.surface).toBe("vm");

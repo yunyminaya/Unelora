@@ -360,6 +360,9 @@
           },
           "report_back": {
             "type": "boolean"
+          },
+          "for_code": {
+            "type": "boolean"
           }
         },
         "required": [
