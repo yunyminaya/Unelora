@@ -18,8 +18,8 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${OUT:-$(mktemp -d)}
 mkdir -p "$OUT"
 REPO=ghcr.io/yunyminaya/unelora-server
-OLD_VERSION=${OMB_E2E_OLD_VERSION:-0.1.165}
-NEW_VERSION=${OMB_E2E_NEW_VERSION:-0.1.166}
+OLD_VERSION=${OMB_E2E_OLD_VERSION:-0.1.203}
+NEW_VERSION=${OMB_E2E_NEW_VERSION:-0.1.204}
 DIR="$HOME/.local/share/unelora"
 UNIT="$HOME/.config/containers/systemd/unelora.container"
 INSTALL=(env "OMB_INSTALL_SOURCE=file://$ROOT" sh "$ROOT/deploy/podman/install.sh")

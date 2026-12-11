@@ -16,8 +16,8 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${OUT:-$(mktemp -d)}
 LAYOUT=${LAYOUT:-installer}
 REPO=ghcr.io/yunyminaya/unelora-server
-FROM=${FROM_VERSION:-0.1.150}
-TO=${TO_VERSION:-0.1.151}
+FROM=${FROM_VERSION:-0.1.203}
+TO=${TO_VERSION:-0.1.204}
 mkdir -p "$OUT"
 if [ "$LAYOUT" = installer ]; then DIR=/opt/unelora DATA=/opt/unelora/data
 else DIR=/srv/unelora-e2e/deploy DATA=deploy_data; fi
