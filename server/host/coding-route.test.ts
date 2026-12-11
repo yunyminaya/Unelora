@@ -30,6 +30,18 @@ describe("a code job for a bot on a chat engine", () => {
     expect(route("router", "qwen/qwen3-coder", (id) => id === "pi")).toEqual({ none: expect.stringContaining("openrouter key") });
   });
 
+  it("tries every coding engine here: OpenCode by provider name, an engine of the model's own maker by the same id", () => {
+    const more: CodingEngine[] = [...engines,
+      { instanceId: "oc", driverKind: "opencodeGo", models: { options: [{ id: "openrouter/qwen/qwen3-coder" }, { id: "qwen3-coder" }] } },
+      { instanceId: "xgrok", driverKind: "grok", models: { options: [{ id: "grok-4" }] } },
+      { instanceId: "grokcli", driverKind: "grokAgent", models: { options: [{ id: "grok-4" }] } },
+    ];
+    expect(route("router", "qwen/qwen3-coder", (id) => id === "pi", more)).toEqual({ selection: { instanceId: "oc", model: "openrouter/qwen/qwen3-coder" } });
+    expect(route("xgrok", "grok-4", () => false, more)).toEqual({ selection: { instanceId: "grokcli", model: "grok-4" } });
+    // A local server's model goes only to an engine that runs local servers, whatever another engine names alike.
+    expect(route("other", "qwen3-coder", (id) => id === "pi" || id === "claude", more)).toEqual({ none: expect.stringContaining("qwen3-coder") });
+  });
+
   it("says plainly when no coding engine here runs the model", () => {
     expect(route("groq", "llama-3.3-70b-versatile")).toEqual({ none: expect.stringContaining("No coding engine here runs llama-3.3-70b-versatile") });
   });
