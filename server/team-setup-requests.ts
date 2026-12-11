@@ -32,6 +32,7 @@ const fieldsSchema = z.object({
   modelSelection: z.object({ instanceId: z.string().trim().min(1), model: z.string().trim().min(1), effort: z.string().optional(), variant: z.string().optional() }).strict().optional(),
   mcpServers: z.array(z.string()).max(MAX_MCP_SERVERS, `Select at most ${MAX_MCP_SERVERS} MCP servers.`).optional(),
   checkBeforeDone: z.boolean().optional(),
+  archived: z.boolean().optional(),
 }).strict();
 /** The card says which execution permission a plan changes when it changes a bot's MCP servers. */
 const touchesMcp = (request: TeamSetupRequest) => request.operations.some((operation) => operation.fields.mcpServers !== undefined);
@@ -85,6 +86,7 @@ export function teamSetupRevision(bot: BotRecord, fields?: TeamSetupFields): str
   if (fields.chiefOfStaff !== undefined) scope.chiefOfStaff = Boolean(bot.chiefOfStaff);
   if (fields.mcpServers !== undefined) scope.mcpServers = bot.mcpServers ?? null;
   if (fields.checkBeforeDone !== undefined) scope.checkBeforeDone = Boolean(bot.checkWork);
+  if (fields.archived !== undefined) scope.archived = Boolean(bot.hidden);
   return createHash("sha256").update(JSON.stringify(scope)).digest("hex");
 }
 
@@ -146,7 +148,7 @@ export class TeamSetupRequestService {
   }
 
   private fields(input: z.infer<typeof fieldsSchema>, current?: BotRecord): TeamSetupFields {
-    const { section: targetSection, modelSelection, chiefOfStaff, cwd: rawCwd, mcpServers, checkBeforeDone, ...profile } = input;
+    const { section: targetSection, modelSelection, chiefOfStaff, cwd: rawCwd, mcpServers, checkBeforeDone, archived, ...profile } = input;
     const safe = Object.fromEntries(Object.entries(profile).map(([key, value]) => [key, redactSecretsInText(value!)]));
     const parsed = parseBotProfilePatch(safe, true);
     if (!parsed.ok) throw new TeamSetupError(parsed.error);
@@ -154,6 +156,12 @@ export class TeamSetupRequestService {
     if (targetSection !== undefined) result.section = targetSection;
     if (chiefOfStaff !== undefined) result.chiefOfStaff = chiefOfStaff;
     if (checkBeforeDone !== undefined) result.checkBeforeDone = checkBeforeDone;
+    if (archived !== undefined) {
+      // Archiving keeps everything (chats, memory, skills); only an explicit deletion request removes a bot.
+      if (!current) throw new TeamSetupError("Only an existing bot can be archived or brought back");
+      if (archived && current.defaultBot) throw new TeamSetupError("The coordinator always stays on, so it is never archived", 409);
+      result.archived = archived;
+    }
     if (rawCwd !== undefined) {
       if (current) throw new TeamSetupError("A working folder can only be chosen when creating a bot; propose_profile changes it later");
       const checked = validateBotCwd(rawCwd);
@@ -202,7 +210,9 @@ export class TeamSetupRequestService {
         if (target) throw new TeamSetupError("A proposed bot already exists. Review a new proposal.", 409);
         if (!operation.fields.name?.trim() || !operation.fields.title?.trim() || !operation.fields.soul?.trim() || !operation.fields.modelSelection) throw new TeamSetupError("Each new bot needs a name, title, soul instructions, and exact model selection");
       } else {
-        if (!target || target.hidden) throw new TeamSetupError("A target bot is outside this Chief's authorized team", 403);
+        if (!target || (target.hidden && operation.fields.archived !== false)) throw new TeamSetupError("A target bot is outside this Chief's authorized team", 403);
+        if (operation.fields.archived === true && target.id === chief.id) throw new TeamSetupError("A Chief never archives itself", 409);
+        if (operation.fields.archived === true && target.chiefOfStaff && operation.fields.chiefOfStaff !== false) throw new TeamSetupError(`Choose another Chief before archiving @${target.name}`, 409);
         if (!this.options.hasTeamAuthority(chief, target.section)) throw new TeamSetupError(outsideDepartmentReason(chief, target), 403);
         if (teamSetupRevision(target, operation.fields) !== operation.expectedRevision) throw new TeamSetupError(`@${target.name} changed. This setup was cancelled; review a new proposal.`, 409);
         const sourceThreadId = immediate && target.id === chief.id ? request.threadId : undefined;
@@ -214,7 +224,7 @@ export class TeamSetupRequestService {
       const destination = fields.section ?? target?.section ?? chief.section;
       if (!allowed(destination)) throw new TeamSetupError(outsideDepartmentReason(chief, { section: destination }), 403);
       if (!request.newTeams.includes(section(destination)) && !existingTeams.has(section(destination))) throw new TeamSetupError("The destination team no longer exists", 409);
-      const next = { id: operation.botId, name: fields.name ?? target!.name, section: section(destination), chiefOfStaff: fields.chiefOfStaff ?? target?.chiefOfStaff, hidden: false,
+      const next = { id: operation.botId, name: fields.name ?? target!.name, section: section(destination), chiefOfStaff: fields.chiefOfStaff ?? target?.chiefOfStaff, hidden: fields.archived === true,
         createdBy: target ? target.createdBy : botOwner(chief) ?? undefined, reportsTo: target?.reportsTo };
       const at = projected.findIndex((bot) => bot.id === operation.botId);
       if (at < 0) projected.push(next); else projected[at] = next;
@@ -345,6 +355,8 @@ export class TeamSetupRequestService {
               this.options.driverCapabilities((value as ModelSelection).instanceId),
             ));
           }
+        } else if (key === "archived") {
+          lines.push(value ? "Archived: kept with its chats and memory, and it stops working until brought back." : "Brought back from the archive.");
         } else if (key === "checkBeforeDone") {
           lines.push(`Check before done: ${current ? `${current.checkWork ? "On" : "Off"} → ` : ""}${value ? "On" : "Off"}.`);
         } else if (key === "mcpServers") {
@@ -442,7 +454,7 @@ export class TeamSetupRequestService {
       if (!bot) continue;
       const fields: Record<string, unknown> = {};
       for (const key of Object.keys(operation.fields) as Array<keyof TeamSetupFields>) {
-        if (key !== "cwd") fields[key] = key === "section" ? section(bot.section) : key === "chiefOfStaff" ? Boolean(bot.chiefOfStaff) : key === "checkBeforeDone" ? Boolean(bot.checkWork) : structuredClone(bot[key]) ?? "";
+        if (key !== "cwd") fields[key] = key === "section" ? section(bot.section) : key === "chiefOfStaff" ? Boolean(bot.chiefOfStaff) : key === "checkBeforeDone" ? Boolean(bot.checkWork) : key === "archived" ? Boolean(bot.hidden) : structuredClone(bot[key]) ?? "";
       }
       const teams = operation.fields.chiefOfStaff !== undefined || (bot.id === request.botId && request.newTeams.length > 0);
       before.push({ botId: bot.id, fields, ...(teams ? { managedSections: bot.managedSections ? [...bot.managedSections] : null } : {}) });
