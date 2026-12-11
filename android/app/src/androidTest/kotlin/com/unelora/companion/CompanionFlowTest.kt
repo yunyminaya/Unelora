@@ -52,6 +52,10 @@ class CompanionFlowTest {
             .addTrustedCertificate(pem.decodeCertificatePem())
             .addPlatformTrustedCertificates()
             .build()
+        // The call button asks for the microphone; a system dialog is outside Compose, so grant it up front.
+        InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(
+            InstrumentationRegistry.getInstrumentation().targetContext.packageName, android.Manifest.permission.RECORD_AUDIO,
+        )
         Network.http = CompanionClient.defaultHttp.newBuilder()
             .sslSocketFactory(certificates.sslSocketFactory(), certificates.trustManager)
             .build()
@@ -93,6 +97,19 @@ class CompanionFlowTest {
             compose.onAllNodesWithText("Publicar").fetchSemanticsNodes().isEmpty() && count("Respondiste: Publicar") > 0
         }
         shot("5-respondida")
+
+        // A Live call, as far as an emulator can take it: the one-time notice, the WebRTC offer, the start request
+        // and the computer's answer shown in the call bar. The test server has no voice key, so the call stops
+        // with a notice the person can close; real audio needs a real phone.
+        compose.onNodeWithContentDescriptionText("Llamar a Pesto")
+        waitFor("Llamada en vivo")
+        waitFor("envía tu voz a OpenAI", partOf = true)
+        shot("5b-aviso-de-llamada")
+        compose.onNodeWithText("Llamar").performClick()
+        waitFor("Cerrar", timeoutMs = 45_000)
+        shot("5c-llamada-detenida")
+        compose.onNodeWithText("Cerrar").performClick()
+        waitUntilShown("the call bar to close", 10_000) { count("Cerrar") == 0 }
 
         if (compose.onAllNodesWithText("Más").fetchSemanticsNodes().isEmpty()) {
             compose.onNode(SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription, listOf("Volver"))).performClick()
