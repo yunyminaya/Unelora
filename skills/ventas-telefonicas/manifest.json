@@ -1,0 +1,9 @@
+{
+  "id": "ventas-telefonicas",
+  "name": "Ventas Telefonicas",
+  "version": "1.0.0",
+  "description": "n: Vender por teléfono a un cliente que no te conoce. Úsala cuando haya que llamar en frío o dar seguimiento a un interesado. Incluye guion, objeciones, cierre y los límites legales.",
+  "defaultEnabled": true,
+  "triggerTerms": [],
+  "requiredCapabilities": []
+}
