@@ -14,6 +14,8 @@ export interface TeamSetupFields {
   mcpServers?: string[];
   /** Check before done (check-work.ts): true turns it on, keeping a checker the bot already had; false turns it off. */
   checkBeforeDone?: boolean;
+  /** Update only: true archives the bot (hidden, its chats and memory kept); false brings it back. Never deletes. */
+  archived?: boolean;
 }
 
 export interface TeamSetupOperation {

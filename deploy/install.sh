@@ -1155,12 +1155,12 @@ connect_server() {
   [ "$status" = 0 ] || fail "Unelora is installed and running here, but connecting it did not finish (the reason is above). Nothing needs reinstalling: fix that and run this again with a new code."
 }
 
-# The first admin's one-time sign-in link, as `unelora pair` prints it: its code line (until when it works) and the
-# link. Nothing when the server would not make one.
+# The first admin's one-time sign-in, as `unelora pair` prints it: the code (until when it works), the link, where to
+# put it in the desktop app (Mac, Windows, Linux) and the QR code that a phone (iPhone, Android) scans. Nothing when the
+# server would not make one for this address.
 first_admin_link() {
   made=$(compose exec -T omb unelora pair --label "First admin" 2>/dev/null) || return 1
-  lines=$(printf '%s\n' "$made" | grep -E '^(Pairing code|Link) ' || true)
-  case "$lines" in *"Link "*"https://$DOMAIN/pair#code="*) printf '%s\n' "$lines" | sed 's/^/  /' ;; *) return 1 ;; esac
+  case "$made" in *"Link "*"https://$DOMAIN/pair#code="*) printf '%s\n' "$made" | sed 's/^/  /' ;; *) return 1 ;; esac
 }
 
 finish() {
@@ -1170,7 +1170,7 @@ finish() {
   pair_command="cd $INSTALL_DIR && sudo docker compose exec omb unelora pair --label \"First admin\""
   # Only to a terminal: in a log, the link would let whoever reads it sign in as the admin until it is used or expires.
   if [ -t 1 ] && link=$(first_admin_link); then
-    say "To sign in as the first admin, open this one-time link in your browser. Anyone who has it can use it, once:"
+    say "To connect as the first admin, scan the QR code with your phone, or paste the link in the desktop app. Anyone who has it can use it, once:"
     say "$link"
     say "To make another: $pair_command"
   else

@@ -4,9 +4,11 @@ import { QRCodeSVG } from "qrcode.react";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { api, type Bot } from "@/state/store";
+import type { WhatsAppAudienceView } from "../../../shared/whatsapp-audience";
+import { WhatsAppAudience } from "./WhatsAppAudience";
 
 type WhatsAppStatus = "off" | "starting" | "scan" | "linked" | "logged_out";
-interface WhatsAppView { status: WhatsAppStatus; qr: string | null; account: string | null }
+interface WhatsAppView { status: WhatsAppStatus; qr: string | null; account: string | null; audience?: WhatsAppAudienceView | null }
 
 const STATUSES: ReadonlySet<string> = new Set(["off", "starting", "scan", "linked", "logged_out"]);
 const REFRESH_MS = 2_000;
@@ -94,8 +96,12 @@ export function WhatsAppCard({ bot, className }: { bot: Pick<Bot, "id" | "name">
         <div className="mt-3 flex flex-col gap-2" data-testid="whatsapp-linked">
           <div className="rounded-lg bg-inset px-3 py-2">
             <div className="text-[14px] text-ink">{view.account ? t("whatsapp.linked", { account: view.account }) : t("whatsapp.linkedNoNumber")}</div>
-            <div className="mt-0.5 text-[12px] text-ink-secondary">{t("whatsapp.use", { name: bot.name })}</div>
+            <div className="mt-0.5 text-[12px] text-ink-secondary">{t(view.audience?.mode === "list" ? "whatsapp.useList" : "whatsapp.use", { name: bot.name })}</div>
           </div>
+          {view.audience && (
+            <WhatsAppAudience botId={bot.id} botName={bot.name} audience={view.audience}
+              onView={(loaded) => { const shown = whatsappView(loaded); if (shown) setView(shown); }} />
+          )}
           <div className="flex justify-end">
             <button type="button" className={buttonCls} disabled={busy} onClick={() => void run("DELETE")} data-testid="whatsapp-unlink">{t("whatsapp.unlink")}</button>
           </div>

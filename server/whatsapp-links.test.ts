@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -6,7 +6,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { BotApiReply } from "../shared/bot-api.ts";
 import { requiredScope } from "./request-auth.ts";
 import { HANDOFF_MS, maskedNumber, PER_CONTACT_HOUR, privateChat, WhatsAppLinks, whatsappParts, type GuestBot, type WhatsAppEvents, type WhatsAppLine } from "./whatsapp-links.ts";
-import { messageText, withoutDevice } from "./whatsapp-baileys.ts";
+import { chatNumber, messageText, withoutDevice } from "./whatsapp-baileys.ts";
+import { AUDIENCE_FILE, AUDIENCE_KEY_FILE } from "./whatsapp-audience.ts";
+import { parseAudienceNumbers } from "../shared/whatsapp-audience.ts";
 
 const SELF = "15551234567@s.whatsapp.net";
 const SELF_LID = "98765@lid";
@@ -23,6 +25,7 @@ function world(options: { replies?: Array<{ status: number; body: BotApiReply | 
   folders.push(dir);
   const asked: Array<{ botId: string; message: string; thread?: string }> = [];
   const sent: Array<{ chat: string; text: string }> = [];
+  const told: Array<{ botId: string; number: string | null; preview: string }> = [];
   const replies = [...(options.replies ?? [{ status: 200, body: { reply: "Hola", thread: "t1" } }])];
   let events: WhatsAppEvents | undefined;
   let loggedOut = false;
@@ -36,6 +39,7 @@ function world(options: { replies?: Array<{ status: number; body: BotApiReply | 
   const links = new WhatsAppLinks({
     guest, dir, now: () => clock, log: () => {}, readEveryMs: 1,
     botName: (botId) => (botId === "bot-1" ? "Ayudante" : null),
+    unknown: (botId, who) => { told.push({ botId, ...who }); },
     connect: async (_folder, given) => {
       events = given;
       return {
@@ -48,16 +52,18 @@ function world(options: { replies?: Array<{ status: number; body: BotApiReply | 
   });
   const line = (over: Partial<WhatsAppLine> = {}): WhatsAppLine => ({ id: `in-${next++}`, chat: CUSTOMER, fromMe: false, text: "¿Tienen envío gratis?", at: clock, ...over });
   return {
-    dir, links, asked, sent,
+    dir, links, asked, sent, told,
     get events() { return events!; },
     get loggedOut() { return loggedOut; },
     get stopped() { return stopped; },
     tick: (ms: number) => { clock += ms; },
     line,
-    async linked() {
+    /** Linked and answering everyone, as before customer lists existed, unless `audience` says otherwise. */
+    async linked(audience: unknown = { mode: "everyone", customers: [], never: [] }) {
       await links.link("bot-1", { language: "es" });
       events!.qr("QR-CODE");
       events!.open({ chats: [SELF, SELF_LID], number: "15551234567" });
+      if (audience !== null) links.setAudience("bot-1", audience);
     },
   };
 }
@@ -223,6 +229,183 @@ describe("WhatsApp links", () => {
     expect(requiredScope("GET", "/api/whatsapp/bots/bot-1")).toBe("admin");
     expect(requiredScope("POST", "/api/whatsapp/bots/bot-1")).toBe("admin");
     expect(requiredScope("DELETE", "/api/whatsapp/bots/bot-1")).toBe("admin");
+  });
+});
+
+describe("WhatsApp: who it answers", () => {
+  it("starts a new link answering everyone, with both lists empty", async () => {
+    const w = world({ replies: [{ status: 200, body: { reply: "Sí", thread: "t1" } }] });
+    await w.linked(null);
+    expect(w.links.view("bot-1").audience).toEqual({ mode: "everyone", customers: [], never: [], note: "", pending: [] });
+    w.events.line(w.line({ number: "15559990000" }));
+    await settle();
+    expect(w.asked).toEqual([{ botId: "bot-1", message: "¿Tienen envío gratis?" }]);
+    expect(w.sent).toEqual([{ chat: CUSTOMER, text: "Sí" }]);
+    expect(w.told).toEqual([]);
+  });
+
+  it("in list mode answers nobody until a customer is on it, and tells the owner who wrote", async () => {
+    const w = world();
+    await w.linked({ mode: "list", customers: [], never: [] });
+    w.events.line(w.line({ number: "15559990000" }));
+    await settle();
+    expect(w.asked).toEqual([]);
+    expect(w.sent).toEqual([]);
+    expect(w.told).toEqual([{ botId: "bot-1", number: "15559990000", preview: "¿Tienen envío gratis?" }]);
+    expect(w.links.view("bot-1").audience!.pending).toEqual([{ chat: CUSTOMER, number: "15559990000", at: expect.any(Number), count: 1, preview: "¿Tienen envío gratis?" }]);
+  });
+
+  it("answers a customer on the list, by number or through the number behind a LID chat", async () => {
+    const w = world();
+    await w.linked({ mode: "list", customers: ["+1 (555) 999-0000"], never: [] });
+    expect(w.links.view("bot-1").audience!.customers).toEqual(["15559990000"]);
+    w.events.line(w.line({ number: "15559990000" }));
+    await settle();
+    w.events.line(w.line({ chat: CUSTOMER_LID, number: "15559990000", text: "otra vez" }));
+    await settle();
+    w.events.line(w.line({ chat: OTHER, number: "15558880000", text: "¿quién eres?" }));
+    await settle();
+    expect(w.asked.map((one) => one.message)).toEqual(["¿Tienen envío gratis?", "otra vez"]);
+    expect(w.told).toEqual([{ botId: "bot-1", number: "15558880000", preview: "¿quién eres?" }]);
+  });
+
+  it("never answers a number on the never list, in either mode, written with or without its country code", async () => {
+    const w = world();
+    await w.linked({ mode: "everyone", customers: [], never: ["555 999 0000"] });
+    w.events.line(w.line({ number: "15559990000" }));
+    await settle();
+    w.links.setAudience("bot-1", { mode: "list", customers: ["+15559990000"], never: ["5559990000"] });
+    w.events.line(w.line({ number: "15559990000", text: "hola" }));
+    await settle();
+    expect(w.asked).toEqual([]);
+    expect(w.told).toEqual([]);
+    expect(w.links.view("bot-1").audience!.pending).toEqual([]);
+    w.events.line(w.line({ chat: OTHER, number: "15558880000" }));
+    await settle();
+    expect(w.asked).toHaveLength(0);
+    w.links.setAudience("bot-1", { mode: "everyone", customers: [], never: ["5559990000"] });
+    w.events.line(w.line({ chat: OTHER, number: "15558880000", text: "de nuevo" }));
+    await settle();
+    expect(w.asked.map((one) => one.message)).toEqual(["de nuevo"]);
+  });
+
+  it("sends the owner's note once to a new number, tells the owner once, and counts what follows", async () => {
+    const w = world();
+    await w.linked({ mode: "list", customers: [], never: [], note: "Hola, este número es solo para clientes." });
+    for (const text of ["uno", "dos", "tres"]) { w.events.line(w.line({ number: "15559990000", text })); await settle(); }
+    expect(w.sent).toEqual([{ chat: CUSTOMER, text: "Hola, este número es solo para clientes." }]);
+    expect(w.told).toHaveLength(1);
+    expect(w.asked).toEqual([]);
+    expect(w.links.view("bot-1").audience!.pending[0]).toMatchObject({ count: 3, preview: "tres" });
+  });
+
+  it("lets the owner sort a number that wrote: a customer is answered from then on, never-answer stays quiet", async () => {
+    const w = world();
+    await w.linked({ mode: "list", customers: [], never: [] });
+    w.events.line(w.line({ number: "15559990000" }));
+    w.events.line(w.line({ chat: OTHER, number: "15558880000" }));
+    w.events.line(w.line({ chat: "777@lid", text: "sin número" }));
+    await settle();
+    expect(w.links.view("bot-1").audience!.pending).toHaveLength(3);
+    w.links.sortPending("bot-1", { chat: CUSTOMER, action: "customer" });
+    w.links.sortPending("bot-1", { chat: OTHER, action: "never" });
+    w.links.sortPending("bot-1", { chat: "777@lid", action: "customer" });
+    expect(w.links.view("bot-1").audience).toMatchObject({ customers: ["15559990000", "777@lid"], never: ["15558880000"], pending: [] });
+    expect(() => w.links.sortPending("bot-1", { chat: CUSTOMER, action: "dismiss" })).toThrow(expect.objectContaining({ status: 404 }));
+    w.events.line(w.line({ number: "15559990000", text: "ya soy cliente" }));
+    w.events.line(w.line({ chat: OTHER, number: "15558880000", text: "¿hola?" }));
+    w.events.line(w.line({ chat: "777@lid", text: "yo también" }));
+    await settle();
+    expect(w.asked.map((one) => one.message).sort()).toEqual(["ya soy cliente", "yo también"]);
+  });
+
+  it("still keeps the owner's 30-minute handoff and the hourly limit for customers", async () => {
+    const w = world();
+    await w.linked({ mode: "list", customers: ["15559990000"], never: [] });
+    w.events.line(w.line({ fromMe: true, text: "Te atiendo yo" }));
+    w.events.line(w.line({ number: "15559990000" }));
+    await settle();
+    expect(w.asked).toEqual([]);
+    w.tick(HANDOFF_MS + 1);
+    for (let i = 0; i < PER_CONTACT_HOUR + 2; i++) { w.events.line(w.line({ number: "15559990000", text: `m${i}` })); await settle(); }
+    expect(w.asked.length).toBeLessThanOrEqual(PER_CONTACT_HOUR);
+  });
+
+  it("tells the owner about at most a few new numbers an hour", async () => {
+    const w = world();
+    await w.linked({ mode: "list", customers: [], never: [] });
+    for (let i = 0; i < 15; i++) w.events.line(w.line({ chat: `1555000${String(i).padStart(4, "0")}@s.whatsapp.net`, number: `1555000${String(i).padStart(4, "0")}` }));
+    await settle();
+    expect(w.told).toHaveLength(10);
+    expect(w.links.view("bot-1").audience!.pending).toHaveLength(15);
+  });
+
+  it("refuses a list entry that isn't a phone number, and a link that doesn't exist", async () => {
+    const w = world();
+    await w.linked(null);
+    expect(() => w.links.setAudience("bot-1", { mode: "list", customers: ["mamá"], never: [] })).toThrow(expect.objectContaining({ status: 400 }));
+    expect(() => w.links.setAudience("bot-1", { mode: "todos", customers: [], never: [] })).toThrow(expect.objectContaining({ status: 400 }));
+    expect(() => w.links.setAudience("nobody", { mode: "list", customers: [], never: [] })).toThrow(expect.objectContaining({ status: 404 }));
+  });
+
+  it("keeps the lists sealed on disk, under a key of their own, and reads them back after a restart", async () => {
+    const w = world();
+    await w.linked({ mode: "list", customers: ["+18095551234"], never: ["+18095559876"] });
+    const sealed = readFileSync(join(w.dir, AUDIENCE_FILE));
+    expect(sealed.toString("latin1")).not.toContain("8095551234");
+    expect(readFileSync(join(w.dir, "links.json"), "utf8")).not.toContain("8095551234");
+    if (process.platform !== "win32") {
+      expect(statSync(join(w.dir, AUDIENCE_FILE)).mode & 0o777).toBe(0o600);
+      expect(statSync(join(w.dir, AUDIENCE_KEY_FILE)).mode & 0o777).toBe(0o600);
+    }
+    const again = new WhatsAppLinks({ guest: { ask: async () => ({ status: 500, body: { error: "x" } }), read: () => null }, dir: w.dir, botName: () => "Ayudante", log: () => {}, connect: async () => ({ send: async () => undefined, typing: async () => {}, logout: async () => {}, stop: () => {} }) });
+    expect(again.view("bot-1").audience).toMatchObject({ mode: "list", customers: ["18095551234"], never: ["18095559876"] });
+  });
+
+  it("answers nobody new when the sealed lists can't be opened, and refuses changes until they are restored", async () => {
+    const w = world();
+    await w.linked({ mode: "everyone", customers: [], never: [] });
+    writeFileSync(join(w.dir, AUDIENCE_KEY_FILE), "00".repeat(32));
+    const asked: string[] = [];
+    let line: ((one: WhatsAppLine) => void) | undefined;
+    const again = new WhatsAppLinks({ guest: { ask: async (_bot, message) => { asked.push(message); return { status: 200, body: { reply: "x", thread: "t" } }; }, read: () => null }, dir: w.dir, botName: () => "Ayudante", log: () => {},
+      connect: async (_folder, events) => { line = events.line; events.open({ chats: [SELF], number: "15551234567" }); return { send: async () => undefined, typing: async () => {}, logout: async () => {}, stop: () => {} }; } });
+    again.resume();
+    await settle();
+    line!({ id: "x1", chat: CUSTOMER, number: "15559990000", fromMe: false, text: "hola", at: Date.now() });
+    await settle();
+    expect(asked).toEqual([]);
+    expect(again.view("bot-1").audience!.mode).toBe("list");
+    expect(() => again.setAudience("bot-1", { mode: "everyone", customers: [], never: [] })).toThrow(expect.objectContaining({ status: 503 }));
+  });
+
+  it("forgets a link's lists when it is unlinked", async () => {
+    const w = world();
+    await w.linked({ mode: "list", customers: ["+18095551234"], never: [] });
+    await w.links.unlink("bot-1");
+    const again = new WhatsAppLinks({ guest: { ask: async () => ({ status: 500, body: { error: "x" } }), read: () => null }, dir: w.dir, botName: () => "Ayudante", log: () => {}, connect: async () => ({ send: async () => undefined, typing: async () => {}, logout: async () => {}, stop: () => {} }) });
+    expect(again.view("bot-1").audience).toBeNull();
+  });
+
+  it("is reachable by the owner and admins only", () => {
+    expect(requiredScope("PUT", "/api/whatsapp/bots/bot-1/audience")).toBe("admin");
+    expect(requiredScope("POST", "/api/whatsapp/bots/bot-1/pending")).toBe("admin");
+  });
+});
+
+describe("WhatsApp numbers", () => {
+  it("finds the number behind a chat, from its own address or the number form beside a LID chat", () => {
+    expect(chatNumber("15559990000@s.whatsapp.net")).toBe("15559990000");
+    expect(chatNumber("15559990000:12@s.whatsapp.net")).toBe("15559990000");
+    expect(chatNumber("4455@lid", "15559990000@s.whatsapp.net")).toBe("15559990000");
+    expect(chatNumber("4455@lid", "4455@lid")).toBeNull();
+    expect(chatNumber("4455@lid")).toBeNull();
+  });
+
+  it("reads numbers from pasted text, a CSV export and a contacts file", () => {
+    expect(parseAudienceNumbers("+1 809 555 1234\n(809) 555-9876, 0034 612 345 678\nhola")).toEqual({ numbers: ["18095551234", "8095559876", "34612345678"], skipped: 0 });
+    expect(parseAudienceNumbers("Name,Phone 1 - Value\nAna,+1 809-555-1234 ::: +1 809-555-0000\nLuis,12345678901234567")).toEqual({ numbers: ["18095551234", "18095550000"], skipped: 1 });
+    expect(parseAudienceNumbers("BEGIN:VCARD\nFN:Ana\nTEL;TYPE=CELL:+1 809 555 1234\nitem1.TEL:+34 612 345 678\nTEL;VALUE=uri:tel:+44-20-7946-0958\nEND:VCARD")).toEqual({ numbers: ["18095551234", "34612345678", "442079460958"], skipped: 0 });
   });
 });
 
