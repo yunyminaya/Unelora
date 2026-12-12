@@ -57,6 +57,7 @@ dependencies {
     implementation(libs.play.services.wearable)
     implementation(libs.play.services.code.scanner)
     implementation(libs.coroutines.play.services)
+    implementation(libs.stream.webrtc)
 
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)

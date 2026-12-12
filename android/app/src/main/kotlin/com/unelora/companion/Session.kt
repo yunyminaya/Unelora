@@ -12,6 +12,7 @@ import com.unelora.companion.core.OptionCard
 import com.unelora.companion.core.PairingInvite
 import com.unelora.companion.core.RoutePolicy
 import com.unelora.companion.core.WatchCommand
+import com.unelora.companion.core.Walkie
 import com.unelora.companion.core.WatchCommandRunner
 import com.unelora.companion.core.WatchResult
 import com.unelora.companion.core.WatchSnapshot
@@ -53,6 +54,16 @@ class Session(
     val ui: StateFlow<SessionUi> = _ui.asStateFlow()
 
     private var client: CompanionClient? = null
+
+    /** Live calls hang up before this phone leaves its computer, and at once when the computer refuses it. */
+    interface LiveHooks {
+        fun leavingComputer()
+        fun signedOut()
+    }
+    var liveHooks: LiveHooks? = null
+
+    /** The client for the computer this phone talks to now, for the Live call controller. */
+    fun liveClient(): CompanionClient? = client
     private var routeIndex = 0
     private var streamJob: Job? = null
 
@@ -78,6 +89,7 @@ class Session(
         _ui.update { it.copy(pairing = true, problem = null) }
         return try {
             val outcome = CompanionClient.pair(invite, deviceName(), Network.http)
+            liveHooks?.leavingComputer()
             vault.save(outcome.connection, outcome.token)
             _ui.value = SessionUi(connection = outcome.connection)
             routeIndex = 0
@@ -93,6 +105,7 @@ class Session(
     }
 
     fun forget() {
+        liveHooks?.leavingComputer()
         val previous = client
         stop()
         client = null
@@ -137,6 +150,30 @@ class Session(
         return WatchCommandRunner(client).run(command, state)
     }
 
+    /**
+     * After the watch spoke to a bot: wait for its settled reply (the same rule as hold to talk on the phone) and
+     * return it made speakable, or null after [timeoutMs]. Polls while the phone app is closed and has no stream.
+     */
+    suspend fun awaitSpokenReply(botId: String, baseline: Set<String>, timeoutMs: Long = 5 * 60_000L): String? =
+        kotlinx.coroutines.withTimeoutOrNull(timeoutMs) {
+            while (true) {
+                val client = client ?: return@withTimeoutOrNull null
+                val state = if (streamJob?.isActive == true) _ui.value.state else runCatching { refreshFrom(client) }.getOrNull()
+                val bot = state?.bot(botId)
+                if (bot != null) {
+                    val busy = bot.tasks?.firstOrNull { it.threadId == bot.threadId }?.isWorking ?: bot.working
+                    val streaming = !state.streaming[bot.threadId].isNullOrEmpty()
+                    if (!streaming) Walkie.settledReply(state.messages(bot.threadId), baseline, busy)?.let { return@withTimeoutOrNull Walkie.speakable(it, limit = 400) }
+                }
+                delay(if (streamJob?.isActive == true) 1_000 else 4_000)
+            }
+            null
+        }
+
+    /** The ids already in a bot's main chat, so only what comes after a watch message is read back. */
+    fun baseline(botId: String): Set<String> =
+        _ui.value.state.bot(botId)?.let { bot -> _ui.value.state.messages(bot.threadId).mapTo(HashSet()) { it.id } }.orEmpty()
+
     private fun act(block: suspend (CompanionClient) -> Unit) {
         val client = client ?: return
         scope.launch {
@@ -154,7 +191,10 @@ class Session(
 
     private suspend fun refreshFrom(client: CompanionClient): CompanionState {
         val (fleet, extra) = client.hydrate()
-        _ui.update { it.copy(state = it.state.hydrated(fleet, extra)) }
+        // A phone that connects mid-call asks once; the stream carries the changes. An older computer has no
+        // Live calls and answers 404, which is the same as no call.
+        val line = runCatching { client.liveCall() }.getOrNull()?.takeIf { it.isRunning }
+        _ui.update { it.copy(state = it.state.hydrated(fleet, extra).copy(liveCall = line)) }
         return _ui.value.state
     }
 
@@ -195,6 +235,7 @@ class Session(
     }
 
     private fun signedOut() {
+        liveHooks?.signedOut()
         stop()
         client = null
         vault.clear()

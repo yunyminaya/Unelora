@@ -9,6 +9,8 @@ data class CompanionState(
     val streaming: Map<String, String> = emptyMap(),
     val cursor: String? = null,
     val hydrated: Boolean = false,
+    /** The computer's current Live call, whoever holds it; null when the line is free or not yet known. */
+    val liveCall: LiveCallState? = null,
 ) {
     fun bot(id: String): Bot? = bots.firstOrNull { it.id == id }
     fun room(id: String): Room? = rooms.firstOrNull { it.id == id }
@@ -54,6 +56,7 @@ data class CompanionState(
         is Frame.RoomChanged -> copy(rooms = replace(rooms, frame.room.copy(messages = null)) { it.id == frame.room.id })
         is Frame.RoomDeleted -> copy(rooms = rooms.filterNot { it.id == frame.groupId })
         is Frame.Runtime -> runtime(frame.event)
+        is Frame.LiveCall -> copy(liveCall = frame.call?.takeIf { it.isRunning })
         is Frame.ThreadLeaf, is Frame.Notify, Frame.Config, is Frame.Unknown -> this
     }
 
