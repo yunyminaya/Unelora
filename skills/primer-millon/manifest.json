@@ -4,6 +4,11 @@
   "version": "1.0.0",
   "description": "Version en espanol.",
   "defaultEnabled": true,
-  "triggerTerms": [],
+  "triggerTerms": [
+    "primer millón",
+    "generar dinero",
+    "ganar dinero",
+    "cómo gano más"
+  ],
   "requiredCapabilities": []
 }

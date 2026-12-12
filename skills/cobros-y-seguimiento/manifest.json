@@ -4,6 +4,16 @@
   "version": "1.0.0",
   "description": "n: Cobrar y perseguir pagos sin perder al cliente. Úsala para recordatorios de pago, links de cobro y escalado a un humano.",
   "defaultEnabled": true,
-  "triggerTerms": [],
+  "triggerTerms": [
+    "cobrar",
+    "cobro",
+    "factura",
+    "deuda",
+    "pago pendiente",
+    "recordar pago",
+    "invoice",
+    "collections",
+    "follow up"
+  ],
   "requiredCapabilities": []
 }
