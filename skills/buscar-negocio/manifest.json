@@ -2,8 +2,16 @@
   "id": "buscar-negocio",
   "name": "Buscar Negocio",
   "version": "1.0.0",
-  "description": "Version en espanol.",
+  "description": "Cuando alguien busca una forma de hacer negocio: inventario, tres negocios con números y validación en siete días.",
   "defaultEnabled": true,
-  "triggerTerms": [],
+  "triggerTerms": [
+    "estoy buscando una forma de hacer negocio",
+    "buscar una forma de hacer negocio",
+    "quiero montar algo",
+    "quiero empezar un negocio",
+    "buscar negocio",
+    "idea de negocio",
+    "negocio desde cero"
+  ],
   "requiredCapabilities": []
 }

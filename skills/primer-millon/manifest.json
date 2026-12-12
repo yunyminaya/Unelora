@@ -2,8 +2,17 @@
   "id": "primer-millon",
   "name": "Primer Millon",
   "version": "1.0.0",
-  "description": "Version en espanol.",
+  "description": "Cómo llevar un negocio de cero al primer millón: la cuenta primero, validar vendiendo, embudo con números y escalar solo con margen.",
   "defaultEnabled": true,
-  "triggerTerms": [],
+  "triggerTerms": [
+    "primer millón",
+    "llegar al millón",
+    "cómo ganar un millón",
+    "negocio al millón",
+    "escalar el negocio",
+    "aumentar ventas",
+    "modelo de negocio",
+    "embudo de ventas"
+  ],
   "requiredCapabilities": []
 }

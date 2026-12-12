@@ -2,8 +2,19 @@
   "id": "cobros-y-seguimiento",
   "name": "Cobros Y Seguimiento",
   "version": "1.0.0",
-  "description": "n: Cobrar y perseguir pagos sin perder al cliente. Úsala para recordatorios de pago, links de cobro y escalado a un humano.",
+  "description": "Cobrar y perseguir pagos sin perder al cliente. Úsala para recordatorios de pago, links de cobro y escalado a un humano.",
   "defaultEnabled": true,
-  "triggerTerms": [],
+  "triggerTerms": [
+    "cobros y seguimiento",
+    "cobrar a un cliente",
+    "recordatorio de pago",
+    "recuerda el pago",
+    "link de cobro",
+    "enlace de pago",
+    "perseguir un pago",
+    "cliente no ha pagado",
+    "factura vencida",
+    "cobrar una factura"
+  ],
   "requiredCapabilities": []
 }

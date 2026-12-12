@@ -2,8 +2,18 @@
   "id": "seguridad-casa",
   "name": "Seguridad Casa",
   "version": "1.0.0",
-  "description": "n: Vigilar una casa o negocio con cámaras y avisar al dueño de lo raro. Úsala cuando haya cámaras, sensores o alguien que pide vigilancia.",
+  "description": "Vigilar una casa o negocio con cámaras y avisar al dueño de lo raro. Úsala cuando haya cámaras, sensores o alguien que pide vigilancia.",
   "defaultEnabled": true,
-  "triggerTerms": [],
+  "triggerTerms": [
+    "seguridad de casa",
+    "seguridad en casa",
+    "cámaras de seguridad",
+    "cámara de vigilancia",
+    "vigilar mi casa",
+    "vigilar el negocio",
+    "sensores de movimiento",
+    "alarma de casa",
+    "frigate"
+  ],
   "requiredCapabilities": []
 }

@@ -2,8 +2,17 @@
   "id": "ventas-telefonicas",
   "name": "Ventas Telefonicas",
   "version": "1.0.0",
-  "description": "n: Vender por teléfono a un cliente que no te conoce. Úsala cuando haya que llamar en frío o dar seguimiento a un interesado. Incluye guion, objeciones, cierre y los límites legales.",
+  "description": "Vender por teléfono a un cliente que no te conoce. Úsala cuando haya que llamar en frío o dar seguimiento a un interesado. Incluye guion, objeciones, cierre y los límites legales.",
   "defaultEnabled": true,
-  "triggerTerms": [],
+  "triggerTerms": [
+    "ventas telefónicas",
+    "vender por teléfono",
+    "llamada en frío",
+    "llamar en frío",
+    "prospección telefónica",
+    "guion de llamada",
+    "seguimiento a un interesado",
+    "cold call"
+  ],
   "requiredCapabilities": []
 }
