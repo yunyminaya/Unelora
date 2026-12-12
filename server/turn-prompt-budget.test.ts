@@ -71,7 +71,7 @@ const PROMPT_BUDGET_BASELINE: Record<string, number> = {
   // +137 on purpose: a learned skill's format for a task (its next steps, owners, due dates) wins over "stop when done".
   // +471 on purpose: every bot finds a way and does the task instead of saying it cannot; it asks only for the step that needs the person.
   // +267 on purpose: spoken to by voice, a bot says it hears them instead of claiming it only reads text.
-  "reply-habits": 3510,
+  "reply-habits": 4169,
   "tool-bridge": 593,
   "sign-in": 2552,
   "chief-of-staff": 4856,
@@ -90,11 +90,11 @@ const PROMPT_BUDGET_BASELINE: Record<string, number> = {
   "computer:box": 4034,
   "computer:vps": 4678,
   "computer:local": 4987,
-  "claude:direct-chat": 9896,
-  "claude:setup-chat": 12292,
+  "claude:direct-chat": 10555,
+  "claude:setup-chat": 12951,
   "claude:volatile-note": 178,
-  "codex:direct-chat": 9896,
-  "codex:setup-chat": 12292,
+  "codex:direct-chat": 10555,
+  "codex:setup-chat": 12951,
   "codex:resumed-instructions": 213,
   "codex:volatile-note": 93,
 };

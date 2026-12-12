@@ -38,6 +38,8 @@ it("gives a Grok turn Unelora's own tools by URL, no proxy process each, every o
     const bot = (await cli("new-bot", "--name", "Grok tools")).bot;
     const threadId = bot.activeTaskId ?? bot.threadId;
     await api("PATCH", `/api/bots/${bot.id}`, { modelSelection: { instanceId: "grok", model: "fake-model" } });
+    // A new bot checks its work before it is done, and the fake agent would answer the checker too; what is tested here is the tool list.
+    await api("PATCH", `/api/bots/${bot.id}`, { checkWork: null });
     const turn = async (text: string) => {
       await cli("send", "--bot", bot.id, "--task", threadId, "--text", text);
       expect((await cli("wait", "--bot", bot.id, "--task", threadId, "--timeout", "40")).status).toBe("settled");
