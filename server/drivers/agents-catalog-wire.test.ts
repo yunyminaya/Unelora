@@ -98,22 +98,22 @@ const FULL = "skills+shared+voice+x+team+images+hosting";
 
 /** Bytes when the budget was last set; a profile may move at most 2% either way (lower it to lock in a win). */
 const BUDGET_BASELINE: Record<string, number> = {
-  "default": 63964,
-  "voice": 64745,
-  "shared": 66229,
-  "shared+voice": 67010,
-  "skills": 67479,
-  "skills+voice": 68260,
-  "skills+shared": 69744,
-  "skills+shared+voice": 70525,
-  "non-chief": 55416,
-  "voice+non-chief": 56197,
-  "shared+non-chief": 57681,
-  "shared+voice+non-chief": 58462,
-  "skills+non-chief": 57839,
-  "skills+voice+non-chief": 58620,
-  "skills+shared+non-chief": 60104,
-  "skills+shared+voice+non-chief": 60885,
+  "default": 64451,
+  "voice": 65232,
+  "shared": 66716,
+  "shared+voice": 67497,
+  "skills": 67966,
+  "skills+voice": 68747,
+  "skills+shared": 70231,
+  "skills+shared+voice": 71012,
+  "non-chief": 55903,
+  "voice+non-chief": 56684,
+  "shared+non-chief": 58168,
+  "shared+voice+non-chief": 58949,
+  "skills+non-chief": 58326,
+  "skills+voice+non-chief": 59107,
+  "skills+shared+non-chief": 60591,
+  "skills+shared+voice+non-chief": 61372,
   "skills+shared+voice+cloud-home": 70281,
   "skills+shared+voice+non-chief+cloud-home": 60641,
   "default+legacy-switches": 63964,
@@ -348,9 +348,9 @@ describe("agents proxy tools/list golden", () => {
       const desktop = wires[name.slice(0, -"+cloud-home".length)]!;
       const names = toolsOf(wires[name]!).map((tool) => tool.name);
       expect(names).toEqual(expect.arrayContaining(OWN_CLOUD_TOOLS));
-      expect(names.filter((tool) => !OWN_CLOUD_TOOLS.includes(tool))).toEqual(toolsOf(desktop).map((tool) => tool.name).filter((tool) => tool !== "vm_exec"));
+      expect(names.filter((tool) => !OWN_CLOUD_TOOLS.includes(tool))).toEqual(toolsOf(desktop).map((tool) => tool.name).filter((tool) => tool !== "vm_exec" && tool !== "vm_exec_status"));
       expect(select(desktop).inputSchema.properties.surface.enum).toEqual(["auto", "cloud", "vm", "local", "browser"]);
-      expect(toolsOf(desktop).map((tool) => tool.name)).toContain("vm_exec");
+      expect(toolsOf(desktop).map((tool) => tool.name)).toEqual(expect.arrayContaining(["vm_exec", "vm_exec_status"]));
       const surface = select(wires[name]!).inputSchema.properties.surface;
       expect(surface.enum).toEqual(["auto", "cloud", "browser"]);
       expect(surface.description).not.toMatch(/\b(?:vm|local) =/);

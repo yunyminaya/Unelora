@@ -3,6 +3,7 @@ import { vpsIdleTimeoutMinutes, type AppConfig } from "../config.ts";
 import type { BotRecord } from "../store.ts";
 import * as vps from "../vps-computer.ts";
 import { vpsAliasesInPlay, vpsSshAliasForBot } from "../vps-hosts.ts";
+import { vmExecJobs } from "../vm-exec-jobs.ts";
 
 export interface VpsIdleHostDeps {
   cfg: AppConfig;
@@ -70,7 +71,7 @@ export function createVpsIdleHost(deps: VpsIdleHostDeps) {
     };
     const inUse = () => activeVpsThreads.has(id) || deps.botHasActiveTurn(id) || deps.hasActiveRoutine(id)
       || deps.isSharedVmHeld(id) || Boolean(vps.vpsDesktopConnection(id)) || deps.hasComputerPreview(id)
-      || deps.isVpsConfigTransitioning();
+      || deps.isVpsConfigTransitioning() || vmExecJobs.running({ kind: "vps", owner: id });
     const timer: ComputerIdleTimer = new ComputerIdleTimer(
       vpsIdleMs(),
       () => inUse() || deps.isLifecycleBusy(id),

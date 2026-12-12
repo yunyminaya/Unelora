@@ -9870,6 +9870,7 @@
   "activity.tool.team.usageLimits": "เพดานการใช้งาน",
   "activity.tool.team.useTool": "ใช้เครื่องมือ",
   "activity.tool.team.vmExec": "รันคำสั่ง VM",
+  "activity.tool.team.vmExecStatus": "สถานะคำสั่ง VM",
   "activity.tool.team.xSearch": "ค้นหาใน X",
   "activity.tool.team.xUserPosts": "โพสต์ของผู้ใช้ใน X",
   "activity.tool.team.xPost": "โพสต์ใน X",
