@@ -1,8 +1,7 @@
-// Pins the bytes of OpenMausBot's own prompt text a turn carries: the fixed sections of a bot's system prompt, what a
+// Pins the bytes of Unelora's own prompt text a turn carries: the fixed sections of a bot's system prompt, what a
 // Claude turn appends with --append-system-prompt-file, and what a Codex turn sets as developer instructions. Each may
 // move at most 2% either way (lower a number to lock in a win); a bigger change moves its baseline by hand.
 import { describe, expect, it } from "vitest";
-import { homedir } from "node:os";
 import { chiefOfStaffSystemPrompt } from "./chief-of-staff.ts";
 import { codexDeveloperInstructions, syncCodexInstructions } from "./drivers/codex-instructions.ts";
 import { volatileContextNote, withVolatileNote } from "./drivers/prompt-split.ts";
@@ -39,10 +38,7 @@ async function measured(): Promise<Record<string, number>> {
   // A direct chat has the agents tools, so its reply habits carry the publishing sentence.
   const chat = buildSystemPrompt(botPersona(BOT), "", directChatParts(false), { env: {} });
   const setup = buildSystemPrompt(botPersona(BOT), "", directChatParts(true), { env: {} });
-  // The prompt names the folder the data lives in, so the home differs per machine and platform; it is measured as a
-  // fixed one (the CI runner's) or macOS and Windows would fail against Linux.
-  const chief = chiefOfStaffSystemPrompt(BOT.id, [{ ...BOT, chiefOfStaff: true }] as never, true, undefined, [] as never)
-    .replaceAll(homedir(), "/home/runner");
+  const chief = chiefOfStaffSystemPrompt(BOT.id, [{ ...BOT, chiefOfStaff: true }] as never, true, undefined, [] as never);
   let resumed = "";
   await syncCodexInstructions("budget", "native-budget", chat.stable, "", true, async (_method, params) => {
     resumed = (params as { items: Array<{ content: Array<{ text: string }> }> }).items[0]!.content[0]!.text;
@@ -72,11 +68,15 @@ async function measured(): Promise<Record<string, number>> {
  * rewording (when the two rode the note, about 3,800 more bytes per conversation), 8,391 + 2,048 after. */
 const PROMPT_BUDGET_BASELINE: Record<string, number> = {
   // +278 on purpose: say what you will deliver, publish what others will open (only with publish_page), own an undone look-up.
-  "reply-habits": 2324,
+  // +137 on purpose: a learned skill's format for a task (its next steps, owners, due dates) wins over "stop when done".
+  // +471 on purpose: every bot finds a way and does the task instead of saying it cannot; it asks only for the step that needs the person.
+  // +267 on purpose: spoken to by voice, a bot says it hears them instead of claiming it only reads text.
+  "reply-habits": 4169,
   "tool-bridge": 593,
   "sign-in": 2552,
   "chief-of-staff": 4856,
-  "memory-rules": 2048,
+  // +290 on purpose: how to do one kind of task (format, required fields, corrections) goes in that task's skill, not MEMORY.md.
+  "memory-rules": 2338,
   "setup": 2396,
   "meetings": 296,
   "computer-selection": 1269,
@@ -90,16 +90,16 @@ const PROMPT_BUDGET_BASELINE: Record<string, number> = {
   "computer:box": 4034,
   "computer:vps": 4678,
   "computer:local": 4987,
-  "claude:direct-chat": 8718,
-  "claude:setup-chat": 11114,
+  "claude:direct-chat": 10555,
+  "claude:setup-chat": 12951,
   "claude:volatile-note": 178,
-  "codex:direct-chat": 8718,
-  "codex:setup-chat": 11114,
+  "codex:direct-chat": 10555,
+  "codex:setup-chat": 12951,
   "codex:resumed-instructions": 213,
-  "codex:volatile-note": 97,
+  "codex:volatile-note": 93,
 };
 
-describe("OpenMausBot's prompt text per turn", () => {
+describe("Unelora's prompt text per turn", () => {
   it("stays within its pinned budget", async () => {
     const now = await measured();
     expect(Object.keys(now).sort()).toEqual(Object.keys(PROMPT_BUDGET_BASELINE).sort());

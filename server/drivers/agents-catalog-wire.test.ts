@@ -126,11 +126,11 @@ const BUDGET_BASELINE: Record<string, number> = {
   "non-chief+room": 49597,
   "skills+shared+voice+x+team+images": 76386,
   "default+images": 65911,
-  "skills+shared+voice+x+team+images+hosting": 76809,
+  "skills+shared+voice+x+team+images+hosting": 78444,
   "default+hosting": 65888,
   "default+tools-off": 59335,
   "skills+shared+voice+x+team+board": 75700,
-  "default+room+board": 59189,
+  "default+room+board": 60459,
   "skills+teammates-off": 67091,
 };
 

@@ -40,6 +40,11 @@ trap '' HUP PIPE
 REPO="ghcr.io/yunyminaya/unelora-server"
 PINNED="^ghcr\.io/yunyminaya/unelora-server@sha256:[0-9a-f]{64}$"
 STABLE_URL=${OMB_STABLE_URL:-https://raw.githubusercontent.com/yunyminaya/Unelora/channels/stable.json}
+# SECURITY: every release from SIGNED_FROM on is signed by the release workflow (keyless, with GitHub's identity), and
+# an update to one runs only when that signature checks out. OMB_SIGNED_FROM can only move the line earlier.
+SIGNED_FROM=0.1.205
+COSIGN_IMAGE="ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40d6f6fd9ced81a498c367ee6d4dd90d73218f58a791f78661bdbef769"
+SIGNER='^https://github\.com/yunyminaya/[Uu]nelora/\.github/workflows/docker\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$'
 NEWEST_URL=${OMB_NEWEST_URL:-https://api.github.com/repos/yunyminaya/Unelora/releases/latest}
 SERVICE=${OMB_UPDATE_SERVICE:-omb}
 # A healthy server answers within seconds of starting; two minutes leaves room for a slow first start after an update,
@@ -827,6 +832,23 @@ resolve_target() {
   fi
 }
 
+# 0 when the target needs no signature (a release before SIGNED_FROM, or an image that is not Unelora's), or its
+# signature by the release workflow verifies; 1 otherwise, an unreadable version included.
+signature_ok() {
+  local line=$SIGNED_FROM version=$J_version digest
+  if [ -n "${OMB_SIGNED_FROM:-}" ] && is_version "$OMB_SIGNED_FROM" && older_than "$OMB_SIGNED_FROM" "$line"; then line=$OMB_SIGNED_FROM; fi
+  case "$J_target" in "$REPO@"*|"$REPO:"*) ;; *) return 0 ;; esac
+  is_version "$version" || return 1
+  older_than "$version" "$line" && return 0
+  digest=$(published_ref "$J_target_id")
+  [ -n "$digest" ] || digest=$J_target
+  printf '%s' "$digest" | grep -Eq "$PINNED" || return 1
+  say "Checking that $(new_name) is signed by Unelora's release workflow…"
+  docker run --rm --label com.nela.role=update-helper "$COSIGN_IMAGE" verify \
+    --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+    --certificate-identity-regexp "$SIGNER" "$digest" >>"$LOG" 2>&1
+}
+
 usage() {
   sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
   exit "${1:-0}"
@@ -982,6 +1004,12 @@ fi
 if install_has_sandbox && ! image_has_sandbox "$J_target_id"; then
   abandon
   refuse "This install runs its bots in the sandbox, and $(new_name) has none, so it would run them without it. Nothing was changed. To move to it anyway, first take the sandbox away: run the install command again with --no-sandbox (only on a server you alone sign in to), then run this again."
+fi
+# SECURITY: a release that should be signed is used only when its signature, by Unelora's own release workflow, checks
+# out. --allow-older does not lift this, and nothing does.
+if ! signature_ok; then
+  abandon
+  refuse "The signature of $(new_name) did not check out, so it may not be Unelora's own release. Nothing was changed (see $LOG)."
 fi
 if [ "$ALLOW_OLDER" != yes ] && [ -n "$(older_reason)" ]; then
   abandon
