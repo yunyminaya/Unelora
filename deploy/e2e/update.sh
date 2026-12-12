@@ -16,8 +16,8 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${OUT:-$(mktemp -d)}
 LAYOUT=${LAYOUT:-installer}
 REPO=ghcr.io/yunyminaya/unelora-server
-FROM=${FROM_VERSION:-0.1.150}
-TO=${TO_VERSION:-0.1.151}
+FROM=${FROM_VERSION:-0.1.203}
+TO=${TO_VERSION:-0.1.204}
 mkdir -p "$OUT"
 if [ "$LAYOUT" = installer ]; then DIR=/opt/unelora DATA=/opt/unelora/data
 else DIR=/srv/unelora-e2e/deploy DATA=deploy_data; fi
@@ -131,6 +131,12 @@ echo "the stable record names $STABLE"
 step "1. --check changes nothing"
 "${UPDATE[@]}" --check | tee "$OUT/1-check.txt"
 [ ! -e "$DIR/.update" ] || fail "--check wrote state"
+
+step "1b. a release that should be signed and is not is refused, and nothing changes"
+OMB_SIGNED_FROM="$TO" "${UPDATE[@]}" | tee "$OUT/1b-unsigned.txt"
+[ "${PIPESTATUS[0]}" != 0 ] || fail "an unsigned release was not refused"
+grep -q "did not check out" "$OUT/1b-unsigned.txt" || fail "no plain reason for the refusal"
+[ "$(version)" = "$FROM" ] || fail "a refused update changed the version"
 
 step "2. update to the stable version"
 "${UPDATE[@]}" | tee "$OUT/2-update.txt"
