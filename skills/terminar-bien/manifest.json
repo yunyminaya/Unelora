@@ -1,0 +1,9 @@
+{
+  "id": "terminar-bien",
+  "name": "Terminar Bien",
+  "version": "1.0.0",
+  "description": "n: Úsala SIEMPRE al empezar a trabajar y obligatoriamente antes de decir que algo está hecho. Termina el trabajo que te piden, verifica el resultado, guarda la lección y congela lo que funcionó como skill. Use before claiming any task is done and after finishing any task.",
+  "defaultEnabled": true,
+  "triggerTerms": [],
+  "requiredCapabilities": []
+}

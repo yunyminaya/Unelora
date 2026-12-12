@@ -1,0 +1,9 @@
+{
+  "id": "agenda-y-citas",
+  "name": "Agenda Y Citas",
+  "version": "1.0.0",
+  "description": "n: Agendar, confirmar y avisar citas sin inventar huecos. Úsala para calendario, recordatorios y reprogramaciones.",
+  "defaultEnabled": true,
+  "triggerTerms": [],
+  "requiredCapabilities": []
+}
