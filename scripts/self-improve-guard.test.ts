@@ -46,11 +46,12 @@ describe("self-improvement guard", () => {
 
   it("runs from the base branch's copy, so a pull request cannot edit its way past it", () => {
     const flow = parse(readFileSync(new URL("../.github/workflows/self-improve-guard.yml", import.meta.url), "utf8"));
-    expect(Object.keys(flow.on)).toEqual(["pull_request_target"]);
+    // This repository does not allow pull_request_target, so the workflow runs on pull_request and runs the base commit's guard, never the pull request's.
+    expect(Object.keys(flow.on)).toEqual(["pull_request"]);
     const steps = flow.jobs.guard.steps as Array<{ uses?: string; with?: Record<string, unknown>; run?: string }>;
     const checkout = steps.find((step) => step.uses?.startsWith("actions/checkout"))!;
     expect(checkout.with?.ref).toBe("${{ github.event.pull_request.base.sha }}");
-    expect(steps.some((step) => step.run?.includes("node scripts/self-improve-guard.mjs"))).toBe(true);
+    expect(steps.some((step) => step.run?.includes('git show "$BASE_SHA:scripts/self-improve-guard.mjs"'))).toBe(true);
     expect(flow.permissions).toEqual({ contents: "read" });
   });
 });
