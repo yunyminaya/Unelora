@@ -81,6 +81,7 @@ case "$*" in
   *ghcr.io/token*) if blocked ghcr.io; then exit 7; fi; printf '{"token":"${TOKEN}"}' ;;
   *releases/latest*) printf '{\\n  "tag_name": "%s",\\n  "name": "x"\\n}\\n' "$FAKE_RELEASE" ;;
   *--resolve*) printf '%s' "\${FAKE_HTTPS:-}" ;;
+  *"https://"*"/api/health") printf '%s' "\${FAKE_HTTPS:-}" ;;
   *"/install.sh -o "*) exit 22 ;;
   *"${FILES}/"*" -o "*) case "$*" in
       *"${FILES}/main/"*) [ "$FAKE_SOURCE" = published ] || [ "$FAKE_SOURCE" = main-only ] || exit 22 ;;
@@ -115,6 +116,7 @@ case "$*" in
   "inspect --format {{.State.Health.Status}} c1") echo "$FAKE_HEALTH" ;;
   "inspect -f {{.Config.Image}} c1") printf '%s' "\${FAKE_RUNNING_IMAGE:-}" ;;
   "compose exec -T omb curl -sf http://127.0.0.1:8799/api/edition") printf '%s' "\${FAKE_EDITION:-}" ;;
+  "compose run --rm --no-deps -T omb unelora account-tunnel") [ -n "\${FAKE_TUNNEL:-}" ] || { echo "The account server said no: this install is suspended" >&2; exit 1; }; printf 'hostname %s\\ntoken %s\\n' "$FAKE_TUNNEL" "\${FAKE_TUNNEL_TOKEN:-eyJhIjoiYSIsInQiOiJ0dW5uZWwiLCJzIjoic2VjcmV0In0}" ;;
 esac`,
 };
 
@@ -823,6 +825,44 @@ describe.skipIf(!posix)("deploy/install.sh", () => {
     const written = voice(readFileSync(join(asked.install, "compose.yaml"), "utf8"));
     expect(written).toBe(voice(readFileSync(join(ROOT, "deploy", "docker-compose.yml"), "utf8")));
     expect(written).not.toContain("ports:");
+  });
+
+  it("--tunnel opens no port, takes its secret name from the account server, keeps the token out of its output, and keeps the tunnel on a re-run", () => {
+    const name = "k3x7q2mz9vbw4ntr8cyd5hfa.unelora.com";
+    const token = "eyJhIjoiYWNjb3VudCIsInQiOiJ0dW5uZWwiLCJzIjoic2VjcmV0In0";
+    const env = { FAKE_TUNNEL: name, FAKE_TUNNEL_TOKEN: token, FAKE_SS_80: "LISTEN 0 4096 0.0.0.0:80 users:((\"nginx\",pid=7,fd=6))", FAKE_DNS: "" };
+    const first = run(["--tunnel"], { env });
+    expect(first.status, first.all).toBe(0);
+    expect(first.all).toContain(`Unelora is running at https://${name}`);
+    expect(first.all).not.toContain(token);
+    const settings = readFileSync(join(first.install, ".env"), "utf8");
+    expect(settings).toContain(`DOMAIN=${name}\n`);
+    expect(settings).toContain(`UNELORA_TUNNEL_TOKEN=${token}\n`);
+    expect(settings).toMatch(/^COMPOSE_FILE=compose\.yaml:compose\.box\.yaml:compose\.tunnel\.yaml$/m);
+    const tunnel = readFileSync(join(first.install, "compose.tunnel.yaml"), "utf8");
+    expect(tunnel).toContain("ports: !reset []");
+    expect(tunnel).toContain("user: omb-tunnel");
+    expect(readFileSync(join(first.install, "Caddyfile"), "utf8").split("\n")[0]).toBe("http://{$DOMAIN} {");
+    // The tunnel is asked for before anything starts, and the server's own container never gets the token.
+    const calls = first.docker.filter((call) => !READS.test(call));
+    expect(calls.indexOf("docker compose run --rm --no-deps -T omb unelora account-tunnel")).toBeLessThan(calls.indexOf("docker compose up -d --remove-orphans"));
+    expect(readFileSync(join(first.install, "compose.yaml"), "utf8")).not.toContain("UNELORA_TUNNEL_TOKEN");
+
+    // Run again as plainly as the first time, or with nothing: the same tunnel, still no domain needed.
+    const again = run([], { env }, { dir: first.dir });
+    expect(again.status, again.all).toBe(0);
+    expect(again.all).toContain(`Unelora is running at https://${name}`);
+    expect(readFileSync(join(again.install, ".env"), "utf8")).toMatch(/^COMPOSE_FILE=compose\.yaml:compose\.box\.yaml:compose\.tunnel\.yaml$/m);
+  });
+
+  it("--tunnel stops before starting anything when the account server says no, and takes no --domain", () => {
+    const refused = run(["--tunnel"], { env: { FAKE_DNS: "" } });
+    expect(refused.status).not.toBe(0);
+    expect(refused.all).toContain("This install's tunnel could not be made");
+    expect(refused.docker).not.toContain("docker compose up -d --remove-orphans");
+    const both = run(["--tunnel", "--domain", "unelora.example.com"]);
+    expect(both.status).not.toBe(0);
+    expect(both.all).toContain("takes no --domain");
   });
 
   it("writes the Caddyfile and the server's settings the manual Compose setup uses", () => {
