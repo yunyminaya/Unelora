@@ -1,9 +1,9 @@
 import type { ServerText } from "../../shared/server-text.ts";
 import { fittedLine } from "../routine-lines.ts";
 // The goal run card: one receipt per run in the conversation it runs in, a room's or a one-on-one chat's.
-import type { GroupGoalRunCardData, GroupGoalRunStatus } from "../../shared/group-goal-run.ts";
+import type { GroupGoalPauseReason, GroupGoalRunCardData, GroupGoalRunStatus } from "../../shared/group-goal-run.ts";
 import { redactSecretsInText } from "../../shared/redact.ts";
-import { GROUP_GOAL_MAX_TURNS } from "../group-goal-run.ts";
+import { GROUP_GOAL_MAX_TURNS, goalResumeNote, goalRunCanContinue } from "../group-goal-run.ts";
 import { buildNotification, type Notification } from "../notify.ts";
 import type { RoutineManager, RoutineRun } from "../routines.ts";
 import type { BotRecord, Message, Store } from "../store.ts";
@@ -48,6 +48,8 @@ const GOAL_STATE: Record<GroupGoalRunStatus, ServerLineKey> = {
 
 export function createGoalCards(deps: GoalCardDeps) {
   const { store } = deps;
+  /** Once the app is shutting down a card keeps its working state, so the next start pauses the run instead of reading the teardown as its outcome. */
+  let closed = false;
 
   function start(threadId: string, coordinator: Pick<BotRecord, "id" | "name" | "color">, goal: string, runId: string): LiveGoalRun {
     const startedAt = Date.now(), language = conversationLanguage(threadId);
@@ -90,8 +92,9 @@ export function createGoalCards(deps: GoalCardDeps) {
     detail: string,
     stillHere: () => boolean,
     text?: ServerText,
+    pauseReason?: GroupGoalPauseReason,
   ): void {
-    if (!run || run.finished) return;
+    if (!run || run.finished || closed) return;
     run.finished = true;
     const finishedAt = Date.now();
     const safeDetail = redactSecretsInText(detail.trim()).slice(0, 500);
@@ -106,6 +109,8 @@ export function createGoalCards(deps: GoalCardDeps) {
       ...detailFields(safeDetail, text),
       startedAt: run.startedAt,
       finishedAt,
+      ...(status === "paused" ? { pauseReason: pauseReason ?? "user" } : {}),
+      ...(status === "paused" || (status === "limit-reached" && goalRunCanContinue(run.maxTurns)) ? { resumable: true } : {}),
     };
     const routineRun = deps.routines()?.finishGoalRun(run.runId, status, safeDetail);
     // A scheduled team goal that stops to ask must never be filed as a quiet completion.
@@ -143,7 +148,7 @@ export function createGoalCards(deps: GoalCardDeps) {
   }
 
   function progress(threadId: string, run: LiveGoalRun | undefined, detail: string, text?: ServerText): void {
-    if (!run || run.finished) return;
+    if (!run || run.finished || closed) return;
     const safeDetail = redactSecretsInText(detail.trim()).slice(0, 500);
     const current = store.messagesFor(threadId).find((message: Message) => message.id === run.cardMessageId);
     const fields = detailFields(safeDetail, text);
@@ -165,7 +170,43 @@ export function createGoalCards(deps: GoalCardDeps) {
     });
   }
 
-  return { start, finish, progress };
+  /** Takes a paused run, or one at its turn limit, back to working on its own card, with the note for its first turn;
+   * null when the card cannot be resumed or `leads` refuses its coordinator. */
+  function resume(threadId: string, runId: string, leads: (coordinatorBotId: string) => boolean): { run: LiveGoalRun; firstNote: string } | null {
+    const card = store.messagesFor(threadId).findLast((message: Message) => message.kind === "goal.run" && message.goalRun?.runId === runId);
+    const stored = card?.goalRun;
+    if (!card || !stored?.resumable || (stored.status !== "paused" && stored.status !== "limit-reached") || !leads(stored.coordinatorBotId)) return null;
+    const maxTurns = stored.status === "limit-reached" ? stored.maxTurns + GROUP_GOAL_MAX_TURNS : stored.maxTurns;
+    const run: LiveGoalRun = {
+      runId,
+      cardMessageId: card.id,
+      goal: stored.goal,
+      coordinatorBotId: stored.coordinatorBotId,
+      coordinatorName: stored.coordinatorName,
+      turnCount: stored.turnCount,
+      maxTurns,
+      startedAt: stored.startedAt,
+      finished: false,
+    };
+    const detail = serverLine(conversationLanguage(threadId), "server.teammates.goalResuming", { bot: stored.coordinatorName });
+    store.patchMessage(threadId, card.id, {
+      text: serverLine(conversationLanguage(threadId), "server.teammates.goal.working", { detail }),
+      goalRun: {
+        runId,
+        goal: stored.goal,
+        status: "working",
+        coordinatorBotId: stored.coordinatorBotId,
+        coordinatorName: stored.coordinatorName,
+        turnCount: stored.turnCount,
+        maxTurns,
+        detail,
+        startedAt: stored.startedAt,
+      },
+    });
+    return { run, firstNote: goalResumeNote(stored.status) };
+  }
+
+  return { start, finish, progress, resume, close: () => { closed = true; } };
 }
 
 export type GoalCards = ReturnType<typeof createGoalCards>;

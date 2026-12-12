@@ -229,8 +229,8 @@ import {
   selectGroupGoalCoordinator,
   type GoalStepOutcome,
 } from "./group-goal-run.ts";
-import type { GroupGoalRunStatus } from "../shared/group-goal-run.ts";
-import { createGoalTurns } from "./host/goal-turns.ts"; import { createGrokHandoff } from "./host/grok-handoff.ts";
+import type { GroupGoalPauseReason, GroupGoalRunStatus } from "../shared/group-goal-run.ts";
+import { createGoalTurns } from "./host/goal-turns.ts"; import { createGrokHandoff } from "./host/grok-handoff.ts"; import { createGroupGoalResume, GOAL_PAUSED_BY_RESTART, GOAL_STEP_PAUSED_BY_RESTART } from "./host/goal-resume.ts";
 import { createGoalCards, type LiveGoalRun } from "./host/goal-cards.ts";
 import { createOneOnOneGoals } from "./host/one-on-one-goals.ts";
 
@@ -3763,7 +3763,7 @@ function runRoomNode(node: HandoffView, group: GroupRecord, bot: BotRecord, sign
 
 function runRoomRootTurn(node: HandoffView, group: GroupRecord, bot: BotRecord, signal: AbortSignal, composed: ComposedTurn): Promise<HostTurnResult> {
   if (composed.turn === "rerun" && node.goalRunId && !goalRunLive(group.id, node.threadId, node.goalRunId)) {
-    return Promise.resolve({ ok: false, text: "The goal run this step belonged to ended with the restart." });
+    return Promise.resolve({ ok: false, text: GOAL_STEP_PAUSED_BY_RESTART });
   }
   if (composed.turn === "rerun") {
     store.appendMessage(node.threadId, { role: "bot", kind: "activity", from: { botId: bot.id, name: bot.name, color: bot.color }, tool: noticeTool("chat.notice.resumingAfterRestart", undefined, { ok: true }) });
@@ -3777,7 +3777,7 @@ function runRoomRootTurn(node: HandoffView, group: GroupRecord, bot: BotRecord, 
 
 function runRootTurn(node: HandoffView, bot: BotRecord, signal: AbortSignal, composed: ComposedTurn): Promise<HostTurnResult> {
   if (composed.turn === "rerun" && node.goalRunId && !oneOnOneGoals.isLive(node.threadId, node.goalRunId)) {
-    return Promise.resolve({ ok: false, text: "The goal run this step belonged to ended with the restart." });
+    return Promise.resolve({ ok: false, text: GOAL_STEP_PAUSED_BY_RESTART });
   }
   if (composed.turn === "rerun") store.appendMessage(node.threadId, { role: "bot", kind: "activity", tool: noticeTool("chat.notice.resumingAfterRestart", undefined, { ok: true }) });
   parkedSeats.delete(node.id);
@@ -4119,12 +4119,12 @@ function finishGroupGoalRun(
   groupId: string,
   operation: GroupTurnOperation,
   status: Exclude<GroupGoalRunStatus, "working">,
-  detail: string, text?: Parameters<typeof goalCards.progress>[3],
+  detail: string, text?: Parameters<typeof goalCards.progress>[3], pauseReason?: GroupGoalPauseReason,
 ): void {
   goalCards.finish(operation.threadId, operation.goalRun, status, detail, () => {
     const group = store.group(groupId);
     return group?.dm ? group.threadId === operation.threadId : Boolean(group && store.groupTaskByThread(group.id, operation.threadId));
-  }, text);
+  }, text, pauseReason);
 }
 
 function updateGroupGoalRunProgress(operation: GroupTurnOperation, detail: string, text?: Parameters<typeof goalCards.progress>[3]): void {
@@ -6245,7 +6245,7 @@ bus.subscribe((event: RuntimeEvent) => {
     releaseLocalVmThread(event.threadId);
   }
   const ambiguousCoordinatorText = !event.turnId && goalTurns.count(event.threadId) > 1;
-  const goalCoordinatorTurn = goalTurns.forEvent(event);
+  const goalCoordinatorTurn = goalTurns.forEvent(event); if (event.type === "item.started" && event.itemType === "tool" && goalCoordinatorTurn && !goalCoordinatorTurn.discard) goalCoordinatorTurn.toolCalls += 1;
   const completedTurnId = event.type === "turn.completed"
     ? groupGoalCompletionTurnId(event.turnId, goalCoordinatorTurn?.turnId)
     : event.turnId;
@@ -8769,7 +8769,7 @@ const recoveredRoutineGoalRuns = new Map(
 const groupGoalRecoveryAt = Date.now();
 store.reconcileInterruptedGroupGoals((runId, threadId) => {
   const run = recoveredRoutineGoalRuns.get(runId);
-  if (!run || run.threadId !== threadId) return null;
+  if (!run) return { status: "paused", pauseReason: "infra", detail: GOAL_PAUSED_BY_RESTART, finishedAt: groupGoalRecoveryAt }; if (run.threadId !== threadId) return null;
   const status = run.goalStatus ?? (
     run.status === "completed"
       ? "completed"
@@ -10502,7 +10502,7 @@ async function runGroupGoalStep(args: {
       if (result.outcome === "busy") continue;
       return {
         ran,
-        replyText: result.replyText ?? "",
+        replyText: result.replyText ?? "", ...(coordinatorTurn ? { toolCalls: coordinatorTurn.toolCalls } : {}),
         outcome: result.outcome,
         stopReason: result.stopReason,
       };
@@ -10519,7 +10519,7 @@ async function runGroupGoalOperation(args: {
   threadId: string;
   coordinator: BotRecord;
   members: BotRecord[];
-  operation: GroupTurnOperation;
+  operation: GroupTurnOperation; firstNote?: string;
 }): Promise<void> {
   const run = args.operation.goalRun;
   if (!run) return;
@@ -10527,11 +10527,11 @@ async function runGroupGoalOperation(args: {
   await runGoalRun({
     run,
     coordinator: args.coordinator,
-    members: args.members,
+    members: args.members, firstNote: args.firstNote,
     cancelled: () => args.operation.cancelled,
     current: (botId) => store.bot(botId) ?? undefined,
     step: (bot, coordinator, instructions) => runGroupGoalStep({ ...args, bot, skillAuthoringClaim, coordinator, instructions }),
-    finish: (status, detail, text) => finishGroupGoalRun(args.groupId, args.operation, status, detail, text),
+    finish: (status, detail, text) => finishGroupGoalRun(args.groupId, args.operation, status, detail, text), pause: (reason, detail) => finishGroupGoalRun(args.groupId, args.operation, "paused", detail, undefined, reason),
     progress: (detail, text) => updateGroupGoalRunProgress(args.operation, detail, text),
     note: (text) => store.appendMessage(args.threadId, {
       role: "bot",
@@ -12054,7 +12054,7 @@ ROUTES.push(createChannelRoutes({
   resolveReplyTarget,
   runningTurnInstance,
   startGroupTurn, engineSteersImages,
-  applyRoomHoldsFromMessage,
+  applyRoomHoldsFromMessage, resumeGroupGoal: createGroupGoalResume({ store, operations: (groupId) => groupTurnOperations.get(groupId) ?? [], roomHeld, botHeld: (botId) => botHolds.held(botId), resume: (threadId, runId, leads) => goalCards.resume(threadId, runId, leads), begin: (groupId, threadId) => beginGroupTurnOperation(groupId, threadId, []), queues: groupQueues, run: runGroupGoalOperation, finish: finishGroupTurnOperation }),
   cancelGroupTurnOperations,
   drainQueuedChannelSends,
   clearTurnDigestState,
@@ -15077,7 +15077,7 @@ const gracefulShutdown = createGracefulShutdown({
   cleanup: [
     () => {
       followupsReady = false;
-      companyShutdown = true;
+      companyShutdown = true; goalCards.close();
       // Before any provider is torn down, so what the teardown fails stays cut for the next start.
       coordinator.close(); botLink.close(); checkpointSeeds.stop(); checkpoints.stopCollections();
       noteTurnsCutByShutdown(); signInTrace?.stopping();
