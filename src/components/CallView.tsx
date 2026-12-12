@@ -17,6 +17,7 @@ import { chineseConsent, NO, YES } from "../../shared/call-consent";
 import { dismissStartPrompt, hangUpLiveCall, isLiveCallRunning, startLiveCall, useLiveMedia } from "@/lib/live-call-media";
 import { t } from "@/lib/i18n";
 import { speaker } from "@/lib/tts";
+import { spokenReplyStream } from "@/lib/spoken-reply-stream";
 import { localSystemVoiceActive } from "@/lib/local-voice";
 import { useSpeech } from "@/lib/tts/useSpeech";
 import { pushToTalkKeys, usePushToTalk } from "@/lib/push-to-talk";
@@ -619,6 +620,19 @@ function Call({ bot }: { bot: Bot }) {
     [listen, say],
   );
 
+  /** A reply already speaking from its stream (spoken-reply-stream.ts): hold the mic closed until its audio settles. */
+  const playedThenListen = useCallback(
+    async (played: Promise<void>) => {
+      if (!alive.current || currentCall() !== bot.id) return;
+      const mine = ++sayGeneration.current;
+      move("speaking");
+      hush();
+      await played;
+      if (alive.current && currentCall() === bot.id && sayGeneration.current === mine && phaseRef.current === "speaking") listen();
+    },
+    [bot.id, hush, listen, move],
+  );
+
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -785,13 +799,14 @@ function Call({ bot }: { bot: Bot }) {
     for (const m of fresh) spokenIds.current.add(m.id);
 
     if (reply?.text) {
-      void sayThenListen(reply.text);
-    } else if (chip?.tool?.spoken && phase === "working") {
+      const played = spokenReplyStream.playback(bot.threadId, reply.id);
+      void (played ? playedThenListen(played) : sayThenListen(reply.text));
+    } else if (chip?.tool?.spoken && phase === "working" && !spokenReplyStream.speaking(bot.threadId)) {
       void say(chip.tool.spoken).then((stillMine) => {
         if (stillMine && phaseRef.current === "speaking") move("working");
       });
     }
-  }, [messages, approval, question, phase, bot.busy, bot.name, hush, listen, move, say, sayThenListen]);
+  }, [messages, approval, question, phase, bot.busy, bot.threadId, bot.name, hush, listen, move, say, sayThenListen, playedThenListen]);
 
   useEffect(() => {
     if (bot.busy) {

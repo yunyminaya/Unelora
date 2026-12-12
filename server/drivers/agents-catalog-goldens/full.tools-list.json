@@ -498,14 +498,14 @@
     },
     {
       "name": "start_thread",
-      "description": "Open a separate job on yourself: one conversation with its own history and its own run, shown to the person as a row under you, without switching the person's selected conversation. Use it only when the user requests independent jobs (for example one review per pull request, \"review each pull request\" — one thread per pull request) instead of doing them inside this conversation, or a second opinion from another model (model_selection from list_models, report_back true). The title becomes the row's name, so make it short and specific, and write it as #Title when you mention it to the person; give complete instructions, since the run will not see this conversation. You can open at most five per turn; a self-opened job cannot open more jobs. This is not a teammate handoff: use coordinate_bots for teammates (thread \"new\" opens a fresh thread on them) and their automatic replies. If a call is refused, do not retry it: say what you still wanted opened.",
+      "description": "Open a separate job on yourself: one conversation with its own history and its own run, shown to the person as a row under you, without switching the person's selected conversation. Use it when the user requests independent jobs (one review per pull request), when your task clearly splits into independent parts that each take real work (one per part, report_back true), or for a second opinion from another model (model_selection from list_models, report_back true). The title becomes the row's name, so make it short and specific, and write it as #Title when you mention it to the person; give complete instructions, since the run will not see this conversation. You can open at most five per turn; a self-opened job cannot open more jobs. This is not a teammate handoff: use coordinate_bots for teammates (thread \"new\" opens a fresh thread on them) and their automatic replies. If a call is refused, do not retry it: say what you still wanted opened.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
           "title": {
             "type": "string",
-            "description": "The thread's name: one short line, at most 80 characters, specific enough to tell it apart from the others (for example \"QA: PR #412 login fix\")."
+            "description": "One short line, at most 80 characters, that tells it apart (for example \"QA: PR #412 login fix\")."
           },
           "message": {
             "type": "string",
@@ -513,7 +513,7 @@
           },
           "folder": {
             "type": "string",
-            "description": "Optional: the name of one of your existing folders to file the thread under. Leave out unless the person named one."
+            "description": "Optional: one of your folders to file it under, only if the person named one."
           },
           "model_selection": {
             "type": "object",
@@ -533,11 +533,15 @@
               "instanceId",
               "model"
             ],
-            "description": "Optional: ids (and effort) exactly as list_models gives them. Default: this conversation's model."
+            "description": "Optional: ids (and effort) exactly as list_models gives them. Default: your model."
           },
           "report_back": {
             "type": "boolean",
             "description": "True: its result resumes you here; end your turn. Not in a room."
+          },
+          "for_code": {
+            "type": "boolean",
+            "description": "True for code that needs a terminal you lack: same model, coding engine."
           }
         },
         "required": [
@@ -1035,6 +1039,10 @@
                         "type": "string"
                       },
                       "description": "update: the bot's full MCP server list by name."
+                    },
+                    "checkBeforeDone": {
+                      "type": "boolean",
+                      "description": "Check before done: on or off."
                     }
                   }
                 }

@@ -397,4 +397,15 @@ describe("container images", () => {
       expect(proxied, caddyfile).toEqual([`unix/${hooks}`, `unix/${api}`]);
     }
   });
+  it("comes with the open-source coding engines, each pinned, the same in .env and the local image, with no key", () => {
+    const fromEnv = /^ENGINES="([^"]*)"/m.exec(readFileSync(new URL("../.env.example", import.meta.url), "utf8"))?.[1];
+    const fromLocal = /^ARG ENGINES="([^"]*)"/m.exec(readFileSync(new URL("../deploy/local/Dockerfile", import.meta.url), "utf8"))?.[1];
+    expect(fromLocal).toBe(fromEnv);
+    const engines = (fromEnv ?? "").split(" ");
+    for (const open of ["@earendil-works/pi-coding-agent", "@opencode/cli", "@openai/codex", "@google/gemini-cli", "@moonshot-ai/kimi-code"]) {
+      expect(engines.find((one) => one.startsWith(open + "@")), open).toMatch(/@\d+\.\d+\.\d+$/);
+    }
+    expect(fromEnv).not.toMatch(/key|token|=/i);
+  });
 });
+
