@@ -1,0 +1,9 @@
+{
+  "id": "find-a-business",
+  "name": "Find a Business",
+  "version": "1.0.0",
+  "description": "Looks for a way to make a business: inventory first, three candidates with numbers, five hard filters, and a seven-day validation with one paid sale.",
+  "defaultEnabled": true,
+  "triggerTerms": ["estoy buscando una forma de hacer negocio", "buscar una forma de hacer negocio", "quiero montar algo", "quiero empezar un negocio", "cómo gano dinero", "cómo hago dinero", "looking for a way to make a business", "start a business", "business idea", "how do I make money"],
+  "requiredCapabilities": []
+}
