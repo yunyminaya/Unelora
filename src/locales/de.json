@@ -4713,6 +4713,8 @@
   "whatsapp.unlink": "Verknüpfung aufheben",
   "whatsapp.loggedOut": "Dein Telefon hat dieses Gerät entfernt. Verknüpfe es erneut, damit {name} weiter antwortet.",
   "whatsapp.error": "WhatsApp war nicht erreichbar. Versuch es noch einmal.",
+  "server.whatsapp.unknown": "{number} hat {name} auf WhatsApp geschrieben und keine Antwort bekommen, weil die Nummer nicht auf deiner Kundenliste steht. Du kannst sie in der WhatsApp-Karte hinzufügen. Die Nachricht: {preview}",
+  "server.whatsapp.unknownNoNumber": "Ein neuer Kontakt hat {name} auf WhatsApp geschrieben und keine Antwort bekommen, weil er nicht auf deiner Kundenliste steht. Du kannst ihn in der WhatsApp-Karte hinzufügen. Die Nachricht: {preview}",
   "server.approvalReview.approved": "Vom Prüfer genehmigt: {action}",
   "telegram.title": "Telegram",
   "telegram.hint": "Lass {name} den Leuten antworten, die einem deiner Telegram-Bots schreiben.",

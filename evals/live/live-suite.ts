@@ -163,7 +163,7 @@ export function renderLiveMarkdown(report: LiveSuiteReport): string {
     const ok = outcome.error === undefined && outcome.checks.every((check) => check.pass);
     lines.push("## " + (ok ? "PASS" : "FAIL") + " — " + outcome.id, "");
     lines.push(outcome.title, "", "Pinned behavior: " + outcome.behavior, "");
-    lines.push("Score: " + outcome.score, "");
+    lines.push("Score: " + outcome.score + (outcome.workSeconds === undefined ? "" : " · work " + outcome.workSeconds + "s"), "");
     if (outcome.error !== undefined) lines.push("Run error: " + outcome.error, "");
     lines.push("### Checks", "");
     for (const check of outcome.checks) {

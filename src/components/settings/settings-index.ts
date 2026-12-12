@@ -28,6 +28,8 @@ export interface SettingsContext {
   places: boolean;
   /** Plan & billing can be read here: the desktop's plan bridge, or a personal Cloud's owner in a browser */
   plan: boolean;
+  /** This installation's own plan, from Unelora's account server: its owner or an admin, off a Cloud */
+  billing?: boolean;
   organization: boolean;
   environments: boolean;
   installations: boolean;
@@ -91,8 +93,8 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
     synonyms: ["features", "turn off", "turn on", "hide", "skill burger", "skill burgers", "tabs", "thread tabs"] },
   { id: "account", owner: "account", labelKey: "settings.page.account", when: () => true,
     synonyms: ["account", "sign in", "log in", "log out", "sign out", "email", "organization", "nela cloud"] },
-  { id: "plan", owner: "account", labelKey: "settings.page.plan", icon: CreditCard, when: (ctx) => !ctx.client && ctx.plan,
-    synonyms: ["plan", "billing", "subscription", "invoice", "receipt", "payment", "card", "upgrade", "trial", "cancel", "refund", "usage & billing", "nela cloud", "weekly", "limits"] },
+  { id: "plan", owner: "account", labelKey: "settings.page.plan", icon: CreditCard, when: (ctx) => !ctx.client && (ctx.plan || ctx.billing === true),
+    synonyms: ["plan", "billing", "subscription", "invoice", "invoices", "receipt", "payment", "card", "paypal", "upgrade", "trial", "cancel", "refund", "usage & billing", "nela cloud", "weekly", "limits", "extras", "credit"] },
   { id: "app", owner: "app", labelKey: "settings.page.app", when: () => true,
     synonyms: ["this app", "updates", "update", "version", "help", "about", "servers", "your computers", "environments", "diagnostics", "logs", "tour"] },
   { id: "general", owner: "app", labelKey: "settings.section.general", icon: SlidersHorizontal, when: advancedOnly(() => true),

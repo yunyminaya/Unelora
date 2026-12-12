@@ -232,7 +232,7 @@ describe("reviewed Chief team setup", () => {
   it("names where an unknown key is and what that level takes", () => {
     const h = harness();
     expect(() => h.propose([{ action: "update", botId: h.peer.id, fields: { model: "gpt" } }]))
-      .toThrow(/^operations\.0\.fields: Unrecognized key: "model"\. It takes chiefOfStaff, name, title, description, soul, soulAppend, cwd, section, modelSelection, mcpServers\.$/);
+      .toThrow(/^operations\.0\.fields: Unrecognized key: "model"\. It takes chiefOfStaff, name, title, description, soul, soulAppend, cwd, section, modelSelection, mcpServers, checkBeforeDone, archived\.$/);
     expect(() => h.service.propose({ botId: h.chief.id, threadId: h.chief.threadId, plan: { reason: "Requested", operations: [{ action: "update", botId: h.peer.id, fields: { title: "Lead" } }], teams: [] } }))
       .toThrow(/^Unrecognized key: "teams"\. It takes reason, newTeams, operations\.$/);
   });
@@ -634,6 +634,45 @@ describe("team setup that applies on its own", () => {
     expect(h.chief.lastTeamSetupReceipt?.result.state).toBe("applied");
     expect(h.apply).toHaveBeenCalledTimes(1);
     expect(h.messages).toHaveLength(0);
+  });
+});
+
+describe("check before done in team setup", () => {
+  it("shows the change on the card and applies it once the person confirms", async () => {
+    const h = harness();
+    const response = await h.submit([{ action: "update", botId: h.peer.id, fields: { checkBeforeDone: true } }]);
+    expect(response).toMatchObject({ applied: false, state: "pending" });
+    expect(response.detail).toContain("Check before done: Off → On.");
+    expect(h.apply).not.toHaveBeenCalled();
+    expect(await h.resolve(response.requestId)).toMatchObject({ result: { state: "applied" } });
+    expect(h.apply.mock.calls.at(-1)![0].operations[0].fields).toMatchObject({ checkBeforeDone: true });
+  });
+  it("cancels when the bot's setting changed after the card was shown", async () => {
+    const h = harness();
+    const card = h.propose([{ action: "update", botId: h.peer.id, fields: { checkBeforeDone: true } }]);
+    h.peer.checkWork = {};
+    expect((await h.resolve(card.requestId))?.result.state).toBe("cancelled");
+  });
+});
+
+describe("archiving a bot in team setup", () => {
+  it("archives on the person's confirm, keeping the bot, and brings it back the same way", async () => {
+    const h = harness();
+    const response = await h.submit([{ action: "update", botId: h.peer.id, fields: { archived: true } }]);
+    expect(response).toMatchObject({ applied: false, state: "pending" });
+    expect(response.detail).toContain("Archived: kept with its chats and memory");
+    expect(await h.resolve(response.requestId)).toMatchObject({ result: { state: "applied" } });
+    expect(h.apply.mock.calls.at(-1)![0].operations[0].fields).toMatchObject({ archived: true });
+    h.peer.hidden = true;
+    const back = await h.submit([{ action: "update", botId: h.peer.id, fields: { archived: false } }]);
+    expect(back.detail).toContain("Brought back from the archive.");
+    expect(await h.resolve(back.requestId)).toMatchObject({ result: { state: "applied" } });
+  });
+  it("never archives the Chief itself, and changes nothing else on an archived bot", async () => {
+    const h = harness();
+    await expect(h.submit([{ action: "update", botId: h.chief.id, fields: { archived: true } }])).rejects.toThrow(/never archives itself/);
+    h.peer.hidden = true;
+    await expect(h.submit([{ action: "update", botId: h.peer.id, fields: { title: "New" } }])).rejects.toThrow(/outside this Chief's authorized team/);
   });
 });
 

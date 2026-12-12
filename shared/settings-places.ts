@@ -30,7 +30,7 @@ export const SETTINGS_PLACES = [
   {"id":"page:installations","path":"Settings → Installations","words":["installations","fleet","clients","tenants"],"only":"a server that manages installations"},
   {"id":"page:features","path":"Settings → Features","words":["features","turn off","turn on","hide","skill burger","skill burgers","tabs","thread tabs"]},
   {"id":"page:account","path":"Settings → Your account","words":["account","sign in","log in","log out","sign out","email","organization","nela cloud"]},
-  {"id":"page:plan","path":"Settings → Plan & billing","words":["plan","billing","subscription","invoice","receipt","payment","card","upgrade","trial","cancel","refund","usage & billing","nela cloud","weekly","limits"]},
+  {"id":"page:plan","path":"Settings → Plan & billing","words":["plan","billing","subscription","invoice","invoices","receipt","payment","card","paypal","upgrade","trial","cancel","refund","usage & billing","nela cloud","weekly","limits","extras","credit"]},
   {"id":"page:app","path":"Settings → This app","words":["this app","updates","update","version","help","about","servers","your computers","environments","diagnostics","logs","tour"]},
   {"id":"page:general","path":"Settings → General","words":["general","language","typing","send","enter","notifications","sounds","startup","login","analytics","privacy","talk"],"advanced":true},
   {"id":"page:appearance","path":"Settings → Appearance","words":["appearance","theme","skin","looks","dark mode","light mode","font","chat width","layout","threads","pins"]},
