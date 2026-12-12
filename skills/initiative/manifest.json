@@ -1,0 +1,14 @@
+{
+  "id": "initiative",
+  "name": "Initiative",
+  "version": "1.0.0",
+  "description": "Own initiative: what you do without asking, what you ask before, and the daily routine that creates work.",
+  "defaultEnabled": true,
+  "triggerTerms": [
+    "initiative",
+    "work on your own",
+    "find customers",
+    "generate wealth"
+  ],
+  "requiredCapabilities": []
+}
