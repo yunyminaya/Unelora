@@ -49,10 +49,19 @@ const attemptSchema = z.object({
   /** Taken in a thread that runs as the owner's own work. */
   asOwner: z.literal(true).optional(),
 });
+/** A key a server group link made (server/server-links.ts): one per linked server, beside the bot's own key, so linking
+ * never replaces the key the owner handed out. It only ever talks: it never acts as the owner, whatever the bot's key may. */
+const linkKeySchema = z.object({
+  id: z.string().uuid(),
+  botId: z.string().min(1),
+  keyHash: z.string().regex(/^[a-f0-9]{64}$/),
+  createdAt: z.number().finite().nonnegative(),
+});
 const fileSchema = z.object({
   version: z.literal(1),
   bots: z.array(recordSchema),
   attempts: z.array(attemptSchema).optional(),
+  linkKeys: z.array(linkKeySchema).optional(),
 });
 
 type StoredBotApi = z.output<typeof recordSchema>;
@@ -85,6 +94,7 @@ export class BotApiManager {
   private readonly file: string;
   private readonly now: () => number;
   private bots: StoredBotApi[] = [];
+  private linkKeys: z.output<typeof linkKeySchema>[] = [];
   private attempts: BotApiAttempt[] = [];
   private rate = new Map<string, number[]>();
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -99,6 +109,7 @@ export class BotApiManager {
       if (!parsed.success) throw parsed.error;
       this.bots = parsed.data.bots;
       this.attempts = parsed.data.attempts ?? [];
+      this.linkKeys = parsed.data.linkKeys ?? [];
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
         this.unreadable = true;
@@ -152,10 +163,11 @@ export class BotApiManager {
 
   /** A deleted bot's API goes with it, its calls included. */
   removeForBot(botId: string): void {
-    if (!this.bots.some((candidate) => candidate.botId === botId) && !this.attempts.some((attempt) => attempt.botId === botId)) return;
+    if (!this.bots.some((candidate) => candidate.botId === botId) && !this.attempts.some((attempt) => attempt.botId === botId) && !this.linked(botId)) return;
     this.assertWritable();
     this.bots = this.bots.filter((candidate) => candidate.botId !== botId);
     this.attempts = this.attempts.filter((attempt) => attempt.botId !== botId);
+    this.linkKeys = this.linkKeys.filter((link) => link.botId !== botId);
     this.rate.delete(botId);
     this.save();
   }
@@ -181,11 +193,42 @@ export class BotApiManager {
 
   /** Constant-time: a wrong key costs the same as a right one, whatever it shares with it. */
   authorize(botId: string, key: string): boolean {
-    const record = this.bots.find((candidate) => candidate.botId === botId);
-    if (!record || !key) return false;
+    return this.keyKind(botId, key) !== null;
+  }
+
+  /** Which of the bot's keys this is: its own ("bot"), a server group link's ("link"), or none. Every key is compared. */
+  keyKind(botId: string, key: string): "bot" | "link" | null {
+    if (!key) return null;
     const actual = Buffer.from(hashBotApiKey(key), "hex");
-    const expected = Buffer.from(record.keyHash, "hex");
-    return actual.length === expected.length && timingSafeEqual(actual, expected);
+    const same = (hash: string) => { const expected = Buffer.from(hash, "hex"); return actual.length === expected.length && timingSafeEqual(actual, expected); };
+    const own = this.bots.find((candidate) => candidate.botId === botId);
+    let kind: "bot" | "link" | null = own && same(own.keyHash) ? "bot" : null;
+    for (const link of this.linkKeys) if (link.botId === botId && same(link.keyHash) && !kind) kind = "link";
+    return kind;
+  }
+
+  /** Whether a server group link may call this bot, with the bot's own API on or off. */
+  linked(botId: string): boolean {
+    return this.linkKeys.some((link) => link.botId === botId);
+  }
+
+  /** A new link key for the bot, returned once and kept hashed only. */
+  addLinkKey(botId: string): { id: string; key: string } {
+    this.assertWritable();
+    const key = newKey();
+    const id = randomUUID();
+    this.linkKeys.push({ id, botId, keyHash: hashBotApiKey(key), createdAt: this.now() });
+    this.save();
+    return { id, key };
+  }
+
+  removeLinkKey(id: string): boolean {
+    const rest = this.linkKeys.filter((link) => link.id !== id);
+    if (rest.length === this.linkKeys.length) return false;
+    this.assertWritable();
+    this.linkKeys = rest;
+    this.save();
+    return true;
   }
 
   /** Counts a call against the key's minute; false once the minute's calls are used up. */
@@ -266,7 +309,7 @@ export class BotApiManager {
     if (this.unreadable) return;
     if (this.saveTimer) { clearTimeout(this.saveTimer); this.saveTimer = null; }
     mkdirSync(dirname(this.file), { recursive: true });
-    writeFileAtomic(this.file, JSON.stringify({ version: 1, bots: this.bots, attempts: this.attempts }, null, 2), { mode: 0o600 });
+    writeFileAtomic(this.file, JSON.stringify({ version: 1, bots: this.bots, attempts: this.attempts, ...(this.linkKeys.length ? { linkKeys: this.linkKeys } : {}) }, null, 2), { mode: 0o600 });
   }
 }
 

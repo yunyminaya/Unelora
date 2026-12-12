@@ -159,6 +159,15 @@ struct SettingsView: View {
                     // server session leaves it to the owner, in the server's UI.
                     if session.canAdminister {
                         NavigationLink {
+                            ServerGroupsView()
+                        } label: {
+                            Label {
+                                Text("Server groups")
+                            } icon: {
+                                SettingsIcon(symbol: "server.rack", color: .indigo)
+                            }
+                        }
+                        NavigationLink {
                             ConnectedAppsView()
                         } label: {
                             Label {

@@ -30,6 +30,16 @@ final class DecodingTests: XCTestCase {
         try JSONDecoder().decode(type, from: try fixture(name))
     }
 
+    // MARK: - Server groups
+
+    func testServerGroupsDecodeWithAndWithoutTheOtherServersHost() throws {
+        let json = #"{"links":[{"id":"74a2bcb5-951e-4cc2-89c1-8ddeefebb565","createdAt":1000,"group":"Casa","name":"Servidor de casa","linkKeyId":"e2f1fb00-ac11-49a3-8e4a-0c7172a6cab3","teammateId":"4690b87c-b396-4777-9fa8-c9652b1fe719","host":"maria.tailnet.ts.net"},{"id":"84a2bcb5-951e-4cc2-89c1-8ddeefebb565","createdAt":1000,"group":"Casa","name":"Pedro","linkKeyId":"f2f1fb00-ac11-49a3-8e4a-0c7172a6cab3","teammateId":"5690b87c-b396-4777-9fa8-c9652b1fe719"}],"encryptedOnly":true,"reachable":true,"coordinator":"Unelora"}"#
+        let groups = try JSONDecoder().decode(ServerGroups.self, from: Data(json.utf8))
+        XCTAssertEqual(groups.links.map(\.host), ["maria.tailnet.ts.net", nil])
+        XCTAssertTrue(groups.encryptedOnly)
+        XCTAssertEqual(groups.coordinator, "Unelora")
+    }
+
     // MARK: - Hydration
 
     func testRoutineExecutionMarkerIsOptionalAndPreserved() throws {
