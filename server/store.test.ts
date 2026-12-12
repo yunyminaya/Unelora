@@ -1461,6 +1461,42 @@ describe("Store", () => {
     expect("cwd" in (store.bot("plain-bot") ?? {})).toBe(false);
   });
 
+  it("turns check before done on for a team setup's new bot, and on or off for one it updates, keeping its checker", () => {
+    const store = new Store(selection);
+    const chief = store.createBot({ name: "Chief", section: "Ops" });
+    store.patchBot(chief.id, { chiefOfStaff: true });
+    const checked = store.createBot({ name: "Checked", section: "Ops" });
+    store.patchBot(checked.id, { checkWork: { checker: chief.id } });
+    const plain = store.createBot({ name: "Plain", section: "Ops" });
+    store.applyTeamSetup({ version: 1, requestId: "setup-check", botId: chief.id, threadId: chief.threadId,
+      reason: "Requested", createdAt: 1, requesterRevision: "fixture", newTeams: [], operations: [
+        { action: "create", botId: "new-bot", threadId: "new-thread", fields: { name: "New", section: "Ops", modelSelection: selection() } },
+        { action: "create", botId: "off-bot", threadId: "off-thread", fields: { name: "Off", section: "Ops", modelSelection: selection(), checkBeforeDone: false } },
+        { action: "update", botId: checked.id, fields: { checkBeforeDone: true } },
+        { action: "update", botId: plain.id, fields: { checkBeforeDone: true } },
+      ] });
+    expect(store.bot("new-bot")?.checkWork).toEqual({});
+    expect("checkWork" in (store.bot("off-bot") ?? {})).toBe(false);
+    expect(store.bot(checked.id)?.checkWork).toEqual({ checker: chief.id });
+    expect(store.bot(plain.id)?.checkWork).toEqual({});
+    store.applyTeamSetup({ version: 1, requestId: "setup-uncheck", botId: chief.id, threadId: chief.threadId,
+      reason: "Requested", createdAt: 1, requesterRevision: "fixture", newTeams: [], operations: [{ action: "update", botId: checked.id, fields: { checkBeforeDone: false } }] });
+    expect("checkWork" in (new Store(selection).bot(checked.id) ?? {})).toBe(false);
+  });
+
+  it("archives a bot through team setup and brings it back, deleting nothing", () => {
+    const store = new Store(selection);
+    const chief = store.createBot({ name: "Chief", section: "Ops" });
+    store.patchBot(chief.id, { chiefOfStaff: true });
+    const helper = store.createBot({ name: "Helper", section: "Ops" });
+    const plan = (archived: boolean) => ({ version: 1 as const, requestId: `setup-${archived}`, botId: chief.id, threadId: chief.threadId,
+      reason: "Requested", createdAt: 1, requesterRevision: "fixture", newTeams: [], operations: [{ action: "update" as const, botId: helper.id, fields: { archived } }] });
+    store.applyTeamSetup(plan(true));
+    expect(new Store(selection).bot(helper.id)).toMatchObject({ id: helper.id, threadId: helper.threadId, hidden: true });
+    store.applyTeamSetup(plan(false));
+    expect("hidden" in (new Store(selection).bot(helper.id) ?? {})).toBe(false);
+  });
+
   it("stores variants independently; conversations without one of their own follow the bot", () => {
     const store = new Store(selection);
     const bot = store.createBot();

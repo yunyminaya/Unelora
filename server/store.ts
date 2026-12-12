@@ -1320,7 +1320,7 @@ export class Store {
     const nextBots = [...this.bots];
     const changed: BotRecord[] = [];
     for (const operation of request.operations) {
-      const at = nextBots.findIndex((bot) => bot.id === operation.botId);
+      const at = nextBots.findIndex((bot) => bot.id === operation.botId), { checkBeforeDone, archived, ...fields } = operation.fields;
       let next: BotRecord;
       if (operation.action === "create") {
         if (at >= 0 || !operation.threadId || !operation.fields.name || !operation.fields.modelSelection) throw new Error("Invalid new bot in team setup");
@@ -1328,7 +1328,7 @@ export class Store {
         const modelSelection = this.newBotSelection(operation.fields.modelSelection);
         next = { id: operation.botId, threadId: operation.threadId, name: operation.fields.name,
           title: "", description: "", soul: "", notifications: true, color: rotationColor(nextBots.length), unread: false,
-          resumeCursors: {}, createdAt, ...operation.fields, modelSelection,
+          resumeCursors: {}, createdAt, ...fields, modelSelection,
           ...(newBotApproval ? { approvalMode: newBotApproval } : {}), autoApprove: newBotApproval === "auto",
           ...sharedAsMaker(chief),
           // A Chief's new specialist reports to the Chief's own person.
@@ -1342,11 +1342,11 @@ export class Store {
       } else {
         if (at < 0) throw new Error("A setup target no longer exists");
         const previous = nextBots[at];
-        next = { ...previous, ...reshowWhenMoved(previous, operation.fields) };
+        next = { ...previous, ...reshowWhenMoved(previous, fields) };
         if (operation.fields.modelSelection) { next.tasks = this.withDefaultModel(previous, operation.fields.modelSelection); delete next.newThreadModel; }
         nextBots[at] = next;
       }
-      if (operation.fields.chiefOfStaff === false) delete next.managedSections; if (!Array.isArray(next.mcpServers)) delete next.mcpServers; // Undo's "every enabled server"
+      const checking = checkBeforeDone ?? (operation.action === "create" ? true : undefined); /* Check before done: on for a new bot unless the plan says off; true keeps the checker it had. */ if (checking !== undefined) { const had = at >= 0 ? this.bots.find((bot) => bot.id === operation.botId)?.checkWork : undefined; if (checking) next.checkWork = had ?? {}; else delete next.checkWork; } if (archived === true) next.hidden = true; else if (archived === false) delete next.hidden; if (operation.fields.chiefOfStaff === false) delete next.managedSections; if (!Array.isArray(next.mcpServers)) delete next.mcpServers; // Undo's "every enabled server"
       next.section = sectionKey(next.section) || undefined;
       if (operation.fields.soul !== undefined) { next.soulHash = soulHash(operation.fields.soul); next.soulDrift = false; }
       changed.push(next);
