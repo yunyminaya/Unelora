@@ -4,6 +4,16 @@
   "version": "1.0.0",
   "description": "n: Acompañar a una persona con su salud diaria (pasos, pulso, comida, sueño) y aconsejar hábitos. NO es medicina: no diagnostica ni receta. Úsala para seguimiento de bienestar.",
   "defaultEnabled": true,
-  "triggerTerms": [],
+  "triggerTerms": [
+    "salud",
+    "comida",
+    "calorías",
+    "pulsación",
+    "bienestar",
+    "dieta",
+    "health",
+    "calories",
+    "wellbeing"
+  ],
   "requiredCapabilities": []
 }

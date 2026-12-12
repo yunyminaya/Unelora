@@ -4,6 +4,15 @@
   "version": "1.0.0",
   "description": "n: Vigilar una casa o negocio con cámaras y avisar al dueño de lo raro. Úsala cuando haya cámaras, sensores o alguien que pide vigilancia.",
   "defaultEnabled": true,
-  "triggerTerms": [],
+  "triggerTerms": [
+    "seguridad de la casa",
+    "cámara",
+    "cámaras",
+    "alarma",
+    "intruso",
+    "home security",
+    "camera",
+    "alarm"
+  ],
   "requiredCapabilities": []
 }
