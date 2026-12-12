@@ -1,0 +1,140 @@
+# Runs the Android apps in emulators from Google's system images: a phone, a tablet and a Wear OS watch. The phone
+# and tablet pair with a real Unelora server (the isolated fake-engine fixture of docs/verification/README.md, behind
+# an HTTPS proxy with a certificate made for the run) and go through pairing, the bot list, a chat, an approval card and
+# forgetting the computer. The same server also runs the core library's protocol test. Screenshots of every step are
+# kept as an artifact. The watch runs on its own, since an emulator has no phone paired through the Wear OS app.
+name: Android emulators
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "android/**"
+      - ".github/workflows/android-emulator.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-emulator-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  phone:
+    name: ${{ matrix.name }} with a real server
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Phone
+            shots: telefono
+            device: pixel_7
+          - name: Tablet
+            shots: tablet
+            device: pixel_tablet
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@ff378ebe6b225b0680b81c1ad4498ae0d1d3a5e3 # v6.0.10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Start the Unelora test server
+        run: android/testing/start-fixture.sh >> "$GITHUB_ENV"
+      - name: Protocol test against the server
+        working-directory: android
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          UNELORA_TEST_URL="$FIXTURE_URL" UNELORA_TEST_BOT="$BOT_ID" UNELORA_TEST_CODE="$(../android/testing/mint-code.sh "$FIXTURE_URL")" \
+            ./gradlew --no-daemon :core:test --tests '*RealServerTest*' || { cat core/build/test-results/test/*RealServerTest*.xml; exit 1; }
+          grep -q 'tests="1" skipped="0" failures="0" errors="0"' core/build/test-results/test/TEST-com.unelora.companion.core.RealServerTest.xml
+      - name: Boot the emulator
+        timeout-minutes: 30
+        run: android/testing/start-emulator.sh "system-images;android-34;google_apis;x86_64" "${{ matrix.device }}"
+      - name: Run the app against the server
+        working-directory: android
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          code="$(../android/testing/mint-code.sh "$FIXTURE_URL")"
+          ./gradlew --no-daemon :app:connectedDebugAndroidTest \
+            -Pandroid.testInstrumentationRunnerArguments.serverUrl="https://10.0.2.2:$PROXY_PORT" \
+            -Pandroid.testInstrumentationRunnerArguments.pairCode="$code" \
+            -Pandroid.testInstrumentationRunnerArguments.serverCert="$CERT_B64" \
+            -Pandroid.testInstrumentationRunnerArguments.shots="${{ matrix.shots }}" || {
+            echo "--- why the test failed"
+            grep -h -A3 '<failure' app/build/outputs/androidTest-results/connected/debug/*.xml | head -20 || true
+            echo "--- requests the HTTPS proxy saw"
+            tail -40 "$RUNNER_TEMP/unelora-fixture/proxy.log" || true
+            echo "--- app log"
+            timeout 30 "$ANDROID_HOME/platform-tools/adb" logcat -d | grep -E 'System.err|AndroidRuntime|okhttp|SSL|Certificate|NetworkSecurity|companion.*(E|W) ' | grep -vE 'ActivityManager|PackageManager|Wifi|Passpoint|Launcher|MediaProvider|Telecom' | tail -60 || true
+            exit 1
+          }
+          if grep -h -o 'skipped="[1-9][0-9]*"' app/build/outputs/androidTest-results/connected/debug/*.xml; then exit 1; fi
+      - name: Collect screenshots and logs
+        if: always()
+        timeout-minutes: 5
+        run: |
+          mkdir -p out
+          # adb waits for a device forever, so each call has a limit in case the emulator never came up.
+          timeout 60 "$ANDROID_HOME/platform-tools/adb" pull /data/local/tmp/unelora-shots out/shots || true
+          timeout 60 "$ANDROID_HOME/platform-tools/adb" logcat -d > out/logcat.txt || true
+          cp -r android/app/build/reports/androidTests out/report || true
+          cp -r android/core/build/test-results/test out/core-tests || true
+          cp "$RUNNER_TEMP"/emulator.log "$RUNNER_TEMP"/sdkmanager.log out/ 2> /dev/null || true
+          cp "$RUNNER_TEMP"/unelora-fixture/*.log out/ || true
+          cp /tmp/unelora-verification-evidence/*.log out/ 2> /dev/null || true
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: emulator-${{ matrix.shots }}
+          path: out
+          if-no-files-found: warn
+
+  watch:
+    name: Wear OS watch
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Boot the watch emulator
+        timeout-minutes: 30
+        run: android/testing/start-emulator.sh "system-images;android-33;android-wear;x86_64" "wearos_small_round"
+      - name: Run the watch app
+        working-directory: android
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          ./gradlew --no-daemon :wear:connectedDebugAndroidTest
+          if grep -h -o 'skipped="[1-9][0-9]*"' wear/build/outputs/androidTest-results/connected/debug/*.xml; then exit 1; fi
+      - name: Collect screenshots and logs
+        if: always()
+        timeout-minutes: 5
+        run: |
+          mkdir -p out
+          # adb waits for a device forever, so each call has a limit in case the emulator never came up.
+          timeout 60 "$ANDROID_HOME/platform-tools/adb" pull /data/local/tmp/unelora-shots out/shots || true
+          timeout 60 "$ANDROID_HOME/platform-tools/adb" logcat -d > out/logcat.txt || true
+          cp -r android/wear/build/reports/androidTests out/report || true
+          cp "$RUNNER_TEMP"/emulator.log "$RUNNER_TEMP"/sdkmanager.log out/ 2> /dev/null || true
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: emulator-reloj
+          path: out
+          if-no-files-found: warn

@@ -1,0 +1,1 @@
+{"PREGUNTA": [{"name": "ask_user", "server": "ogb", "input": {"question": "¿Publico la versión?", "choices": ["Publicar", "Esperar"]}}]}
