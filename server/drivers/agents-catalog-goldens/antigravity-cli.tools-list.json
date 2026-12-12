@@ -819,6 +819,9 @@
                     },
                     "checkBeforeDone": {
                       "type": "boolean"
+                    },
+                    "archived": {
+                      "type": "boolean"
                     }
                   }
                 }

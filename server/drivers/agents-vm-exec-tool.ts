@@ -15,7 +15,7 @@ export const VM_EXEC_TOOL_DEFINITIONS = [
   {
     name: VM_EXEC_TOOL,
     description:
-      "Run a shell command in your own Local VM or VPS desktop (as the desktop user, in /home/cua/workspace); get its exit code, stdout and stderr. Use it for all command-line work there, not a terminal read by screenshots. GUI programs show on its desktop. timeout_seconds: default 60, at most 300; longer: background.",
+      "Run a shell command in your Local VM or VPS desktop (desktop user, /home/cua/workspace); returns exit code, stdout, stderr. Use it for all command-line work, never a terminal read by screenshots. GUI apps show on its desktop. timeout_seconds: default 60, max 300; longer: background.",
     inputSchema: {
       type: "object",
       additionalProperties: false,
@@ -30,7 +30,7 @@ export const VM_EXEC_TOOL_DEFINITIONS = [
   },
   {
     name: VM_EXEC_STATUS_TOOL,
-    description: "Read or stop a vm_exec background job: state, exit code, end of output.",
+    description: "Read or stop a vm_exec background job: state, exit code, output.",
     inputSchema: {
       type: "object",
       additionalProperties: false,
