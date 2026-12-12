@@ -66,6 +66,7 @@ describe("an owner-only page's stable link", () => {
       "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" } });
     expect(sent.headers).not.toHaveProperty("access-control-allow-origin");
     expect(String(sent.headers!["content-security-policy"])).toContain("sandbox allow-scripts");
+    expect(String(sent.headers!["content-security-policy"])).toContain("frame-ancestors 'none'");
     expect(String(sent.headers!["content-security-policy"])).toContain("https://cloud.example.test");
     expect(String(sent.headers!["content-security-policy"])).toContain("base-uri https://cloud.example.test/api/owner-page-files/;");
     expect(baseOf(sent.body)).toMatch(/^\/api\/owner-page-files\/[A-Za-z0-9_-]{43}\/$/);
