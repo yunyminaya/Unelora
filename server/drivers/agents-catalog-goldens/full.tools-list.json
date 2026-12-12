@@ -939,7 +939,7 @@
     },
     {
       "name": "propose_team_setup",
-      "description": "Chief of Staff only: create specialists and change bots' profiles, models, Chiefs and teams as the person asked, all in ONE plan, with exact ids from list_team_setup. One operation per bot, at most 40 (8 new). A new team goes in newTeams with a specialist in this plan; teams you are not authorized for cannot be included. Models change defaults for new threads; mcpServers sets an existing bot's MCP servers; no other execution permission changes. It applies at once, with an Undo where possible: read the result before saying it did.",
+      "description": "Chief of Staff only: create specialists and change bots' profiles, models, Chiefs and teams as the person asked, all in ONE plan, with exact ids from list_team_setup. One operation per bot, at most 40 (8 new). A new team goes in newTeams with a specialist in this plan; teams you are not authorized for cannot be included. Models change defaults for new threads; archived archives or restores one; mcpServers sets an existing bot's MCP servers; no other execution permission changes. It applies at once, with an Undo where possible: read the result before saying it did.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -1039,6 +1039,14 @@
                         "type": "string"
                       },
                       "description": "update: the bot's full MCP server list by name."
+                    },
+                    "checkBeforeDone": {
+                      "type": "boolean",
+                      "description": "Check before done: on or off."
+                    },
+                    "archived": {
+                      "type": "boolean",
+                      "description": "update: true archives (memory kept), false restores."
                     }
                   }
                 }

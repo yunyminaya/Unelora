@@ -787,6 +787,12 @@
                       "items": {
                         "type": "string"
                       }
+                    },
+                    "checkBeforeDone": {
+                      "type": "boolean"
+                    },
+                    "archived": {
+                      "type": "boolean"
                     }
                   }
                 }
