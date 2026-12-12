@@ -49,3 +49,5 @@ it checks and proposes, never merges:
 
 Each finding becomes a draft pull request with what it changes and why, for the owner to merge. A change to encryption
 that is already in use is always called out in the pull request's first line, so it is never a surprise.
+
+<!-- prueba del guardián -->
