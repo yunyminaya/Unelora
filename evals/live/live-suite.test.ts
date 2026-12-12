@@ -111,6 +111,8 @@ describe("scoring and thresholds", () => {
 describe("committed live scenarios", () => {
   it("parse and keep the offline gate off by default", () => {
     expect(loadLiveScenarios().map((scenario) => scenario.id).sort()).toEqual([
+      "live-acts-now-file",
+      "live-acts-now-research",
       "live-delegation-lane",
       "live-open-ended-judge",
       "live-reply-dead-link",

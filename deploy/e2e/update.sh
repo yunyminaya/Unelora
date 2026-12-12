@@ -132,6 +132,12 @@ step "1. --check changes nothing"
 "${UPDATE[@]}" --check | tee "$OUT/1-check.txt"
 [ ! -e "$DIR/.update" ] || fail "--check wrote state"
 
+step "1b. a release that should be signed and is not is refused, and nothing changes"
+OMB_SIGNED_FROM="$TO" "${UPDATE[@]}" | tee "$OUT/1b-unsigned.txt"
+[ "${PIPESTATUS[0]}" != 0 ] || fail "an unsigned release was not refused"
+grep -q "did not check out" "$OUT/1b-unsigned.txt" || fail "no plain reason for the refusal"
+[ "$(version)" = "$FROM" ] || fail "a refused update changed the version"
+
 step "2. update to the stable version"
 "${UPDATE[@]}" | tee "$OUT/2-update.txt"
 [ "${PIPESTATUS[0]}" = 0 ] || fail "the update did not exit 0"

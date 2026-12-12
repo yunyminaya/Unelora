@@ -269,17 +269,18 @@ const TOOL_DEFINITIONS = [
       type: "object",
       additionalProperties: false,
       properties: {
-        title: { type: "string", description: "The thread's name: one short line, at most 80 characters, specific enough to tell it apart from the others (for example \"QA: PR #412 login fix\")." },
+        title: { type: "string", description: "One short line, at most 80 characters, that tells it apart (for example \"QA: PR #412 login fix\")." },
         message: { type: "string", description: "The complete first message of the thread — everything the run needs, since it will not see this conversation." },
-        folder: { type: "string", description: "Optional: the name of one of your existing folders to file the thread under. Leave out unless the person named one." },
+        folder: { type: "string", description: "Optional: one of your folders to file it under, only if the person named one." },
         model_selection: {
           type: "object",
           additionalProperties: false,
           properties: { instanceId: { type: "string", minLength: 1 }, model: { type: "string", minLength: 1 }, effort: { type: "string", minLength: 1 } },
           required: ["instanceId", "model"],
-          description: "Optional: ids (and effort) exactly as list_models gives them. Default: this conversation's model.",
+          description: "Optional: ids (and effort) exactly as list_models gives them. Default: your model.",
         },
         report_back: { type: "boolean", description: "True: its result resumes you here; end your turn. Not in a room." },
+        for_code: { type: "boolean", description: "True for code that needs a terminal you lack: same model, coding engine." },
       },
       required: ["title", "message"],
     },
@@ -389,7 +390,7 @@ const TOOL_DEFINITIONS = [
   },
   {
     name: "propose_team_setup",
-    description: "Chief of Staff only: create specialists and change bots' profiles, models, Chiefs and teams as the person asked, all in ONE plan, with exact ids from list_team_setup. One operation per bot, at most 40 (8 new). A new team goes in newTeams with a specialist in this plan; teams you are not authorized for cannot be included. Models change defaults for new threads; mcpServers sets an existing bot's MCP servers; no other execution permission changes." + APPLIES_AT_ONCE,
+    description: "Chief of Staff only: create specialists and change bots' profiles, models, Chiefs and teams as the person asked, all in ONE plan, with exact ids from list_team_setup. One operation per bot, at most 40 (8 new). A new team goes in newTeams with a specialist in this plan; teams you are not authorized for cannot be included. Models change defaults for new threads; archived archives or restores one; mcpServers sets an existing bot's MCP servers; no other execution permission changes." + APPLIES_AT_ONCE,
     inputSchema: {
       type: "object", additionalProperties: false,
       properties: {
@@ -412,6 +413,8 @@ const TOOL_DEFINITIONS = [
                 instanceId: { type: "string" }, model: { type: "string" }, effort: { type: "string" }, variant: { type: "string" },
               }, required: ["instanceId", "model"] },
               mcpServers: { type: "array", maxItems: 20, items: { type: "string" }, description: "update: the bot's full MCP server list by name." },
+              checkBeforeDone: { type: "boolean", description: "Check before done: on or off." },
+              archived: { type: "boolean", description: "update: true archives (memory kept), false restores." },
             } },
           }, required: ["action", "fields"],
         } },

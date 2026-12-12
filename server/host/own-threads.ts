@@ -6,6 +6,7 @@ import type { BotRecord, Store } from "../store.ts";
 import type { NewThreadLevel } from "../task-record.ts";
 import type { ThreadModelFallback } from "../thread-model.ts";
 import type { EngineHint } from "./engine-hints.ts";
+import { codingRoute, type CodingRoute } from "./coding-route.ts";
 import { createSpawnLevel, type SpawnLevelDeps } from "./spawn-level.ts";
 
 type Placed = { botId: string; threadId: string; groupId?: string };
@@ -27,6 +28,8 @@ export function createOwnThreads(deps: Pick<SpawnLevelDeps, "sourceLevel" | "may
   broken?(): ReadonlyArray<{ name: string; hint: EngineHint }>;
   /** The engines with a local model the Other engine offers listed there only, and the line that says where else it runs. */
   localOnce?(engines: readonly MenuEngine[]): { engines: MenuEngine[]; also?: string };
+  /** An engine's saved settings, for where a chat engine's model lives (coding-route.ts). */
+  config?(instanceId: string): unknown;
 }) {
   const { store } = deps;
   /** The level a new thread opened from a conversation starts at (spawn-level.ts). */
@@ -84,6 +87,13 @@ export function createOwnThreads(deps: Pick<SpawnLevelDeps, "sourceLevel" | "may
     label(child: Placed): string {
       const task = store.taskByThread(child.botId, child.threadId);
       return ` (your thread #${task?.title ?? "Thread"}${task?.modelSelection ? `, on ${task.modelSelection.model}` : ""})`;
+    },
+    /** start_thread's for_code: the same model on a coding engine, when the conversation's engine has no terminal. */
+    codingRoute(botId: string, threadId: string): CodingRoute {
+      const bot = store.bot(botId);
+      if (!bot) return null;
+      const current = deps.current(botId, threadId) ?? bot.modelSelection;
+      return codingRoute({ current, engines: deps.registry.instances(), config: (id) => deps.config?.(id), refusal: (selection) => refusal(selection, bot) });
     },
     menu(botId: string, threadId: string, search: string | undefined): ModelMenu | null {
       const bot = store.bot(botId);

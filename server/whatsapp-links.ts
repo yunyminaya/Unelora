@@ -5,6 +5,9 @@
 // opens (server/bot-api-host.ts `outside`): it asks from the start, with none of the bot's saved allowances, so nothing a
 // contact writes acts as the owner. The linked session (WhatsApp's keys for this device) lives in its own folder under the
 // data folder, mode 700, and is never listed or sent anywhere.
+// Who it answers is the owner's choice per link (server/whatsapp-audience.ts): everyone who writes (the default), or only the
+// numbers on their customer list, and never a number on their "never answer" list. In list mode someone who isn't on the list
+// gets no answer (or the owner's one-line note, once), and the owner is told a new number wrote.
 // Known open risk: linking uses WhatsApp Web's protocol through an unofficial library; WhatsApp may end the session or
 // restrict the number.
 import { mkdirSync, readFileSync, rmSync } from "node:fs";
@@ -15,7 +18,9 @@ import { z } from "zod";
 import { writeFileAtomic } from "./atomic.ts";
 import { DATA_DIR } from "./config.ts";
 import { parseJson } from "./schema.ts";
+import type { WhatsAppAudienceView } from "../shared/whatsapp-audience.ts";
 import { GuestChats, type GuestBot } from "./guest-chats.ts";
+import { AudienceError, WhatsAppAudiences, type PendingAction } from "./whatsapp-audience.ts";
 
 export { PER_CONTACT_HOUR, type GuestBot } from "./guest-chats.ts";
 
@@ -25,6 +30,8 @@ const SEEN_MAX = 2_000;
 const QR_FOR_MS = 3 * 60_000;
 /** Lines older than this when they arrive are history WhatsApp replays on connect, not requests. */
 const STALE_MS = 2 * 60_000;
+/** At most this many "a new number wrote" notices per link in an hour, so a flood of strangers can't flood the owner. */
+export const UNKNOWN_NOTICES_HOUR = 10;
 /** Once the owner writes in a chat themselves, the bot stays quiet there this long. */
 export const HANDOFF_MS = 30 * 60_000;
 /** A private chat, by phone number or by WhatsApp's LID; never a group, broadcast, status or channel. */
@@ -49,6 +56,8 @@ export interface WhatsAppView {
   status: WhatsAppStatus;
   qr: string | null;
   account: string | null;
+  /** Who this link answers; null until a link exists. */
+  audience: WhatsAppAudienceView | null;
 }
 
 export class WhatsAppLinkError extends Error {
@@ -63,6 +72,8 @@ export class WhatsAppLinkError extends Error {
 export interface WhatsAppLine {
   id: string;
   chat: string;
+  /** The phone number behind the chat when WhatsApp gave one (for a LID chat, from its number form). */
+  number?: string;
   fromMe: boolean;
   text: string;
   at: number;
@@ -107,6 +118,8 @@ export interface WhatsAppLinksOptions {
   guest: GuestBot;
   connect: ConnectWhatsApp;
   botName(botId: string): string | null;
+  /** Tells the owner that a number not on the customer list wrote, and got no answer. */
+  unknown?(botId: string, who: { number: string | null; preview: string }): void;
   dir?: string;
   now?: () => number;
   log?: (line: string) => void;
@@ -137,6 +150,8 @@ export class WhatsAppLinks {
   readonly #sent = new Set<string>();
   readonly #quietUntil = new Map<string, number>();
   readonly #chats: GuestChats;
+  readonly #audiences: WhatsAppAudiences;
+  readonly #notices = new Map<string, number[]>();
 
   constructor(options: WhatsAppLinksOptions) {
     this.#o = options;
@@ -144,6 +159,7 @@ export class WhatsAppLinks {
     this.#file = join(this.#dir, "links.json");
     this.#now = options.now ?? Date.now;
     this.#log = options.log ?? console.log;
+    this.#audiences = new WhatsAppAudiences(this.#dir);
     this.#chats = new GuestChats({ guest: options.guest, threads: this.#threads, now: this.#now, log: this.#log, readEveryMs: options.readEveryMs, saved: () => { try { this.#save(); } catch { /* kept in memory; a later save writes it */ } } });
     try {
       const parsed = fileSchema.safeParse(parseJson(readFileSync(this.#file, "utf8")));
@@ -168,7 +184,38 @@ export class WhatsAppLinks {
     const link = this.#state.links.find((one) => one.botId === botId);
     const qrFresh = live?.qr && this.#now() - live.qrAt < QR_FOR_MS ? live.qr : null;
     const status: WhatsAppStatus = live ? (live.status === "scan" && !qrFresh ? "starting" : live.status) : link ? "starting" : "off";
-    return { status, qr: status === "scan" ? qrFresh : null, account: link?.account ?? null };
+    return { status, qr: status === "scan" ? qrFresh : null, account: link?.account ?? null, audience: link ? this.#audiences.view(link.id) : null };
+  }
+
+  #linkOf(botId: string): Link {
+    const link = this.#state.links.find((one) => one.botId === botId);
+    if (!link) throw new WhatsAppLinkError("Link WhatsApp first.", 404);
+    return link;
+  }
+
+  #audience<T>(change: () => T): T {
+    try {
+      return change();
+    } catch (error) {
+      if (error instanceof AudienceError) throw new WhatsAppLinkError(error.message, error.status);
+      throw error;
+    }
+  }
+
+  /** The owner chooses who this link answers: their customer list or everyone, and the numbers it never answers. */
+  setAudience(botId: string, input: unknown): WhatsAppView {
+    const link = this.#linkOf(botId);
+    this.#audience(() => this.#audiences.set(link.id, input));
+    return this.view(botId);
+  }
+
+  /** The owner sorts a number that wrote and isn't on the list. */
+  sortPending(botId: string, input: unknown): WhatsAppView {
+    const link = this.#linkOf(botId);
+    const parsed = z.object({ chat: z.string().min(1).max(64), action: z.enum(["customer", "never", "dismiss"]) }).strict().safeParse(input ?? {});
+    if (!parsed.success) throw new WhatsAppLinkError("Bad request.", 400);
+    this.#audience(() => this.#audiences.sort(link.id, parsed.data.chat, parsed.data.action as PendingAction));
+    return this.view(botId);
   }
 
   #folder(link: Link): string {
@@ -197,6 +244,7 @@ export class WhatsAppLinks {
     const link: Link = { botId, id: randomUUID(), language: parsed.data.language };
     this.#state.links.push(link);
     this.#save();
+    this.#audience(() => this.#audiences.start(link.id));
     await this.#start(link);
     return this.view(botId);
   }
@@ -229,6 +277,8 @@ export class WhatsAppLinks {
     this.#stop(link.botId);
     this.#state.links = this.#state.links.filter((one) => one.id !== link.id);
     this.#chats.forget(`${link.botId}|`);
+    this.#audiences.forget(link.id);
+    this.#notices.delete(link.id);
     rmSync(this.#folder(link), { recursive: true, force: true });
     this.#save();
   }
@@ -287,12 +337,30 @@ export class WhatsAppLinks {
       return;
     }
     if ((this.#quietUntil.get(key) ?? 0) > this.#now()) return;
+    const number = line.number ?? null;
+    const decision = this.#audiences.decide(live.link.id, line.chat, number);
+    if (decision === "never") return;
+    if (decision === "unknown") {
+      const { first, note } = this.#audiences.unknown(live.link.id, line.chat, number, line.text, this.#now());
+      if (first && this.#mayNotice(live.link.id)) this.#o.unknown?.(live.link.botId, { number, preview: line.text.replace(/\s+/g, " ").trim().slice(0, 120) });
+      if (note) void this.#say(live, line.chat, note).catch(() => {});
+      return;
+    }
     this.#chats.take(live.link.botId, key, line.text, {
       language: live.link.language,
       send: (text) => this.#say(live, line.chat, text),
       typing: () => void live.connection?.typing(line.chat).catch(() => {}),
       live: () => this.#live.get(live.link.botId) === live,
     });
+  }
+
+  #mayNotice(linkId: string): boolean {
+    const since = this.#now() - 60 * 60_000;
+    const recent = (this.#notices.get(linkId) ?? []).filter((at) => at > since);
+    if (recent.length >= UNKNOWN_NOTICES_HOUR) { this.#notices.set(linkId, recent); return false; }
+    recent.push(this.#now());
+    this.#notices.set(linkId, recent);
+    return true;
   }
 
   async #say(live: Live, chat: string, text: string): Promise<void> {
