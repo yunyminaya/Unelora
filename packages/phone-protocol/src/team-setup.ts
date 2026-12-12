@@ -12,6 +12,8 @@ export interface TeamSetupFields {
   chiefOfStaff?: boolean;
   /** Update only: the bot's MCP servers by name. Applies like the plan's other changes. */
   mcpServers?: string[];
+  /** Check before done (check-work.ts): true turns it on, keeping a checker the bot already had; false turns it off. */
+  checkBeforeDone?: boolean;
 }
 
 export interface TeamSetupOperation {

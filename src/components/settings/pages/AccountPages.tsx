@@ -18,6 +18,7 @@ import { UpdatesConsentRow } from "../../UpdatesConsent";
 import { useAccountSummary, useYou } from "../account-summary";
 import { useSettingsShell } from "../settings-shell";
 import { SpentRow } from "../plan-parts";
+import { BillingSettings } from "../../billing/BillingSettings";
 import { profileLabel } from "../../SidebarProfileMenu";
 
 export function AccountPage() {
@@ -90,6 +91,15 @@ export function AccountPage() {
 }
 
 export function PlanPage() {
+  const { ctx, go, setSub } = useSettingsShell();
+  const [plansShown, setPlansShown] = useState(false);
+  return <>
+    {ctx.billing && <BillingSettings go={go} setSub={setSub} onPlansShown={setPlansShown} />}
+    {ctx.plan && !plansShown && <CloudPlanPart />}
+  </>;
+}
+
+function CloudPlanPart() {
   const { ctx, place } = useSettingsShell();
   const linkRequest = useStoreSelector((state) => state.appSettingsCloudLink), teamHome = useStoreSelector((state) => state.config?.team), dispatch = useStoreDispatch();
   const { usage, upgrade, dialog } = useCloudUsageSettings();
