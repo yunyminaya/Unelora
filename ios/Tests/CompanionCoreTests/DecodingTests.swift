@@ -30,6 +30,27 @@ final class DecodingTests: XCTestCase {
         try JSONDecoder().decode(type, from: try fixture(name))
     }
 
+    // MARK: - Cards on a text line
+
+    func testTextLineCardsDecodeAndAnUnknownCardOpensOnTheWeb() throws {
+        let json = #"""
+        {"id":"m1","role":"bot","kind":"text","at":1,"text":"Saved a draft.",
+         "emailDraft":{"app":"gmail","draftId":"d1","botId":"b","to":["ana@example.com"],"cc":[],"bcc":[],"subject":"Hola","body":"Texto","url":"https://mail.google.com/x"},
+         "checkBack":{"id":"c1","dueAt":2000,"status":"pending","note":"Ver si respondió"},
+         "setupOffer":true,"setupChoices":["Ventas","Soporte"],
+         "settingsCard":{"anything":{"nested":[1,2]}},"setupRequest":true}
+        """#
+        let message = try JSONDecoder().decode(Message.self, from: Data(json.utf8))
+        XCTAssertEqual(message.emailDraft?.to, ["ana@example.com"])
+        XCTAssertEqual(message.emailDraft?.subject, "Hola")
+        XCTAssertEqual(message.checkBack?.note, "Ver si respondió")
+        XCTAssertEqual(message.setupChoices, ["Ventas", "Soporte"])
+        XCTAssertTrue(message.hasWebOnlyCard)
+        let plain = try JSONDecoder().decode(Message.self, from: Data(#"{"id":"m2","role":"bot","kind":"text","at":1,"text":"Hi"}"#.utf8))
+        XCTAssertFalse(plain.hasWebOnlyCard)
+        XCTAssertNil(plain.emailDraft)
+    }
+
     // MARK: - Hydration
 
     func testRoutineExecutionMarkerIsOptionalAndPreserved() throws {

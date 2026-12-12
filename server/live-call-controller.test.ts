@@ -1927,6 +1927,20 @@ describe("LiveCallController record", () => {
     expect(JSON.stringify(record)).not.toContain("thanks");
   });
 
+  it("writes the voice's words into the chat as it speaks, at most once a second, and never the person's", async () => {
+    const t = setup({ recordCall: vi.fn(), spokenSoFar: vi.fn() });
+    const { call } = await t.start();
+    t.socket().receive({ type: "session.input_transcript.delta", delta: "what is on my calendar", start_ms: 100, end_ms: 900 });
+    t.socket().receive({ type: "session.output_transcript.delta", delta: "You have two ", start_ms: 1_000, end_ms: 1_500 });
+    t.socket().receive({ type: "session.output_transcript.delta", delta: "meetings.", start_ms: 1_500, end_ms: 2_000 });
+    expect(t.deps.spokenSoFar).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1_000);
+    const written = vi.mocked(t.deps.spokenSoFar!).mock.calls.map(([input]) => input);
+    expect(written).toEqual([{ threadId: "t1", botId: "bot1", callId: call.callId, spoken: [{ at: expect.any(Number), text: "You have two meetings." }] }]);
+    expect(JSON.stringify(written)).not.toContain("calendar");
+    t.socket().drop();
+  });
+
   it("masks a held code the bot read aloud when it is said, so it stays masked after the code is forgotten", async () => {
     const code = "Q7XK-24LM";
     const forget = addHeldSecretScrubber((text) => text.replaceAll(code, HELD_SECRET_MASK));
