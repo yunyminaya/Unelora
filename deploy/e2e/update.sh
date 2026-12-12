@@ -279,6 +279,7 @@ cp "$ROOT/deploy/update.sh" "$DIR/update.sh"
 OMB_RUNNER_GAP_S=0 OMB_RUNNER_QUIET_S=0 bash "$ROOT/deploy/update-runner.sh" --install --dir "$DIR" | tee "$OUT/11-install.txt"
 [ "${PIPESTATUS[0]}" = 0 ] || fail "update-runner.sh --install failed"
 systemctl is-active --quiet unelora-update.path || fail "the path unit is not watching"
+systemctl is-enabled --quiet unelora-update-daily.timer || fail "automatic updates (the daily timer) are not switched on"
 wait_version "$FROM" || fail "$FROM did not come back with the button's folders"
 in_server() { (cd "$DIR" && docker compose exec -T omb sh -c "$1"); }
 if in_server 'echo x > /run/omb-update/status/last' 2>/dev/null; then fail "the server can write the runner's status"; fi
@@ -293,6 +294,7 @@ grep -qx "OMB_IMAGE=$STABLE" "$DIR/.env" || fail "the button's update did not pi
 journalctl -u unelora-update.service --no-pager >"$OUT/11-journal.txt" 2>&1 || true
 bash "$ROOT/deploy/update-runner.sh" --remove --dir "$DIR" >/dev/null || fail "update-runner.sh --remove failed"
 [ ! -e /etc/systemd/system/unelora-update.path ] || fail "--remove left the path unit"
+[ ! -e /etc/systemd/system/unelora-update-daily.timer ] || fail "--remove left the daily timer"
 
 (cd "$DIR" && docker compose down -v) >/dev/null 2>&1
 for volume in $(copies); do docker volume rm -f "$volume" >/dev/null 2>&1; done
