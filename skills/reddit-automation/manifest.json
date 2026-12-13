@@ -1,0 +1,9 @@
+{
+  "id": "reddit-automation",
+  "name": "Reddit Automation",
+  "version": "1.0.0",
+  "description": "Encuentra hilos de Reddit donde alguien pide lo que vendes y redacta una respuesta util que declara tu afiliacion. Nunca publica solo.",
+  "defaultEnabled": true,
+  "triggerTerms": ["reddit", "reddit marketing", "responder en reddit", "hilos de reddit", "captar clientes en reddit", "leads de reddit", "reddit lead gen"],
+  "requiredCapabilities": []
+}
