@@ -112,6 +112,7 @@ export const USER_ERROR = {
   "serverError.decider.accountFormat": "decider.workersAiAccountId a Cloudflare account ID is 32 letters and digits",
   "serverError.voice.utteranceTooLong": "voice utterances are limited to 500 characters",
   "serverError.goal.alreadyRunning": "A goal is already running in this chat. Stop it before starting another.",
+  "serverError.goal.notResumable": "This goal can't be picked up again from its card. Send it again to start a fresh run.",
   "serverError.chat.missingConversation": "no such conversation",
   "serverError.place.unsupported": "This works on My Cloud's own page. Open it from the bot's menu.",
   "serverError.place.asleep": "My Cloud is asleep. Send again to wake it.",

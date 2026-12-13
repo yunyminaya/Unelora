@@ -139,7 +139,7 @@ export interface BotMessageRouteDeps {
   fromPhone(auth: RequestAuth): boolean;
   /** Records a send a registered phone made, so the turn it starts knows the person is talking from the phone. */
   notePhoneSend(sendId: string): void;
-  goals: Pick<OneOnOneGoals, "start">;
+  goals: Pick<OneOnOneGoals, "start" | "resume">;
   /** A Team Cloud: the person's reply to a line in their own inbox goes back where that line came from, with no turn
    * here; null for any other message. */
   /** On a team: the name of whoever connects its AI; empty until they have opened the team. */
@@ -215,6 +215,24 @@ export function createBotMessageRoutes(deps: BotMessageRouteDeps): RouteHandler 
     let m: RegExpMatchArray | null = null;
     const requirePinnedClientThread = pinnedClientThread(auth, req);
     const routines = deps.routines();
+    m = path.match(/^\/api\/bots\/([\w-]+)\/goal-runs\/([\w-]+)\/resume$/);
+    if (m && method === "POST") {
+      const body = (await readBody(req)) ?? {};
+      if (typeof body !== "object" || Array.isArray(body)) return json(res, 400, { error: "body must be a JSON object" });
+      const bot = store.bot(m[1]);
+      if (!bot) return json(res, 404, { error: "no such bot" });
+      if (body.threadId !== undefined && (typeof body.threadId !== "string" || !/^[\w-]+$/.test(body.threadId))) {
+        return json(res, 400, { error: "threadId must be a task id" });
+      }
+      const threadId = body.threadId ?? bot.threadId;
+      if (!store.taskByThread(bot.id, threadId)) return json(res, 404, userError("serverError.chat.missingConversation"));
+      const notYours = cloudGuestSendRefusal(auth, threadId);
+      if (notYours) return json(res, 403, { error: notYours });
+      const refused = directSendRefusal(bot.id, threadId);
+      if (refused) return json(res, refused.status, refused.body);
+      goals.resume(bot.id, threadId, m[2]);
+      return json(res, 202, { ok: true, threadId });
+    }
     m = path.match(/^\/api\/bots\/([\w-]+)\/messages(?:\/(guarded))?$/);
     if (m && method === "POST") {
       const guarded = m[2] === "guarded";

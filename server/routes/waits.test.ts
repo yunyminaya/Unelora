@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import { WAIT_KINDS } from "../../shared/waits.ts";
 import type { NewWait, WaitRecord } from "../waits.ts";
-import { createWaitRoutes, findWaitPeer, handedAssignment, hostWaitRefusal, isNetworkPath, parseWaitRequest, waitSourceRefusal, WAIT_MESSAGES } from "./waits.ts";
+import { FOLLOW_UP_MESSAGES } from "../host/follow-up-budget.ts";
+import { createWaitRoutes, findWaitPeer, handedAssignment, hostWaitRefusal, isNetworkPath, parseWaitRequest, waitLineage, waitSourceRefusal, WAIT_MESSAGES } from "./waits.ts";
 import { PASS } from "./table.ts";
 
 const HOME = "/home/vela";
@@ -231,6 +232,49 @@ describe("the waits route", () => {
       { waitContinuation: false }, { owned: false }, { room: true }, { guest: true },
       { depth: 1 }, { handedOff: true }, { routineRun: false }, { op: "cancel" as const },
     ]) expect(waitSourceRefusal({ ...continuation, ...patch })).not.toBeNull();
+  });
+  it("lets a scheduled routine's run and work handed on for the person's routine create a wait, counted against that run", () => {
+    const routine = { lineage: { run: "routine:run-1", level: 0 }, carried: false };
+    const run = { owned: true, room: false, depth: 0, handedOff: false, routineRun: true, outsideDriven: false, personStarted: false, guest: false, op: "create" as const, followUp: routine };
+    expect(waitSourceRefusal(run)).toBeNull();
+    expect(waitLineage(run)).toEqual(routine.lineage);
+    const handed = { ...run, routineRun: false, depth: 1, assignmentId: "a1" };
+    expect(waitSourceRefusal(handed)).toBeNull();
+    expect(waitLineage(handed)).toEqual(routine.lineage);
+    expect(waitSourceRefusal({ ...run, op: "cancel" })).toBe(WAIT_MESSAGES.notPerson);
+    for (const other of [{ followUp: null }, { outsideDriven: true }, { guest: true }]) {
+      expect(waitSourceRefusal({ ...run, ...other }), JSON.stringify(other)).toBe(WAIT_MESSAGES.notPerson);
+    }
+    expect(waitSourceRefusal({ ...run, room: true })).toBe(WAIT_MESSAGES.room);
+  });
+  it("leaves the person's own wait and a verified continuation uncounted, but counts a follow-up's own turn", () => {
+    const person = { owned: true, room: false, depth: 0, handedOff: false, routineRun: false, outsideDriven: false, personStarted: true, guest: false, op: "create" as const };
+    const routine = { lineage: { run: "routine:run-1", level: 0 }, carried: false };
+    expect(waitLineage({ ...person, followUp: routine })).toBeNull();
+    expect(waitLineage({ ...person, personStarted: false, routineRun: true, waitContinuation: true, followUp: routine })).toBeNull();
+    const carried = { lineage: { run: "handoff:root", level: 1 }, carried: true };
+    expect(waitSourceRefusal({ ...person, followUp: carried })).toBeNull();
+    expect(waitSourceRefusal({ ...person, op: "cancel", followUp: carried })).toBe(WAIT_MESSAGES.handedStop);
+    expect(waitLineage({ ...person, followUp: carried })).toEqual(carried.lineage);
+  });
+  it("holds a counted wait within 24 hours and the run's count, and gives its follow-up nobody's word", async () => {
+    const spent: unknown[] = [];
+    let refusal: string | null = null;
+    const followUps = { lineage: () => ({ run: "routine:run-1", level: 0 }), budget: { refusal: vi.fn(() => refusal), spend: (lineage: unknown) => { spent.push(lineage); } } };
+    waits.create.mockClear();
+    const made = await call("POST", "/api/internal/waits", { ...FILE_WAIT, follow_up: "Deploy it.", hours: 24 }, { followUps, setBy: () => "owner" as const });
+    expect(made.status).toBe(201);
+    expect(followUps.budget.refusal).toHaveBeenCalledWith({ run: "routine:run-1", level: 0 }, 24 * 3_600_000);
+    expect(waits.create.mock.lastCall![0]).not.toHaveProperty("setBy");
+    expect(spent).toEqual([{ run: "routine:run-1", level: 0 }]);
+    refusal = FOLLOW_UP_MESSAGES.far;
+    waits.create.mockClear();
+    expect(await call("POST", "/api/internal/waits", { ...FILE_WAIT, hours: 48 }, { followUps })).toMatchObject({ status: 409, payload: { error: FOLLOW_UP_MESSAGES.far } });
+    expect(waits.create).not.toHaveBeenCalled();
+    refusal = null;
+    waits.create.mockResolvedValueOnce({ state: "already", text: "It exists already." } as never);
+    await call("POST", "/api/internal/waits", FILE_WAIT, { followUps });
+    expect(spent).toHaveLength(1);
   });
   it("holds a handed-on wait to its running assignment, never a root or one that ended", () => {
     const nodes: Record<string, { id: string; parentId?: string; status: string }> = {

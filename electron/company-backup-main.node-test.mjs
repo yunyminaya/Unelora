@@ -68,6 +68,7 @@ function fixture() {
         setTimer: callback => { f.scheduleTimer = callback; return 1; }, clearTimer: () => { f.scheduleTimer = null; } });
     },
     createCompanyBackups: () => ({ backup: (...args) => f.transfer(...args), prepareRestore: (...args) => f.transfer(...args) }),
+    credentialKeys: { sealed: async () => true },
     managedDesktop: null, companyBackupController: null, preparedCompanyRestore: null,
     companyBackupSchedule: null, companyBackupClientStateRequest: null, companyRestoreCommitting: false, desktopShutdownStarted: false, companyBackupConfigurationRevision: 0,
     desktopDataDir: () => "/synthetic-fixture-workspace",

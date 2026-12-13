@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 import { canonicalJson } from "../shared/package-format.ts";
 import type { OutboundPolicy } from "../shared/outbound.ts";
-import { effectiveOutboundPolicy } from "../shared/outbound.ts";
+import { asksEvenAtFullAccess, effectiveOutboundPolicy, isOutboundTool } from "../shared/outbound.ts";
 import type { LongGoalLevel } from "../shared/long-goals.ts";
 import type { Notification } from "../shared/notification.ts";
 import type { OptionCardData } from "../shared/wire.ts";
@@ -32,6 +32,8 @@ export interface OutboundHoldDeps {
   connectorThread: (botId: string, threadId: string) => { group?: GroupRecord } | null;
   activeGroupTurnForBot: (botId: string, threadId?: string) => { threadId: string } | null;
   notify: (notification: Notification | null) => void;
+  /** Whether a payment or delete waits on the card whatever the level and sending rule; on unless given. */
+  moneyAndDeletes?: () => boolean;
 }
 
 export type OutboundHoldAnswer = { ok: true; approved: boolean } | { ok: false; text: string };
@@ -48,6 +50,11 @@ export function sendsWithoutAsking(rule: OutboundPolicy | undefined, fullAccess:
 function standing(bot: OutboundHoldBot, calls: readonly CardCall[], opaque: boolean): string | null {
   const key = grantKey(calls, opaque);
   return key && bot.alwaysAllow?.includes(key) ? key : null;
+}
+
+/** A payment or delete among the calls, when those always ask: no level, sending rule or standing permission skips the card. */
+function alwaysAsks(calls: readonly CardCall[], moneyAndDeletes: boolean): boolean {
+  return moneyAndDeletes && calls.some((call) => asksEvenAtFullAccess(call.slug));
 }
 
 export const PREPARE_ONLY_REFUSAL = "Not sent: the person set this goal to prepare only. Leave it as a draft and tell them it is ready.";
@@ -86,7 +93,8 @@ export function resumeParkedSend(store: Pick<Store, "patchMessage">, threadId: s
 }
 
 export interface OutboundHold {
-  /** A send goes out without asking (Full access with no rule of its own, or "allow") or waits on the "Send on your behalf?" card. `fullAccess`: the turn runs at Full access. */
+  /** A send goes out without asking (Full access with no rule of its own, or "allow") or waits on the "Send on your behalf?" card;
+   * a payment or delete always waits on it. `fullAccess`: the turn runs at Full access. */
   hold(input: { bot: OutboundHoldBot; threadId: string; tool: string; calls: CardCall[]; opaque: boolean; fullAccess: boolean; level?: LongGoalLevel | null; active: () => boolean }): Promise<OutboundHoldAnswer>;
   /** At dispatch time, against the bot as it is now: a send that needs no card is recorded; otherwise the hold must have been approved. Throws the refusal text. */
   beforeDispatch(input: { bot: OutboundHoldBot; threadId: string; tool: string; calls: CardCall[]; opaque: boolean; fullAccess: boolean; level?: LongGoalLevel | null; approved: boolean }): void;
@@ -96,12 +104,14 @@ export function createOutboundHold(deps: OutboundHoldDeps): OutboundHold {
   const { store, outboundRequests, connectorThread, activeGroupTurnForBot, notify } = deps;
   const DATA_DIR = deps.dataDir;
   const { holdMs } = deps;
+  const moneyAndDeletes = deps.moneyAndDeletes ?? (() => true);
 
   return {
     async hold({ bot: currentSender, threadId, tool: outboundTool, calls: outboundCalls, opaque, fullAccess, level = null, active }) {
       const refuseOutbound = (text: string): OutboundHoldAnswer => ({ ok: false, text });
       if (level === "prepare") return refuseOutbound(PREPARE_ONLY_REFUSAL);
-      if (level === "ask" || (!sendsWithoutAsking(currentSender.outbound, fullAccess, opaque) && !standing(currentSender, outboundCalls, opaque))) {
+      const asks = alwaysAsks(outboundCalls, moneyAndDeletes());
+      if (level === "ask" || asks || (!sendsWithoutAsking(currentSender.outbound, fullAccess, opaque) && !standing(currentSender, outboundCalls, opaque))) {
         const sendKey = parkedSendKey(outboundTool, outboundCalls);
         const allowed = allowedParkedSend(store.messagesFor(threadId), currentSender.id, sendKey);
         if (allowed?.card?.outboundRequest?.parked) {
@@ -109,7 +119,8 @@ export function createOutboundHold(deps: OutboundHoldDeps): OutboundHold {
           store.patchMessage(threadId, allowed.id, { card: { ...allowed.card, outboundRequest: { ...outboundRequest, parked: { ...outboundRequest.parked!, used: true, resumed: true } } } });
           return { ok: true, approved: true };
         }
-        const allowKey = grantKey(outboundCalls, opaque);
+        const allowKey = asks ? null : grantKey(outboundCalls, opaque);
+        const sends = outboundCalls.some((call) => isOutboundTool(call.slug));
         const { app, calls, summary } = outboundCard(outboundCalls);
         const owner = connectorThread(currentSender.id, threadId);
         const held = outboundRequests.open({ botId: currentSender.id, threadId, tool: outboundTool, timeoutMs: holdMs });
@@ -124,8 +135,7 @@ export function createOutboundHold(deps: OutboundHoldDeps): OutboundHold {
             requestId: held.requestId,
             tool: outboundTool,
             ...(allowKey && level !== "ask" ? { allowKey } : {}),
-            held: HELD_NOTE["approval.held.outbound"],
-            heldCode: "approval.held.outbound",
+            ...(sends ? { held: HELD_NOTE["approval.held.outbound"], heldCode: "approval.held.outbound" as const } : {}),
             outboundRequest: { tool: outboundTool, app, calls },
           },
         });
@@ -168,7 +178,7 @@ export function createOutboundHold(deps: OutboundHoldDeps): OutboundHold {
     },
     beforeDispatch({ bot: fresh, threadId, tool: outboundTool, calls, opaque, fullAccess, level = null, approved }) {
       if (level === "prepare") throw new Error(PREPARE_ONLY_REFUSAL);
-      const rule = level === "ask" ? null : sendsWithoutAsking(fresh.outbound, fullAccess, opaque) ?? standing(fresh, calls, opaque);
+      const rule = level === "ask" || alwaysAsks(calls, moneyAndDeletes()) ? null : sendsWithoutAsking(fresh.outbound, fullAccess, opaque) ?? standing(fresh, calls, opaque);
       if (rule) {
         appendDecision(DATA_DIR, { threadId, botId: fresh.id, botName: fresh.name, tool: outboundTool, decision: "auto-approved", source: "outbound", rule });
       } else if (!approved) {

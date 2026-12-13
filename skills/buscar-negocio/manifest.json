@@ -1,0 +1,14 @@
+{
+  "id": "buscar-negocio",
+  "name": "Buscar Negocio",
+  "version": "1.0.0",
+  "description": "Version en espanol.",
+  "defaultEnabled": true,
+  "triggerTerms": [
+    "buscar negocio",
+    "forma de hacer negocio",
+    "emprender",
+    "cómo gano dinero"
+  ],
+  "requiredCapabilities": []
+}

@@ -182,6 +182,9 @@ async function botWithThreads(f: Fixture, selection: { instanceId: string; model
   const created = await f.api("POST", "/api/bots", { name, modelSelection: selection });
   expect(created.status, JSON.stringify(created.body)).toBe(201);
   const bot = created.body.bot as { id: string; threadId: string };
+  // A new bot checks its work before it is done; this file holds every prompt the fixture gets, a checker's too, so the
+  // check is switched off here: what is tested is that the threads run at once.
+  expect((await f.api("PATCH", `/api/bots/${bot.id}`, { checkWork: null })).status).toBe(200);
   const threads = [bot.threadId];
   while (threads.length < count) {
     const made = await f.api("POST", `/api/bots/${bot.id}/tasks`, { title: `Thread ${threads.length + 1}` });

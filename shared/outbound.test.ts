@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { connectorCallsIn, effectiveOutboundPolicy, effectiveToolName, isOutboundTool, isReadOnlyTool, normalizeOutboundPolicy, outboundCallsIn, trimOutboundPolicy } from "./outbound.ts";
+import { asksEvenAtFullAccess, connectorCallsIn, effectiveOutboundPolicy, effectiveToolName, heldCallsIn, isDestructiveTool, isMoneyTool, isOutboundTool, isReadOnlyTool, normalizeOutboundPolicy, outboundCallsIn, trimOutboundPolicy } from "./outbound.ts";
 
 describe("isOutboundTool", () => {
   it("flags tools that send, reply, post, publish, invite, share, or move money", () => {
@@ -221,5 +221,97 @@ describe("outboundCallsIn", () => {
     expect(isReadOnlyTool("mcp_composio_GOOGLECALENDAR_EVENTS_LIST")).toBe(true);
     expect(isOutboundTool("other", "Run mcp_composio_REDDIT_GET_POST")).toBe(false);
     expect(isOutboundTool("other", "Run mcp_computer_click")).toBe(false);
+  });
+});
+
+describe("payments and deletes", () => {
+  it("reads a tool that pays, charges, refunds, buys or transfers, or sends or starts an invoice, payment or subscription, as money", () => {
+    for (const name of [
+      "STRIPE_CREATE_REFUND",
+      "STRIPE_CREATE_PAYMENT_INTENT",
+      "STRIPE_CONFIRM_PAYMENT_INTENT",
+      "STRIPE_CREATE_SUBSCRIPTION",
+      "STRIPE_FINALIZE_INVOICE",
+      "STRIPE_PAY_INVOICE",
+      "STRIPE_CREATE_PAYOUT",
+      "STRIPE_CREATE_TRANSFER",
+      "QUICKBOOKS_SEND_INVOICE",
+      "PAYPAL_CREATE_PAYOUT",
+      "SQUARE_CREATE_PAYMENT",
+      "mcp__shop__purchase_item",
+      "mcp__agentphone__buy_number",
+      "mcp__composio__STRIPE_CREATE_REFUND",
+    ]) {
+      expect(isMoneyTool(name), name).toBe(true);
+      expect(asksEvenAtFullAccess(name), name).toBe(true);
+    }
+  });
+
+  it("reads a tool that deletes, destroys or cancels something paid for or promised as destructive", () => {
+    for (const name of [
+      "GITHUB_DELETE_A_REPOSITORY",
+      "GMAIL_DELETE_MESSAGE",
+      "GOOGLEDRIVE_DELETE_FILE",
+      "GOOGLECALENDAR_DELETE_EVENT",
+      "SLACK_CHAT_DELETE",
+      "NOTION_DELETE_BLOCK",
+      "HUBSPOT_ARCHIVE_AND_PURGE_CONTACT",
+      "GITHUB_REMOVE_A_REPOSITORY_COLLABORATOR",
+      "STRIPE_CANCEL_SUBSCRIPTION",
+      "SHOPIFY_CANCEL_ORDER",
+      "STRIPE_VOID_INVOICE",
+      "SUPABASE_DROP_TABLE",
+      "mcp__own_apps__GITHUB_DELETE_A_REPOSITORY",
+      "mcp_composio_GITHUB_DELETE_A_REPOSITORY",
+    ]) {
+      expect(isDestructiveTool(name), name).toBe(true);
+      expect(asksEvenAtFullAccess(name), name).toBe(true);
+    }
+  });
+
+  it("leaves reads of payments, drafts, labels, the trash and ordinary writes alone", () => {
+    for (const name of [
+      "STRIPE_LIST_CHARGES",
+      "STRIPE_RETRIEVE_PAYMENT_INTENT",
+      "STRIPE_GET_INVOICE",
+      "STRIPE_INVOICES_LIST",
+      "STRIPE_SEARCH_PAYMENTS",
+      "STRIPE_CREATE_PAYMENT_LINK",
+      "STRIPE_CREATE_PAYMENT_METHOD",
+      "QUICKBOOKS_CREATE_INVOICE_DRAFT",
+      "GMAIL_DELETE_DRAFT",
+      "GMAIL_REMOVE_LABEL",
+      "GITHUB_REMOVE_A_LABEL_FROM_AN_ISSUE",
+      "SLACK_REMOVE_REACTION_FROM_ITEM",
+      "GMAIL_MOVE_TO_TRASH",
+      "GMAIL_TRASH_MESSAGE",
+      "GMAIL_SEND_EMAIL",
+      "GOOGLECALENDAR_CREATE_EVENT",
+      "GOOGLECALENDAR_CANCEL_WATCH",
+      "NOTION_CREATE_PAGE",
+      "GOOGLESHEETS_BATCH_UPDATE",
+      "COMPOSIO_PROXY_EXECUTE",
+      "Bash",
+      "Write",
+      "Edit",
+    ]) {
+      expect(asksEvenAtFullAccess(name), name).toBe(false);
+    }
+  });
+
+  it("reads the MCP tool an ACP placeholder names", () => {
+    expect(asksEvenAtFullAccess("other", "Run mcp_composio_STRIPE_CREATE_REFUND")).toBe(true);
+    expect(asksEvenAtFullAccess("other", "Run mcp_composio_STRIPE_LIST_CHARGES")).toBe(false);
+  });
+
+  it("holds a batch's payments and deletes beside its sends only when they always ask", () => {
+    const args = { tools: [
+      { tool_slug: "GMAIL_FETCH_EMAILS", arguments: {} },
+      { tool_slug: "GITHUB_DELETE_A_REPOSITORY", arguments: { repo: "site" } },
+      { tool_slug: "GMAIL_SEND_EMAIL", arguments: { to: "ana@example.com" } },
+      { tool_slug: "STRIPE_CREATE_REFUND", arguments: { charge: "ch_1" } },
+    ] };
+    expect(heldCallsIn("COMPOSIO_MULTI_EXECUTE_TOOL", args, true).map((call) => call.slug)).toEqual(["GITHUB_DELETE_A_REPOSITORY", "GMAIL_SEND_EMAIL", "STRIPE_CREATE_REFUND"]);
+    expect(heldCallsIn("COMPOSIO_MULTI_EXECUTE_TOOL", args, false)).toEqual(outboundCallsIn("COMPOSIO_MULTI_EXECUTE_TOOL", args));
   });
 });

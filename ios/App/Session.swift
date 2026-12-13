@@ -1968,6 +1968,17 @@ final class Session: ObservableObject {
 
     /// Run one call against the active computer, marking the pairing
     /// unauthorized when the computer says so.
+    /// Server groups (ServerGroupsView): the same calls Settings → Server groups makes on the computer.
+    func onActiveComputer<T>(_ call: (CompanionClient) async throws -> T) async throws -> T {
+        try await withClient(call)
+    }
+
+    /// The saved computer whose address matches `host`, so a server in a group opens with one tap when this phone is paired there too.
+    func pairedComputer(host: String) -> Connection? {
+        let wanted = host.lowercased()
+        return connections.first { saved in ([saved.host] + (saved.hosts ?? [])).contains { $0.lowercased() == wanted || URL(string: $0)?.host?.lowercased() == wanted } }
+    }
+
     private func withClient<T>(_ call: (CompanionClient) async throws -> T) async throws -> T {
         guard let client else { throw APIError.transport("This computer is offline.") }
         return try await withClient(client, call: call)

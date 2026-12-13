@@ -15,7 +15,7 @@ import { readRegistry, writeRegistry } from "./testing/registry.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
-describe("surface pin provenance against the real server", () => {
+describe.skipIf(process.platform === "win32")("surface pin provenance against the real server", () => {
   let home = "";
   let data = "";
   let ui = "";

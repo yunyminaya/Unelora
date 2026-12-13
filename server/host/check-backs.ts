@@ -15,6 +15,7 @@ import { writeFileAtomic } from "../atomic.ts";
 import { startDueTimer, type DueTimer } from "../due-timer.ts";
 import { workOriginSchema, type WorkOrigin } from "../peer-provenance.ts";
 import { wallClockLabel } from "./check-back-time.ts";
+import { followUpLineageSchema, type FollowUpLineage } from "./follow-up-budget.ts";
 
 export const CHECK_BACK_FILE = "check-backs.json";
 export const NOTE_MAX = 1_000;
@@ -36,6 +37,9 @@ const recordSchema = z.object({
   /** The owner's line whose turn set it while that turn could use the lent computer: its wake may ask them on a card
    * (host/lending-lifts.ts). Set only by the harness. */
   ownerLine: id.optional(),
+  /** Set by a routine run or work handed on, never by the person's own turn: its turn runs unattended and counts one
+   * level deeper against the same run (host/follow-up-budget.ts). Set only by the harness. */
+  followUp: followUpLineageSchema.optional(),
   lineMessageId: id.optional(),
   /** Set and saved right before the turn is asked for. */
   startingAt: z.number().optional(),
@@ -45,7 +49,7 @@ const fileSchema = z.object({ version: z.literal(1), checkBacks: z.array(z.unkno
 export type CheckBackRecord = z.infer<typeof recordSchema>;
 
 export interface NewCheckBack {
-  botId: string; threadId: string; note: string; condition?: string; dueAt: number; zone: string; origin: WorkOrigin; ownerLine?: string;
+  botId: string; threadId: string; note: string; condition?: string; dueAt: number; zone: string; origin: WorkOrigin; ownerLine?: string; followUp?: FollowUpLineage;
 }
 export type CreateResult = { ok: true; record: CheckBackRecord } | { ok: false; error: string };
 
@@ -196,6 +200,7 @@ export function createCheckBacks(deps: CheckBackDeps) {
         id: randomUUID(), botId: input.botId, threadId: input.threadId, note: input.note.slice(0, NOTE_MAX),
         ...(input.condition ? { condition: input.condition.slice(0, CONDITION_MAX) } : {}),
         dueAt: input.dueAt, createdAt: at, zone: input.zone, origin: origin as WorkOrigin, ...(input.ownerLine ? { ownerLine: input.ownerLine } : {}),
+        ...(input.followUp ? { followUp: { ...input.followUp } } : {}),
       };
       commit(() => { records.push(record); });
       drawLine(record, lineOf(record, "pending"));

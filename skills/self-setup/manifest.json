@@ -1,0 +1,22 @@
+{
+  "id": "self-setup",
+  "name": "Self Setup",
+  "version": "1.0.0",
+  "description": "Configures itself for a new business: asks the minimum, builds the catalogue, adjusts its own shifts and audience, and verifies the whole flow before saying it is ready.",
+  "defaultEnabled": true,
+  "triggerTerms": [
+    "set up my business",
+    "configure",
+    "onboarding",
+    "get started",
+    "what do you need from me",
+    "configúrate",
+    "configurar mi negocio",
+    "empezar",
+    "cómo empiezo",
+    "qué necesitas de mí",
+    "ponte listo",
+    "configuración inicial"
+  ],
+  "requiredCapabilities": []
+}

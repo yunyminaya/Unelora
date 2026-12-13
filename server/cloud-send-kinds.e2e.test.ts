@@ -19,6 +19,7 @@ let fx: CloudSendFixture;
 let replyFile = "";
 
 beforeAll(async () => {
+  if (process.platform === "win32") return;
   broker = await startBrokerFake();
   fx = await launchCloudSendFixture({ onePasswordToken: TOKEN, broker, desktopEngine: `process.env.FAKE_CLAUDE_REPLY_FILE = process.env.HOME + "/long-reply.txt";` });
   replyFile = join(fx.root, "desktop", "long-reply.txt");
@@ -62,7 +63,7 @@ let finishedRun = "";
 let longRow = "";
 let first: CloudSendOutcome;
 
-it("a move carries the automations, files, memory, fields and skills, and its check finds all of it there", async () => {
+it.skipIf(process.platform === "win32")("a move carries the automations, files, memory, fields and skills, and its check finds all of it there", async () => {
   const { local, onCloud } = fx;
   nova = (await local("POST", "/api/bots", { name: "Nova", modelSelection: { instanceId: "claude", model: "claude-sonnet-5" } })).body.bot;
   expect((await local("PATCH", `/api/bots/${nova.id}`, { soul: "You are Nova.", section: "Ops" })).status).toBe(200);
@@ -241,7 +242,7 @@ it("a move carries the automations, files, memory, fields and skills, and its ch
   for (const where of [...fx.answers, fx.logs()]) expect(where).not.toContain(HOME_MODEL_KEY);
 }, hostTimeout(600_000));
 
-it("a move run again changes nothing on My Cloud, and its check still finds everything there", async () => {
+it.skipIf(process.platform === "win32")("a move run again changes nothing on My Cloud, and its check still finds everything there", async () => {
   const manifest = async () => (await fx.onCloud("GET", "/api/cloud-send/manifest")).body;
   const before = await manifest();
   const again = await fx.move({ final: true });

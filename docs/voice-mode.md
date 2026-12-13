@@ -57,10 +57,18 @@ barge-in needs AEC on the capture path — a real follow-up, not a footnote.
 `SFSpeechRecognizer` does not emit `isFinal` just because the speaker becomes
 quiet; it finalizes only after its audio stream ends. Call mode therefore starts
 the native helper with a silence timeout. Once a non-empty transcript stops
-changing for 1.7 s (`CALL_ENDPOINT_MS`), the helper stops capture and calls
+changing for 0.9 s (`CALL_ENDPOINT_MS`, 1.7 s before; a breath between phrases still fits), the helper stops capture and calls
 `endAudio()`, which produces the final transcript sent to the renderer. Composer dictation omits the
 timeout and keeps its press-to-stop behavior. No cloud STT or bundled VAD model
 is involved.
+
+**The reply speaks from its first sentence.** In a Take turns call the bot's
+reply streams through `SpokenReplyStream` as the model writes it, sentence by
+sentence, with every voice service that streams (the cloud ones and a voice
+server); the bot's own Speak replies setting does not matter during its call.
+`CallView` waits for that playback to finish before it listens again, and skips
+chip narration while a reply is playing. The system voice still reads the whole
+reply once it lands.
 
 **Narration is what makes it bearable.** An agent turn is 5–60 seconds of tool
 calls, and silence that long reads as a dropped call. Every activity chip the
@@ -128,4 +136,5 @@ A self-hosted server can speak with a natural voice, with no key and no account.
 `--voice`, or add `COMPOSE_PROFILES=voice` and `OMB_VOICE_SERVER=http://voice:8880` to its `.env` and start it again.
 It runs [Kokoro](https://github.com/remsky/Kokoro-FastAPI) beside the server, publishes no port and needs about 2 GB of
 memory. `OMB_VOICE` picks the voice: `ef_dora` (the default) and `em_alex` speak Spanish, `af_heart` English. A voice
-service you choose in Settings is used instead.
+service you choose in Settings is used instead once it can speak (its key is saved); a service picked with no key no
+longer leaves the server silent.

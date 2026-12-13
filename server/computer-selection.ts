@@ -19,7 +19,9 @@ export function chosenPlace(task: { surface?: Surface; surfaceSource?: "user" | 
  * asking for it (or for Auto) keeps it rather than restarting the request elsewhere.
  * `chosen`: the place the person chose. Auto keeps it whenever it can be had, up or not, so a bot never moves their work
  * to another computer on its own; only a request naming another place moves it. Otherwise a private desktop that is set
- * up (up, stopped, or recreatable on this device) comes before waking or creating a cloud computer. */
+ * up (up, stopped, or recreatable on this device) comes before waking or creating a cloud computer, and a desktop that is
+ * up or a private one that can start comes before the built-in browser: the desktop is the default place, the browser
+ * one the person can choose, and the place Auto falls back to when the browser cannot start. */
 export function pickComputer<T extends ComputerOption>(
   options: readonly T[],
   requested: Surface | "auto",
@@ -32,8 +34,9 @@ export function pickComputer<T extends ComputerOption>(
   const option = requested !== "auto" ? options.find((candidate) => candidate.surface === requested)
     : kept ?? options.find(isCurrent)
       ?? options.find((candidate) => candidate.ready && candidate.surface === "vm")
-      ?? options.find((candidate) => candidate.ready)
+      ?? options.find((candidate) => candidate.ready && candidate.surface !== "browser")
       ?? options.find((candidate) => candidate.available && candidate.surface === "vm")
+      ?? options.find((candidate) => candidate.ready)
       ?? options.find((candidate) => candidate.canStart)
       ?? options.find((candidate) => candidate.canCreate);
   return { option, current: option !== undefined && isCurrent(option) };

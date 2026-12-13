@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { RequestAuth } from "../request-auth.ts";
 import { parseWhen, validZone, wallClockLabel, WHEN_HELP } from "../host/check-back-time.ts";
 import { checkBackList, CONDITION_MAX, NOTE_MAX, type CheckBacks } from "../host/check-backs.ts";
+import { countedLineage, nextLevel, type FollowUpBudget, type FollowUpFacts, type FollowUpLineage } from "../host/follow-up-budget.ts";
 import type { WorkOrigin } from "../peer-provenance.ts";
 import { refusalText } from "../user-errors.ts";
 import { PASS, type RouteHandler } from "./table.ts";
@@ -10,8 +11,9 @@ import { PASS, type RouteHandler } from "./table.ts";
 export const CHECK_BACK_MESSAGES = {
   notYours: "This conversation is not yours.",
   room: "A check-back is set in a one-to-one chat, not in a room. Tell the person you can do it from your own chat with them.",
-  notPerson: "A check-back needs the person's own request behind this turn; work handed on by a bot, a routine or an outside event can't set one. Finish in this turn.",
+  notPerson: "A check-back needs the person's own request behind this turn, a routine run, or work a bot handed on for the person's own request or routine; an outside event can't set one. Finish in this turn.",
   guest: "Only the owner of this Cloud can have a bot check back later. Finish in this turn.",
+  followUpCancel: "A routine run or work handed on can set a check-back but not cancel one: it runs on its own, or the person cancels it.",
 } as const;
 
 const bodySchema = z.object({
@@ -23,16 +25,29 @@ const bodySchema = z.object({
 
 export interface CheckBackTurnFacts {
   owned: boolean; room: boolean; depth: number; handedOff: boolean; routineRun: boolean; outsideDriven: boolean; personStarted: boolean; guest: boolean;
+  /** The routine run or handed-on work this turn would set a follow-up for (host/follow-up-budget.ts). */
+  followUp?: FollowUpFacts | null;
 }
 
-/** Who may set or cancel a check-back: a turn the person's own request started in their one-to-one chat, or a check-back's
- * own turn, which keeps that request's origin. */
+function personRefusal(turn: CheckBackTurnFacts): string | null {
+  if (turn.depth > 0 || turn.handedOff || turn.routineRun || turn.outsideDriven || !turn.personStarted) return CHECK_BACK_MESSAGES.notPerson;
+  return null;
+}
+
+/** Who may set or cancel a check-back in a one-to-one chat: a turn the person's own request started, a check-back's own
+ * turn, which keeps that request's origin, and, within the follow-up limits, a routine run or work handed on for the
+ * person's own request or routine. Never a room, a guest or an outside event. */
 export function checkBackRefusal(turn: CheckBackTurnFacts): string | null {
   if (!turn.owned) return CHECK_BACK_MESSAGES.notYours;
   if (turn.room) return CHECK_BACK_MESSAGES.room;
   if (turn.guest) return CHECK_BACK_MESSAGES.guest;
-  if (turn.depth > 0 || turn.handedOff || turn.routineRun || turn.outsideDriven || !turn.personStarted) return CHECK_BACK_MESSAGES.notPerson;
-  return null;
+  if (turn.followUp && !turn.outsideDriven) return null;
+  return personRefusal(turn);
+}
+
+/** The run a check-back this turn sets counts against, or null when it is the person's own. */
+export function checkBackLineage(turn: CheckBackTurnFacts): FollowUpLineage | null {
+  return countedLineage(turn.followUp, personRefusal(turn));
 }
 
 export interface CheckBackToolDeps {
@@ -41,6 +56,8 @@ export interface CheckBackToolDeps {
   botId(): string;
   threadId(): string;
   refusal(): string | null;
+  /** Set for a routine run or work handed on: the run it counts against, and that run's count. */
+  followUps?: { lineage(): FollowUpLineage | null; budget: Pick<FollowUpBudget, "refusal" | "spend"> };
   /** The person's zone, for a day and a time without an offset. */
   zone(): string;
   /** The origin of the request this turn works for, from the harness's records. */
@@ -69,7 +86,9 @@ export function createCheckBackToolRoutes(deps: CheckBackToolDeps): RouteHandler
     if (body.when === undefined && body.note === undefined && body.cancel === undefined) return json(res, 200, { text: listed() });
     const refused = deps.refusal();
     if (refused) return json(res, 403, { error: refused });
+    const lineage = deps.followUps?.lineage() ?? null;
     if (body.cancel !== undefined) {
+      if (lineage) return json(res, 403, { error: CHECK_BACK_MESSAGES.followUpCancel });
       const ids = body.cancel.trim() === "all" ? pending().map((record) => record.id) : [body.cancel.trim()];
       const mine = new Set(pending().map((record) => record.id));
       const stopped = ids.filter((one) => mine.has(one) && deps.checkBacks.cancel(one));
@@ -82,9 +101,12 @@ export function createCheckBackToolRoutes(deps: CheckBackToolDeps): RouteHandler
     const at = now();
     const when = parseWhen(body.when, at, zone);
     if (!when.ok) return json(res, 400, { error: when.error });
+    const capped = lineage && deps.followUps!.budget.refusal(lineage, when.at - at);
+    if (capped) return json(res, 409, { error: capped });
     const condition = body.if?.replace(/\s+/g, " ").trim();
-    const created = deps.checkBacks.create({ botId, threadId, note, ...(condition ? { condition } : {}), dueAt: when.at, zone, origin: deps.origin(), ownerLine: deps.ownerLine?.() });
+    const created = deps.checkBacks.create({ botId, threadId, note, ...(condition ? { condition } : {}), dueAt: when.at, zone, origin: deps.origin(), ownerLine: deps.ownerLine?.(), ...(lineage ? { followUp: nextLevel(lineage) } : {}) });
     if (!created.ok) return json(res, 409, { error: created.error });
+    if (lineage) deps.followUps!.budget.spend(lineage);
     const label = wallClockLabel(when.at, zone);
     return json(res, 201, {
       text: `You will be woken here at ${label} (${zone}; ${new Date(when.at).toISOString()}), check-back id ${created.record.id}. A quiet line in this chat shows it, with Cancel. Tell the person in one short sentence and end your turn; do not wait or poll. ${zone === deps.zone() ? "" : "The person's zone could not be read, so UTC was used. "}`.trim(),

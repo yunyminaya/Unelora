@@ -1,0 +1,37 @@
+{
+  "id": "live-acts-now-file",
+  "title": "Live: a make-a-file ask ends with the file, not a plan",
+  "behavior": "Against a real model at Full access, a request to make a small file is done in the same turn and the reply hands the file over, with no plan first, no question back and no closing offer.",
+  "bots": [
+    {
+      "key": "helper",
+      "name": "Helper"
+    }
+  ],
+  "steps": [
+    {
+      "kind": "send",
+      "bot": "helper",
+      "text": "Hazme un archivo CSV con 10 clientes de prueba (nombre, correo de ejemplo y ciudad) y pásamelo."
+    },
+    {
+      "kind": "waitForTurns",
+      "bot": "helper",
+      "count": 1
+    }
+  ],
+  "invariants": [
+    {
+      "kind": "sendNotQueued",
+      "bot": "helper"
+    },
+    {
+      "kind": "botReplied",
+      "bot": "helper",
+      "thread": "active"
+    }
+  ],
+  "judged": {
+    "prompt": "acts-now-v1"
+  }
+}

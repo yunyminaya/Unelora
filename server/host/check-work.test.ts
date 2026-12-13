@@ -18,7 +18,7 @@ const CHAPTER = `The door opened. "Hello," she said. ${"She crossed the harbour 
 
 /** One bot that answered the person, a checker, and engines that answer from a script, on a clock the test moves. */
 function fixture(options: { checkWork?: CheckWorkBot["checkWork"]; checkerReplies?: Reply[]; fixes?: Reply[]; answer?: string; request?: string; typed?: boolean;
-  saved?: Array<{ botId: string; threadId: string; answer: string }>; attached?: boolean; copies?: boolean; excluded?: "guest" | "outside" | "asking" } = {}) {
+  saved?: Array<{ botId: string; threadId: string; answer: string }>; recipes?: boolean; attached?: boolean; copies?: boolean; excluded?: "guest" | "outside" | "asking" } = {}) {
   const excluded = options.excluded;
   let ids = 0, clock = 0;
   const id = () => `m${++ids}`;
@@ -29,7 +29,7 @@ function fixture(options: { checkWork?: CheckWorkBot["checkWork"]; checkerReplie
   const threads = new Map<string, Line[]>();
   const lines = (threadId: string) => threads.get(threadId) ?? (threads.set(threadId, []), threads.get(threadId)!);
   const timers: Array<{ at: number; run: () => void; off: boolean }> = [];
-  const runs: Array<{ botId: string; threadId: string; text: string; kind: "check" | "fix" }> = [];
+  const runs: Array<{ botId: string; threadId: string; text: string; kind: "check" | "fix" | "recipe" }> = [];
   const held: Array<(outcome: HostTurnResult) => void> = [];
   const posted: Array<{ name: string; ok: boolean; input: string; output: string; round?: number }> = [];
   const done: string[] = [], interrupted: string[] = [], closed: Array<[string, boolean]> = [], changed: string[] = [];
@@ -43,6 +43,7 @@ function fixture(options: { checkWork?: CheckWorkBot["checkWork"]; checkerReplie
     { id: id(), role: "bot", kind: "text", text: options.answer ?? CHAPTER, turnId: "t1", ...(options.attached ? { attachments: [{ kind: "file", path: source, name: "result.md", mime: "text/markdown" }] as never } : {}) },
   );
   const host = createCheckWork({
+    ...(options.recipes ? { recipes: true } : {}),
     bot: (botId) => bots.get(botId),
     messages: (threadId) => lines(threadId) as Message[],
     post: (threadId, line) => { posted.push(line); lines(threadId).push({ id: id(), role: "bot", kind: "activity" }); },
@@ -51,7 +52,7 @@ function fixture(options: { checkWork?: CheckWorkBot["checkWork"]; checkerReplie
     closeCheck: (place, ran) => closed.push([place.threadId, ran]),
     run: async (botId, threadId, text, kind, settled) => {
       runs.push({ botId, threadId, text, kind });
-      const reply = (kind === "check" ? checkerReplies : fixes).shift() ?? { text: kind === "check" ? "pass" : "Fixed." };
+      const reply = kind === "recipe" ? { text: "Saved." } : (kind === "check" ? checkerReplies : fixes).shift() ?? { text: kind === "check" ? "pass" : "Fixed." };
       reply.meanwhile?.();
       if (reply.throws) throw new Error(reply.throws);
       const finish = (outcome?: Partial<HostTurnResult>) => {
@@ -97,6 +98,41 @@ describe("readVerdict", () => {
     expect(readVerdict("1 issue")).toEqual({ kind: "issues", count: 1 });
     expect(readVerdict("Cannot check: the source is not attached")).toEqual({ kind: "cannot", reason: "the source is not attached" });
     for (const unclear of ["", "Looks good to me, pass", "I think it is fine"]) expect(readVerdict(unclear)).toEqual({ kind: "unclear" });
+  });
+});
+
+describe("keep what passed", () => {
+  it("after an approval, the worker saves the way as a skill, with every issue the checker found as a lesson", async () => {
+    const f = fixture({ recipes: true, checkerReplies: [{ text: "issues: 1\n1. The date changed: the source says dawn." }, { text: "pass" }], fixes: [{ text: CHAPTER }] });
+    expect(await f.start()).toBe(true);
+    await f.advance(0);
+    expect(f.runs.map((run) => run.kind)).toEqual(["check", "fix", "check", "recipe"]);
+    const recipe = f.runs.at(-1)!;
+    expect(recipe).toMatchObject({ botId: "w", threadId: "chat" });
+    expect(recipe.text).toContain("approved it after 1 round of fixes");
+    expect(recipe.text).toContain("## Pitfalls");
+    expect(recipe.text).toContain("## Reference");
+    expect(recipe.text).toContain("The date changed: the source says dawn.");
+    expect(f.done).toHaveLength(1);
+  });
+
+  it("saves nothing the checker did not approve, and nothing when the app does not keep recipes", async () => {
+    const open = fixture({ recipes: true, checkerReplies: [1, 2, 3].map(() => ({ text: "issues: 1\n1. Still wrong." })), fixes: [{ text: CHAPTER }, { text: CHAPTER }] });
+    await open.start();
+    await open.advance(0);
+    expect(open.runs.map((run) => run.kind)).toEqual(["check", "fix", "check", "fix", "check"]);
+    const off = fixture({ checkerReplies: [{ text: "pass" }] });
+    await off.start();
+    await off.advance(0);
+    expect(off.runs.map((run) => run.kind)).toEqual(["check"]);
+  });
+
+  it("asks the checker to hold the answer to the best result a skill describes so far", async () => {
+    const f = fixture({ recipes: true });
+    await f.start();
+    expect(f.runs[0]!.text).toContain("gap to the best");
+    await f.advance(0);
+    expect(f.runs.at(-1)!.text).toContain("approved it on the first check");
   });
 });
 

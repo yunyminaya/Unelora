@@ -14,7 +14,7 @@ interface SilentLogger {
 }
 const silent: SilentLogger = { level: "silent", child: () => silent, trace() {}, debug() {}, info() {}, warn() {}, error() {} };
 
-type Message = { key?: { id?: string | null; remoteJid?: string | null; fromMe?: boolean | null }; messageTimestamp?: number | { toNumber(): number } | null; message?: Record<string, unknown> | null };
+type Message = { key?: { id?: string | null; remoteJid?: string | null; remoteJidAlt?: string | null; fromMe?: boolean | null }; messageTimestamp?: number | { toNumber(): number } | null; message?: Record<string, unknown> | null };
 
 /** The words of a text message, or "" for anything else (media, reactions, calls). */
 export function messageText(message: Message["message"]): string {
@@ -29,6 +29,16 @@ export function messageText(message: Message["message"]): string {
 const seconds = (stamp: Message["messageTimestamp"]): number => (typeof stamp === "number" ? stamp : stamp && typeof stamp.toNumber === "function" ? stamp.toNumber() : 0);
 /** "15551234567:12@s.whatsapp.net" → "15551234567@s.whatsapp.net". */
 export const withoutDevice = (jid: string): string => jid.replace(/:\d+@/, "@");
+
+/** The phone number behind a private chat: its own address when it is a number, else the number form WhatsApp sends beside a
+ * LID chat (`remoteJidAlt`). Null when WhatsApp gave none. */
+export function chatNumber(chat: string, alt?: string | null): string | null {
+  for (const jid of [chat, alt]) {
+    const found = jid ? /^(\d{6,15})(?::\d+)?@s\.whatsapp\.net$/.exec(jid) : null;
+    if (found) return found[1]!;
+  }
+  return null;
+}
 
 export const connectBaileys: ConnectWhatsApp = async (folder: string, events: WhatsAppEvents): Promise<WhatsAppConnection> => {
   const baileys = await import("@whiskeysockets/baileys");
@@ -74,7 +84,8 @@ export const connectBaileys: ConnectWhatsApp = async (folder: string, events: Wh
         if (!id || !chat) continue;
         const text = messageText(message.message);
         if (!text) continue;
-        events.line({ id, chat: withoutDevice(chat), fromMe: message.key?.fromMe === true, text, at: seconds(message.messageTimestamp) * 1000 });
+        const number = chatNumber(chat, message.key?.remoteJidAlt);
+        events.line({ id, chat: withoutDevice(chat), ...(number ? { number } : {}), fromMe: message.key?.fromMe === true, text, at: seconds(message.messageTimestamp) * 1000 });
       }
     });
   };

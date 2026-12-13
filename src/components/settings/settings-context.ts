@@ -27,13 +27,14 @@ export function useSettingsContext(): SettingsContext {
   const home = here || Boolean(ogb?.home);
   const placesShown = known > 1 || (!ogb?.environments && railShown(places));
   const plan = desktop ? Boolean(ogb?.cloudAccount || (ogb?.cloudPlan && cloud)) : cloud && !team && admin;
+  const billing = admin && !client && !cloud && !team;
   const organization = Boolean(ogb?.organization) && !client;
   const environments = Boolean(ogb?.environments);
   const installations = workspacesAvailable(config);
   const skills = skillsLibraryEnabled(config), savedSteps = savedStepsHere(config);
   const storage = useStorageReport({ enabled: admin && !client }).status === "ready";
-  return useMemo(() => ({ desktop, here, home, cloud, team, client, admin, places: placesShown, plan, organization, environments, installations, skills, advanced, storage, savedSteps }),
-    [desktop, here, home, cloud, team, client, admin, placesShown, plan, organization, environments, installations, skills, advanced, storage, savedSteps]);
+  return useMemo(() => ({ desktop, here, home, cloud, team, client, admin, places: placesShown, plan, billing, organization, environments, installations, skills, advanced, storage, savedSteps }),
+    [desktop, here, home, cloud, team, client, admin, placesShown, plan, billing, organization, environments, installations, skills, advanced, storage, savedSteps]);
 }
 
 /** How many places this app knows (a hidden rail's included), from main's environments list. */

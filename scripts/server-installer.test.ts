@@ -812,6 +812,25 @@ describe.skipIf(!posix)("deploy/install.sh", () => {
     for (const mark of ["COMPOSE", "CADDY"]) expect(heredoc(updater, mark), mark).toBe(heredoc(script, mark));
   });
 
+  // update.sh gives an install from before the sandbox the same files the installer downloads for it, and the same
+  // settings: a host prepared by prepare-host.sh and compose.box.yaml added to COMPOSE_FILE.
+  it.skipIf(!existsSync(UPDATE))("hands an install from before the sandbox the installer's sandbox files and settings on update", () => {
+    const updater = readFileSync(UPDATE, "utf8");
+    const fn = updater.slice(updater.indexOf("add_sandbox() {"), updater.indexOf("\n}\n", updater.indexOf("add_sandbox() {")));
+    const fetched = (text: string) => [...text.matchAll(/(deploy\/box\/[\w.-]+|connector\/profiles\/[\w.$-]+)/g)].map((match) => match[1]);
+    const installer = script.slice(script.indexOf("fetch_sandbox() {"), script.indexOf("\n}\n", script.indexOf("fetch_sandbox() {")))
+      .replaceAll("$SECCOMP", "seccomp-omb-home.json").replaceAll("$APPARMOR_PROFILE", "omb-home-narrow");
+    expect(new Set(fetched(fn))).toEqual(new Set(fetched(installer)));
+    expect(fn).toContain("COMPOSE_FILE=compose.yaml:compose.box.yaml");
+    expect(script).toContain("set_env COMPOSE_FILE compose.yaml:compose.box.yaml");
+    // Never for an install that chose --no-sandbox or names its own Compose files, and never as anyone but root.
+    expect(fn).toContain('[ -z "$env_files" ] || return 0');
+    expect(fn).toContain('[ "$(id -u)" = 0 ]');
+    expect(fn).not.toMatch(/privileged|cap-add|OMB_BROWSER_SANDBOX/);
+    // It runs after the .env a rollback puts back was kept, so a failed start takes the setting out again.
+    expect(updater.indexOf("\nadd_sandbox\n")).toBeGreaterThan(updater.indexOf("\nkeep_env\n"));
+  });
+
   it("turns the free voice on only when asked, and once", () => {
     const plain = run(["--domain", "unelora.example.com"]);
     expect(readFileSync(join(plain.install, ".env"), "utf8")).not.toMatch(/VOICE|COMPOSE_PROFILES/);

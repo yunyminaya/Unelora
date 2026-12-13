@@ -1,8 +1,9 @@
 // Which GitHub repositories a conversation works in, for the github grant's push scope (server/bot-box/broker-github.ts
 // mayPush): those its folders already hold clones of (their remotes, read from each clone's config file as text: no git
 // is run, so nothing a repository configures runs), and those it cloned or fetched through the broker since this server
-// started. A push to any other repository is refused. Reads are not narrowed by this.
-import { lstat, readdir, readFile } from "node:fs/promises";
+// started. A push to any other repository is refused. Reads are not narrowed by this. An unboxed bot's git gets a
+// credential for the clones alone, reads included.
+import { lstatSync, readdirSync, readFileSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 
 /** How far below a folder clones are looked for, and how many folders are looked in at most. */
@@ -13,13 +14,18 @@ const MAX_CONVERSATIONS = 2_000;
 const MAX_REPOS_EACH = 500;
 const SKIPPED = new Set(["node_modules", ".git", ".venv", "venv", "__pycache__", "target", "dist", "build"]);
 
-/** owner/name (lower case) of a github.com remote in any form git takes, including the broker's own address; else null. */
-export function githubRepoOf(url: string): string | null {
+/** owner/name of a github.com remote in any form git takes, including the broker's own address, as written; else null. */
+export function githubRepoPath(url: string): string | null {
   const value = url.trim();
   const match = /^(?:https?:\/\/(?:[^@/]+@)?github\.com\/|git@github\.com:|ssh:\/\/git@github\.com(?::22)?\/|http:\/\/127\.0\.0\.1:\d+\/(?:g\/github|b\/[^/]+\/github)\/)([A-Za-z0-9][A-Za-z0-9-]{0,38})\/([A-Za-z0-9._-]{1,100}?)(?:\.git)?\/?$/i.exec(value);
   if (!match) return null;
   const name = match[2]!;
-  return name === "." || name === ".." ? null : `${match[1]}/${name}`.toLowerCase();
+  return name === "." || name === ".." ? null : `${match[1]}/${name}`;
+}
+
+/** owner/name (lower case) of a github.com remote, the form GitHub compares by; else null. */
+export function githubRepoOf(url: string): string | null {
+  return githubRepoPath(url)?.toLowerCase() ?? null;
 }
 
 /** The remote URLs a git config file names (`url` and `pushurl` of each `[remote "…"]` section). */
@@ -36,11 +42,11 @@ export function remoteUrls(config: string): string[] {
   return urls;
 }
 
-async function readSmall(file: string): Promise<string | null> {
+function readSmall(file: string): string | null {
   try {
-    const info = await lstat(file);
+    const info = lstatSync(file);
     if (!info.isFile() || info.size > MAX_CONFIG_BYTES) return null;
-    return await readFile(file, "utf8");
+    return readFileSync(file, "utf8");
   } catch {
     return null;
   }
@@ -48,42 +54,47 @@ async function readSmall(file: string): Promise<string | null> {
 
 /** The config file of the clone at `folder`: `.git/config`, or for a worktree or submodule whose `.git` is a file, its
  * git folder's (or that folder's common one's). Links are not followed. */
-async function cloneConfig(folder: string): Promise<string | null> {
+function cloneConfig(folder: string): string | null {
   const dotGit = join(folder, ".git");
   let info;
-  try { info = await lstat(dotGit); } catch { return null; }
+  try { info = lstatSync(dotGit); } catch { return null; }
   if (info.isDirectory()) return readSmall(join(dotGit, "config"));
   if (!info.isFile()) return null;
-  const pointer = /^gitdir:\s*(.+)$/m.exec((await readSmall(dotGit)) ?? "")?.[1]?.trim();
+  const pointer = /^gitdir:\s*(.+)$/m.exec(readSmall(dotGit) ?? "")?.[1]?.trim();
   if (!pointer) return null;
   const gitDir = isAbsolute(pointer) ? pointer : resolve(folder, pointer);
-  const own = await readSmall(join(gitDir, "config"));
+  const own = readSmall(join(gitDir, "config"));
   if (own !== null) return own;
-  const common = (await readSmall(join(gitDir, "commondir")))?.trim();
+  const common = readSmall(join(gitDir, "commondir"))?.trim();
   return common ? readSmall(join(isAbsolute(common) ? common : resolve(gitDir, common), "config")) : null;
 }
 
-/** The GitHub repositories cloned in `folders` or up to two levels below them. */
-export async function reposOnDisk(folders: readonly string[]): Promise<Set<string>> {
+/** The GitHub repositories (owner/name as their remotes write it) cloned in `folders` or up to two levels below them. */
+export function clonedGithubRepos(folders: readonly string[]): Set<string> {
   const found = new Set<string>();
   const queue: Array<{ folder: string; depth: number }> = [...new Set(folders.map((folder) => resolve(folder)))].map((folder) => ({ folder, depth: 0 }));
   let visited = 0;
   while (queue.length && visited < MAX_FOLDERS) {
     const { folder, depth } = queue.shift()!;
     visited += 1;
-    const config = await cloneConfig(folder);
+    const config = cloneConfig(folder);
     for (const url of config ? remoteUrls(config) : []) {
-      const repo = githubRepoOf(url);
+      const repo = githubRepoPath(url);
       if (repo) found.add(repo);
     }
     if (depth >= DEPTH) continue;
     let entries;
-    try { entries = await readdir(folder, { withFileTypes: true }); } catch { continue; }
+    try { entries = readdirSync(folder, { withFileTypes: true }); } catch { continue; }
     for (const entry of entries) {
       if (entry.isDirectory() && !entry.isSymbolicLink() && !SKIPPED.has(entry.name)) queue.push({ folder: join(folder, entry.name), depth: depth + 1 });
     }
   }
   return found;
+}
+
+/** The GitHub repositories (owner/name, lower case) cloned in `folders` or up to two levels below them. */
+export async function reposOnDisk(folders: readonly string[]): Promise<Set<string>> {
+  return new Set([...clonedGithubRepos(folders)].map((repo) => repo.toLowerCase()));
 }
 
 const fetchedBy = new Map<string, Set<string>>();

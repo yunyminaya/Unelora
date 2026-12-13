@@ -19,7 +19,7 @@ describe("the voice server beside this one", () => {
   });
 
   it("never replaces a key, a provider or a server the person set", () => {
-    for (const tts of [{ key: "k" }, { provider: "openai" as const }, { provider: "chatterbox" as const, baseUrl: "http://mine:1" }]) {
+    for (const tts of [{ key: "k" }, { provider: "fish" as const, fishKey: "f" }, { provider: "chatterbox" as const, baseUrl: "http://mine:1" }]) {
       const cfg = config(tts);
       expect(withServerVoice(cfg, env)).toBe(cfg);
     }
@@ -52,6 +52,20 @@ describe("the voice server beside this one", () => {
       expect(bodies).toEqual([{ model: "kokoro", input: "Hola, soy tu agente.", voice: "ef_dora", response_format: "wav" }]);
     } finally {
       server.close();
+    }
+  });
+});
+
+describe("a voice service picked with nothing to speak with", () => {
+  it("lets the server's voice speak instead of staying silent", () => {
+    for (const tts of [{ provider: "elevenlabs" as const }, { provider: "fish" as const, voice: "x" }, { provider: "openai" as const }, { provider: "system" as const }]) {
+      expect(withServerVoice(config(tts), env, "linux").tts).toMatchObject({ provider: "chatterbox", baseUrl: "http://voice:8880", model: "kokoro", voice: "ef_dora" });
+    }
+  });
+
+  it("keeps a picked service that can speak", () => {
+    for (const cfg of [config({ provider: "fish", fishKey: "f" }), config({ provider: "system" }), { tts: { provider: "openai" }, openai: { key: "o" } } as AppConfig]) {
+      expect(withServerVoice(cfg, env, "darwin")).toBe(cfg);
     }
   });
 });

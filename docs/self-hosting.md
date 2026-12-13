@@ -533,6 +533,12 @@ What the stack does, so you can adapt it:
   server bundle, and runs them as an unprivileged user with `HOME=/data`.
   `--build-arg ENGINES="…"` (or `ENGINES=` in `.env`) bakes engine CLIs
   into the image.
+- Engines that come installed (`.env.example`, `deploy/local/Dockerfile`): Pi, OpenCode, Codex, Gemini CLI and Kimi
+  Code are open source (MIT or Apache 2.0), so each is pinned to a version and npm checks it against the registry's
+  checksum. Claude Code installs from Anthropic's own package, since its license doesn't allow handing out a copy.
+  Cursor (not open source) and Qwen Code (its own standalone build) install from their makers with one tap in the
+  app. None comes with a key: each engine signs in with its own. They take about 500 MB of disk and no memory until
+  one runs, which suits a 4 GB server.
 - [`deploy/docker-compose.yml`](../deploy/docker-compose.yml) runs Caddy
   in its own container. It reaches the server over two Unix sockets in a
   shared in-memory volume (`OMB_TUNNEL_SOCKET`, `OMB_WEBHOOK_SOCKET`), so the
@@ -1622,6 +1628,13 @@ It is off unless you switch it on: set `safetyFloor.enabled` to `true` in
 `config.json` (or through `PUT /api/config`), or start the server with
 `OMB_SAFETY_FLOOR=1`, which turns it on whatever the file says.
 `GET /api/config` reports whether it is in force as `safetyFloor.enabled`.
+
+The same section holds `safetyFloor.askMoneyAndDeletes`, which is on unless
+set to `false`, on every platform: a connected app's call that moves money or
+deletes something waits on the person's card at every level, Full access
+included. Set it to `false` to let Full access and "Send without asking" run
+them as before. [Approval levels](approval-levels.md#payments-and-deletes-always-ask)
+lists what counts.
 
 **It is not applied on a Windows server yet.** There the setting is accepted
 and does nothing: no command is checked, denied or held, and every approval

@@ -1,9 +1,13 @@
 // The Local VM's settings, read from the config the server loaded.
+import { totalmem } from "node:os";
+
 import { z } from "zod";
 
 import type { AppConfig } from "./config.ts";
 import {
   DEFAULT_DESKTOP_RESOURCES,
+  desktopMemoryGb,
+  localReservedBytes,
   MAX_DESKTOP_CPUS,
   MAX_DESKTOP_MEMORY_GB,
   MIN_DESKTOP_CPUS,
@@ -71,9 +75,10 @@ export function localVmPreservesInstalledApps(cfg: AppConfig): boolean {
   return cfg.localVm?.preserveInstalledApps === true;
 }
 
-export function localVmResources(cfg: AppConfig): DesktopResources {
+/** Unset memory fits what this machine has left for desktops (`desktopMemoryGb`), less the speech server when one runs. */
+export function localVmResources(cfg: AppConfig, hostMemoryBytes: number = totalmem(), reservedBytes: number = localReservedBytes()): DesktopResources {
   return {
-    memoryGb: cfg.localVm?.memoryGb ?? DEFAULT_DESKTOP_RESOURCES.memoryGb,
+    memoryGb: desktopMemoryGb(cfg.localVm?.memoryGb, hostMemoryBytes, reservedBytes),
     cpus: cfg.localVm?.cpus ?? DEFAULT_DESKTOP_RESOURCES.cpus,
   };
 }

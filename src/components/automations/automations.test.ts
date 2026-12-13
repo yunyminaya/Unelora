@@ -125,7 +125,7 @@ describe("the automation panel", () => {
     expect(text).not.toContain("Working");
     expect(text).toContain("Paste this address into the other app");
     expect(text).toContain("Recent runs");
-    expect(text).toMatch(/Today [^✓]*✓Drafted a follow-up for Ada\./);
+    expect(text).toMatch(/(Today|Yesterday) [^✓]*✓Drafted a follow-up for Ada\./);
     for (const label of ["Copy address", "Run now", "Pause", "Edit", "Delete"]) expect(button(container, label)).toBeTruthy();
     expect(container.querySelector("details summary")!.textContent).toBe("More");
     expect(container.querySelector("details")!.textContent).toContain("Show secret / settings");

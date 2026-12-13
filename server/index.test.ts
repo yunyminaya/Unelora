@@ -1625,12 +1625,12 @@ describe("harness HTTP API", () => {
     expect(room.messages.find(
       (message: { id: string }) => message.id === "restarted-goal-card",
     )).toMatchObject({
-      text: "Goal failed: Unelora restarted before this goal finished.",
+      // A goal the restart cut off is paused, not failed: its card offers Resume from the turn it reached.
+      text: "Goal paused: Unelora restarted during this goal. Resume to carry on from the turn it reached.",
       goalRun: {
-        status: "failed",
-        detail: "Unelora restarted before this goal finished.",
+        status: "paused",
+        detail: "Unelora restarted during this goal. Resume to carry on from the turn it reached.",
         turnCount: 2,
-        finishedAt: expect.any(Number),
       },
     });
     expect(room.messages.find(

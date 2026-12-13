@@ -260,12 +260,13 @@ export function createBotApiHost(deps: BotApiHostDeps) {
     // A call can wait minutes for its reply: the claim that holds off maintenance ends once the turn has started.
     const release = () => { claim?.(); claim = undefined; };
     try {
-      if (!manager.enabled(botId) || !deps.store.bot(botId)) {
+      if (!(manager.enabled(botId) || manager.linked(botId)) || !deps.store.bot(botId)) {
         if (deps.store.bot(botId)) manager.recordRefused(botId, 403, "The Bot API is off for this bot");
         json(res, 403, { error: "The Bot API is off for this bot" });
         return true;
       }
-      if (!manager.authorize(botId, bearerSecret(req))) {
+      const keyKind = manager.keyKind(botId, bearerSecret(req));
+      if (!keyKind) {
         manager.recordRefused(botId, 401, "Invalid key");
         json(res, 401, { error: "Invalid key" });
         return true;
@@ -275,7 +276,8 @@ export function createBotApiHost(deps: BotApiHostDeps) {
         json(res, 403, { error: BOT_API_UPGRADE });
         return true;
       }
-      const keyAsOwner = asOwner(botId);
+      // A server group link's key only talks: it never acts as the owner, whatever the bot's own key may.
+      const keyAsOwner = keyKind === "bot" && asOwner(botId);
       // A key acting as the owner opens threads that run unconfined; a thread it continues that was opened fenced still
       // runs confined, and an AI that can't be is refused when its turn starts.
       if (!keyAsOwner && !deps.canConfine(botId)) {
@@ -286,7 +288,7 @@ export function createBotApiHost(deps: BotApiHostDeps) {
       if (req.method === "GET") {
         const threadId = url.searchParams.get("thread") ?? "";
         const task = /^[\w-]{1,128}$/.test(threadId) ? deps.store.taskByThread(botId, threadId) : undefined;
-        if (!task || task.botApi !== true) { json(res, 404, { error: "no such thread" }); return true; }
+        if (!task || task.botApi !== true || (keyKind === "link" && task.botApiAsOwner === true)) { json(res, 404, { error: "no such thread" }); return true; }
         const state = threadState(botId, threadId);
         json(res, "reply" in state ? 200 : 202, state);
         return true;

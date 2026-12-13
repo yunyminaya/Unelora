@@ -40,7 +40,7 @@ import {
   dockerWorkspaceMountIsSafe,
 } from "./container-computer.ts";
 import { DESKTOP_FLAGS_LABEL, DESKTOP_FLAGS_VERSION, dockerSecurityIsHardened, podmanSecurityIsHardened } from "./container-isolation.ts";
-import { PIDS_LIMIT } from "./container-limits.ts";
+import { DEFAULT_DESKTOP_RESOURCES, PIDS_LIMIT } from "./container-limits.ts";
 
 function runner(responses: Record<string, string | Error>) {
   const calls: string[] = [];
@@ -1075,14 +1075,32 @@ describe("Cua integration", () => {
     expect(dockerfile).toContain("6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2");
     expect(dockerfile).toContain("/usr/local/share/licenses/noto-cjk/OFL.txt");
     expect(dockerfile).toContain("fc-cache -f");
-    expect(IMAGE_LAYER_VERSION).toBe("10");
+    expect(IMAGE_LAYER_VERSION).toBe("11");
   });
 
-  it("starts the driver's Chrome without its own sandbox inside the hardened container", () => {
-    // Without it Chrome exits with code 21 ("Failed to move to new namespace"): see the start-script comment.
+  it("keeps the driver's Chrome in its own sandbox, and turns it off only where the desktop cannot make namespaces", () => {
+    // Without namespaces Chrome exits with code 21 ("Failed to move to new namespace"): see the start-script comment.
+    const lines = managedImageDockerfile().split("\n");
+    const exec = lines.find((line) => line.includes(`${CUA_EXECUTABLE} serve`));
+    expect(exec).toContain("exec env $sandbox ");
+    expect(exec).not.toContain("CUA_DRIVER_BROWSER_NO_SANDBOX");
+    const probe = lines[lines.indexOf(exec!) - 1];
+    expect(probe).toContain('if unshare --user --pid --net --fork true 2>/dev/null; then sandbox=""; else sandbox="CUA_DRIVER_BROWSER_NO_SANDBOX=1";');
+  });
+
+  it("gives a Linux desktop the seccomp profile that lets Chrome make its namespaces, and nothing else", () => {
+    const linux = { platform: "linux" as const, resources: DEFAULT_DESKTOP_RESOURCES, hostUser: null, seccompProfile: "/data/desktop-seccomp.json" };
+    expect(containerRunArgs("docker", "pw", SHARED_LOCAL_VM_TARGET, linux).join(" ")).toContain("--security-opt seccomp=/data/desktop-seccomp.json");
+    expect(containerRunArgs("docker", "pw", SHARED_LOCAL_VM_TARGET, { ...linux, platform: "darwin" }).join(" ")).not.toContain("seccomp=");
+    const args = containerRunArgs("docker", "pw", SHARED_LOCAL_VM_TARGET, linux).join(" ");
+    expect(args).not.toMatch(/privileged|unconfined|SYS_ADMIN/);
+  });
+
+  it("opens the desktop with a Terminal in the bot's workspace, once", () => {
     const dockerfile = managedImageDockerfile();
-    const exec = dockerfile.split("\n").find((line) => line.includes(`${CUA_EXECUTABLE} serve`));
-    expect(exec).toContain("exec env CUA_DRIVER_BROWSER_NO_SANDBOX=1 ");
+    expect(dockerfile).toContain(`'exec xfce4-terminal --working-directory=${VM_WORKSPACE_GUEST}'`);
+    expect(dockerfile).toContain("'[program:unelora-terminal]'");
+    expect(dockerfile).toContain("'autorestart=false'");
   });
 
   it("rejects a zero-byte OpenSSL base image before the wheel download needs curl", () => {

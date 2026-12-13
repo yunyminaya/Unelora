@@ -341,6 +341,11 @@ describe("start_thread on yourself", () => {
       release(picked.body.threadId);
       expect(await taskOf(pm.id, picked.body.threadId)).toMatchObject({ modelSelection: opus });
       expect((await botState(pm.id)).modelSelection).toMatchObject(sonnet);
+      // A code job from a bot that already has a terminal stays on its own model.
+      const coded = await api("POST", "/api/internal/threads", { title: "Code job", message: "go", forCode: true }, token);
+      expect(coded.status, JSON.stringify(coded.body)).toBe(201);
+      release(coded.body.threadId);
+      expect(await taskOf(pm.id, coded.body.threadId)).toMatchObject({ modelSelection: sonnet });
       const unknown = await api("POST", "/api/internal/threads", { title: "Nowhere", message: "go", modelSelection: { instanceId: "retired", model: "old-model" } }, token);
       expect(unknown.status).toBe(400);
       expect(unknown.body.error).toContain("retired");
