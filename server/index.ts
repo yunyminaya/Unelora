@@ -436,11 +436,7 @@ import { loopGuardSettings } from "./host/loop-guard.ts"; import { createUnatten
 import { claudeUserSkillsEnabled } from "./turn-settings.ts";
 import { addHeldSecretScrubber, redactSecretsInText, scrubHeldSecrets } from "./redact.ts";
 import * as vps from "./vps-computer.ts";
-<<<<<<< HEAD
-import { vpsAliasesInPlay, vpsConfigForBot, vpsSshAliasForBot } from "./vps-hosts.ts"; import { computersHost, setComputersHostReader } from "./desktop-capacity.ts"; import { vpsExecChannel } from "./vps-exec.ts"; import { localVmExecChannel, localVmJobKey, vmExecJobs } from "./vm-exec-jobs.ts"; import { createVpsIdleHost } from "./host/vps-idle.ts";
-=======
-import { vpsAliasesInPlay, vpsConfigForBot, vpsSshAliasForBot } from "./vps-hosts.ts"; import { computersHost, readComputersHost, setComputersHostReader } from "./desktop-capacity.ts"; import { vpsContainerExec } from "./vps-exec.ts"; import { createVpsIdleHost } from "./host/vps-idle.ts";
->>>>>>> origin/main
+import { vpsAliasesInPlay, vpsConfigForBot, vpsSshAliasForBot } from "./vps-hosts.ts"; import { computersHost, readComputersHost, setComputersHostReader } from "./desktop-capacity.ts"; import { vpsExecChannel } from "./vps-exec.ts"; import { localVmExecChannel, localVmJobKey, vmExecJobs } from "./vm-exec-jobs.ts"; import { createVpsIdleHost } from "./host/vps-idle.ts";
 import { ROUTINE_RESTARTED, RoutineManager, type Routine, type RoutineRun, type RoutineRunOn, type RoutineRunTrigger } from "./routines.ts"; import { routineModelRefusal, routineThreadModel, type RoutineModelChecks } from "./routine-input.ts"; import { routineHistoryFor, routineRunsFor } from "./routine-run-window.ts"; import { routineRunLimits } from "./routine-run-limits.ts"; import { runTurnLive } from "./routine-turn-live.ts"; import { batchSaves, flushLaterSaves } from "./save-batch.ts"; import { restartCutStop } from "./memory-freeze-restart.ts";
 import { CalendarCallManager, type CalendarCall } from "./calendar-calls.ts";
 import { BROWSER_UPLOAD_TOOL, browserRuntimeEnv } from "./browser-runtime.ts";
@@ -481,7 +477,7 @@ import { TeamMemory, TEAM_MEMORY_KINDS, type TeamMemoryKind } from "./team-memor
 import { describeTool } from "./activity.ts";
 import { OutboundRequestService } from "./outbound-requests.ts";
 import { createOutboundHold, OUTBOUND_HOLD_MS, resumeParkedSend, type OutboundHoldAnswer } from "./outbound-hold.ts";
-import { connectorCallsIn, outboundCallsIn, heldCallsIn } from "../shared/outbound.ts";
+import { connectorCallsIn, heldCallsIn } from "../shared/outbound.ts";
 import { connectorAccessDecision, describeConnectorScopes } from "../shared/connector-scopes.ts";
 import { bindThreadLogCapProvider, threadLogCapOrDefault } from "./thread-log-rotation.ts";
 import { listenWebhookIngress, type WebhookIngress } from "./webhook-ingress.ts"; import { createBotApiHost } from "./bot-api-host.ts"; import { PhoneLines } from "./phone-lines.ts"; import { createPhoneLineRoutes } from "./routes/phone-lines.ts"; import { WhatsAppLinks } from "./whatsapp-links.ts"; import { SkillRecall } from "./skill-recall.ts"; const skillRecall = new SkillRecall(); import { TelegramLinks } from "./telegram-links.ts"; import { createTelegramRoutes } from "./routes/telegram.ts"; import { answerableFromChat, answerThroughRoute } from "./owner-card-answer.ts"; import { reviewOrAsk } from "./decider/approval-review.ts"; import { createWhatsAppRoutes } from "./routes/whatsapp.ts"; import { BotApiManager } from "./bot-api.ts"; import { BOT_API_PARTS, BOT_API_REFUSAL, BOT_API_TOOLS, botApiRouteRefused } from "./bot-api-fence.ts"; import { bindTeamRules, TeamRules } from "./team-rules.ts"; import { heldByTeamRule, refusedByTeamRule } from "./team-rules-gate.ts"; import { createTeamRuleRoutes } from "./routes/team-rules.ts";
