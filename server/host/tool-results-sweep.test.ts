@@ -125,14 +125,14 @@ describe("the tool results' sweep", () => {
       const stamp = join(base, "cache", "stamp.json");
       let clock = NOW;
       const passes: number[] = [];
-      schedulePasses(stamp, 6 * 60 * 60_000, async () => (passes.push(clock), true), () => clock);
+      schedulePasses(stamp, 6 * 60 * 60_000, async () => (passes.push(clock), true), FIRST_PASS_MS, () => clock);
       clock += FIRST_PASS_MS;
       await vi.advanceTimersByTimeAsync(FIRST_PASS_MS);
       expect(passes).toHaveLength(1);
       vi.clearAllTimers();
       clock += 60 * 60_000;
       // Read at the first timer, the stamp says five hours are left.
-      schedulePasses(stamp, 6 * 60 * 60_000, async () => (passes.push(clock), true), () => clock);
+      schedulePasses(stamp, 6 * 60 * 60_000, async () => (passes.push(clock), true), FIRST_PASS_MS, () => clock);
       await vi.advanceTimersByTimeAsync(FIRST_PASS_MS + 4 * 60 * 60_000);
       expect(passes).toHaveLength(1);
       await vi.advanceTimersByTimeAsync(60 * 60_000);
