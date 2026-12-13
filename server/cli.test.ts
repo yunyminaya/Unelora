@@ -17,7 +17,7 @@ import { freePortBlock } from "./testing/ports.ts";
 import { workerPort } from "./testing/worker-port.ts";
 
 const SERVER_DIR = dirname(fileURLToPath(import.meta.url));
-const setup = vi.hoisted(() => ({ runSetup: vi.fn(), isSetupComplete: vi.fn(), readCliStartup: vi.fn(), saveCliStartup: vi.fn() }));
+const setup = vi.hoisted(() => ({ runSetup: vi.fn(), isSetupComplete: vi.fn(), readCliStartup: vi.fn(), saveCliStartup: vi.fn(), askOwnerEmail: vi.fn() }));
 vi.mock("./cli-setup.ts", () => setup);
 
 describe("unelora command line", () => {
