@@ -1,9 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { redactSecretsInText } from "../../shared/redact";
 import type { RuntimeEvent } from "../../shared/runtime-events";
 import type { LiveCallState, LiveCallStatus } from "../../shared/wire";
 import type { ReplySpeechSink, SpokenReplyOwner } from "./spoken-reply-stream";
 import { speechOwner, SpokenReplyStream } from "./spoken-reply-stream";
+
+const call = vi.hoisted(() => ({ id: null as string | null }));
+vi.mock("@/lib/call", () => ({ currentCall: () => call.id }));
+afterEach(() => {
+  call.id = null;
+});
 
 interface FakeHandle {
   opts: { botId?: string; voiceId?: string; messageId?: string; playbackRate?: number };
@@ -321,5 +327,32 @@ describe("SpokenReplyStream", () => {
     await settle();
     expect(handles).toHaveLength(2);
     expect(handles[1].pushes).toEqual([]);
+  });
+
+  it("speaks a Take turns call's replies as they stream, and only that bot's own chat", () => {
+    const bots = [{ id: "bot", threadId: "t", speakReplies: false }, { id: "other", threadId: "o", speakReplies: true }];
+    expect(speechOwner({ bots, liveCall: null }, "t")).toBeNull();
+    call.id = "bot";
+    expect(speechOwner({ bots, liveCall: null }, "t")).toEqual({ botId: "bot", voiceId: undefined });
+    expect(speechOwner({ bots, liveCall: null }, "o")).toBeNull();
+  });
+
+  it("tells the call when the streamed reply has finished playing", async () => {
+    const { sink } = fakeSpeech();
+    const stream = new SpokenReplyStream(sink);
+    stream.onRuntimeEvent(delta("One two. Three "), owner);
+    await settle();
+    expect(stream.speaking("t")).toBe(true);
+    stream.completeBotText("t", "turn-1", "One two. Three four.", owner, "m9");
+    const played = stream.playback("t", "m9");
+    expect(played).not.toBeNull();
+    expect(stream.playback("t", "other")).toBeNull();
+    let done = false;
+    void played!.then(() => { done = true; });
+    stream.onRuntimeEvent(turnDone(true), owner);
+    await settle();
+    await played;
+    expect(done).toBe(true);
+    expect(stream.speaking("t")).toBe(false);
   });
 });

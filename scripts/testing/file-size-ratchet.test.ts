@@ -37,7 +37,7 @@ const LINES: Record<string, number> = {
   "scripts/mcp-server.ts": 1396,
   "server/boat.ts": 1242,
   "server/plan-usage.ts": 1017,
-  "server/container-computer.ts": 1150,
+  "server/container-computer.ts": 1143,
   "src/components/PhoneSetupFlow.tsx": 1085,
   "server/cli.ts": 1052,
   "server/meetings/meetbot.ts": 1047,

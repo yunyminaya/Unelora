@@ -9,6 +9,7 @@ const SPOKEN_MAX = 1_500;
 const SEEN_MAX = 5_000;
 const WAIT_ROUNDS = 25;
 const HOUR_MS = 60 * 60_000;
+const PIN_TRIES_PER_HOUR = 3;
 
 export interface TwilioConfig {
   accountSid: string;
@@ -18,6 +19,9 @@ export interface TwilioConfig {
   /** E.164 numbers that may reach the bot, or null when anyone may (TWILIO_ALLOWED_FROM=*). */
   allowedFrom: string[] | null;
   perHour: number;
+  /** Digits a caller keys to join their number's conversation, or null: caller ID can be forged, so without the PIN every
+   * call is a conversation of its own (TWILIO_CALL_PIN). */
+  callPin: string | null;
   language: string;
   greeting: string;
   botUrl: string;
@@ -42,12 +46,15 @@ export function readConfig(env: NodeJS.ProcessEnv): TwilioConfig {
   if (!Number.isInteger(port) || port < 1 || port > 65_535) throw new Error("TWILIO_PORT must be a port number.");
   const perHour = Number(env.TWILIO_MAX_PER_HOUR ?? "30");
   if (!Number.isInteger(perHour) || perHour < 1 || perHour > 1_000) throw new Error("TWILIO_MAX_PER_HOUR must be a whole number from 1 to 1000.");
+  const callPin = env.TWILIO_CALL_PIN?.trim() || null;
+  if (callPin !== null && !/^\d{6,12}$/.test(callPin)) throw new Error("TWILIO_CALL_PIN must be 6 to 12 digits.");
   return {
     accountSid: need("TWILIO_ACCOUNT_SID", /^AC[0-9a-f]{32}$/, "the account SID (AC…)"),
     authToken: need("TWILIO_AUTH_TOKEN", /^[0-9a-f]{32}$/, "the account's auth token"),
     publicUrl: publicUrl.href.replace(/\/+$/, ""),
     allowedFrom: allowed === "*" ? null : allowed.split(/\s*,\s*/),
     perHour,
+    callPin,
     language: need("TWILIO_LANGUAGE", /^[a-z]{2}-[A-Z]{2}$/, "a language such as es-US or en-US"),
     greeting: (env.TWILIO_GREETING?.trim() || phrasesFor(env.TWILIO_LANGUAGE?.trim() ?? "").greeting).slice(0, 300),
     botUrl: botUrl.href,
@@ -86,8 +93,8 @@ export function xml(text: string): string {
 }
 
 const PHRASES = {
-  en: { busy: "Sorry, I can't answer right now. Please try again in a moment.", bye: "Goodbye.", again: "Sorry, I didn't catch that.", later: "Please call again later.", more: "How else can I help?", slow: "Sorry, this is taking too long. I'll be here if you call again.", none: "I have no answer for that.", greeting: "Hello, how can I help you?" },
-  es: { busy: "Lo siento, ahora no puedo responder. Inténtalo de nuevo en un momento.", bye: "Adiós.", again: "Perdona, no te entendí.", later: "Por favor, llama más tarde.", more: "¿En qué más te puedo ayudar?", slow: "Lo siento, está tardando demasiado. Llámame de nuevo cuando quieras.", none: "No tengo una respuesta para eso.", greeting: "Hola, ¿en qué te puedo ayudar?" },
+  en: { busy: "Sorry, I can't answer right now. Please try again in a moment.", bye: "Goodbye.", again: "Sorry, I didn't catch that.", later: "Please call again later.", more: "How else can I help?", slow: "Sorry, this is taking too long. I'll be here if you call again.", none: "I have no answer for that.", greeting: "Hello, how can I help you?", pin: "If you have a PIN, enter it now.", wrongPin: "That PIN is not right." },
+  es: { busy: "Lo siento, ahora no puedo responder. Inténtalo de nuevo en un momento.", bye: "Adiós.", again: "Perdona, no te entendí.", later: "Por favor, llama más tarde.", more: "¿En qué más te puedo ayudar?", slow: "Lo siento, está tardando demasiado. Llámame de nuevo cuando quieras.", none: "No tengo una respuesta para eso.", greeting: "Hola, ¿en qué te puedo ayudar?", pin: "Si tienes un PIN, márcalo ahora.", wrongPin: "Ese PIN no es correcto." },
 };
 type Phrases = (typeof PHRASES)["en"];
 export function phrasesFor(language: string): Phrases {
@@ -127,6 +134,8 @@ export class TwilioBridge {
   readonly #queues = new Map<string, Promise<void>>();
   readonly #calls = new Map<string, Call>();
   readonly #counts = new Map<string, number[]>();
+  readonly #pinMisses = new Map<string, number[]>();
+  readonly #verified = new Set<string>();
   readonly #now: () => number;
   readonly #say: Phrases;
 
@@ -147,22 +156,42 @@ export class TwilioBridge {
 
   /** Each number may reach the bot this many times an hour: every message is paid for, by the business. */
   #withinLimit(from: string): boolean {
-    const number = numberOf(from);
+    return this.#countWithin(this.#counts, numberOf(from), this.#config.perHour);
+  }
+
+  #countWithin(counts: Map<string, number[]>, number: string, most: number): boolean {
     const since = this.#now() - HOUR_MS;
-    const times = (this.#counts.get(number) ?? []).filter((at) => at > since);
-    if (times.length >= this.#config.perHour) {
-      this.#counts.set(number, times);
+    const times = (counts.get(number) ?? []).filter((at) => at > since);
+    if (times.length >= most) {
+      counts.set(number, times);
       return false;
     }
     times.push(this.#now());
-    this.#counts.set(number, times);
-    if (this.#counts.size > SEEN_MAX) this.#counts.delete(this.#counts.keys().next().value!);
+    counts.set(number, times);
+    if (counts.size > SEEN_MAX) counts.delete(counts.keys().next().value!);
     return true;
   }
 
-  async #ask(from: string, text: string): Promise<string> {
+  /** Whether the keyed digits are the PIN; a number gets a few tries an hour, so a forged caller ID cannot guess it. */
+  #pinRight(from: string, digits: string): boolean {
+    const pin = this.#config.callPin;
+    if (!pin || !digits) return false;
+    const number = numberOf(from);
+    const since = this.#now() - HOUR_MS;
+    if ((this.#pinMisses.get(number) ?? []).filter((at) => at > since).length >= PIN_TRIES_PER_HOUR) return false;
+    const right = digits.length === pin.length && timingSafeEqual(Buffer.from(digits), Buffer.from(pin));
+    if (!right) this.#countWithin(this.#pinMisses, number, PIN_TRIES_PER_HOUR);
+    return right;
+  }
+
+  /** A call joins its number's conversation only once its caller keyed the PIN; any other call is a conversation of its own. */
+  #callKey(callSid: string, from: string): string {
+    return this.#verified.has(callSid) ? `tel:${numberOf(from)}` : `call:${callSid}`;
+  }
+
+  async #ask(key: string, text: string): Promise<string> {
     try {
-      return await this.#conversations.ask(`tel:${numberOf(from)}`, text.slice(0, MESSAGE_MAX));
+      return await this.#conversations.ask(key, text.slice(0, MESSAGE_MAX));
     } catch (error) {
       this.#log(`bot unreachable: ${error instanceof Error ? error.name : "error"}`);
       return this.#say.busy;
@@ -195,7 +224,7 @@ export class TwilioBridge {
     }
     const key = numberOf(from);
     const run = (this.#queues.get(key) ?? Promise.resolve()).then(async () => {
-      const reply = await this.#ask(from, text);
+      const reply = await this.#ask(`tel:${numberOf(from)}`, text);
       for (const part of smsParts(reply)) await this.#send(to, from, part);
     }).catch((error: unknown) => this.#log(error instanceof Error ? error.message : String(error)));
     this.#queues.set(key, run);
@@ -217,13 +246,24 @@ export class TwilioBridge {
     if (!/^CA[0-9a-f]{32}$/.test(callSid) || !this.#allowed(from)) return "<Response><Reject/></Response>";
     if (path === "/voice") {
       if (!this.#withinLimit(from)) return "<Response><Reject/></Response>";
-      return `<Response>${this.#gather(this.#config.greeting)}</Response>`;
+      if (!this.#config.callPin) return `<Response>${this.#gather(this.#config.greeting)}</Response>`;
+      return `<Response><Gather input="dtmf" action="/voice/pin" method="POST" numDigits="${this.#config.callPin.length}" timeout="6"><Say language="${language}">${xml(this.#say.pin)}</Say></Gather>`
+        + `<Redirect method="POST">/voice/pin</Redirect></Response>`;
+    }
+    if (path === "/voice/pin") {
+      const digits = (fields.get("Digits") ?? "").trim();
+      if (this.#pinRight(from, digits)) {
+        this.#verified.add(callSid);
+        if (this.#verified.size > SEEN_MAX) this.#verified.delete(this.#verified.values().next().value!);
+      }
+      const wrong = this.#config.callPin && digits && !this.#verified.has(callSid) ? `<Say language="${language}">${xml(this.#say.wrongPin)}</Say>` : "";
+      return `<Response>${wrong}${this.#gather(this.#config.greeting)}</Response>`;
     }
     if (path === "/voice/heard") {
       const heard = (fields.get("SpeechResult") ?? "").trim();
       if (!heard) return `<Response>${this.#gather(this.#say.again)}</Response>`;
       if (!this.#withinLimit(from)) return `<Response><Say language="${language}">${xml(this.#say.later)}</Say><Hangup/></Response>`;
-      const call: Call = { reply: this.#ask(from, heard), done: null, rounds: 0 };
+      const call: Call = { reply: this.#ask(this.#callKey(callSid, from), heard), done: null, rounds: 0 };
       void call.reply.then((reply) => { call.done = reply; });
       this.#calls.set(callSid, call);
       if (this.#calls.size > SEEN_MAX) this.#calls.delete(this.#calls.keys().next().value!);
@@ -247,7 +287,7 @@ export class TwilioBridge {
   async receive(req: IncomingMessage): Promise<{ status: number; body?: string; work?: Promise<void> }> {
     const url = new URL(req.url ?? "/", "http://bridge");
     const path = url.pathname;
-    if (req.method !== "POST" || !["/sms", "/voice", "/voice/heard", "/voice/wait"].includes(path)) return { status: 404 };
+    if (req.method !== "POST" || !["/sms", "/voice", "/voice/pin", "/voice/heard", "/voice/wait"].includes(path)) return { status: 404 };
     if (!/^application\/x-www-form-urlencoded\b/i.test(String(req.headers["content-type"] ?? ""))) return { status: 415 };
     let raw = "";
     for await (const chunk of req) {

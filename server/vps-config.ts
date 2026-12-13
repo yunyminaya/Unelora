@@ -23,7 +23,7 @@ export function isValidSshAlias(value: unknown): value is string {
   return typeof value === "string" && SSH_ALIAS.test(value);
 }
 
-/** A named host from the user's SSH config; authentication stays with SSH. `memoryGb` (no swap beyond it, 4 when unset) and `cpus` (2 when unset) cap each bot's VPS desktop; a running desktop takes a change when it is next provisioned or started. */
+/** A named host from the user's SSH config; authentication stays with SSH. `memoryGb` (no swap beyond it; when unset, fitted to the host: container-limits.ts `desktopMemoryGb`) and `cpus` (2 when unset) cap each bot's VPS desktop; a running desktop takes a change when it is next provisioned or started. */
 export type VpsConfig = { sshAlias?: string; memoryGb?: number; cpus?: number };
 
 /** The alias is replaced by every save (left out, it is cleared); a limit the patch leaves out keeps its stored value. */

@@ -68,7 +68,7 @@ The floors stay:
   what it opens, never raises it.
 
 The guards Full access cannot skip (the [safety floor](verification/safety-floor.md),
-guarded sends, a Cloud guest's or webhook's confinement) apply in the new
+guarded sends, [payments and deletes](#payments-and-deletes-always-ask), a Cloud guest's or webhook's confinement) apply in the new
 thread exactly as in any other.
 
 | Level | Behavior |
@@ -76,7 +76,7 @@ thread exactly as in any other.
 | **Ask for approval** | Requests approval for commands and file changes, the way the provider's supervised mode does. |
 | **Auto-accept edits** | Approves file edits automatically; other actions can still require approval. Offered where the provider has such a mode (Claude, Grok, Antigravity). |
 | **Approve for me** | Uses the provider's automatic review on Codex, Claude, Cursor, and Grok to approve routine actions and ask about others. DeepSeek Harness keeps the sandbox and uses the session model to review requests to go outside it. Providers without an equivalent fall back to asking. |
-| **Full access** | Enables the provider's permissive mode for commands, edits, and selected-computer actions, including potentially destructive or sensitive work. Residual native permission prompts are answered for you. OMB profile changes, routine actions, team setup, bot deletion, and enabled skill authoring apply without a second approval. Peer-review prompts are skipped within the bot's authorized scope. Sends through connected apps (email, messages, posts, payments) follow the bot's Sending on your behalf setting: Ask every time requires consent, and Send without asking, or no setting at all, sends with no daily limit. Apps outside the bot's connected-app scope are still refused. Work handed on with `coordinate_bots` runs at the level of the receiving bot's thread: a new thread or work thread it opens takes the sending conversation's own level (above), and a Chief of Staff's level flows down (below). Actual questions and missing credentials still need your input. |
+| **Full access** | Enables the provider's permissive mode for commands, edits, and selected-computer actions, including potentially destructive or sensitive work. Residual native permission prompts are answered for you. OMB profile changes, routine actions, team setup, bot deletion, and enabled skill authoring apply without a second approval. Peer-review prompts are skipped within the bot's authorized scope. Sends through connected apps (email, messages, posts) follow the bot's Sending on your behalf setting: Ask every time requires consent, and Send without asking, or no setting at all, sends with no daily limit. A connected app's payment or delete still waits on your card (see [Payments and deletes always ask](#payments-and-deletes-always-ask)). Apps outside the bot's connected-app scope are still refused. Work handed on with `coordinate_bots` runs at the level of the receiving bot's thread: a new thread or work thread it opens takes the sending conversation's own level (above), and a Chief of Staff's level flows down (below). Actual questions and missing credentials still need your input. |
 | **Custom (`config.toml`)** | Codex only. Unelora reads and reapplies the effective approval and sandbox settings from your Codex configuration. |
 
 Full access applies the moment you pick it: no confirmation dialog, no second
@@ -94,6 +94,46 @@ Custom is different: it can only be entered or left from a packaged local
 desktop app, where the choice crosses a private process channel rather than the
 bot-accessible HTTP API, because it holds restrictions you wrote yourself. It
 is hidden in development, standalone web, and remote pages.
+
+### Payments and deletes always ask
+
+A connected app's call that moves money or deletes something waits on a
+**Send on your behalf?** card at every level, Full access and Send without
+asking included. The card offers no "Always allow", and below Full access it
+can follow the engine's own prompt, as a send's card does. Nothing else at
+Full access changes.
+
+What counts is read from the app tool's name alone, never from the request's
+words or arguments (`isMoneyTool` and `isDestructiveTool` in
+`packages/phone-protocol/src/outbound.ts`):
+
+- **Money:** a tool that pays, charges, refunds, buys, purchases, transfers
+  or pays out (`STRIPE_CREATE_REFUND`, `STRIPE_PAY_INVOICE`), or that creates,
+  sends, finalizes, confirms or captures a payment, invoice, refund, payout,
+  charge, subscription or transfer (`QUICKBOOKS_SEND_INVOICE`,
+  `STRIPE_CREATE_SUBSCRIPTION`).
+- **Deletes:** a tool that deletes, destroys, purges, erases, wipes, drops,
+  truncates, removes or voids something (`GITHUB_DELETE_A_REPOSITORY`,
+  `GMAIL_DELETE_MESSAGE`), or cancels a subscription, order, plan, membership,
+  payment, invoice, booking or reservation.
+- **Not counted:** reads (a read verb first or last: `STRIPE_LIST_CHARGES`,
+  `STRIPE_INVOICES_LIST`), a payment method or link, drafts, labels, tags,
+  reactions, moving mail to the trash, which the app keeps for you to restore,
+  and the bot's own work on this computer: its files, shell commands and
+  edits, and Unelora's own tools.
+
+A bot's page calling a connected app outside a turn is refused a payment or
+delete, since nobody is there to answer the card.
+
+It covers connected apps (Composio, and a Team Cloud member's own apps),
+because every one of their calls passes through Unelora. An MCP server an
+engine runs itself is not read here, and neither is a code run
+(`COMPOSIO_REMOTE_WORKBENCH`) or a raw API call, which keeps its own rules.
+
+To keep the old behaviour, set `safetyFloor.askMoneyAndDeletes` to `false` in
+`config.json` (or through `PUT /api/config`). `GET /api/config` reports it.
+Payments then follow the Sending on your behalf setting like any other send,
+and deletes run at Full access without a card.
 
 ### Changing the level while the bot works
 

@@ -9,6 +9,11 @@
       "file": "reply-habits-v1.md",
       "version": "reply-habits-v1",
       "sha256": "ad3c5080dd3d5f5194c857896803c406418ceb66c8b2608ea19799a330e5acb4"
+    },
+    {
+      "file": "acts-now-v1.md",
+      "version": "acts-now-v1",
+      "sha256": "0e74209eb6378b89afb11f867eecab0c2527765a546f13cfae3a6ac0dca558a2"
     }
   ]
 }

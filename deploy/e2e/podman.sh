@@ -18,8 +18,8 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${OUT:-$(mktemp -d)}
 mkdir -p "$OUT"
 REPO=ghcr.io/yunyminaya/unelora-server
-OLD_VERSION=${OMB_E2E_OLD_VERSION:-0.1.165}
-NEW_VERSION=${OMB_E2E_NEW_VERSION:-0.1.166}
+OLD_VERSION=${OMB_E2E_OLD_VERSION:-0.1.203}
+NEW_VERSION=${OMB_E2E_NEW_VERSION:-0.1.204}
 DIR="$HOME/.local/share/unelora"
 UNIT="$HOME/.config/containers/systemd/unelora.container"
 INSTALL=(env "OMB_INSTALL_SOURCE=file://$ROOT" sh "$ROOT/deploy/podman/install.sh")
@@ -75,22 +75,27 @@ finding "host: kernel.apparmor_restrict_unprivileged_userns=$(cat /proc/sys/kern
 step "the repository's fake engine, wired into the data folder before the first start"
 fake="$DIR/data/.unelora/fake-engine"
 mkdir -p "$fake"
-# The fake and every file of server/testing it imports, however that list grows (CI runs this on the merge with main).
+# The fake and every file of the repository it imports, at the same paths under the fake's folder, however that list
+# grows (CI runs this on the merge with main): server/testing/ files import server/ and src/ ones too.
 copy_fake() {
-  local dep
+  local dep target
   if [ -e "$fake/$1" ]; then return 0; fi
-  cp "$ROOT/server/testing/$1" "$fake/"
-  { grep -o 'from "\./[A-Za-z0-9_-]*\.ts"' "$ROOT/server/testing/$1" || true; } | sed 's|^from "\./\(.*\)"$|\1|' >"$fake/.imports-$1"
-  while read -r dep; do copy_fake "$dep"; done <"$fake/.imports-$1"
-  rm -f "$fake/.imports-$1"
+  mkdir -p "$fake/$(dirname "$1")"
+  cp "$ROOT/$1" "$fake/$1"
+  { grep -oE 'from "\.\.?/[A-Za-z0-9_./-]*\.ts"' "$ROOT/$1" || true; } | sed -E 's|^from "(.*)"$|\1|' >"$fake/.imports"
+  while read -r dep; do
+    target=$(realpath -m --relative-to="$ROOT" "$ROOT/$(dirname "$1")/$dep")
+    case "$target" in ../*) fail "the fake engine imports $dep, outside the repository" ;; esac
+    copy_fake "$target"
+  done < <(cat "$fake/.imports"; rm -f "$fake/.imports")
 }
-copy_fake fake-claude-cli.ts
-chmod 755 "$fake/fake-claude-cli.ts"
+copy_fake server/testing/fake-claude-cli.ts
+chmod 755 "$fake/server/testing/fake-claude-cli.ts"
 cat >"$DIR/data/.unelora/config.json" <<'JSON'
 {
   "features": { "smartSetupChoices": false },
   "instances": {
-    "claude": { "driver": "claudeAgent", "displayName": "E2E fake engine", "config": { "cli": "/data/.unelora/fake-engine/fake-claude-cli.ts" } }
+    "claude": { "driver": "claudeAgent", "displayName": "E2E fake engine", "config": { "cli": "/data/.unelora/fake-engine/server/testing/fake-claude-cli.ts" } }
   }
 }
 JSON
@@ -150,6 +155,19 @@ finding "idempotent: a second run kept the version and did not restart the serve
 
 step "a bot turn with the fake engine"
 in_server unelora new-bot Probe --json >"$OUT/new-bot.json" 2>"$OUT/new-bot.err" || { cat "$OUT/new-bot.json" "$OUT/new-bot.err"; fail "new-bot failed"; }
+# A new bot on a release from 0.1.19x on gets no model until the server has tested one, so the fake engine is named.
+probe=$(jq -r '.bot.id' "$OUT/new-bot.json" || true)
+if [ -z "$probe" ] || [ "$probe" = null ]; then cat "$OUT/new-bot.json"; fail "new-bot gave no bot id"; fi
+# The server checks each engine after it starts, so the fake one is named once it shows as available, with its own model.
+model=""
+for _ in $(seq 1 60); do
+  in_server curl -sf http://127.0.0.1:8799/api/instances >"$OUT/instances.json" 2>/dev/null || true
+  model=$(jq -r '.instances[]? | select(.instanceId == "claude" and .snapshot.state == "available") | .models.default // .models.options[0].id // empty' "$OUT/instances.json" 2>/dev/null || true)
+  [ -n "$model" ] && break
+  sleep 2
+done
+if [ -z "$model" ]; then cat "$OUT/instances.json"; fail "the fake engine never showed as available"; fi
+in_server unelora set-model --bot "$probe" --instance claude --model "$model" >"$OUT/set-model.txt" 2>&1 || { cat "$OUT/set-model.txt"; fail "set-model failed"; }
 in_server unelora run Probe "hello from the podman e2e" --json --timeout 2m >"$OUT/run.json" 2>"$OUT/run.err" || { cat "$OUT/run.json" "$OUT/run.err"; fail "the turn failed"; }
 contains "$OUT/run.json" "hello from fake claude" "the turn did not answer with the fake engine's reply"
 finding "turn: new-bot + run answered \"hello from fake claude\" through the server in the rootless container"

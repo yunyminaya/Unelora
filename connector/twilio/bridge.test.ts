@@ -14,7 +14,7 @@ const CALL = `CA${"2".repeat(32)}`;
 const folders: string[] = [];
 afterEach(() => { for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true }); });
 
-function world(options: { allowedFrom?: string[] | null; perHour?: number; botReply?: string; language?: string } = {}) {
+function world(options: { allowedFrom?: string[] | null; perHour?: number; botReply?: string; language?: string; callPin?: string; now?: () => number } = {}) {
   const sent: URLSearchParams[] = [];
   const asked: unknown[] = [];
   const fetchImpl = (async (input: string | URL, init?: RequestInit) => {
@@ -34,10 +34,10 @@ function world(options: { allowedFrom?: string[] | null; perHour?: number; botRe
   folders.push(folder);
   const config: TwilioConfig = {
     accountSid: SID, authToken: TOKEN, publicUrl: PUBLIC, allowedFrom: options.allowedFrom === undefined ? null : options.allowedFrom,
-    perHour: options.perHour ?? 30, language: options.language ?? "es-US", greeting: "Hola, ¿en qué te ayudo?",
+    perHour: options.perHour ?? 30, callPin: options.callPin ?? null, language: options.language ?? "es-US", greeting: "Hola, ¿en qué te ayudo?",
     botUrl: "https://a.example/hooks/api/bots/b1/messages", botKey: "k".repeat(32), stateFile: join(folder, "threads.json"), port: 0,
   };
-  return { bridge: new TwilioBridge(config, { fetchImpl, log: () => {}, readEveryMs: 1 }), sent, asked };
+  return { bridge: new TwilioBridge(config, { fetchImpl, log: () => {}, readEveryMs: 1, ...(options.now ? { now: options.now } : {}) }), sent, asked };
 }
 
 function request(path: string, fields: Record<string, string>, signature?: string): IncomingMessage {
@@ -61,6 +61,9 @@ describe("Twilio bridge", () => {
     expect(() => readConfig({ ...env, TWILIO_ALLOWED_FROM: "" })).toThrow("TWILIO_ALLOWED_FROM");
     expect(() => readConfig({ ...env, TWILIO_PUBLIC_URL: "http://phone.acme.test" })).toThrow("TWILIO_PUBLIC_URL");
     expect(() => readConfig({ ...env, UNELORA_BOT_URL: "http://a.example/hooks/api/bots/b1/messages" })).toThrow("HTTPS");
+    expect(readConfig(env).callPin).toBeNull();
+    expect(readConfig({ ...env, TWILIO_CALL_PIN: " 482913 " }).callPin).toBe("482913");
+    for (const pin of ["1234", "12ab56", "1".repeat(13)]) expect(() => readConfig({ ...env, TWILIO_CALL_PIN: pin }), pin).toThrow("TWILIO_CALL_PIN");
   });
 
   it("matches Twilio's published signature example", () => {
@@ -117,6 +120,59 @@ describe("Twilio bridge", () => {
     }
     expect(body).toContain("Abrimos a las 9 &lt;am &amp; cerramos a las 5");
     expect(body).toContain("<Gather input=\"speech\"");
+  });
+
+  const callFrom = (bridge: TwilioBridge, callSid: string, from = "+15551112222") => async (path: string, extra: Record<string, string> = {}) =>
+    (await bridge.receive(request(path, { AccountSid: SID, CallSid: callSid, From: from, To: "+15550000000", ...extra }))).body ?? "";
+  const askedThread = (asked: unknown[]) => (asked.at(-1) as { thread?: string } | undefined)?.thread;
+
+  it("never lets a call join its number's conversation on caller ID alone", async () => {
+    const { bridge, asked } = world();
+    await (await bridge.receive(request("/sms", sms("+15551112222")))).work;
+    expect(askedThread(asked)).toBeUndefined();
+    await (await bridge.receive(request("/sms", sms("+15551112222")))).work;
+    expect(askedThread(asked)).toBe("t1");
+    const call = callFrom(bridge, CALL);
+    expect(await call("/voice")).not.toContain("dtmf");
+    await call("/voice/heard", { SpeechResult: "¿Qué te dije por mensaje?" });
+    expect(asked).toHaveLength(3);
+    expect(askedThread(asked)).toBeUndefined();
+  });
+
+  it("joins a call to its number's conversation once the caller keys the PIN", async () => {
+    const { bridge, asked } = world({ callPin: "482913" });
+    await (await bridge.receive(request("/sms", sms("+15551112222")))).work;
+    const call = callFrom(bridge, CALL);
+    const asks = await call("/voice");
+    expect(asks).toContain("<Gather input=\"dtmf\" action=\"/voice/pin\" method=\"POST\" numDigits=\"6\"");
+    expect(asks).toContain("<Redirect method=\"POST\">/voice/pin</Redirect>");
+    expect(await call("/voice/pin", { Digits: "482913" })).toContain("Hola, ¿en qué te ayudo?");
+    await call("/voice/heard", { SpeechResult: "¿Qué te dije por mensaje?" });
+    expect(askedThread(asked)).toBe("t1");
+
+    const other = callFrom(bridge, `CA${"3".repeat(32)}`);
+    await other("/voice");
+    expect(await other("/voice/pin")).not.toContain("Ese PIN no es correcto.");
+    await other("/voice/heard", { SpeechResult: "hola" });
+    expect(askedThread(asked)).toBeUndefined();
+  });
+
+  it("gives a forged caller ID a few PIN tries an hour, then treats every call as a stranger's", async () => {
+    let clock = 1_800_000_000_000;
+    const { bridge, asked } = world({ callPin: "482913", now: () => clock });
+    await (await bridge.receive(request("/sms", sms("+15551112222")))).work;
+    for (const [i, digits] of ["111111", "222222", "333333"].entries()) {
+      expect(await callFrom(bridge, `CA${String(i + 4).repeat(32)}`)("/voice/pin", { Digits: digits })).toContain("Ese PIN no es correcto.");
+    }
+    const guessed = callFrom(bridge, `CA${"7".repeat(32)}`);
+    expect(await guessed("/voice/pin", { Digits: "482913" })).toContain("Ese PIN no es correcto.");
+    await guessed("/voice/heard", { SpeechResult: "hola" });
+    expect(askedThread(asked)).toBeUndefined();
+    clock += 60 * 60_000 + 1;
+    const later = callFrom(bridge, `CA${"8".repeat(32)}`);
+    expect(await later("/voice/pin", { Digits: "482913" })).not.toContain("Ese PIN no es correcto.");
+    await later("/voice/heard", { SpeechResult: "hola" });
+    expect(askedThread(asked)).toBe("t1");
   });
 
   it("rejects a call from a number off the list", async () => {

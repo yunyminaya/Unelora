@@ -29,7 +29,7 @@ export async function readSecureCredentials({
         if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
           return { status: "unavailable", credentials: {}, error: "the credential store is not readable" };
         }
-        return { status: "ok", credentials: parsed };
+        return { status: "ok", credentials: parsed, reEncrypt: decrypted?.shouldReEncrypt === true };
       } catch {
         return { status: "unavailable", credentials: {}, error: "the credential store is not readable" };
       }

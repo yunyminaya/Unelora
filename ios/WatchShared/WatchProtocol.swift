@@ -18,7 +18,15 @@ struct WatchSnapshot: Codable, Equatable {
         let options: [String]
     }
 
+    /// A paired server, by its name only, so the watch can pick whose coordinator to talk to.
+    struct Computer: Codable, Equatable, Identifiable {
+        let id: String
+        let name: String
+        let active: Bool
+    }
+
     var paired = false
+    var computers: [Computer]? = nil  // optional so a watch and a phone of different versions still decode
     var agents: [Agent] = []
     var asks: [Ask] = []
 }
@@ -27,6 +35,7 @@ enum WatchCommand: Codable, Equatable {
     case send(text: String, agentId: String)
     case sendAll(text: String)
     case answer(requestId: String, threadId: String, choice: String)
+    case useComputer(id: String)
 }
 
 enum WatchResult: Codable, Equatable {

@@ -40,6 +40,11 @@ trap '' HUP PIPE
 REPO="ghcr.io/yunyminaya/unelora-server"
 PINNED="^ghcr\.io/yunyminaya/unelora-server@sha256:[0-9a-f]{64}$"
 STABLE_URL=${OMB_STABLE_URL:-https://raw.githubusercontent.com/yunyminaya/Unelora/channels/stable.json}
+# SECURITY: every release from SIGNED_FROM on is signed by the release workflow (keyless, with GitHub's identity), and
+# an update to one runs only when that signature checks out. OMB_SIGNED_FROM can only move the line earlier.
+SIGNED_FROM=0.1.205
+COSIGN_IMAGE="ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40d6f6fd9ced81a498c367ee6d4dd90d73218f58a791f78661bdbef769"
+SIGNER='^https://github\.com/yunyminaya/[Uu]nelora/\.github/workflows/docker\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$'
 NEWEST_URL=${OMB_NEWEST_URL:-https://api.github.com/repos/yunyminaya/Unelora/releases/latest}
 SERVICE=${OMB_UPDATE_SERVICE:-omb}
 # A healthy server answers within seconds of starting; two minutes leaves room for a slow first start after an update,
@@ -412,6 +417,43 @@ drop_sandbox_settings() {
   if [ -n "$kept" ]; then printf 'COMPOSE_FILE=%s\n' "$kept" >>"$tmp"; fi
   mv "$tmp" .env
   say "$(old_name) has no bots' sandbox, so its settings (compose.box.yaml) were taken out of .env: its bots run beside the server, as they did before. Run the install command again once you update to a version with the sandbox."
+}
+# An install the installer made before it set up the bots' sandbox (its .env names no Compose files, so neither
+# compose.box.yaml nor the --no-sandbox choice, compose.nobox.yaml) gets the sandbox with this update, as a fresh install
+# would: the host's two profiles (deploy/box/prepare-host.sh, which changes nothing else and may run again) and
+# compose.box.yaml. With them the server's container may make user namespaces, so its bots' box and its own Chrome start
+# with their sandboxes; no --privileged, no added capability. Only as root, on Linux, with Docker's AppArmor and seccomp,
+# for a new version that has the sandbox, and not with OMB_UPDATE_SANDBOX=0. The .env kept before the swap is what a
+# rollback puts back, so a failed start takes compose.box.yaml out again; the profiles stay, used by no other container.
+SANDBOX_FILES=${OMB_SANDBOX_SOURCE:-https://raw.githubusercontent.com/yunyminaya/Unelora}
+add_sandbox() {
+  local env_files source dir="$STATE/box" file
+  [ "${OMB_UPDATE_SANDBOX:-1}" != 0 ] && [ "$STORE" = Docker ] && [ -z "${COMPOSE_FILE:-}" ] || return 0
+  [ -f compose.yaml ] && grep -qF "$INSTALLER_MARK" compose.yaml || return 0
+  env_files=$(sed -n 's/^COMPOSE_FILE=//p' .env 2>/dev/null | tail -n 1)
+  [ -z "$env_files" ] || return 0
+  [ "$(uname -s)" = Linux ] && [ "$(id -u)" = 0 ] && command -v apparmor_parser >/dev/null 2>&1 || return 0
+  case "$(docker info -f '{{json .SecurityOptions}}' 2>/dev/null || true)" in *apparmor*seccomp* | *seccomp*apparmor*) ;; *) return 0 ;; esac
+  image_has_sandbox "$J_target_id" || return 0
+  rm -rf "$dir" && mkdir -p "$dir/profiles" || return 0
+  for source in ${J_version:+"$SANDBOX_FILES/v$J_version"} "$SANDBOX_FILES/main"; do
+    for file in deploy/box/prepare-host.sh deploy/box/compose.box.yaml connector/profiles/seccomp-omb-home.json connector/profiles/omb-home-narrow.apparmor; do
+      fetch "$source/$file" || continue 2
+      case "$file" in connector/profiles/*) printf '%s\n' "$BODY" >"$dir/profiles/${file##*/}" ;; *) printf '%s\n' "$BODY" >"$dir/${file##*/}" ;; esac
+    done
+    break
+  done
+  if [ ! -s "$dir/prepare-host.sh" ] || [ ! -s "$dir/compose.box.yaml" ] || [ ! -s "$dir/profiles/seccomp-omb-home.json" ] || [ ! -s "$dir/profiles/omb-home-narrow.apparmor" ]; then
+    say "The bots' sandbox could not be set up with this update (its files could not be downloaded); it runs as before. Run the install command again to set it up."
+    return 0
+  fi
+  if ! NELA_OWN_PROJECT="${J_project:-$(basename "$DIR")}" NELA_PROFILES_DIR="$dir/profiles" sh "$dir/prepare-host.sh" >>"$LOG" 2>&1; then
+    say "The bots' sandbox could not be set up with this update (see $LOG); it runs as before. Run the install command again to set it up."
+    return 0
+  fi
+  cp "$dir/compose.box.yaml" "$DIR/compose.box.yaml.update.tmp" && mv "$DIR/compose.box.yaml.update.tmp" compose.box.yaml &&
+    cp -p .env "$DIR/.env.update.tmp" && printf 'COMPOSE_FILE=compose.yaml:compose.box.yaml\n' >>"$DIR/.env.update.tmp" && mv "$DIR/.env.update.tmp" .env || return 0
+  say "The bots' sandbox is now on, as on a new install: bots and the server's own browser start inside their sandboxes."
 }
 keep_env() {
   rm -f "$STATE/env.before" "$STATE/env.absent" "$STATE/compose.yaml.before" "$STATE/Caddyfile.before"
@@ -827,6 +869,23 @@ resolve_target() {
   fi
 }
 
+# 0 when the target needs no signature (a release before SIGNED_FROM, or an image that is not Unelora's), or its
+# signature by the release workflow verifies; 1 otherwise, an unreadable version included.
+signature_ok() {
+  local line=$SIGNED_FROM version=$J_version digest
+  if [ -n "${OMB_SIGNED_FROM:-}" ] && is_version "$OMB_SIGNED_FROM" && older_than "$OMB_SIGNED_FROM" "$line"; then line=$OMB_SIGNED_FROM; fi
+  case "$J_target" in "$REPO@"*|"$REPO:"*) ;; *) return 0 ;; esac
+  is_version "$version" || return 1
+  older_than "$version" "$line" && return 0
+  digest=$(published_ref "$J_target_id")
+  [ -n "$digest" ] || digest=$J_target
+  printf '%s' "$digest" | grep -Eq "$PINNED" || return 1
+  say "Checking that $(new_name) is signed by Unelora's release workflow…"
+  docker run --rm --label com.nela.role=update-helper "$COSIGN_IMAGE" verify \
+    --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+    --certificate-identity-regexp "$SIGNER" "$digest" >>"$LOG" 2>&1
+}
+
 usage() {
   sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
   exit "${1:-0}"
@@ -983,6 +1042,12 @@ if install_has_sandbox && ! image_has_sandbox "$J_target_id"; then
   abandon
   refuse "This install runs its bots in the sandbox, and $(new_name) has none, so it would run them without it. Nothing was changed. To move to it anyway, first take the sandbox away: run the install command again with --no-sandbox (only on a server you alone sign in to), then run this again."
 fi
+# SECURITY: a release that should be signed is used only when its signature, by Unelora's own release workflow, checks
+# out. --allow-older does not lift this, and nothing does.
+if ! signature_ok; then
+  abandon
+  refuse "The signature of $(new_name) did not check out, so it may not be Unelora's own release. Nothing was changed (see $LOG)."
+fi
 if [ "$ALLOW_OLDER" != yes ] && [ -n "$(older_reason)" ]; then
   abandon
   say "$(older_reason)"
@@ -1038,6 +1103,7 @@ if old_installer_layout; then
   else roll_back "The installer's compose.yaml and Caddyfile could not be rewritten (see $LOG)." 1; fi
 fi
 pin_image "$J_target"
+add_sandbox
 # Where Caddy waits for a healthy server (a Compose file from before Caddy had its own container), `up` itself waits,
 # and fails when the new version never gets there; the wait below then says why. The current files start Caddy with
 # the server, so `up` returns at once and the wait below is the only one.

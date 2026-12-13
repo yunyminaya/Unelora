@@ -1,5 +1,7 @@
 import { routineLineText } from "@/lib/activity-text";
+import { api } from "@/state/api";
 import { useStoreDispatch } from "@/state/store-select";
+import { useState } from "react";
 import {
   CheckCircle2,
   CircleAlert,
@@ -87,8 +89,10 @@ export function PinnedGoalSummary({ run }: { run: GroupGoalRunCardData }) {
   </>;
 }
 
-/** `solo` is a one-on-one chat's run, where the bot works alone; `onStop` ends a working run from the card. */
-export function GoalRunCard({ message, solo = false, onStop }: { message: Message; solo?: boolean; onStop?: () => void }) {
+/** `solo` is a one-on-one chat's run, where the bot works alone; `onStop` ends a working run from the card, and `onResume`
+ * picks a paused run, or one at its turn limit, up again. */
+export function GoalRunCard({ message, solo = false, onStop, onResume }: { message: Message; solo?: boolean; onStop?: () => void; onResume?: () => Promise<unknown> }) {
+  const [resuming, setResuming] = useState(false);
   const run = message.goalRun;
   if (!run) {
     const fallback = compact(message.text, DETAIL_LIMIT);
@@ -123,6 +127,16 @@ export function GoalRunCard({ message, solo = false, onStop }: { message: Messag
             {solo ? `${run.coordinatorName} · ${turns}` : t("routines.goal.coordinating", { name: run.coordinatorName, turns })}
           </p>
         </div>
+        {onResume && run.resumable && run.status !== "working" && (
+          <button
+            type="button"
+            disabled={resuming}
+            onClick={() => { setResuming(true); void onResume().finally(() => setResuming(false)); }}
+            className="shrink-0 rounded-lg border border-hairline/50 px-2.5 py-1 text-[12px] font-medium text-ink-secondary hover:bg-raised hover:text-ink disabled:opacity-50"
+          >
+            {t(run.status === "limit-reached" ? "routines.goal.continue" : "routines.goal.resume")}
+          </button>
+        )}
         {onStop && run.status === "working" && (
           <button
             type="button"
@@ -137,11 +151,24 @@ export function GoalRunCard({ message, solo = false, onStop }: { message: Messag
   );
 }
 
+/** Resumes the card's run through its conversation's own route: a bot's (`/api/bots/:id`) or a room's (`/api/groups/:id`). */
+function useGoalResume(owner: string, threadId: string | undefined, message: Message): () => Promise<unknown> {
+  const dispatch = useStoreDispatch();
+  const runId = message.goalRun?.runId ?? "";
+  return () => api(`${owner}/goal-runs/${encodeURIComponent(runId)}/resume`, { method: "POST", body: JSON.stringify(threadId ? { threadId } : {}) })
+    .catch((error: unknown) => dispatch({ type: "error", message: error instanceof Error ? error.message : String(error) }));
+}
+
 export function GoalRunRow({ botId, threadId, message }: { botId: string; threadId?: string; message: Message }) {
   const dispatch = useStoreDispatch();
+  const onResume = useGoalResume(`/api/bots/${botId}`, threadId, message);
   return (
     <div className="flex justify-start">
-      <GoalRunCard message={message} solo onStop={() => dispatch({ type: "interrupt", botId, threadId })} />
+      <GoalRunCard message={message} solo onStop={() => dispatch({ type: "interrupt", botId, threadId })} onResume={onResume} />
     </div>
   );
+}
+
+export function RoomGoalRunCard({ groupId, threadId, message }: { groupId: string; threadId: string; message: Message }) {
+  return <GoalRunCard message={message} onResume={useGoalResume(`/api/groups/${groupId}`, threadId, message)} />;
 }

@@ -1,10 +1,14 @@
 import type { ServerText } from "../shared/server-text.ts";
 import { noticeFailure } from "./chat-notices.ts";
-import type { GroupGoalRunStatus } from "../shared/group-goal-run.ts";
+import type { GroupGoalPauseReason, GroupGoalRunStatus } from "../shared/group-goal-run.ts";
 import type { GroupDefaultResponder } from "./store.ts";
 
 // Odd so the final bounded turn always falls to the coordinator for the completion decision.
 export const GROUP_GOAL_MAX_TURNS = 13;
+/** Continue adds another batch of turns up to this hard bound. */
+export const GROUP_GOAL_TURN_CEILING = 4 * GROUP_GOAL_MAX_TURNS;
+/** Continuation turns in a row with no tool call before the run pauses with no-progress. */
+export const GROUP_GOAL_NO_PROGRESS_TURNS = 3;
 export const GROUP_GOAL_WAIT_MAX_MS = Math.max(1_000, Number(process.env.OMB_GOAL_WAIT_MAX_MS) || 30 * 60_000);
 const GROUP_GOAL_MAX_WAIT_EXHAUSTIONS = 3;
 /** How many replies in a row may miss the control envelope before the run is blocked. */
@@ -268,6 +272,8 @@ export type GoalStepOutcome =
 
 export interface GoalStepResult {
   ran: boolean;
+  /** Tool calls the step made; absent where the harness did not count them. */
+  toolCalls?: number;
   replyText: string;
   outcome?: GoalStepOutcome;
   stopReason?: string | null;
@@ -275,6 +281,17 @@ export interface GoalStepResult {
 }
 
 export type GoalRunEnd = Exclude<GroupGoalRunStatus, "working">;
+
+export function goalRunCanContinue(maxTurns: number): boolean {
+  return maxTurns + GROUP_GOAL_MAX_TURNS <= GROUP_GOAL_TURN_CEILING;
+}
+
+/** The harness note on a resumed run's first coordinator turn. */
+export function goalResumeNote(status: "paused" | "limit-reached"): string {
+  return status === "limit-reached"
+    ? "The person gave this goal more turns after it reached its turn limit. Read the conversation for what is already done and continue from there."
+    : "This goal was paused and the person resumed it. Inspect the conversation and the current state of the work before you act; do not rely on memory of earlier turns.";
+}
 
 export interface GoalRunDeps<Bot extends GoalRunMember> {
   run: { goal: string; turnCount: number; maxTurns: number; finished: boolean };
@@ -287,9 +304,12 @@ export interface GoalRunDeps<Bot extends GoalRunMember> {
   /** One member turn; a step counts against the run's turns once its member is claimed. */
   step(bot: Bot, coordinator: boolean, instructions: string): Promise<GoalStepResult>;
   finish(status: GoalRunEnd, detail: string, text?: ServerText): void;
+  pause(reason: GroupGoalPauseReason, detail: string): void;
   progress(detail: string, text?: ServerText): void;
   /** An activity row in the conversation, from the coordinator. */
   note(text: string): void;
+  /** The harness note for the first coordinator turn. */
+  firstNote?: string;
 }
 
 // spend_capped is deliberately absent: a cap refusal is deterministic.
@@ -315,9 +335,10 @@ export async function runGoalRun<Bot extends GoalRunMember>(deps: GoalRunDeps<Bo
     chiefOfStaff: member.chiefOfStaff,
   }));
 
-  let coordinatorNote: string | undefined;
+  let coordinatorNote = deps.firstNote;
   let waitExhaustions = 0;
   let controlMisses = 0;
+  let idleTurns = 0;
   while (!deps.cancelled() && run.turnCount < run.maxTurns) {
     const coordinatorTurn = run.turnCount + 1;
     const note = coordinatorNote;
@@ -377,6 +398,11 @@ export async function runGoalRun<Bot extends GoalRunMember>(deps: GoalRunDeps<Bo
     controlMisses = 0;
     if (decision.status !== "continue") {
       deps.finish(decision.status, decision.detail);
+      return;
+    }
+    if (coordinatorResult.toolCalls !== undefined) idleTurns = coordinatorResult.toolCalls > 0 ? 0 : idleTurns + 1;
+    if (idleTurns >= GROUP_GOAL_NO_PROGRESS_TURNS) {
+      deps.pause("no-progress", `No progress: ${coordinator.name} took ${idleTurns} turns in a row without using a tool. Resume with more direction.`);
       return;
     }
     if (run.turnCount >= run.maxTurns) break;
@@ -439,9 +465,12 @@ export async function runGoalRun<Bot extends GoalRunMember>(deps: GoalRunDeps<Bo
       deps.finish("failed", `${workerBot.name} could not return a result to ${coordinator.name}${reason ? ` — ${reason}` : ""}.`);
       return;
     }
+    idleTurns = 0;
   }
 
   if (!deps.cancelled() && !run.finished) {
-    deps.finish("limit-reached", `Paused at the ${run.maxTurns}-turn safety limit. Send the goal again to continue with a fresh bounded run.`);
+    deps.finish("limit-reached", goalRunCanContinue(run.maxTurns)
+      ? `Paused at the ${run.maxTurns}-turn safety limit. Continue to give it ${GROUP_GOAL_MAX_TURNS} more turns.`
+      : `Stopped at the ${run.maxTurns}-turn limit. Send the goal again to start a fresh run.`);
   }
 }

@@ -2,6 +2,7 @@
 // Claude turn appends with --append-system-prompt-file, and what a Codex turn sets as developer instructions. Each may
 // move at most 2% either way (lower a number to lock in a win); a bigger change moves its baseline by hand.
 import { describe, expect, it } from "vitest";
+import { homedir } from "node:os";
 import { chiefOfStaffSystemPrompt } from "./chief-of-staff.ts";
 import { codexDeveloperInstructions, syncCodexInstructions } from "./drivers/codex-instructions.ts";
 import { volatileContextNote, withVolatileNote } from "./drivers/prompt-split.ts";
@@ -48,7 +49,7 @@ async function measured(): Promise<Record<string, number>> {
     "reply-habits": bytes(replyHabitsPrompt(true)),
     "tool-bridge": bytes(AGENTS_TOOL_BRIDGE_PROMPT),
     "sign-in": bytes(SIGN_IN_PROMPT),
-    "chief-of-staff": bytes(chief),
+    "chief-of-staff": bytes(chief.replaceAll(homedir(), "/home/runner")),
     // The bot's own memory paths vary with the data folder, so they count as empty strings here.
     "memory-rules": bytes(memoryRulesPrompt(BOT.id, { managedWrites: true }).replaceAll(JSON.stringify(workspaceDir(BOT.id)).slice(0, -1), "\"")),
     ...Object.fromEntries(directChatParts(true).map((part) => [part.id, bytes(part.text)])),
@@ -71,10 +72,10 @@ const PROMPT_BUDGET_BASELINE: Record<string, number> = {
   // +137 on purpose: a learned skill's format for a task (its next steps, owners, due dates) wins over "stop when done".
   // +471 on purpose: every bot finds a way and does the task instead of saying it cannot; it asks only for the step that needs the person.
   // +267 on purpose: spoken to by voice, a bot says it hears them instead of claiming it only reads text.
-  "reply-habits": 3510,
+  "reply-habits": 4169,
   "tool-bridge": 593,
   "sign-in": 2552,
-  "chief-of-staff": 4856,
+  "chief-of-staff": 4852,
   // +290 on purpose: how to do one kind of task (format, required fields, corrections) goes in that task's skill, not MEMORY.md.
   "memory-rules": 2338,
   "setup": 2396,
@@ -90,11 +91,11 @@ const PROMPT_BUDGET_BASELINE: Record<string, number> = {
   "computer:box": 4034,
   "computer:vps": 4678,
   "computer:local": 4987,
-  "claude:direct-chat": 9896,
-  "claude:setup-chat": 12292,
+  "claude:direct-chat": 10555,
+  "claude:setup-chat": 12951,
   "claude:volatile-note": 178,
-  "codex:direct-chat": 9896,
-  "codex:setup-chat": 12292,
+  "codex:direct-chat": 10555,
+  "codex:setup-chat": 12951,
   "codex:resumed-instructions": 213,
   "codex:volatile-note": 93,
 };

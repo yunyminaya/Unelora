@@ -19,7 +19,7 @@ function harness(over: Partial<CheckBackDeps> = {}, dir = mkdtempSync(join(tmpdi
     alive: new Set(["scout:t1", "scout:t2", "ada:t9"]),
     busy: new Set<string>(),
     lines: new Map<string, CheckBackLine>(),
-    started: [] as Array<{ id: string; threadId: string; prompt: string; origin: unknown; ownerLine?: string }>,
+    started: [] as Array<{ id: string; threadId: string; prompt: string; origin: unknown; ownerLine?: string; followUp?: unknown }>,
     refuseStart: null as string | null,
   };
   let lineId = 0;
@@ -31,7 +31,7 @@ function harness(over: Partial<CheckBackDeps> = {}, dir = mkdtempSync(join(tmpdi
     line: (_record, line, messageId) => { const id = messageId ?? `m${++lineId}`; h.lines.set(id, line); return id; },
     start: async (record, prompt) => {
       if (h.refuseStart) throw new Error(h.refuseStart);
-      h.started.push({ id: record.id, threadId: record.threadId, prompt, origin: record.origin, ownerLine: record.ownerLine });
+      h.started.push({ id: record.id, threadId: record.threadId, prompt, origin: record.origin, ownerLine: record.ownerLine, followUp: record.followUp });
     },
     log: () => {},
     ...over,
@@ -91,6 +91,19 @@ describe("check-backs", () => {
     h.clock += 5 * MIN;
     await manager.tick();
     expect(h.started[0]).toMatchObject({ ownerLine: "u1" });
+  });
+
+  it("keeps a routine run's follow-up lineage and outside origin through a restart into its turn", async () => {
+    const first = harness();
+    first.manager.create(asked({ origin: { kind: "outside" }, followUp: { run: "routine:run-1", level: 1 } }));
+    first.manager.create(asked({ note: "the person's own" }));
+    const again = harness({}, first.h.dir);
+    again.h.clock = T0 + 5 * MIN;
+    await again.manager.tick();
+    expect(again.h.started.map(({ origin, followUp }) => ({ origin, followUp }))).toEqual([
+      { origin: { kind: "outside" }, followUp: { run: "routine:run-1", level: 1 } },
+      { origin: expect.objectContaining({ kind: "user" }), followUp: undefined },
+    ]);
   });
 
   it("carries the condition into the turn", async () => {

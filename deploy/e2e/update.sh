@@ -16,8 +16,8 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${OUT:-$(mktemp -d)}
 LAYOUT=${LAYOUT:-installer}
 REPO=ghcr.io/yunyminaya/unelora-server
-FROM=${FROM_VERSION:-0.1.150}
-TO=${TO_VERSION:-0.1.151}
+FROM=${FROM_VERSION:-0.1.203}
+TO=${TO_VERSION:-0.1.204}
 mkdir -p "$OUT"
 if [ "$LAYOUT" = installer ]; then DIR=/opt/unelora DATA=/opt/unelora/data
 else DIR=/srv/unelora-e2e/deploy DATA=deploy_data; fi
@@ -131,6 +131,12 @@ echo "the stable record names $STABLE"
 step "1. --check changes nothing"
 "${UPDATE[@]}" --check | tee "$OUT/1-check.txt"
 [ ! -e "$DIR/.update" ] || fail "--check wrote state"
+
+step "1b. a release that should be signed and is not is refused, and nothing changes"
+OMB_SIGNED_FROM="$TO" "${UPDATE[@]}" | tee "$OUT/1b-unsigned.txt"
+[ "${PIPESTATUS[0]}" != 0 ] || fail "an unsigned release was not refused"
+grep -q "did not check out" "$OUT/1b-unsigned.txt" || fail "no plain reason for the refusal"
+[ "$(version)" = "$FROM" ] || fail "a refused update changed the version"
 
 step "2. update to the stable version"
 "${UPDATE[@]}" | tee "$OUT/2-update.txt"
@@ -273,6 +279,7 @@ cp "$ROOT/deploy/update.sh" "$DIR/update.sh"
 OMB_RUNNER_GAP_S=0 OMB_RUNNER_QUIET_S=0 bash "$ROOT/deploy/update-runner.sh" --install --dir "$DIR" | tee "$OUT/11-install.txt"
 [ "${PIPESTATUS[0]}" = 0 ] || fail "update-runner.sh --install failed"
 systemctl is-active --quiet unelora-update.path || fail "the path unit is not watching"
+systemctl is-enabled --quiet unelora-update-daily.timer || fail "automatic updates (the daily timer) are not switched on"
 wait_version "$FROM" || fail "$FROM did not come back with the button's folders"
 in_server() { (cd "$DIR" && docker compose exec -T omb sh -c "$1"); }
 if in_server 'echo x > /run/omb-update/status/last' 2>/dev/null; then fail "the server can write the runner's status"; fi
@@ -287,6 +294,7 @@ grep -qx "OMB_IMAGE=$STABLE" "$DIR/.env" || fail "the button's update did not pi
 journalctl -u unelora-update.service --no-pager >"$OUT/11-journal.txt" 2>&1 || true
 bash "$ROOT/deploy/update-runner.sh" --remove --dir "$DIR" >/dev/null || fail "update-runner.sh --remove failed"
 [ ! -e /etc/systemd/system/unelora-update.path ] || fail "--remove left the path unit"
+[ ! -e /etc/systemd/system/unelora-update-daily.timer ] || fail "--remove left the daily timer"
 
 (cd "$DIR" && docker compose down -v) >/dev/null 2>&1
 for volume in $(copies); do docker volume rm -f "$volume" >/dev/null 2>&1; done

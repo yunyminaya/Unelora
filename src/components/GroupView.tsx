@@ -47,7 +47,7 @@ import { SecretRequestCard } from "./SecretRequestCard";
 import { SignInRequestCard } from "./SignInRequestCard";
 import { isPinnedSignIn, NO_PINNED_SIGN_INS, PinnedSignInSlot } from "./PinnedSignInSlot";
 import { hasRoutineExecutionTask, RoutineRunCard } from "./RoutineRunCard";
-import { GoalRunCard } from "./GoalRunCard";
+import { RoomGoalRunCard } from "./GoalRunCard";
 import { ThreadGoals } from "./ThreadGoals";
 import { OptionCard } from "./OptionCard";
 import { GroupCallOverlay } from "./GroupCallView";
@@ -268,7 +268,7 @@ export const Transcript = memo(function Transcript({
             </div>
           ) : m.kind === "goal.run" ? (
             <div className="flex justify-start">
-              <GoalRunCard message={m} />
+              <RoomGoalRunCard groupId={group.id} threadId={group.threadId} message={m} />
             </div>
           ) : m.kind === "routine.run" ? (
             <div className="flex justify-start">

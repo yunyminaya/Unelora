@@ -4,8 +4,9 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { createCheckBacks } from "../host/check-backs.ts";
+import { createFollowUpBudget, FOLLOW_UP_MESSAGES, type FollowUpLineage } from "../host/follow-up-budget.ts";
 import type { RequestAuth } from "../request-auth.ts";
-import { CHECK_BACK_MESSAGES, checkBackRefusal, createCheckBackRoutes, createCheckBackToolRoutes, type CheckBackTurnFacts } from "./check-backs.ts";
+import { CHECK_BACK_MESSAGES, checkBackLineage, checkBackRefusal, createCheckBackRoutes, createCheckBackToolRoutes, type CheckBackTurnFacts } from "./check-backs.ts";
 import { PASS, type RouteContext } from "./table.ts";
 
 const T0 = Date.UTC(2026, 10, 19, 14, 0);
@@ -21,14 +22,16 @@ function ctx(path: string, method: string, body?: unknown) {
   return { context, sent };
 }
 
-function setup(refusal: string | null = null, ownerLine?: string) {
+function setup(refusal: string | null = null, ownerLine?: string, lineage: FollowUpLineage | null = null) {
   const dir = mkdtempSync(join(tmpdir(), "omb-check-back-routes-"));
   dirs.push(dir);
   const checkBacks = createCheckBacks({ dataDir: dir, now: () => T0, alive: () => true, busy: () => false, line: (record) => `line-${record.id}`, start: async () => {}, log: () => {} });
+  const budget = createFollowUpBudget({ dataDir: dir, now: () => T0 });
   let body: unknown;
   const tool = createCheckBackToolRoutes({
     checkBacks, requireActive: () => {}, botId: () => "scout", threadId: () => "t1", refusal: () => refusal, zone: () => "America/New_York",
     origin: () => ({ kind: "user", request: "watch CI" }), ownerLine: () => ownerLine, readBody: async () => body, now: () => T0,
+    followUps: { lineage: () => lineage, budget },
   });
   const call = async (args: unknown) => {
     body = args;
@@ -36,7 +39,7 @@ function setup(refusal: string | null = null, ownerLine?: string) {
     await tool(context);
     return sent;
   };
-  return { checkBacks, call };
+  return { checkBacks, budget, call };
 }
 
 const person: CheckBackTurnFacts = { owned: true, room: false, depth: 0, handedOff: false, routineRun: false, outsideDriven: false, personStarted: true, guest: false };
@@ -53,6 +56,62 @@ describe("checkBackRefusal", () => {
     for (const facts of [{ depth: 1 }, { handedOff: true }, { routineRun: true }, { outsideDriven: true }, { personStarted: false }]) {
       expect(checkBackRefusal({ ...person, ...facts })).toBe(CHECK_BACK_MESSAGES.notPerson);
     }
+  });
+});
+
+describe("check-backs a routine run or handed-on work sets", () => {
+  const routine = { lineage: { run: "routine:run-1", level: 0 }, carried: false };
+  const handed = { lineage: { run: "handoff:root", level: 0 }, carried: false };
+
+  it("lets a scheduled routine's run and work handed on for the person or their routine set one, counted against that run", () => {
+    expect(checkBackRefusal({ ...person, routineRun: true, personStarted: false, followUp: routine })).toBeNull();
+    expect(checkBackLineage({ ...person, routineRun: true, personStarted: false, followUp: routine })).toEqual(routine.lineage);
+    expect(checkBackRefusal({ ...person, depth: 1, handedOff: true, followUp: handed })).toBeNull();
+    expect(checkBackLineage({ ...person, depth: 1, handedOff: true, followUp: handed })).toEqual(handed.lineage);
+  });
+
+  it("still refuses an outside event, a room, a guest and a turn with no such run", () => {
+    const run = { ...person, routineRun: true, personStarted: false };
+    expect(checkBackRefusal({ ...run, followUp: null })).toBe(CHECK_BACK_MESSAGES.notPerson);
+    expect(checkBackRefusal({ ...run, outsideDriven: true, followUp: routine })).toBe(CHECK_BACK_MESSAGES.notPerson);
+    expect(checkBackRefusal({ ...run, room: true, followUp: routine })).toBe(CHECK_BACK_MESSAGES.room);
+    expect(checkBackRefusal({ ...run, guest: true, followUp: routine })).toBe(CHECK_BACK_MESSAGES.guest);
+    expect(checkBackRefusal({ ...run, owned: false, followUp: routine })).toBe(CHECK_BACK_MESSAGES.notYours);
+  });
+
+  it("leaves the person's own turn uncounted, but counts a follow-up's own turn whatever origin it kept", () => {
+    expect(checkBackLineage({ ...person, followUp: routine })).toBeNull();
+    const carried = { lineage: { run: "handoff:root", level: 1 }, carried: true };
+    expect(checkBackRefusal({ ...person, followUp: carried })).toBeNull();
+    expect(checkBackLineage({ ...person, followUp: carried })).toEqual(carried.lineage);
+  });
+
+  it("records the follow-up one level deeper, within 24 hours and three per run, and never past one more level", async () => {
+    const { checkBacks, call } = setup(null, undefined, { run: "routine:run-1", level: 0 });
+    expect(await call({ when: "in 25 hours", note: "x" })).toMatchObject({ status: 409, body: { error: FOLLOW_UP_MESSAGES.far } });
+    for (const note of ["one", "two", "three"]) expect((await call({ when: "in 2 hours", note })).status).toBe(201);
+    expect(checkBacks.list("scout", "t1").map((record) => record.followUp)).toEqual(Array(3).fill({ run: "routine:run-1", level: 1 }));
+    expect(await call({ when: "in 2 hours", note: "four" })).toMatchObject({ status: 409, body: { error: FOLLOW_UP_MESSAGES.spent } });
+    const deep = setup(null, undefined, { run: "routine:run-2", level: 2 });
+    expect(await deep.call({ when: "in 2 hours", note: "x" })).toMatchObject({ status: 409, body: { error: FOLLOW_UP_MESSAGES.deep } });
+    const person = setup();
+    expect((await person.call({ when: "in 30 hours", note: "x" })).status).toBe(201);
+    expect(person.checkBacks.list("scout", "t1")[0]!.followUp).toBeUndefined();
+  });
+
+  it("never cancels one, its own or the person's", async () => {
+    const { checkBacks, call } = setup(null, undefined, { run: "routine:run-1", level: 0 });
+    await call({ when: "in 2 hours", note: "x" });
+    expect(await call({ cancel: "all" })).toMatchObject({ status: 403, body: { error: CHECK_BACK_MESSAGES.followUpCancel } });
+    expect(checkBacks.list("scout", "t1")).toHaveLength(1);
+    expect((await call({})).status).toBe(200);
+  });
+
+  it("does not count one that was not stored", async () => {
+    const { budget, call } = setup(null, undefined, { run: "routine:run-1", level: 0 });
+    expect((await call({ when: "in 30 seconds", note: "x" })).status).toBe(409);
+    expect(budget.refusal({ run: "routine:run-1", level: 0 }, 60_000)).toBeNull();
+    for (let one = 0; one < 3; one++) expect((await call({ when: "in 2 hours", note: `n${one}` })).status).toBe(201);
   });
 });
 

@@ -4,6 +4,9 @@ import {
   GROUP_GOAL_CONTROL_OPEN,
   GROUP_GOAL_CONTROL_MISSES,
   GROUP_GOAL_MAX_TURNS,
+  GROUP_GOAL_NO_PROGRESS_TURNS,
+  GROUP_GOAL_TURN_CEILING,
+  goalRunCanContinue,
   groupGoalAssignmentKey,
   groupGoalCompletionTurnId,
   groupGoalCoordinatorInstructions,
@@ -126,11 +129,11 @@ const envelope = (decision: Record<string, string>) =>
 const settled = (replyText: string): GoalStepResult => ({ ran: true, replyText, outcome: "settled" });
 
 /** Drives the real loop with scripted steps; a step that runs counts one turn, as a claimed member turn does. */
-function goalRun(options: { solo?: boolean; members?: Array<{ id: string; name: string }>; steps: Array<GoalStepResult | ((call: number) => GoalStepResult)>; cancelAfter?: number }) {
+function goalRun(options: { solo?: boolean; members?: Array<{ id: string; name: string }>; steps: Array<GoalStepResult | ((call: number) => GoalStepResult)>; cancelAfter?: number; maxTurns?: number; firstNote?: string }) {
   const members = options.members ?? [{ id: "solo-id", name: "Solo" }];
-  const run = { goal: "Get every test passing", turnCount: 0, maxTurns: GROUP_GOAL_MAX_TURNS, finished: false };
+  const run = { goal: "Get every test passing", turnCount: 0, maxTurns: options.maxTurns ?? GROUP_GOAL_MAX_TURNS, finished: false };
   const calls: Array<{ bot: string; coordinator: boolean; instructions: string }> = [];
-  const finished: Array<{ status: GoalRunEnd; detail: string }> = [];
+  const finished: Array<{ status: GoalRunEnd; detail: string; reason?: string }> = [];
   const progress: string[] = [];
   let cancelled = false;
   const done = runGoalRun({
@@ -138,6 +141,7 @@ function goalRun(options: { solo?: boolean; members?: Array<{ id: string; name: 
     coordinator: members[0]!,
     members,
     solo: options.solo,
+    firstNote: options.firstNote,
     cancelled: () => cancelled,
     current: (id) => members.find((member) => member.id === id),
     step: async (bot, coordinator, instructions) => {
@@ -151,6 +155,10 @@ function goalRun(options: { solo?: boolean; members?: Array<{ id: string; name: 
     finish: (status, detail) => {
       run.finished = true;
       finished.push({ status, detail });
+    },
+    pause: (reason, detail) => {
+      run.finished = true;
+      finished.push({ status: "paused", detail, reason });
     },
     progress: (detail) => progress.push(detail),
     note: () => {},
@@ -185,6 +193,58 @@ describe("one goal-run loop for a room and a one-on-one chat", () => {
     await goal.done;
     expect(goal.calls).toHaveLength(GROUP_GOAL_MAX_TURNS);
     expect(goal.finished).toEqual([{ status: "limit-reached", detail: expect.stringContaining(`${GROUP_GOAL_MAX_TURNS}-turn safety limit`) }]);
+  });
+
+  it("offers another batch of turns at the limit until the hard ceiling", async () => {
+    expect(goalRunCanContinue(GROUP_GOAL_MAX_TURNS)).toBe(true);
+    expect(goalRunCanContinue(GROUP_GOAL_TURN_CEILING - GROUP_GOAL_MAX_TURNS)).toBe(true);
+    expect(goalRunCanContinue(GROUP_GOAL_TURN_CEILING)).toBe(false);
+    const looping = (call: number) => settled(envelope({ status: "continue", next: "solo-id", instruction: `Try approach ${call}`, detail: "Still going" }));
+    const first = goalRun({ solo: true, steps: [looping] });
+    await first.done;
+    expect(first.finished[0]?.detail).toBe(`Paused at the ${GROUP_GOAL_MAX_TURNS}-turn safety limit. Continue to give it ${GROUP_GOAL_MAX_TURNS} more turns.`);
+    const last = goalRun({ solo: true, maxTurns: GROUP_GOAL_TURN_CEILING, steps: [looping] });
+    await last.done;
+    expect(last.finished).toEqual([{ status: "limit-reached", detail: `Stopped at the ${GROUP_GOAL_TURN_CEILING}-turn limit. Send the goal again to start a fresh run.` }]);
+  });
+
+  it("gives a resumed run's first turn its harness note", async () => {
+    const goal = goalRun({ solo: true, firstNote: "Picked up again.", steps: [settled(envelope({ status: "completed", detail: "Done." }))] });
+    await goal.done;
+    expect(goal.calls[0]!.instructions).toContain("Harness note: Picked up again.");
+  });
+
+  it("pauses a run whose continuation turns use no tool, instead of spinning", async () => {
+    const goal = goalRun({
+      solo: true,
+      steps: [(call) => ({ ...settled(envelope({ status: "continue", next: "solo-id", instruction: `Think about it ${call}`, detail: "Thinking" })), toolCalls: 0 })],
+    });
+    await goal.done;
+    expect(goal.calls).toHaveLength(GROUP_GOAL_NO_PROGRESS_TURNS);
+    expect(goal.finished).toEqual([{ status: "paused", reason: "no-progress", detail: "No progress: Solo took 3 turns in a row without using a tool. Resume with more direction." }]);
+  });
+
+  it("counts only idle turns in a row, and never a step whose tools went uncounted", async () => {
+    const step = (toolCalls: number | undefined, status = "continue") => (call: number) => ({
+      ...settled(status === "continue"
+        ? envelope({ status: "continue", next: "solo-id", instruction: `Step ${call}`, detail: "Working" })
+        : envelope({ status: "completed", detail: "Done." })),
+      ...(toolCalls === undefined ? {} : { toolCalls }),
+    });
+    const goal = goalRun({ solo: true, steps: [step(0), step(0), step(2), step(0), step(undefined), step(0), step(0, "completed")] });
+    await goal.done;
+    expect(goal.calls).toHaveLength(7);
+    expect(goal.finished).toEqual([{ status: "completed", detail: "Done." }]);
+  });
+
+  it("counts a teammate's result as progress in a room", async () => {
+    const lead = (call: number) => ({ ...settled(envelope({ status: "continue", next: "Scout", instruction: `Check part ${call}`, detail: "Delegating" })), toolCalls: 0 });
+    const goal = goalRun({
+      members: [{ id: "lead-id", name: "Lead" }, { id: "scout-id", name: "Scout" }],
+      steps: [lead, settled("Part checked."), lead, settled("Part checked."), lead, settled("Part checked."), settled(envelope({ status: "completed", detail: "All checked." }))],
+    });
+    await goal.done;
+    expect(goal.finished).toEqual([{ status: "completed", detail: "All checked." }]);
   });
 
   it("blocks on the spend cap without retrying the refused turn", async () => {

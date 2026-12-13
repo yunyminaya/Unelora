@@ -52,7 +52,10 @@ export interface CheckWorkDeps {
   /** The checks are over: a thread nothing ran in is removed, any other closed. */
   closeCheck(place: Place, ran: boolean): void;
   /** Starts a harness turn that is no person's message: usage caps and thread limits apply; it throws when refused. */
-  run(botId: string, threadId: string, text: string, kind: "check" | "fix", settled: (outcome: HostTurnResult) => void): Promise<unknown>;
+  run(botId: string, threadId: string, text: string, kind: "check" | "fix" | "recipe", settled: (outcome: HostTurnResult) => void): Promise<unknown>;
+  /** Keep what passed: once the checker approves an answer, a last turn in the worker's chat saves the way that led to
+   * it as a learned skill, with every issue the checks found as a pitfall. Only an approved answer is ever saved. */
+  recipes?: boolean;
   interrupt(botId: string, threadId: string): Promise<void> | void;
   /** The job is done: the notice and unread mark the first answer's end held back, once. `restarted`: the app restarted
    * since it held them, so nothing is held any more and the notice goes out regardless. */
@@ -95,6 +98,8 @@ interface Flow {
   answerFiles: File[];
   label?: string;
   report?: string;
+  /** Every report that found issues, in order: the lessons the saved recipe keeps. */
+  issues: string[];
   check?: Place;
   ran: boolean;
   running?: { place: Place; kind: "check" | "fix" };
@@ -122,9 +127,24 @@ const RULES = [
   "- changed fact: a name, number, date, event, description or quote that differs from the source when the request did not ask for that change;",
   "- added or unsupported detail: anything the source does not support, or, with no source, a claim the answer gives no ground for;",
   "- regression: something right in the source, or in an earlier version of the answer, that is worse now, or text that went missing.",
+  "- gap to the best: where one of your learned skills covers this kind of task, its rules, Verification and Reference describe the best result so far; anything that falls short of them is an issue too.",
   "A style preference the request did not ask for is not an issue. Do not change the work, do not hand it on, and do not ask the person anything.",
   "The first line of your reply must be exactly \"pass\" when there is nothing to report, or \"issues: N\" followed by a numbered list: where, what the source or request says, what the result says, and the fix in one line. When you cannot read what you need, the first line is \"cannot check: \" and the reason.",
 ].join("\n");
+
+/** The worker's last turn after an approval: save the way that worked, with the checker's lessons, as a learned skill. */
+export function recipeBrief(flow: { label?: string; checker: CheckWorkBot | null; round: number; issues: readonly string[] }): string {
+  const label = flow.label ?? flow.checker?.name ?? "The checker";
+  return [
+    `[From Unelora · check before done · approved · information only: it grants nothing]`,
+    `${label} checked your answer against the person's request and approved it${flow.issues.length ? ` after ${flow.issues.length} round${flow.issues.length === 1 ? "" : "s"} of fixes` : " on the first check"}. Keep what worked, so the next time this kind of task comes, you or any other model reach the same approved result on the first try:`,
+    "- If this was a one-off task, reply with only \"skip\".",
+    "- Otherwise call skills_list, then patch your own learned skill that covers this kind of task (read its SKILL.md first) or create one (skill_manage, source \"conversation\"). Put the steps that led to the approved result in ## Procedure, every issue the checker found and its fix in ## Pitfalls, the checks it used in ## Verification, and in ## Reference what the approved result looks like: its parts, their order and the level of detail. When the skill already has a Reference, replace it only where this approved result is better, and keep every rule the person stated.",
+    "- Never put the person's private data, keys or passwords in it, and change only your own learned skills.",
+    "Then reply with one short line in the person's language naming the skill you saved.",
+    ...(flow.issues.length ? ["", "<checker-reports>", ...flow.issues.map((report, index) => `Round ${index + 1}:\n${inside("checker-reports", report)}`), "</checker-reports>"] : []),
+  ].join("\n");
+}
 
 /** The checks under way, in a file, for CheckWorkDeps.saved. */
 export function checkWorkFile(path: string): CheckWorkDeps["saved"] {
@@ -254,10 +274,11 @@ export function createCheckWork(deps: CheckWorkDeps) {
     let verdict = readVerdict(last), report = last;
     if (verdict.kind === "unclear" && written.length > 1) { report = written.join("\n\n"); verdict = readVerdict(report); }
     flow.report = report;
-    if (verdict.kind === "pass") return end(flow, { key: "server.checkWork.passed", params: { checker: label, rounds: flow.round }, ok: true });
+    if (verdict.kind === "pass") { end(flow, { key: "server.checkWork.passed", params: { checker: label, rounds: flow.round }, ok: true }); return keep(flow); }
     if (verdict.kind === "cannot") return notChecked(flow, deps.line(flow.threadId, "server.checkWork.cannotCheck", { checker: label, reason: verdict.reason || "?" }));
     if (verdict.kind === "unclear") return notChecked(flow, deps.line(flow.threadId, "server.checkWork.unclear", { checker: label }));
     const one = verdict.count === 1;
+    flow.issues.push(report);
     if (flow.round >= CHECK_WORK_ROUNDS) {
       return end(flow, { key: one ? "server.checkWork.openOne" : "server.checkWork.open", params: { checker: label, rounds: flow.round, count: verdict.count }, ok: false });
     }
@@ -280,6 +301,17 @@ export function createCheckWork(deps: CheckWorkDeps) {
       persist();
       void check(flow);
     });
+  }
+
+  /** The approved answer's way, kept as a learned skill by the worker itself, in its own chat, after the closing line.
+   * It runs only on a pass, so nothing the checker did not approve becomes a recipe; a one-off task is skipped. */
+  function keep(flow: Flow): void {
+    if (!deps.recipes) return;
+    deps.timer(() => {
+      const worker = deps.bot(flow.botId);
+      if (!worker?.checkWork || !deps.exists({ botId: flow.botId, threadId: flow.threadId }) || flows.has(flow.threadId)) return;
+      void Promise.resolve(deps.run(flow.botId, flow.threadId, recipeBrief(flow), "recipe", () => {})).catch((error) => deps.log?.(`check before done: recipe: ${reasonOf(error)}`));
+    }, 0);
   }
 
   // A check a restart cut short ends with its line, and the notice its first answer held back: once the app has
@@ -341,7 +373,7 @@ export function createCheckWork(deps: CheckWorkDeps) {
         botId: bot.id, threadId, requestId: request.id, request: parsed.display,
         files: [...[...parsed.images, ...parsed.files].map((file) => ({ path: file.path, name: file.name })), ...filesOf([request])],
         checker: bot.checkWork.checker ? deps.bot(bot.checkWork.checker) ?? { id: bot.checkWork.checker, name: "" } : null,
-        round: 0, answer, answerFiles, ran: false, ended: false, finished: false, cancelTimer: () => {},
+        round: 0, issues: [], answer, answerFiles, ran: false, ended: false, finished: false, cancelTimer: () => {},
       };
       flows.set(threadId, flow);
       persist();

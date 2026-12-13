@@ -1,0 +1,9 @@
+{
+  "id": "first-million",
+  "name": "First Million",
+  "version": "1.0.0",
+  "description": "From zero to the first million: the arithmetic first, validate by selling, funnel with real numbers, repeat what works, scale only on margin.",
+  "defaultEnabled": true,
+  "triggerTerms": ["first million", "make a million", "grow revenue", "business idea", "primer millón", "generar dinero", "ganar dinero", "cómo gano más", "aumentar ventas", "escalar el negocio", "modelo de negocio"],
+  "requiredCapabilities": []
+}

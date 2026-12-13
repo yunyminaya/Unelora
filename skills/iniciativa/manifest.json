@@ -1,0 +1,15 @@
+{
+  "id": "iniciativa",
+  "name": "Iniciativa",
+  "version": "1.0.0",
+  "description": "Iniciativa propia: lo que haces sin preguntar, lo que preguntas antes, y la rutina diaria que crea trabajo.",
+  "defaultEnabled": true,
+  "triggerTerms": [
+    "iniciativa",
+    "trabaja solo",
+    "no esperes",
+    "generar riqueza",
+    "busca clientes"
+  ],
+  "requiredCapabilities": []
+}

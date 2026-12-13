@@ -51,6 +51,18 @@ files:
 
 asar: true
 
+# runAsNode stays on: the harness server and the service units run this binary
+# with ELECTRON_RUN_AS_NODE. The other ways for a local process to run code as
+# Unelora, and so inherit its macOS privacy grants and keychain access, are off.
+electronFuses:
+  runAsNode: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  # Flipping a fuse breaks Electron's ad-hoc arm64 signature; an unsigned build would not launch.
+  resetAdHocDarwinSignature: true
+
 extraResources:
   # Ship the app's own license terms in every desktop distribution.
   - from: LICENSE

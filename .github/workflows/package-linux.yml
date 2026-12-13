@@ -131,6 +131,10 @@ jobs:
   mac:
     runs-on: macos-15
     timeout-minutes: 120
+    # Signing secrets only on main, a release tag or this workflow's own branch, through the protected release environment.
+    environment: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/unelora-instaladores' || startsWith(github.ref, 'refs/tags/v')) && 'release' || '' }}
+    env:
+      FIRMA: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/unelora-instaladores' || startsWith(github.ref, 'refs/tags/v')) && '1' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: { persist-credentials: false }
@@ -141,11 +145,11 @@ jobs:
       - name: Empaquetar
         env:
           NODE_OPTIONS: "--max-old-space-size=6144"
-          MAC_CERT_P12: ${{ github.event_name != 'pull_request' && secrets.MAC_CERT_P12 || '' }}
-          MAC_CERT_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.MAC_CERT_PASSWORD || '' }}
-          APPLE_API_KEY_P8: ${{ github.event_name != 'pull_request' && secrets.APPLE_API_KEY_P8 || '' }}
-          APPLE_API_KEY_ID: ${{ github.event_name != 'pull_request' && secrets.APPLE_API_KEY_ID || '' }}
-          APPLE_API_ISSUER: ${{ github.event_name != 'pull_request' && secrets.APPLE_API_ISSUER || '' }}
+          MAC_CERT_P12: ${{ env.FIRMA == '1' && secrets.MAC_CERT_P12 || '' }}
+          MAC_CERT_PASSWORD: ${{ env.FIRMA == '1' && secrets.MAC_CERT_PASSWORD || '' }}
+          APPLE_API_KEY_P8: ${{ env.FIRMA == '1' && secrets.APPLE_API_KEY_P8 || '' }}
+          APPLE_API_KEY_ID: ${{ env.FIRMA == '1' && secrets.APPLE_API_KEY_ID || '' }}
+          APPLE_API_ISSUER: ${{ env.FIRMA == '1' && secrets.APPLE_API_ISSUER || '' }}
         run: |
           set -euo pipefail
           p12=$MAC_CERT_P12; pass=$MAC_CERT_PASSWORD; p8=$APPLE_API_KEY_P8; kid=$APPLE_API_KEY_ID; iss=$APPLE_API_ISSUER

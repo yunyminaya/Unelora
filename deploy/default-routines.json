@@ -1,0 +1,38 @@
+{
+  "_comment": "Rutinas por defecto de Unelora. Son plantillas: el instalador (o el agente al configurarse) las crea para el bot que corresponda. Los turnos van escalonados para que no despierten varios motores a la vez.",
+  "version": 1,
+  "routines": [
+    {
+      "name": "Turno de trabajo",
+      "botRole": "atencion",
+      "runOn": "vela",
+      "durationMinutes": 20,
+      "schedule": { "type": "cron", "expression": "0 8,10,12,14,16,18,20 * * *", "timeZone": "America/New_York" },
+      "prompt": "Es tu turno de trabajo (de 8 a 20, cada 2 horas).\n1. Revisa tu lista de pendientes y lo que quedo de ayer.\n2. Haz primero lo urgente: cliente esperando respuesta, cobranza, seguimiento vencido.\n3. Si no hay nada pendiente, dilo en una linea y termina sin gastar tiempo.\n4. No inventes trabajo ni destinatarios: solo lo que esta en tu lista o en tus conversaciones.\n5. Al terminar, deja la lista actualizada con lo hecho y lo que sigue."
+    },
+    {
+      "name": "Turno de trabajo",
+      "botRole": "ventas",
+      "runOn": "vela",
+      "durationMinutes": 20,
+      "schedule": { "type": "cron", "expression": "25 8,10,12,14,16,18,20 * * *", "timeZone": "America/New_York" },
+      "prompt": "Es tu turno de trabajo (de 8 a 20, cada 2 horas).\n1. Revisa tu lista de pendientes y lo que quedo de ayer.\n2. Haz primero lo urgente: cliente esperando respuesta, cobranza, seguimiento vencido.\n3. Si no hay nada pendiente, dilo en una linea y termina sin gastar tiempo.\n4. No inventes trabajo ni destinatarios: solo lo que esta en tu lista o en tus conversaciones.\n5. Al terminar, deja la lista actualizada con lo hecho y lo que sigue."
+    },
+    {
+      "name": "Turno de trabajo",
+      "botRole": "director",
+      "runOn": "vela",
+      "durationMinutes": 20,
+      "schedule": { "type": "cron", "expression": "50 8,10,12,14,16,18,20 * * *", "timeZone": "America/New_York" },
+      "prompt": "Es tu turno de trabajo (de 8 a 20, cada 2 horas).\n1. Revisa tu lista de pendientes y lo que quedo de ayer.\n2. Haz primero lo urgente: cliente esperando respuesta, cobranza, seguimiento vencido.\n3. Si no hay nada pendiente, dilo en una linea y termina sin gastar tiempo.\n4. No inventes trabajo ni destinatarios: solo lo que esta en tu lista o en tus conversaciones.\n5. Al terminar, deja la lista actualizada con lo hecho y lo que sigue.\n6. Como Director, revisa tambien el pulso del negocio (ventas, pendientes, fallos) y avisa solo si algo requiere decision."
+    },
+    {
+      "name": "Reporte diario al dueño",
+      "botRole": "director",
+      "runOn": "vela",
+      "durationMinutes": 30,
+      "schedule": { "type": "cron", "expression": "0 8 * * *", "timeZone": "America/New_York" },
+      "prompt": "Eres el Director de operaciones. Cada manana haz el cierre del dia anterior y entrega un reporte corto EN ESTE HILO.\n\n1. Revisa lo que paso: conversaciones de WhatsApp atendidas, correos respondidos, llamadas y tareas de los bots.\n2. Resume en 5 lineas: cuantas personas escribieron, cuantas compraron o reservaron, cuanto dinero entro, que quedo pendiente y que necesita mi decision.\n3. Si algo fallo (un bot caido, un WhatsApp desconectado, un error), ponlo PRIMERO.\n4. Si no hubo actividad, dilo en una linea y no inventes nada.\n5. No inventes cifras: si no tienes el dato, escribe sin dato."
+    }
+  ]
+}

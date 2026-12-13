@@ -42,7 +42,7 @@ describe("Unelora, every person's helper", () => {
     boot(again);
     expect(again.bots).toHaveLength(1);
     const vela = placeNelas(again)[0]!;
-    expect(vela).toMatchObject({ name: "Unelora", color: "chrome", chiefOfStaff: true, defaultBot: {} });
+    expect(vela).toMatchObject({ name: "Unelora", color: "chrome", chiefOfStaff: true, defaultBot: {}, checkWork: {} });
     expect(intros(again, vela)).toHaveLength(1);
   });
 

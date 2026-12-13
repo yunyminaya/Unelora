@@ -548,7 +548,7 @@ describe("longCommandsPrompt", () => {
       const text = longCommandsPrompt(kind);
       expect(text).toContain("pass `timeout` in milliseconds, up to 86400000, which is 1440 minutes, unless a lower limit is set here");
       expect(text).toContain("Never wait inside a command for CI, a deploy or any other job to finish (no sleep loops or polls): check once");
-      expect(text).toContain("tell the person what you made, with links. Only on a turn the person started in their own chat, set check_back (a time) or wait_until (a condition) and end your turn");
+      expect(text).toContain("tell the person what you made, with links. On a turn the person started in their own chat, set check_back (a time) or wait_until (a condition) and end your turn.");
       expect(text).toContain("When the person writes while you work, answer them first.");
       expect(text).not.toContain("vm_exec");
     }
@@ -565,8 +565,9 @@ describe("longCommandsPrompt", () => {
       expect(text).toContain("A detached job may die when the call ends");
       expect(text).not.toContain("nohup");
       expect(text).toContain("trust only the command's own fresh exit code and output");
-      expect(text).toContain("cannot set a wait, so finish in this turn");
-      expect(text).toContain("work a bot handed you for the person's own request may set one wait_until (not a trigger), cannot cancel it");
+      expect(text).toContain("cannot set a wait; finish in this turn");
+      expect(text).toContain("A routine's run, or work a bot handed you for the person, may too, then end its turn: no trigger, at most 3 per run, each within 24 hours, one more from that follow-up, none cancelled");
+      expect(text).toContain("handed work sets one wait_until, landing in its chat");
     }
   });
 
@@ -678,7 +679,14 @@ describe("how every bot replies", () => {
 
   it("at Full access still asks first when the person says to, all at once", () => {
     expect(JUST_DO_IT_PROMPT).toContain("do not stop to ask the person to confirm a step or choose between options");
+    expect(JUST_DO_IT_PROMPT).toContain("when you do not know how, see how others solved it (docs, public code) and build your own");
     expect(JUST_DO_IT_PROMPT).toContain("If they ask (here or in your instructions) that you check with them first, ask clarifying questions or not assume, do that instead: ask everything in one message and wait for their answers before starting.");
+  });
+
+  it("at Full access starts at once and works the request through to its result", () => {
+    expect(JUST_DO_IT_PROMPT).toContain("Start the work in this turn, with no plan or preamble first, and keep going until all of it is done and checked");
+    expect(JUST_DO_IT_PROMPT).toContain("when a way fails, try another yourself");
+    expect(JUST_DO_IT_PROMPT).toContain("End with what you did and the result, never an offer to do what you could have done.");
   });
 });
 

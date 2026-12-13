@@ -29,7 +29,7 @@ const sameModel = (model: string) => {
   return name.endsWith(":latest") ? name.slice(0, -":latest".length) : name;
 };
 
-const key = (server: string, model: string) => `${server} ${sameModel(model)}`;
+export const key = (server: string, model: string) => `${server} ${sameModel(model)}`;
 
 export interface DirectLocalEngine {
   driver: string;
@@ -73,8 +73,8 @@ export function directLocalModels(
   return direct;
 }
 
-/** The server+model a Claude or Codex local id routes to, when it is one. */
-function routedTo(id: string): string | null {
+/** The server+model a Claude, Codex or Pi local id routes to, when it is one. */
+export function routedTo(id: string): string | null {
   const sep = id.indexOf(INJECT_SEP);
   const host = sep > 0 ? localHost(id.slice(0, sep)) : undefined;
   const server = host && localServer(host.baseUrl);

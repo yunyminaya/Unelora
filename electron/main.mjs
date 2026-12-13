@@ -79,7 +79,7 @@ import {
   withoutDesktopCompanionAccess,
 } from "./desktop-companion-client.mjs";
 import { isKnownSkin, skinChrome } from "./skin-overlay.cjs";
-import { installCredentialStoreIpc, readSecureCredentials } from "./secure-credentials.mjs";
+import { installCredentialStoreIpc } from "./secure-credentials.mjs"; import { createCredentialFile, credentialKeyring } from "./credential-file.mjs"; import { clearServerSecrets, dropServerSecrets, handOffServerSecrets } from "./server-secrets.mjs";
 import { createControlPlaneClient } from "./control-plane-client.mjs";
 import {
   companionAccountCleanupPending, companionTunnelRetired,
@@ -366,38 +366,16 @@ let desktopCompanionRelay = null;
 const CREDENTIALS_FILE = path.join(app.getPath("userData"), "credentials.bin");
 
 const nativeText = createDesktopText(app), nativeT = nativeText.t; const createCloudAccountClient = options => cloudAccountClient({ ...options, t: nativeT });
+const credentialKeys = credentialKeyring({ safeStorage, platform: process.platform, env: process.env });
+const credentialFile = createCredentialFile({ file: CREDENTIALS_FILE, fs, path, safeStorage, keyring: credentialKeys, platform: process.platform, t: nativeT, log: slog, sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)) });
 /** True when the store could not be read, which is not the same as nothing saved. */
 let credentialStoreUnavailable = false;
-
 async function loadSecureCredentials() {
-  const result = await readSecureCredentials({
-    exists: () => fs.existsSync(CREDENTIALS_FILE),
-    isAvailable: () => safeStorage.isAsyncEncryptionAvailable(),
-    readFile: () => fs.readFileSync(CREDENTIALS_FILE),
-    decrypt: (buffer) => safeStorage.decryptStringAsync(buffer),
-    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-  });
-  credentialStoreUnavailable = result.status === "unavailable";
-  if (credentialStoreUnavailable) {
-    slog(`credential store unreadable after retries (${result.error}); saved keys are not loaded this launch`);
-  }
-  return result.credentials;
+  const credentials = await credentialFile.load();
+  credentialStoreUnavailable = credentialFile.unreadable();
+  return credentials;
 }
-
-async function saveSecureCredentials(credentials) {
-  // Writing from an unread store would drop the secrets it could not read.
-  if (credentialStoreUnavailable) {
-    throw new Error("The operating-system credential store could not be read this launch");
-  }
-  if (!(await safeStorage.isAsyncEncryptionAvailable())) {
-    throw new Error("The operating-system credential store is unavailable");
-  }
-  fs.mkdirSync(path.dirname(CREDENTIALS_FILE), { recursive: true });
-  const encrypted = await safeStorage.encryptStringAsync(JSON.stringify(credentials));
-  const temporary = `${CREDENTIALS_FILE}.${process.pid}.tmp`;
-  fs.writeFileSync(temporary, encrypted, { mode: 0o600 });
-  fs.renameSync(temporary, CREDENTIALS_FILE);
-}
+function saveSecureCredentials(credentials) { return credentialFile.save(credentials); }
 
 async function secureComposioConfig() {
   const dataDir = desktopDataDir();
@@ -796,7 +774,7 @@ function syncPhoneSecretKey(proc) {
   }
 }
 
-const cloudEncryption = { available: async () => (await safeStorage.isAsyncEncryptionAvailable()) && (process.platform !== "linux" || safeStorage.getSelectedStorageBackend() !== "basic_text"), encrypt: value => safeStorage.encryptStringAsync(value), decrypt: value => safeStorage.decryptStringAsync(value) }; let activeSignIn = null; const cloudAccountStore = () => (activeSignIn ??= createCloudAccountStore({ file: path.join(app.getPath("userData"), cloudTarget(process.env).file), encryption: cloudEncryption }));
+const cloudEncryption = { available: credentialKeys.sealed, encrypt: value => safeStorage.encryptStringAsync(value), decrypt: value => safeStorage.decryptStringAsync(value) }; let activeSignIn = null; const cloudAccountStore = () => (activeSignIn ??= createCloudAccountStore({ file: path.join(app.getPath("userData"), cloudTarget(process.env).file), encryption: cloudEncryption }));
 function ensureCloudAccount() {
   if (cloudAccount) return cloudAccount;
   if (!app.isPackaged || desktopRemoteAccess) throw new Error("Unelora Cloud sign-in requires the local desktop app.");
@@ -881,8 +859,7 @@ function ensureManagedDesktop() {
   if (managedDesktop) return managedDesktop;
   if (!app.isPackaged || desktopRemoteAccess) throw new Error("Organization sign-in requires the installed desktop app running on this computer.");
   const encryption = {
-    available: async () => (await safeStorage.isAsyncEncryptionAvailable()) &&
-      (process.platform !== "linux" || safeStorage.getSelectedStorageBackend() !== "basic_text"),
+    available: credentialKeys.sealed,
     encrypt: value => safeStorage.encryptStringAsync(value),
     decrypt: value => safeStorage.decryptStringAsync(value),
   };
@@ -1126,9 +1103,13 @@ async function startServerOn(port, dataDir = runningDataDir ?? startupEnvironmen
   delete childEnv.OMB_BROWSER_CONNECTION; if (app.isPackaged) delete childEnv.OMB_TEST_COOKIE_KEY; // a live test's fixture key; never a packaged app's
   delete childEnv.OMB_SERVER_COMPILE_CACHE;
   if (compileCacheDir) childEnv.OMB_SERVER_COMPILE_CACHE = compileCacheDir;
+  const keysHandoff = { dir: path.join(app.getPath("userData"), "server-keys"), fs, path }; let serverEnv, keysFile;
+  try { clearServerSecrets(keysHandoff); ({ env: serverEnv, file: keysFile } = handOffServerSecrets(childEnv, keysHandoff)); } catch (error) {
+    slog(`saved keys could not be handed to the server: ${error?.message ?? error}`); return { proc: null, reason: "keys-handoff", abort: true };
+  }
   slog(`fork ${entry} port=${port}`); launchRecord.mark("serverForked");
   const proc = utilityProcess.fork(entry, [], {
-    env: childEnv,
+    env: serverEnv,
     stdio: ["ignore", "pipe", "pipe"],
   });
   let resolveServerExit;
@@ -1160,7 +1141,7 @@ async function startServerOn(port, dataDir = runningDataDir ?? startupEnvironmen
   });
   let exited = false;
   proc.once("exit", (code) => {
-    exited = true;
+    exited = true; dropServerSecrets(keysFile, fs);
     trustedApprovalMode.rejectProcess(proc);
     managedDesktopRelay.rejectProcess(proc);
     resolveServerExit();
@@ -2705,9 +2686,7 @@ async function saveWorkspaceCredential(name, value, options) {
   if (!patchFor || typeof value !== "string") {
     throw new Error("Unsupported credential");
   }
-  if (app.isPackaged && !(await safeStorage.isAsyncEncryptionAvailable())) {
-    throw new Error("The operating-system credential store is unavailable");
-  }
+  if (app.isPackaged) await credentialFile.assertWritable();
   const secret = value.trim();
   const applyToHarness = async () => {
     if (app.isPackaged && !serverReady) throw new Error("The embedded bot server is unavailable");
