@@ -1,0 +1,9 @@
+{
+  "id": "entregar",
+  "name": "Entregar",
+  "version": "1.0.0",
+  "description": "Entregar es mostrar el resultado: archivo, enlace que funciona, captura o numero medido. Nunca decir listo sin prueba.",
+  "defaultEnabled": true,
+  "triggerTerms": ["entregar", "entregame", "dame el resultado", "muestrame el archivo", "listo?", "ya esta?", "adjuntar"],
+  "requiredCapabilities": []
+}
