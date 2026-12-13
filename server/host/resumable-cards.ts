@@ -10,7 +10,7 @@ function decision(card: OptionCardData | undefined): { kind: string; request: { 
 /** Stop ends the work that asked, so nothing can answer its decision card any more. Null when the card is no such card
  * or is already settled. */
 export function closedByStop(card: OptionCardData | undefined): OptionCardData | null {
-  if (!card || !decision(card) || card.answered || card.dismissed || card.expired) return null;
+  if (!card || !(decision(card) || card.outboundRequest?.parked) || card.answered || card.dismissed || card.expired) return null;
   return { ...card, answered: "unavailable", dismissed: true };
 }
 
@@ -24,6 +24,11 @@ export function resumableCards(store: Pick<Store, "activePath">, threadId: strin
     const waited = decision(card);
     if (card && waited && !waited.request.resumed && (waited.request.result || (!card.answered && !card.dismissed && !card.expired))) {
       open.push({ id: message.id, waits: `${waited.kind}: ${card.title}` });
+      continue;
+    }
+    const parked = card?.outboundRequest?.parked;
+    if (card && parked && !parked.resumed && !card.dismissed && !card.expired && (!card.answered || card.answered === "allow" || card.answered === "deny")) {
+      open.push({ id: message.id, waits: `${card.title} ${card.subtitle.split("\n")[0]}` });
       continue;
     }
     const connector = message.connector;
@@ -50,3 +55,6 @@ export function anyCardLive(store: Pick<Store, "messagesFor">, threadId: string,
   const open = new Set(resumableCards({ activePath: (id) => store.messagesFor(id) as ReturnType<Store["activePath"]> }, threadId, 0).map((card) => card.id));
   return ids.some((id) => open.has(id));
 }
+
+export const connectionUpdateText = (labels: readonly string[]): string =>
+  `Unelora connection update: the user securely connected ${labels.join(", ")}. Continue the task that paused for this connection. Do not ask them to connect it again.`;

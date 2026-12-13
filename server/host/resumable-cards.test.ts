@@ -4,7 +4,7 @@ import type { ConnectorCardData } from "../../shared/connector-card.ts";
 import type { McpChangeRequest } from "../../shared/mcp-request.ts";
 import type { OptionCardData } from "../../shared/wire.ts";
 import type { Store } from "../store.ts";
-import { anyCardLive, resumableCards } from "./resumable-cards.ts";
+import { anyCardLive, closedByStop, resumableCards } from "./resumable-cards.ts";
 
 const request: McpChangeRequest = { requestId: "r1", botId: "kiwi", threadId: "t1", action: "enable", name: "linear", targetHash: "0".repeat(64) };
 const card = (extra: Partial<OptionCardData> = {}, mcp: Partial<McpChangeRequest> = {}): OptionCardData => ({
@@ -48,6 +48,22 @@ describe("resumableCards", () => {
     expect(resumableCards(oneRow(secret({ stopped: true })), "t1", 0)).toEqual([]);
     expect(resumableCards(oneRow(signIn({ stopped: true })), "t1", 0)).toEqual([]);
     expect(resumableCards(oneRow(signIn({ superseded: true })), "t1", 0)).toEqual([]);
+  });
+
+  it("waits on a send card that outlived its call until the bot hears the answer", () => {
+    const send = (extra: Partial<OptionCardData> = {}, parked: Record<string, unknown> | null = { key: "k" }): OptionCardData => ({
+      title: "Send on your behalf?", subtitle: "Gmail · Send email\n{\"to\":\"ana@example.com\"}", options: ["Allow", "Deny"], requestId: "r2", tool: "GMAIL_SEND_EMAIL",
+      ...extra, outboundRequest: { tool: "GMAIL_SEND_EMAIL", app: "Gmail", ...(parked ? { parked: parked as { key: string } } : {}) },
+    });
+    expect(waitsOn(send())).toEqual([{ id: "m1", waits: "Send on your behalf? Gmail · Send email" }]);
+    expect(waitsOn(send({ answered: "allow" })), "allowed, not yet heard").toHaveLength(1);
+    expect(waitsOn(send({ answered: "deny" })), "declined, not yet heard").toHaveLength(1);
+    expect(waitsOn(send({ answered: "allow" }, { key: "k", resumed: true }))).toEqual([]);
+    expect(waitsOn(send({}, null)), "a card whose call still waits holds no park").toEqual([]);
+    expect(waitsOn(send({ answered: "unavailable", dismissed: true })), "closed by Stop").toEqual([]);
+    expect(closedByStop(send())).toMatchObject({ answered: "unavailable", dismissed: true });
+    expect(closedByStop(send({}, null))).toBeNull();
+    expect(closedByStop(send({ answered: "allow" }))).toBeNull();
   });
 
   it("tells a parked turn with a card left to wait on from one with none", () => {
