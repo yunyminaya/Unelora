@@ -1,0 +1,14 @@
+{
+  "id": "change-detection",
+  "name": "Change Detection",
+  "version": "1.0.0",
+  "description": "n: Record meaningful public competitor changes with dated evidence and confidence.",
+  "defaultEnabled": true,
+  "triggerTerms": [
+    "competitor watch",
+    "vigilar competencia",
+    "cambio en competencia",
+    "competidor"
+  ],
+  "requiredCapabilities": []
+}

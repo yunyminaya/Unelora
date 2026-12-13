@@ -1,0 +1,14 @@
+{
+  "id": "safe-outreach",
+  "name": "Safe Outreach",
+  "version": "1.0.0",
+  "description": "n: Draft a helpful reply or follow-up without spam, deception, or automatic sending.",
+  "defaultEnabled": true,
+  "triggerTerms": [
+    "safe outreach",
+    "primer mensaje",
+    "contactar sin spam",
+    "alcance"
+  ],
+  "requiredCapabilities": []
+}

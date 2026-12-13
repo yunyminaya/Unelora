@@ -1,0 +1,15 @@
+{
+  "id": "technical-seo-triage",
+  "name": "Technical Seo Triage",
+  "version": "1.0.0",
+  "description": "n: Turn crawl and indexing evidence into reproducible, severity-ranked technical findings.",
+  "defaultEnabled": true,
+  "triggerTerms": [
+    "technical seo",
+    "seo tecnico",
+    "indexacion",
+    "core web vitals",
+    "rastreo"
+  ],
+  "requiredCapabilities": []
+}

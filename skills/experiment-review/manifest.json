@@ -1,0 +1,14 @@
+{
+  "id": "experiment-review",
+  "name": "Experiment Review",
+  "version": "1.0.0",
+  "description": "n: Review a growth experiment and make an evidence-based stop, iterate, or scale decision.",
+  "defaultEnabled": true,
+  "triggerTerms": [
+    "experiment review",
+    "experimento",
+    "a/b test",
+    "revision de experimento"
+  ],
+  "requiredCapabilities": []
+}

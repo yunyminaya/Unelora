@@ -1,0 +1,14 @@
+{
+  "id": "positioning-brief",
+  "name": "Positioning Brief",
+  "version": "1.0.0",
+  "description": "n: Create a sharp, evidence-aware position for one audience and buying situation.",
+  "defaultEnabled": true,
+  "triggerTerms": [
+    "positioning",
+    "posicionamiento",
+    "propuesta de valor",
+    "brief de posicionamiento"
+  ],
+  "requiredCapabilities": []
+}

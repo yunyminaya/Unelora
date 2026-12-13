@@ -1,0 +1,14 @@
+{
+  "id": "lead-qualification",
+  "name": "Lead Qualification",
+  "version": "1.0.0",
+  "description": "n: Score public conversations by ICP fit, problem strength, intent, timing, and confidence.",
+  "defaultEnabled": true,
+  "triggerTerms": [
+    "lead qualification",
+    "calificar leads",
+    "prospectos",
+    "leads de reddit"
+  ],
+  "requiredCapabilities": []
+}

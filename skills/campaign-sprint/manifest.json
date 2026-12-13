@@ -1,0 +1,14 @@
+{
+  "id": "campaign-sprint",
+  "name": "Campaign Sprint",
+  "version": "1.0.0",
+  "description": "n: Turn one growth bet into a focused campaign with assets, distribution, ownership, and measurement.",
+  "defaultEnabled": true,
+  "triggerTerms": [
+    "campaign sprint",
+    "campana",
+    "sprint de campana",
+    "lanzamiento"
+  ],
+  "requiredCapabilities": []
+}
