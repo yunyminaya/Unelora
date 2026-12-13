@@ -10,6 +10,13 @@ import { SettingsSkeletonRows } from "./settings/SettingsStates";
 interface ServerLink { id: string; group: string; name: string; createdAt: number }
 
 interface GroupsView { links: ServerLink[]; encryptedOnly: boolean; reachable: boolean; coordinator: string | null }
+/** A server that answers with something else (an older version, a proxy page) shows as no groups, never a crash. */
+const asView = (body: Partial<GroupsView> | null | undefined): GroupsView => ({
+  links: Array.isArray(body?.links) ? body.links : [],
+  encryptedOnly: body?.encryptedOnly === true,
+  reachable: body?.reachable === true,
+  coordinator: typeof body?.coordinator === "string" ? body.coordinator : null,
+});
 
 const failure = (cause: unknown) => (cause instanceof Error && cause.message ? cause.message : t("settings.serverGroups.failed"));
 
@@ -152,7 +159,7 @@ export function ServerGroupsSettings() {
   useEffect(() => {
     const controller = new AbortController();
     void api<GroupsView>("/api/server-links", { signal: controller.signal })
-      .then((loaded) => { if (!controller.signal.aborted) setView(loaded); })
+      .then((loaded) => { if (!controller.signal.aborted) setView(asView(loaded)); })
       .catch((cause: unknown) => { if (!controller.signal.aborted) setError(failure(cause)); });
     return () => controller.abort();
   }, [attempt]);
@@ -161,7 +168,7 @@ export function ServerGroupsSettings() {
     setSwitching(true);
     setNotice(null);
     try {
-      setView(await api<GroupsView>("/api/server-links/encrypted-only", { method: "POST", body: JSON.stringify({ on }) }));
+      setView(asView(await api<GroupsView>("/api/server-links/encrypted-only", { method: "POST", body: JSON.stringify({ on }) })));
     } catch (cause) {
       setNotice(failure(cause));
     } finally {
