@@ -100,20 +100,20 @@ it("denies a never-list command a grant would have allowed, at a saved command a
     expect(await notices(bot.threadId)).toEqual([]);
 
     // Switched on in Settings: it applies to the very next request.
-    expect((await api("GET", "/api/config")).safetyFloor).toEqual({ enabled: false });
+    expect((await api("GET", "/api/config")).safetyFloor).toEqual({ enabled: false, askMoneyAndDeletes: true });
     await api("PUT", "/api/config", { safetyFloor: { enabled: true } });
     if (process.platform === "win32") {
       // Not applied on a Windows server yet. The setting is saved, the
       // server reports the floor as not in force, and the saved command
       // goes on answering exactly as it did with the setting off.
-      expect((await api("GET", "/api/config")).safetyFloor).toEqual({ enabled: false });
+      expect((await api("GET", "/api/config")).safetyFloor).toEqual({ enabled: false, askMoneyAndDeletes: true });
       const unapplied = await ask(socket, wipe);
       expect(await unapplied.reply).toMatchObject({ id: unapplied.id, behavior: "allow" });
       expect(await notices(bot.threadId)).toEqual([]);
       await stop(bot);
       return;
     }
-    expect((await api("GET", "/api/config")).safetyFloor).toEqual({ enabled: true });
+    expect((await api("GET", "/api/config")).safetyFloor).toEqual({ enabled: true, askMoneyAndDeletes: true });
     const guarded = await ask(socket, wipe);
     await expectFloored(bot, guarded, "recursive delete of the filesystem root", "delete-root");
     expect(await notices(bot.threadId)).toHaveLength(1);
@@ -147,7 +147,7 @@ it("denies a never-list command a grant would have allowed, at a saved command a
     }, { timeout: 20_000 }).toBe(true);
     // the file no longer enables it; the environment alone does
     expect(JSON.parse(readFileSync(configPath, "utf8")).safetyFloor).toBeUndefined();
-    expect((await api("GET", "/api/config")).safetyFloor).toEqual({ enabled: true });
+    expect((await api("GET", "/api/config")).safetyFloor).toEqual({ enabled: true, askMoneyAndDeletes: true });
     await api("PATCH", `/api/bots/${bot.id}/tasks/${bot.threadId}`, { approvalMode: "full" });
     const fullSocket = await start(bot);
 

@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 
 import { failedTurnTool } from "../../shared/failed-turn.ts";
 import type { HostTurnResult } from "../coordinator.ts";
+import type { GroupGoalPauseReason } from "../../shared/group-goal-run.ts";
 import { GROUP_GOAL_WAIT_MAX_MS, runGoalRun, type GoalRunEnd, type GoalStepOutcome, type GoalStepResult } from "../group-goal-run.ts";
 import { OUTSIDE, workOrigin, type WorkOrigin } from "../peer-provenance.ts";
 import type { BotRecord, Message, Store } from "../store.ts";
@@ -13,7 +14,7 @@ import type { GoalCards, LiveGoalRun } from "./goal-cards.ts";
 import type { GoalTurns } from "./goal-turns.ts";
 
 export interface OneOnOneGoalDeps {
-  store: Pick<Store, "appendMessage" | "bot" | "onChange" | "taskByThread" | "titleTaskFromFirstMessage">;
+  store: Pick<Store, "appendMessage" | "bot" | "messagesFor" | "onChange" | "taskByThread" | "titleTaskFromFirstMessage">;
   cards: GoalCards;
   turns: GoalTurns;
   /** startTurn would admit a turn in this conversation now, and no teammate it handed work to is still working on it. */
@@ -21,7 +22,7 @@ export interface OneOnOneGoalDeps {
   startTurn(botId: string, text: string, opts: {
     threadId: string;
     cardContinuation: true;
-    requestMessageId: string;
+    requestMessageId?: string;
     origin: WorkOrigin;
     unattended: boolean;
     /** The goal run this step belongs to: the step is its own turn, so it can hand work to teammates. */
@@ -53,8 +54,8 @@ export function createOneOnOneGoals(deps: OneOnOneGoalDeps) {
   const { store } = deps;
   const live = new Map<string, LiveGoal>();
 
-  function finish(threadId: string, goal: LiveGoal, status: GoalRunEnd, detail: string, text?: ServerText): void {
-    deps.cards.finish(threadId, goal.run, status, detail, () => Boolean(store.taskByThread(goal.botId, threadId)), text);
+  function finish(threadId: string, goal: LiveGoal, status: GoalRunEnd, detail: string, text?: ServerText, pauseReason?: GroupGoalPauseReason): void {
+    deps.cards.finish(threadId, goal.run, status, detail, () => Boolean(store.taskByThread(goal.botId, threadId)), text, pauseReason);
   }
 
   function availability(goal: LiveGoal, botId: string, threadId: string): Availability | null {
@@ -95,7 +96,7 @@ export function createOneOnOneGoals(deps: OneOnOneGoalDeps) {
     });
   }
 
-  async function step(goal: LiveGoal, threadId: string, request: { id: string; origin: WorkOrigin }, bot: BotRecord, instructions: string): Promise<GoalStepResult> {
+  async function step(goal: LiveGoal, threadId: string, request: { id?: string; origin: WorkOrigin }, bot: BotRecord, instructions: string): Promise<GoalStepResult> {
     const { run } = goal;
     const stayedBusy = (): GoalStepResult => {
       const minutes = Math.max(1, Math.round(GROUP_GOAL_WAIT_MAX_MS / 60_000));
@@ -119,7 +120,7 @@ export function createOneOnOneGoals(deps: OneOnOneGoalDeps) {
           await deps.startTurn(bot.id, instructions, {
             threadId,
             cardContinuation: true,
-            requestMessageId: request.id,
+            ...(request.id ? { requestMessageId: request.id } : {}),
             origin: request.origin,
             unattended: deps.isUnattended(bot.id, threadId),
             goalRunId: run.runId,
@@ -155,6 +156,7 @@ export function createOneOnOneGoals(deps: OneOnOneGoalDeps) {
         return {
           ran: true,
           replyText: result.ok ? lead.assistantItems.join("\n") : "",
+          toolCalls: lead.toolCalls,
           outcome,
           ...(result.ok ? {} : { stopReason: result.text }),
         };
@@ -164,38 +166,20 @@ export function createOneOnOneGoals(deps: OneOnOneGoalDeps) {
     }
   }
 
-  /** Appends the person's goal line and its run card, then works until the bot reports an outcome or the turns run out. */
-  function start(botId: string, threadId: string, text: string, options: OneOnOneGoalStart = {}): Message {
-    const bot = store.bot(botId);
-    if (!bot || !store.taskByThread(botId, threadId)) throw Object.assign(userErrorThrown("serverError.chat.missingConversation"), { status: 404 });
-    if (live.has(threadId)) {
-      throw Object.assign(userErrorThrown("serverError.goal.alreadyRunning"), { status: 409 });
-    }
-    const message = store.appendMessage(threadId, {
-      role: "user",
-      kind: "text",
-      text,
-      channelMode: "goal",
-      ...(options.sendId ? { sendId: options.sendId } : {}),
-      ...(options.sender ? { sender: options.sender } : {}),
-    });
-    store.titleTaskFromFirstMessage(botId, text, threadId);
-    const goal: LiveGoal = {
-      run: deps.cards.start(threadId, bot, text, options.runId ?? `goal-${Date.now().toString(36)}-${randomUUID()}`),
-      botId,
-      cancelled: false,
-    };
+  function launch(bot: BotRecord, threadId: string, run: LiveGoalRun, request: { id?: string; origin: WorkOrigin }, firstNote?: string): void {
+    const goal: LiveGoal = { run, botId: bot.id, cancelled: false };
     live.set(threadId, goal);
-    const request = { id: message.id, origin: options.runId ? OUTSIDE : workOrigin(message) };
     void runGoalRun({
       run: goal.run,
       coordinator: bot,
       members: [bot],
       solo: true,
+      firstNote,
       cancelled: () => goal.cancelled,
       current: (id) => store.bot(id) ?? undefined,
       step: (member, _coordinator, instructions) => step(goal, threadId, request, member, instructions),
       finish: (status, detail, text) => finish(threadId, goal, status, detail, text),
+      pause: (reason, detail) => finish(threadId, goal, "paused", detail, undefined, reason),
       progress: (detail, text) => deps.cards.progress(threadId, goal.run, detail, text),
       note: (line) => store.appendMessage(threadId, { role: "bot", kind: "activity", tool: { name: line, ok: false } }),
     })
@@ -205,7 +189,42 @@ export function createOneOnOneGoals(deps: OneOnOneGoalDeps) {
         finish(threadId, goal, "failed", ended.message, ended.text);
         if (live.get(threadId) === goal) live.delete(threadId);
       });
+  }
+
+  function liveBot(botId: string, threadId: string): BotRecord {
+    const bot = store.bot(botId);
+    if (!bot || !store.taskByThread(botId, threadId)) throw Object.assign(userErrorThrown("serverError.chat.missingConversation"), { status: 404 });
+    if (live.has(threadId)) {
+      throw Object.assign(userErrorThrown("serverError.goal.alreadyRunning"), { status: 409 });
+    }
+    return bot;
+  }
+
+  /** Appends the person's goal line and its run card, then works until the bot reports an outcome or the turns run out. */
+  function start(botId: string, threadId: string, text: string, options: OneOnOneGoalStart = {}): Message {
+    const bot = liveBot(botId, threadId);
+    const message = store.appendMessage(threadId, {
+      role: "user",
+      kind: "text",
+      text,
+      channelMode: "goal",
+      ...(options.sendId ? { sendId: options.sendId } : {}),
+      ...(options.sender ? { sender: options.sender } : {}),
+    });
+    store.titleTaskFromFirstMessage(botId, text, threadId);
+    const run = deps.cards.start(threadId, bot, text, options.runId ?? `goal-${Date.now().toString(36)}-${randomUUID()}`);
+    launch(bot, threadId, run, { id: message.id, origin: options.runId ? OUTSIDE : workOrigin(message) });
     return message;
+  }
+
+  /** Picks a paused run, or one at its turn limit, up again from its card, at the turn it reached. A stored line cannot
+   * prove who wrote it, so the resumed work is never the person's own request. */
+  function resume(botId: string, threadId: string, runId: string): void {
+    const bot = liveBot(botId, threadId);
+    const resumed = deps.cards.resume(threadId, runId, (coordinatorBotId) => coordinatorBotId === bot.id);
+    if (!resumed) throw Object.assign(userErrorThrown("serverError.goal.notResumable"), { status: 409 });
+    const line = store.messagesFor(threadId).findLast((message) => message.role === "user" && message.channelMode === "goal" && message.at <= resumed.run.startedAt);
+    launch(bot, threadId, resumed.run, { id: line?.id, origin: OUTSIDE }, resumed.firstNote);
   }
 
   /** Ends the run on its card at once; the turn in flight is the caller's to interrupt. */
@@ -224,7 +243,7 @@ export function createOneOnOneGoals(deps: OneOnOneGoalDeps) {
     return Boolean(goal && !goal.cancelled && goal.run.runId === runId);
   }
 
-  return { start, stop, isLive };
+  return { start, resume, stop, isLive };
 }
 
 export type OneOnOneGoals = ReturnType<typeof createOneOnOneGoals>;

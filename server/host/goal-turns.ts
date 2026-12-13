@@ -5,6 +5,7 @@ export type GoalLeadTurn = {
   token: symbol;
   turnId?: string;
   assistantItems: string[];
+  toolCalls: number;
   /** A timed-out provider may still emit: keep swallowing until its real completion arrives. */
   discard: boolean;
   cleanupTimer?: ReturnType<typeof setTimeout>;
@@ -65,7 +66,7 @@ export function createGoalTurns(deps: { retireProviderTurn(turnId: string): void
   }
 
   function begin(threadId: string): GoalLeadTurn {
-    const turn: GoalLeadTurn = { token: Symbol("goal-coordinator-turn"), assistantItems: [], discard: false };
+    const turn: GoalLeadTurn = { token: Symbol("goal-coordinator-turn"), assistantItems: [], toolCalls: 0, discard: false };
     add(threadId, turn);
     return turn;
   }

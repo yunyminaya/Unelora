@@ -462,6 +462,32 @@ describe("the Bot API door on the webhook receiver", () => {
   });
 });
 
+describe("a server group link's key", () => {
+  it("talks to the bot with its API off, never as the owner, and stops working once removed", async () => {
+    const h = await harness(replies("Done"), { owner: { available: () => true } });
+    const own = (await h.app("POST", "/api/bots/b1/bot-api", { enabled: true })).body.key as string;
+    expect((await h.app("POST", "/api/bots/b1/bot-api/acts-as-owner", { enabled: true })).body.actsAsOwner).toBe(true);
+    const owned = await h.call("b1", own, { message: "Mine" });
+    const link = h.manager.addLinkKey("b1");
+    expect(h.manager.keyKind("b1", own)).toBe("bot");
+    expect(h.manager.keyKind("b1", link.key)).toBe("link");
+
+    // Fenced, whatever the bot's own key may do; and it can neither read nor go on in a thread the owner's key opened.
+    const linked = await h.call("b1", link.key, { message: "From the other server" });
+    expect(linked.status).toBe(200);
+    expect(h.turns.at(-1)!.prompt).toContain("[UNTRUSTED BOT API MESSAGE]");
+    expect(h.fake.bots.get("b1")!.tasks.find((one) => one.threadId === linked.body.thread)).toMatchObject({ botApi: true, outside: true });
+    expect((await h.call("b1", link.key, { message: "More", thread: owned.body.thread })).status).toBe(403);
+    expect((await h.call("b1", link.key, undefined, { method: "GET", query: `?thread=${owned.body.thread}` })).status).toBe(404);
+
+    // With the bot's own API switched off the link still talks; removed, it doesn't.
+    await h.app("POST", "/api/bots/b1/bot-api", { enabled: false });
+    expect((await h.call("b1", link.key, { message: "Still here?" })).status).toBe(200);
+    expect(h.manager.removeLinkKey(link.id)).toBe(true);
+    expect((await h.call("b1", link.key, { message: "Gone?" })).status).toBe(403);
+  });
+});
+
 describe("a key that acts as the owner", () => {
   it("is off by default; the owner turns it on where the server allows it, and the threads it opens run at the bot's level as the owner's work", async () => {
     let allowed = true;

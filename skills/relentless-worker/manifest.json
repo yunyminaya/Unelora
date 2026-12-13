@@ -1,0 +1,24 @@
+{
+  "id": "relentless-worker",
+  "name": "Relentless Worker",
+  "version": "1.0.0",
+  "description": "Works without being told each time: own task list, follow-ups at 2 and 30 days, an 08:00-20:00 shift, a daily self-check, and a customer file that grows on its own.",
+  "defaultEnabled": true,
+  "triggerTerms": [
+    "what are you working on",
+    "task list",
+    "follow up",
+    "pending work",
+    "shift",
+    "working hours",
+    "en qué estás trabajando",
+    "lista de pendientes",
+    "seguimiento",
+    "dar seguimiento",
+    "trabaja solo",
+    "trabajar sin que le diga",
+    "horario de trabajo",
+    "qué tienes pendiente"
+  ],
+  "requiredCapabilities": []
+}

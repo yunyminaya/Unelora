@@ -1,0 +1,14 @@
+{
+  "id": "primer-millon",
+  "name": "Primer Millon",
+  "version": "1.0.0",
+  "description": "Version en espanol.",
+  "defaultEnabled": true,
+  "triggerTerms": [
+    "primer millón",
+    "generar dinero",
+    "ganar dinero",
+    "cómo gano más"
+  ],
+  "requiredCapabilities": []
+}

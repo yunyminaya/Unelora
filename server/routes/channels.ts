@@ -105,6 +105,8 @@ export interface ChannelRouteDeps {
     options: { via?: "api"; sender?: ResolvedSender; trigger?: UsageTrigger; threadId?: string; mentions?: string[]; pointed?: RoomPick },
   ): Message;
   applyRoomHoldsFromMessage(groupId: string, text: string, mentions?: readonly string[]): void;
+  /** Picks a paused goal, or one at its turn limit, up again from its card; throws with a status when it cannot. */
+  resumeGroupGoal(groupId: string, threadId: string, runId: string): void;
   /** A person's chat line in a thread whose board item waits on a person: the line addressed to the bot that asked, and
    * the move that takes the item back to work once it is sent. Null for every other thread (board/wiring.ts). */
   boardReply?(groupId: string, threadId: string, text: string): { text: string; botId: string; resume(): void } | null;
@@ -556,6 +558,27 @@ export function createChannelRoutes(deps: ChannelRouteDeps): RouteHandler {
         },
       );
       return json(res, 202, receipt);
+    }
+    m = path.match(/^\/api\/groups\/([\w-]+)\/goal-runs\/([\w-]+)\/resume$/);
+    if (m && method === "POST") {
+      const body = (await readBody(req)) ?? {};
+      if (typeof body !== "object" || Array.isArray(body)) return json(res, 400, { error: "body must be a JSON object" });
+      const group = store.group(m[1]);
+      if (!group) return json(res, 404, { error: "no such group" });
+      if (body.threadId !== undefined && (typeof body.threadId !== "string" || !/^[\w-]+$/.test(body.threadId))) {
+        return json(res, 400, { error: "threadId must be a task id" });
+      }
+      const threadId = body.threadId ?? group.threadId;
+      const notYours = cloudThreadRefusal(auth, threadId);
+      if (notYours) return json(res, 403, { error: notYours });
+      try {
+        assertWithinBudget(cfg, DATA_DIR);
+      } catch (error) {
+        return json(res, 409, { error: error instanceof Error ? error.message : String(error), code: "spend_cap" });
+      }
+      if (groupThreadIsWorking(group.id, threadId)) return json(res, 409, { error: "this conversation is busy; resume the goal when it is free" });
+      deps.resumeGroupGoal(group.id, threadId, m[2]);
+      return json(res, 202, { ok: true, threadId });
     }
     m = path.match(/^\/api\/groups\/([\w-]+)\/queue\/([\w-]+)$/);
     if (m && method === "DELETE") {

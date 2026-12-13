@@ -421,7 +421,7 @@ export function spawnCli(
   const boxed = boxedSpawn(resolved, options, owner, homed);
   const { box: _box, engineHome: _engineHome, botWork, ...spawnOpts } = boxed ? options : outsideBoxOptions(resolved.command, options);
   // An unboxed bot's git gets this server's GitHub sign-in after the person's own credentials (git-credential.ts).
-  const github = !boxed && owner === "bot" ? unboxedGitCredential(spawnOpts.env ?? process.env) : null;
+  const github = !boxed && owner === "bot" ? unboxedGitCredential(spawnOpts.env ?? process.env, typeof spawnOpts.cwd === "string" ? [spawnOpts.cwd] : []) : null;
   if (github) spawnOpts.env = github.env as NodeJS.ProcessEnv;
   // The box's extra descriptors (its seccomp filter) follow stdio; only a plain three-entry stdio can take them.
   const stdio = boxed?.extraFds.length && Array.isArray(spawnOpts.stdio) && spawnOpts.stdio.length === 3 ? [...spawnOpts.stdio, ...boxed.extraFds] : spawnOpts.stdio;

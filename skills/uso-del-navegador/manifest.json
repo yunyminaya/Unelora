@@ -1,0 +1,9 @@
+{
+  "id": "uso-del-navegador",
+  "name": "Uso Del Navegador",
+  "version": "1.0.0",
+  "description": "El navegador es el ultimo recurso: solo cuando no haya otra via, una pestana a la vez y se cierra al terminar.",
+  "defaultEnabled": true,
+  "triggerTerms": ["abrir el navegador", "abre el navegador", "navegador", "pestana", "chrome", "navega", "busca en la web"],
+  "requiredCapabilities": []
+}

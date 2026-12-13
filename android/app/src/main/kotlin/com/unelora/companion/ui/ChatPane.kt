@@ -1,0 +1,194 @@
+package com.unelora.companion.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.unelora.companion.Session
+import com.unelora.companion.SessionUi
+import com.unelora.companion.core.ChatRef
+import com.unelora.companion.core.Message
+import com.unelora.companion.core.OptionCard
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit)?) {
+    val messages = ui.state.messages(chat.threadId).filter { it.isConversation || it.card != null }
+    val streaming = ui.state.streaming[chat.threadId]
+    val canLoadOlder = ui.state.hasMore[chat.threadId] == true
+    val list = rememberLazyListState()
+    val liveCalls = (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.unelora.companion.UneloraApp).liveCalls
+    val call by liveCalls.ui.collectAsState()
+    val remote = liveCalls.remoteCall(ui.state.liveCall, chat.threadId)
+    var draft by rememberSaveable(chat.threadId) { mutableStateOf("") }
+
+    LaunchedEffect(chat.threadId) { session.markRead(chat) }
+
+    // New lines go in at index 0 of the reversed list, and a keyed list keeps the line that was at the bottom where
+    // it was, so a reply or a question card would land below the screen. Follow the conversation while the reader is
+    // at the bottom (a reply, a card and the streaming line can all arrive at once); leave them be when they scrolled
+    // up to read older lines.
+    val newest = messages.lastOrNull()?.id
+    LaunchedEffect(chat.threadId, newest, streaming.isNullOrEmpty()) {
+        if (list.firstVisibleItemIndex <= 3) list.animateScrollToItem(0)
+    }
+
+    // The list is reversed, so the last visible index is the oldest line on screen.
+    LaunchedEffect(chat.threadId, canLoadOlder, messages.size) {
+        snapshotFlow { list.layoutInfo.visibleItemsInfo.lastOrNull()?.index }
+            .collect { last -> if (canLoadOlder && last != null && last >= messages.size - 3) session.loadOlder(chat.threadId) }
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        TopAppBar(
+            title = { Text(chatTitle(chat), maxLines = 1) },
+            navigationIcon = {
+                if (onBack != null) {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
+                }
+            },
+            actions = { if (chat is ChatRef.BotChat) LiveCallButton(liveCalls, call, chat, remote) },
+        )
+        LiveCallBar(liveCalls, call, chat.threadId, remote)
+        LazyColumn(
+            state = list,
+            reverseLayout = true,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (!streaming.isNullOrEmpty()) {
+                item(key = "streaming") { Bubble(text = streaming, mine = false, faded = true) }
+            }
+            items(messages.asReversed(), key = { it.id }) { message ->
+                MessageRow(message) { choice -> message.card?.let { session.answer(chat.threadId, it, choice) } }
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().imePadding().navigationBarsPadding().padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedTextField(
+                value = draft,
+                onValueChange = { draft = it },
+                placeholder = { Text("Escribe a ${chat.name}") },
+                maxLines = 6,
+                modifier = Modifier.weight(1f),
+            )
+            if (draft.isBlank()) {
+                WalkieButton((androidx.compose.ui.platform.LocalContext.current.applicationContext as com.unelora.companion.UneloraApp).walkie, chat)
+            }
+            IconButton(
+                onClick = {
+                    val text = draft.trim()
+                    if (text.isNotEmpty()) {
+                        session.send(chat, text)
+                        draft = ""
+                    }
+                },
+                enabled = draft.isNotBlank(),
+            ) { Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Enviar") }
+        }
+    }
+}
+
+@Composable
+private fun MessageRow(message: Message, onChoose: (String) -> Unit) {
+    val card = message.card
+    if (card != null) {
+        CardRow(message, card, onChoose)
+    } else {
+        Bubble(text = message.text.orEmpty(), mine = message.isUser, author = message.from?.name?.takeIf { it.isNotBlank() })
+    }
+}
+
+@Composable
+private fun Bubble(text: String, mine: Boolean, faded: Boolean = false, author: String? = null) {
+    Box(Modifier.fillMaxWidth(), contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart) {
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+            modifier = Modifier.widthIn(max = 560.dp),
+        ) {
+            Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                author?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary) }
+                Text(
+                    text,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = if (faded) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CardRow(message: Message, card: OptionCard, onChoose: (String) -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 2.dp,
+        modifier = Modifier.fillMaxWidth().widthIn(max = 560.dp),
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (card.title.isNotBlank()) Text(card.title, style = MaterialTheme.typography.titleSmall)
+            if (card.subtitle.isNotBlank()) Text(card.subtitle, style = MaterialTheme.typography.bodyMedium)
+            message.text?.takeIf { it.isNotBlank() && it != card.subtitle }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            when {
+                card.tapOptions.isNotEmpty() -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    card.tapOptions.forEach { option ->
+                        if (OptionCard.isRefusal(option)) OutlinedButton(onClick = { onChoose(option) }) { Text(option) }
+                        else FilledTonalButton(onClick = { onChoose(option) }) { Text(option) }
+                    }
+                }
+                card.isPending -> Text(
+                    "Responde esto en la computadora.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                else -> (card.answeredText ?: card.answered)?.let {
+                    Text("Respondiste: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}

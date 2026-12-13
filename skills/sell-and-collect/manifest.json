@@ -1,0 +1,26 @@
+{
+  "id": "sell-and-collect",
+  "name": "Sell and Collect",
+  "version": "1.0.0",
+  "description": "Sells from start to finish: discovers the need, quotes from real prices, closes, collects the payment and confirms delivery. Never invents prices and never asks for card numbers.",
+  "defaultEnabled": true,
+  "triggerTerms": [
+    "how much is it",
+    "price",
+    "buy",
+    "purchase",
+    "how do I pay",
+    "payment link",
+    "cuánto cuesta",
+    "precio",
+    "comprar",
+    "quiero comprar",
+    "cómo pago",
+    "enlace de pago",
+    "cobrar",
+    "cotizar",
+    "cotización",
+    "vender"
+  ],
+  "requiredCapabilities": []
+}

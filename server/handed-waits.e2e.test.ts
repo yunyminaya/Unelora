@@ -5,6 +5,7 @@ import { pathToFileURL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { launchVerificationServer, runControlOmb, type VerificationServer } from "../scripts/control-omb.ts";
 import { WAIT_MESSAGES } from "./routes/waits.ts";
+import { FOLLOW_UP_FILE } from "./host/follow-up-budget.ts";
 import { removeTempDir } from "./testing/cleanup.ts";
 import { readHandoffs } from "./testing/handoff-rows.ts";
 
@@ -129,7 +130,7 @@ describe("waits set by work a bot handed on", () => {
     finish(sourceThread);
   }, 60_000);
 
-  it("refuses a wait to work a routine handed on", async () => {
+  it("lets work a routine handed on set a wait, counted against the run", async () => {
     const { routine } = await api("POST", "/api/routines", {
       name: "Handed watch", prompt: "Ask the peer to watch for the report.", botId: source.id,
       enabled: false, schedule: { type: "interval", everyMinutes: 60, anchorAt: Date.now() + 3_600_000 },
@@ -138,8 +139,9 @@ describe("waits set by work a bot handed on", () => {
     await expect.poll(async () => (await api("GET", "/api/routines")).runs.find((r: any) => r.id === run.id)?.status, { timeout: 15_000 }).toBe("running");
     const runThread = (await api("GET", "/api/routines")).runs.find((r: any) => r.id === run.id).threadId;
     const work = await handOn(runThread);
-    expect(await call("POST", "/api/internal/waits", fileWait("routine"), await token(work.threadId))).toMatchObject({ status: 403, body: { error: WAIT_MESSAGES.notPerson } });
-    expect(storedWaits()).toEqual([]);
+    expect((await call("POST", "/api/internal/waits", fileWait("routine"), await token(work.threadId))).status).toBe(201);
+    expect(storedWaits().filter((wait) => wait.threadId === work.threadId)).toHaveLength(1);
+    expect(JSON.parse(readFileSync(join(fixture.info.dataDir, FOLLOW_UP_FILE), "utf8")).runs[`routine:${run.id}`].count).toBe(1);
     finish(work.threadId); finish(runThread);
   }, 60_000);
 });
