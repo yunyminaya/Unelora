@@ -65,7 +65,7 @@
       "since": "2026-10-29"
     },
     {
-      "file": "src/app-events.test.ts",
+      "file": "cloudflare/composio-broker/src/app-events.test.ts",
       "test": "long-poll > wakes an in-isolate long-poll immediately when a new event is enqueued",
       "owner": "yunyminaya",
       "reason": "Failed once in ubuntu shard 1/8 with 'the poll never read the queue' after 1000 turns; timing-sensitive, same commit later green.",
