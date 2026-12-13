@@ -2,6 +2,7 @@
 // stops with the server, and a killed daemon leaves its Chrome running, re-parented to init. Every process is recorded with
 // its start time, so a pid the system has since given to another program is never signalled.
 import { processAlive } from "./process-alive.ts";
+export { processAlive };
 import { execFile } from "node:child_process";
 import { readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, unlinkSync } from "node:fs";
 import { hostname } from "node:os";
