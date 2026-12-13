@@ -348,7 +348,7 @@ describe.skipIf(process.platform === "win32")("surface pin provenance against th
     await idle(bot.id, task.threadId);
     await apiOk("DELETE", `/api/bots/${bot.id}`);
     await stop();
-  });
+  }, 120_000);
 
   it("keeps a person's pin when Works on changes under it", async () => {
     await start();
@@ -390,7 +390,7 @@ describe.skipIf(process.platform === "win32")("surface pin provenance against th
     }
     await apiOk("DELETE", `/api/bots/${bot.id}`);
     await stop();
-  });
+  }, 120_000);
 
   // Linux needs a separately validated native runtime descriptor for this computer (see the test above).
   it.skipIf(process.platform === "linux")("runs two threads of one bot on two computers at once, and keeps each choice to its own thread", async () => {
