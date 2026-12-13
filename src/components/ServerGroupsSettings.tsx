@@ -180,8 +180,8 @@ export function ServerGroupsSettings() {
           </span>
         </SettingsEmptyRow>}
         {view && <>
-          {view.links.length === 0 && <SettingsEmptyRow>{t("settings.serverGroups.empty")}</SettingsEmptyRow>}
-          {view.links.map((link) => <LinkRow key={link.id} link={link}
+          {(view.links ?? []).length === 0 && <SettingsEmptyRow>{t("settings.serverGroups.empty")}</SettingsEmptyRow>}
+          {(view.links ?? []).map((link) => <LinkRow key={link.id} link={link}
             onRemoved={(id) => setView((current) => current && { ...current, links: current.links.filter((one) => one.id !== id) })} />)}
           {!view.reachable && <SettingsEmptyRow>{t("settings.serverGroups.notReachable")}</SettingsEmptyRow>}
           <SettingRow title={t("settings.serverGroups.open")} subtitle={t("settings.serverGroups.openLine")}>
