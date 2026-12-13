@@ -1,3 +1,4 @@
+import { processAlive } from "./../process-alive.ts";
 import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, renameSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
@@ -146,15 +147,6 @@ export function isBrowserProcess(listed: Pick<ListedProcess, "args" | "argv">): 
 function inside(root: string, path: string): boolean {
   const rel = relative(resolve(root), resolve(path));
   return rel !== "" && !rel.startsWith("..") && !isAbsolute(rel);
-}
-
-export function processAlive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error) {
-    return (error as NodeJS.ErrnoException).code === "EPERM";
-  }
 }
 
 /** How far above a Chrome its registered launch may be: a wrapper (bubblewrap) and its own monitor process. */

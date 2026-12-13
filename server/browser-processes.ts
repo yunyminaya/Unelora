@@ -1,6 +1,7 @@
 // agent-browser 0.37 starts each daemon in a session of its own (setsid) and each Chrome in its own process group, so neither
 // stops with the server, and a killed daemon leaves its Chrome running, re-parented to init. Every process is recorded with
 // its start time, so a pid the system has since given to another program is never signalled.
+import { processAlive } from "./process-alive.ts";
 import { execFile } from "node:child_process";
 import { readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, unlinkSync } from "node:fs";
 import { hostname } from "node:os";
@@ -36,15 +37,6 @@ function execText(file: string, args: string[], env: NodeJS.ProcessEnv = {}, tim
   return new Promise((done) => {
     execFile(file, args, { encoding: "utf8", timeout, windowsHide: true, maxBuffer: 16 * 1024 * 1024, env: { ...process.env, LC_ALL: "C", ...env } }, (error, stdout) => done(error ? null : stdout));
   });
-}
-
-export function processAlive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error) {
-    return (error as NodeJS.ErrnoException).code === "EPERM";
-  }
 }
 
 function linuxArgs(pid: number): string {

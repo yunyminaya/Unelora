@@ -13,9 +13,11 @@
 // not know (a deleted conversation's log is its delete's to remove). Nothing changes while any turn runs. Only plain
 // files inside events/ and native/ are rewritten or removed; nothing follows a link; every swap re-checks the file
 // just before the rename.
-import { lstatSync, mkdirSync, readFileSync, renameSync, rmSync, statfsSync, writeFileSync } from "node:fs";
+import { schedulePasses } from "./sweep-schedule.ts";
+export { schedulePasses };
+import { lstatSync, renameSync, rmSync, statfsSync } from "node:fs";
 import { open, lstat, readdir, type FileHandle } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { setImmediate as yieldNow, setTimeout as sleep } from "node:timers/promises";
 
 import { EVENTS_PER_THREAD } from "../activity.ts";
@@ -45,7 +47,6 @@ const LOG_NAME = /^([\w-]{1,128})\.ndjson$/;
  * sessions' sweeps start at 5 and 7 minutes, so the three do not start at once. */
 export const FIRST_PASS_MS = 3 * 60_000;
 /** A pass that stopped for a turn, a move or a backup is tried again this soon. */
-export const RETRY_MS = 30 * 60_000;
 /** When the last whole pass ended, under cache/ (left out of backups): a restart does not reset the schedule. */
 export const STAMP_FILE = join("cache", "thread-log-sweep.json");
 /** While a turn runs nothing is changed: the pass waits this long for a quiet moment, then stops until the next. */
@@ -422,7 +423,7 @@ export function startThreadLogSweep(deps: StartThreadLogSweepDeps): boolean {
       return false;
     }
   };
-  schedulePasses(join(deps.dataDir, STAMP_FILE), PASS_EVERY_MS, pass);
+  schedulePasses(join(deps.dataDir, STAMP_FILE), PASS_EVERY_MS, pass, FIRST_PASS_MS);
   return true;
 }
 
@@ -431,27 +432,3 @@ export function startThreadLogSweep(deps: StartThreadLogSweepDeps): boolean {
  * then every `every`; a pass that stopped early is tried again after RETRY_MS. A stamp from the future (a clock set
  * back) counts as none, and a home that slept past its time runs one pass on waking, never one per missed interval.
  */
-export function schedulePasses(stamp: string, every: number, pass: () => Promise<boolean>, now: () => number = Date.now): void {
-  const run = async () => {
-    const whole = await pass();
-    if (whole) {
-      try {
-        mkdirSync(dirname(stamp), { recursive: true, mode: 0o700 });
-        writeFileSync(stamp, JSON.stringify({ at: now() }), { mode: 0o600 });
-      } catch {}
-    }
-    setTimeout(() => void run(), whole ? every : RETRY_MS).unref();
-  };
-  // The stamp is read in the first timer, never while the server is still starting.
-  const first = () => {
-    let last: number | null = null;
-    try {
-      const at = (JSON.parse(readFileSync(stamp, "utf8")) as { at?: unknown }).at;
-      if (typeof at === "number" && Number.isFinite(at) && at <= now()) last = at;
-    } catch {}
-    const wait = last === null ? 0 : last + every - now();
-    if (wait > 0) setTimeout(() => void run(), wait).unref();
-    else void run();
-  };
-  setTimeout(first, FIRST_PASS_MS).unref();
-}
