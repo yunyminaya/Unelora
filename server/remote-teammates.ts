@@ -64,7 +64,7 @@ export function serverOnlyLookup(resolve: LookupFunction = dnsLookup as LookupFu
 /** One for https, one for plain http (private addresses only). */
 const teammateAgents = new Map<boolean, Agent>();
 /** fetch whose every connection goes through {@link serverOnlyLookup}. */
-async function teammateFetch(url: string, init: RequestInit): Promise<Response> {
+export async function teammateFetch(url: string, init: RequestInit): Promise<Response> {
   const { Agent: UndiciAgent, fetch: undiciFetch } = (await import("undici")).default;
   const plain = new URL(url).protocol === "http:";
   let agent = teammateAgents.get(plain);
@@ -83,8 +83,15 @@ const recordSchema = z.object({
   botId: z.string().regex(BOT_ID),
   key: z.string().regex(KEY),
   createdAt: z.number().finite().nonnegative(),
+  /** The server group a link made it in (server/server-links.ts); none for a teammate added by hand. */
+  group: z.string().min(1).max(80).optional(),
 });
-const fileSchema = z.object({ version: z.literal(1), teammates: z.array(recordSchema) });
+const fileSchema = z.object({
+  version: z.literal(1),
+  teammates: z.array(recordSchema),
+  /** Only encrypted connections: https, or plain http to this computer or a Tailscale name (`*.ts.net`). */
+  encryptedOnly: z.boolean().optional(),
+});
 
 export type RemoteTeammate = z.output<typeof recordSchema>;
 /** What the app may see: never the key. */
@@ -136,6 +143,22 @@ export function remoteAddress(address: string, botId?: string): { base: string; 
   return { base, botId: bot };
 }
 
+/** Whether a call to this address is encrypted end to end: https, a Tailscale name (`*.ts.net`, WireGuard underneath) or
+ * this computer. A LAN address or a bare 100.x isn't: 100.64.0.0/10 is also what internet providers share. */
+export function encryptedAddress(base: string): boolean {
+  let url: URL;
+  try { url = new URL(base); } catch { return false; }
+  if (url.protocol === "https:") return true;
+  if (url.protocol !== "http:") return false;
+  const host = url.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  return host.endsWith(".ts.net") || host === "localhost" || host === "::1" || host.startsWith("127.");
+}
+
+/** Carried on what get() returns: the setting as it stood, so a call to a plain-http teammate is refused while it is on. */
+const ONLY_ENCRYPTED = Symbol("onlyEncrypted");
+
+export const NOT_ENCRYPTED = "plain http on this network isn't encrypted, and this server takes only encrypted connections: use its https:// address or its Tailscale name (….ts.net)";
+
 export interface RemoteTeammatesOptions {
   file?: string;
   now?: () => number;
@@ -145,6 +168,8 @@ export class RemoteTeammates {
   private readonly file: string;
   private readonly now: () => number;
   private teammates: RemoteTeammate[] = [];
+  /** A new install starts with only encrypted connections; one that already had teammates keeps what it allowed until its owner says. */
+  private encrypted = true;
   /** Saves are refused while set, so an empty list never overwrites a file that couldn't be read. */
   private unreadable = false;
 
@@ -155,6 +180,7 @@ export class RemoteTeammates {
       const parsed = fileSchema.safeParse(parseJson(readFileSync(this.file, "utf8")));
       if (!parsed.success) throw parsed.error;
       this.teammates = parsed.data.teammates;
+      this.encrypted = parsed.data.encryptedOnly === true;
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
         this.unreadable = true;
@@ -167,9 +193,35 @@ export class RemoteTeammates {
     return this.teammates.map(view);
   }
 
+  encryptedOnly(): boolean {
+    return this.encrypted;
+  }
+
+  setEncryptedOnly(on: boolean): void {
+    this.assertWritable();
+    const before = this.encrypted;
+    this.encrypted = on;
+    try { this.save(this.teammates); } catch (error) { this.encrypted = before; throw error; }
+  }
+
+  /** A teammate a server group link made: the other server's coordinator, on an encrypted address only, whatever the
+   * setting. Saved again when that server links again. */
+  addLinked(input: { name: string; base: string; botId: string; key: string; group: string }): RemoteTeammateView {
+    this.assertWritable();
+    const named = remoteAddress(input.base, input.botId);
+    if (!encryptedAddress(named.base)) throw new RemoteTeammateError(NOT_ENCRYPTED, 400);
+    const parsed = recordSchema.safeParse({ id: randomUUID(), name: input.name, base: named.base, botId: named.botId, key: input.key, group: input.group, createdAt: this.now() });
+    if (!parsed.success) throw new RemoteTeammateError(parsed.error.issues[0]?.message ?? "invalid link", 400);
+    const rest = this.teammates.filter((teammate) => !(teammate.base === named.base && teammate.botId === named.botId));
+    if (rest.length >= MAX_REMOTE_TEAMMATES) throw new RemoteTeammateError(`at most ${MAX_REMOTE_TEAMMATES} teammates on other servers`, 400);
+    this.save([...rest, parsed.data]);
+    return view(parsed.data);
+  }
+
   /** With its key: for calling it, never for showing. */
   get(id: string): RemoteTeammate | undefined {
-    return this.teammates.find((teammate) => teammate.id === id);
+    const found = this.teammates.find((teammate) => teammate.id === id);
+    return found && Object.assign({ ...found }, { [ONLY_ENCRYPTED]: this.encrypted });
   }
 
   add(input: z.input<typeof remoteTeammateInputSchema>): RemoteTeammateView {
@@ -195,6 +247,7 @@ export class RemoteTeammates {
         if (error instanceof RemoteTeammateError) throw new RemoteTeammateError(`${where}${error.message}`, error.status);
         throw error;
       }
+      if (this.encrypted && !encryptedAddress(named.base)) throw new RemoteTeammateError(`${where}${NOT_ENCRYPTED}`, 400);
       const same = (teammate: RemoteTeammate) => teammate.base === named.base && teammate.botId === named.botId;
       if (this.teammates.some(same)) throw new RemoteTeammateError(`${where}that bot is already a teammate`, 409);
       if (records.some(same)) throw new RemoteTeammateError(`${where}that bot is listed twice`, 409);
@@ -219,7 +272,7 @@ export class RemoteTeammates {
   /** Writes `teammates` and only then keeps them, so a failed write leaves the list as the file has it. */
   private save(teammates: RemoteTeammate[]): void {
     mkdirSync(dirname(this.file), { recursive: true });
-    writeFileAtomic(this.file, JSON.stringify({ version: 1, teammates }, null, 2), { mode: 0o600 });
+    writeFileAtomic(this.file, JSON.stringify({ version: 1, teammates, encryptedOnly: this.encrypted }, null, 2), { mode: 0o600 });
     this.teammates = teammates;
   }
 }
@@ -270,6 +323,7 @@ export async function checkRemote(teammate: RemoteTeammate, options: RemoteCallO
 
 /** `thread`: the thread the call goes on in, which its answer must be about; a call that starts one takes the thread it is given. */
 async function callRemote(teammate: RemoteTeammate, query: string, init: RequestInit, timeoutMs: number, options: RemoteCallOptions, thread?: string): Promise<RemoteResult> {
+  if ((teammate as { [ONLY_ENCRYPTED]?: boolean })[ONLY_ENCRYPTED] && !encryptedAddress(teammate.base)) return { ok: false, problem: "refused", detail: NOT_ENCRYPTED };
   const timeout = AbortSignal.timeout(timeoutMs);
   const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
   let response: Response;
