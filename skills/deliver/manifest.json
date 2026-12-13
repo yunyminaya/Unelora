@@ -1,0 +1,9 @@
+{
+  "id": "deliver",
+  "name": "Deliver",
+  "version": "1.0.0",
+  "description": "Delivering is showing the result: a file, a working link, a screenshot or a measured number. Never say done without proof.",
+  "defaultEnabled": true,
+  "triggerTerms": ["deliver", "show me the result", "where is the file", "is it done", "attach it"],
+  "requiredCapabilities": []
+}
