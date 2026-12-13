@@ -1,4 +1,4 @@
-import { processAlive } from "./../process-alive.ts";
+import { processAlive } from "../../process-alive.ts";
 import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, renameSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
