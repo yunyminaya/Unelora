@@ -33,7 +33,7 @@ import type { Routine, RoutineRun } from "./routines.ts";
 import type { WebhookAttempt, WebhookTrigger } from "./webhooks.ts";
 import type { PublishedPageCard } from "./published-page.ts";
 import type { InboxItem, InboxTask } from "./inbox.ts";
-import type { BotLiveOverride, LiveCallRecord, LiveCallState, LiveCodexProgressFrame } from "./live-call-wire.ts";
+import type { BotLiveOverride, LiveCallRecord, LiveCallState, LiveCodexProgressFrame, LiveSpokenLine } from "./live-call-wire.ts";
 import type { TaskClosedBy, TaskCreation, TaskOpenedBy } from "./task-provenance.ts"; import type { RoomThreadCloser, RoomThreadOwner } from "./room-threads.ts";
 import type { CompanionEndpointsSnapshot } from "./responses.ts";
 /** What a team bot's main chat is called, beside each person's own chats. */
@@ -488,7 +488,7 @@ export interface WireMessage extends ServerTextLine, HelperIntroField, SetupCard
   /** Terminal receipt for a bounded multi-bot channel goal. */
   goalRun?: GroupGoalRunCardData;
   /** call rows (kind "call"): the finished Live call this row records. */
-  call?: LiveCallRecord;
+  call?: LiveCallRecord; /** While a call is on: the voice's words so far (`text` has them too); `call` replaces it at the end. */ callLive?: { callId: string; spoken: LiveSpokenLine[] };
   /** activity messages: tool name + outcome. */
   tool?: WireTool & {
     clipped?: boolean;

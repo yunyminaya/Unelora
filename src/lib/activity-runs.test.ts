@@ -251,7 +251,7 @@ describe("groupTranscript", () => {
   const step = (name: string, turnId: string, at = ++seq * 1_000): Message =>
     ({ id: `t${++seq}`, at, role: "bot", kind: "activity", tool: { name, ok: true }, turnId });
 
-  it("keeps the bot's progress lines above the answer and folds only the settled turn's tool steps", () => {
+  it("folds the bot's progress lines and tool steps above the answer once the turn settles", () => {
     const user: Message = { id: "u1", at: 1_000, role: "user", kind: "text", text: "compare note-takers" };
     const ack = assistant("I'll check current pricing since this changes often.", "turn-1", false, 2_000);
     const search = step("WebSearch", "turn-1", 2_500);
@@ -261,8 +261,8 @@ describe("groupTranscript", () => {
     const final = assistant("Here are the three best.", "turn-1", true, 30_000);
 
     const items = groupTranscript([user, ack, search, read, helper, fetch, final]);
-    expect(items.map((item) => item.kind === "message" ? item.message.id : item.kind)).toEqual([user.id, ack.id, "turn", helper.id, final.id]);
-    expect(items[2]).toMatchObject({ kind: "turn", id: "turn:turn-1", label: "Worked for 29s", messages: [search, read, fetch] });
+    expect(items.map((item) => item.kind === "message" ? item.message.id : item.kind)).toEqual([user.id, "turn", final.id]);
+    expect(items[1]).toMatchObject({ kind: "turn", id: "turn:turn-1", label: "Worked for 29s", messages: [ack, search, read, helper, fetch] });
   });
 
   it("shows just the answer for a turn with nothing to say: its steps fold, no line of it is hidden", () => {

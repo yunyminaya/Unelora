@@ -98,6 +98,17 @@ struct TranscriptActions: Equatable {
     @MainActor
     func openThread(_ ref: ThreadRef) { navigate(.thread(ref)) }
 
+    /// The computer's web app, for a card the phone does not draw itself.
+    @MainActor
+    var webURL: URL? { session.webURL }
+
+    /// Sends words as the person's own message in this chat, as a tapped setup answer does.
+    @MainActor
+    func sendWords(_ text: String) async {
+        guard let chat = liveChat else { return }
+        await session.send(text, to: chat)
+    }
+
     @MainActor
     func reveal(messageId: String) { navigate(.reveal(messageId: messageId)) }
 

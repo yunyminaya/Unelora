@@ -2201,6 +2201,7 @@ struct MessageRow: View, Equatable {
         switch message.kind {
         case .text:
             bubble(presentation)
+            RichCardView(message: message, tint: RobotPalette.color(context.color), actions: actions)
         case .options:
             // A structured ask draws its own card: its answers are the
             // model's questions, not an allow/deny a tap could stand for.

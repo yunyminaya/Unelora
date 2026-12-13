@@ -277,6 +277,20 @@ public struct Message: Codable, Hashable, Identifiable, Sendable {
     /// leaves the message's text, which the computer writes for exactly
     /// the clients that cannot read the card.
     public var routineRun: RoutineRunCard?
+    /// Cards a text line can carry (email-draft.ts, draft-block.ts, check-back.ts, setup-card.ts), drawn under its
+    /// bubble by `RichCardView`. Absent on a computer too old to send them; `text` still reads on its own.
+    public var emailDraft: EmailDraftCard?
+    public var draftBlock: DraftBlockCard?
+    public var checkBack: CheckBackCard?
+    public var setupOffer: Bool?
+    public var setupChoices: [String]?
+    /// Cards the phone does not draw itself: present means the line carries one, which opens on the web.
+    public var settingsCard: JSONPresence?
+    public var setupSuggestion: JSONPresence?
+    public var setupRequest: JSONPresence?
+    public var handoff: JSONPresence?
+    public var bugReport: JSONPresence?
+    public var publishedPage: JSONPresence?
     /// The message this one follows; nil at the thread root. Two messages
     /// sharing a parent are a fork.
     public var parentId: String?
@@ -1782,4 +1796,48 @@ extension Message {
     /// A request a person spoke on a Live call. Only user lines get the
     /// label: the bot's answers on a call are ordinary answers.
     public var isViaCall: Bool { role == .user && via == "call" }
+}
+
+/// A Gmail draft a bot saved (email-draft.ts).
+public struct EmailDraftCard: Codable, Hashable, Sendable {
+    public var to: [String]
+    public var cc: [String]?
+    public var bcc: [String]?
+    public var subject: String
+    public var body: String
+    public var html: Bool?
+    /// Gmail's own https link to the draft.
+    public var url: String?
+    public var sentAt: Double?
+}
+
+/// Text a bot wrote for the person to reuse (draft-block.ts).
+public struct DraftBlockCard: Codable, Hashable, Sendable {
+    public var title: String?
+    public var text: String
+}
+
+/// When the bot comes back to something (check-back.ts).
+public struct CheckBackCard: Codable, Hashable, Sendable {
+    public var dueAt: Double
+    public var status: String
+    public var note: String
+    public var dueDate: Date { Date(timeIntervalSince1970: dueAt / 1000) }
+}
+
+/// Any JSON value, kept only as "it was there": for cards the phone opens on the web rather than draws.
+public struct JSONPresence: Codable, Hashable, Sendable {
+    public init() {}
+    public init(from decoder: any Decoder) throws { _ = try decoder.singleValueContainer() }
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(true)
+    }
+}
+
+extension Message {
+    /// A card on this line that the phone cannot draw yet, so it offers the web instead.
+    public var hasWebOnlyCard: Bool {
+        settingsCard != nil || setupSuggestion != nil || setupRequest != nil || handoff != nil || bugReport != nil || publishedPage != nil
+    }
 }

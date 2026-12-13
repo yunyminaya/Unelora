@@ -6,7 +6,7 @@ import {
 } from "../shared/live-approval.ts";
 import { botCallVoice, clampAppend, commentaryChunks, geminiLiveVoice, LiveTranscript, SpokenLines } from "../shared/live-call.ts";
 import { signInWaits } from "../shared/sign-in-request.ts";
-import type { LiveCallRecord, LiveCallState, LiveClient, LiveCodexProgressFrame, LiveElevenLabsTransport, LiveEndReason, LiveFishTransport, LiveGeminiTransport, LiveProvider } from "../shared/wire.ts";
+import type { LiveCallRecord, LiveCallState, LiveClient, LiveCodexProgressFrame, LiveElevenLabsTransport, LiveEndReason, LiveFishTransport, LiveGeminiTransport, LiveProvider, LiveSpokenLine } from "../shared/wire.ts";
 import { FISH_AGENT_VOICE } from "./live-fish.ts";
 import { LIVE_NEEDS_KEY, liveAuthHeaders, liveCallSummaryLine, liveProviderName, LiveSessionError, liveVoice, spokenHangUp, type LiveEndpoint } from "./live-call.ts";
 import { LIVE_CODEX_REFUSAL, LIVE_CUSTOM_REFUSAL } from "./live-access.ts";
@@ -29,7 +29,7 @@ const SOCKET_OPEN = 1;
 const MAX_ERRORS = 5;
 const MAX_REVOKED_DEVICES = 200;
 /** GPT-Live's own delegation of a spoken yes/no may land this far past the decision on the session timeline. */
-const DECISION_ECHO_MS = 3_000;
+const DECISION_ECHO_MS = 3_000; const SPOKEN_WRITE_MS = 1_000;
 
 export interface LiveSocket {
   readonly readyState: number;
@@ -88,7 +88,8 @@ export interface LiveCallDeps {
   openSocket(url: string, key: string, endpoint: LiveEndpoint): LiveSocket;
   attachUrl(sessionId: string, endpoint: LiveEndpoint): string;
   speakable(text: string): string[];
-  recordCall?(input: { threadId: string; botName: string; record: LiveCallRecord }): void;
+  recordCall?(input: { threadId: string; botName: string; record: LiveCallRecord }): void; /** The voice's words so far, written into the chat as it speaks. */
+  spokenSoFar?(input: { threadId: string; botId: string; callId: string; spoken: LiveSpokenLine[] }): void;
   log(line: string): void;
   now?(): number;
 }
@@ -137,7 +138,7 @@ interface Call {
   socket: LiveSocket | null;
   attached: boolean;
   transcript: LiveTranscript;
-  spoken: SpokenLines;
+  spoken: SpokenLines; spokenPending?: boolean;
   heardThroughMs: number;
   lastDecision: { throughMs: number; copy: string } | null;
   eventCounter: number;
@@ -468,6 +469,13 @@ export class LiveCallController {
     for (const resolve of call.closeWaiters.splice(0)) resolve();
   }
 
+  /** Writes the voice's words into the chat at most once a second while it speaks. */
+  private writeSpokenSoon(call: Call): void {
+    if (!call.attached || !this.deps.spokenSoFar || call.spokenPending) return;
+    call.spokenPending = true;
+    this.later(call, () => { call.spokenPending = false; const spoken = call.spoken.list(); if (spoken.length && this.call === call) this.deps.spokenSoFar?.({ threadId: call.state.threadId, botId: call.state.botId, callId: call.state.callId, spoken }); }, SPOKEN_WRITE_MS);
+  }
+
   private writeRecord(call: Call, reason: LiveEndReason): void {
     if (!call.attached || !this.deps.recordCall) return;
     const endedAt = this.now();
@@ -533,6 +541,7 @@ export class LiveCallController {
       case "session.output_transcript.delta":
         call.transcript.addOutput(Number(event.start_ms), Number(event.end_ms));
         call.spoken.add(String(event.delta ?? ""), this.now(), Number(event.start_ms), Number(event.end_ms));
+        this.writeSpokenSoon(call);
         this.touch(call);
         return;
       case "session.delegation.created": {

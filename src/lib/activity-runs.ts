@@ -106,9 +106,9 @@ function assistantTurnFolds(messages: Message[]) {
   return settledTurnFolds(messages, isNarration);
 }
 
-/** A conversation keeps the bot's own progress lines and folds only its finished tool steps. */
+/** A conversation shows the answer; the bot's progress lines and finished tool steps fold above it under "Worked for", like a room. */
 function toolStepFolds(messages: Message[]) {
-  return settledTurnFolds(messages, (message, turnId) => message.turnId === turnId && foldable(message));
+  return settledTurnFolds(messages, (message, turnId) => isNarration(message, turnId) || (message.turnId === turnId && foldable(message)));
 }
 
 export function roomTurnFolds(messages: Message[]): {
