@@ -109,6 +109,7 @@ function fixture({
   cgroupnsMode,
   imageLabelsMatch = true,
   environmentId = null,
+  homeVolume = null,
 }: {
   image?: boolean;
   container?: boolean;
@@ -137,6 +138,7 @@ function fixture({
   cgroupnsMode?: string;
   imageLabelsMatch?: boolean;
   environmentId?: string | null;
+  homeVolume?: { Driver?: string; Options?: Record<string, string> | null; Labels?: Record<string, string> } | null;
 } = {}) {
   const name = vpsContainerName(BOT_ID);
   const provisioningArgs = vpsContainerRunArgs(name);
@@ -146,7 +148,7 @@ function fixture({
     return provisioningArgs.find((arg) => arg.startsWith(`${flag}=`))?.slice(flag.length + 1) ?? "";
   };
   const calls: Array<{ args: string[]; options?: { input?: string; timeoutMs?: number } }> = [];
-  const state = { image, container, running, imageLabelsMatch, inspectedImageId, containerImageId };
+  const state = { image, container, running, imageLabelsMatch, inspectedImageId, containerImageId, homeVolume, homeMounted: false };
   const runner: VpsCommandRunner = async (args, options) => {
     calls.push({ args, options });
     const command = args[2];
@@ -216,7 +218,9 @@ function fixture({
           NetworkSettings: {
             Networks: { [networkMode === "default" ? "bridge" : networkMode]: { IPAddress: "172.17.0.5" } },
           },
-          Mounts: mounts ? [{ Source: "/host", Destination: "/container" }] : [],
+          Mounts: mounts ? [{ Source: "/host", Destination: "/container" }] : state.homeMounted
+            ? [{ Type: "volume", Name: `${name}-home`, Source: `/var/lib/docker/volumes/${name}-home/_data`, Destination: "/home/cua/workspace", Driver: "local", RW: true }]
+            : [],
           State: { Running: state.running },
         }]),
         stderr: "",
@@ -247,7 +251,24 @@ function fixture({
       expect(options?.input).toContain(`FROM ${BASE_IMAGE}`);
       return { stdout: "built\n", stderr: "" };
     }
+    if (command === "volume") {
+      if (args[3] === "inspect") {
+        if (!state.homeVolume) throw new Error(`Error: No such volume: ${args[4]}`);
+        return { stdout: JSON.stringify([{ Name: args[4], ...state.homeVolume }]), stderr: "" };
+      }
+      if (args[3] === "create") {
+        const labels = Object.fromEntries(args.flatMap((arg, index) => args[index - 1] === "--label" ? [arg.split("=")] : []));
+        state.homeVolume = { Driver: args[args.indexOf("--driver") + 1], Options: null, Labels: labels };
+        return { stdout: `${args.at(-1)}\n`, stderr: "" };
+      }
+      if (args[3] === "rm") {
+        state.homeVolume = null;
+        return { stdout: `${args.at(-1)}\n`, stderr: "" };
+      }
+    }
     if (command === "run") {
+      if (!state.homeVolume && args.includes("--mount")) throw new Error("run would make an unlabelled volume");
+      state.homeMounted = args.includes("--mount");
       state.container = true;
       state.running = true;
       state.containerImageId = args.at(-1) ?? state.containerImageId;
@@ -486,7 +507,9 @@ describe("VPS computer", () => {
     expect(run.join(" ")).toContain("--restart unless-stopped");
     expect(run).toContain("-e");
     expect(run.some((arg) => /^VNC_PW=[A-Za-z0-9_-]{8,}$/.test(arg))).toBe(true);
-    expect(run).not.toContain("--mount");
+    expect(run[run.indexOf("--mount") + 1]).toBe(`type=volume,source=${provision.name}-home,target=/home/cua/workspace`);
+    expect(run.filter((arg) => arg === "--mount")).toHaveLength(1);
+    expect(run).not.toContain("-v");
     expect(run).not.toContain("-p");
     const build = provision.calls.find(({ args }) => args[2] === "build");
     expect(build?.args.slice(2)).toEqual(["build", "--force-rm", "-t", VPS_IMAGE, "-"]);
@@ -1090,6 +1113,36 @@ describe("VPS computer", () => {
 
     const rebuilt = await vpsComputerAction("provision", CONFIG, BOT_ID, stale.runner);
     expect(rebuilt.ready).toBe(true);
+  });
+
+  it("keeps the desktop's home volume across a replacement and reuses it instead of making another", async () => {
+    const fake = fixture({ container: false });
+    expect((await vpsComputerAction("provision", CONFIG, BOT_ID, fake.runner)).ready).toBe(true);
+    expect(fake.state.homeVolume?.Labels).toEqual({
+      [VPS_MANAGED_LABEL]: "1",
+      [VPS_CONTAINER_LABEL]: fake.name,
+      [VPS_ENVIRONMENT_LABEL]: vpsEnvironmentId(),
+    });
+
+    expect((await vpsComputerAction("remove", CONFIG, BOT_ID, fake.runner)).container).toBe("missing");
+    expect(fake.state.homeVolume).not.toBeNull();
+    expect((await vpsComputerAction("provision", CONFIG, BOT_ID, fake.runner)).ready).toBe(true);
+
+    const volumeCommands = fake.calls.filter(({ args }) => args[2] === "volume").map(({ args }) => args[3]);
+    expect(volumeCommands).toEqual(["inspect", "create", "inspect"]);
+  });
+
+  it("refuses to mount a same-named volume Unelora did not make", async () => {
+    const bound = fixture({ container: false, homeVolume: { Driver: "local", Options: { type: "none", device: "/", o: "bind" }, Labels: {} } });
+    await expect(vpsComputerAction("provision", CONFIG, BOT_ID, bound.runner)).rejects.toMatchObject({ status: 409 });
+    expect(bound.calls.some(({ args }) => ["run", "rm"].includes(args[2]!) || args[3] === "rm")).toBe(false);
+  });
+
+  it("keeps using a desktop made before its home volume", async () => {
+    const legacy = fixture();
+    const status = await vpsComputerStatus(CONFIG, BOT_ID, legacy.runner);
+    expect(status).toMatchObject({ ready: true, mounts: "none" });
+    expect(legacy.calls.some(({ args }) => args[2] === "volume")).toBe(false);
   });
 
   it("never removes a container Unelora did not create", async () => {
