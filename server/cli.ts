@@ -927,7 +927,7 @@ export async function runOnboardingCommand(
     if (interactive && options.open !== false) await (flow.open ?? openDashboard)(options.port);
     return 0;
   }
-  const { runSetup, isSetupComplete, readCliStartup, saveCliStartup } = await import("./cli-setup.ts");
+  const { runSetup, isSetupComplete, readCliStartup, saveCliStartup, askOwnerEmail } = await import("./cli-setup.ts");
   const prompts = flow.prompts ?? defaultSetupIo();
   try {
     if (options.command === "setup" || !(await isSetupComplete(options.dataDir))) {
@@ -935,19 +935,8 @@ export async function runOnboardingCommand(
         io.error(`No setup yet. Run ${cliCommand("setup")} in an interactive terminal first, or start unattended with ${cliCommand("serve")}.`);
         return 1;
       }
-      if (!(await runSetup({ dataDir: options.dataDir, port: options.port }))) {
-        io.log(`Setup cancelled. Run ${cliPrefix()} when you're ready.`);
-        return 130;
-      }
-      // El dueño de una instalación nueva se identifica con su correo. Sin esto solo se entra con
-      // códigos de vinculación, y en un servidor remoto nadie sabría quién es el dueño.
-      if (options.command === "setup") {
-        const owner = (await prompts.ask("\nYour email, to sign in as the owner of this installation (Enter to skip): ")).trim();
-        if (owner) {
-          const code = await runAccess({ ...options, command: "access", accessAction: "add", email: owner });
-          if (code === 0) io.log(`Saved. Sign in as ${owner} with "Email sign-in" or ${cliCommand("access list")}.`);
-        }
-      }
+      if (!(await runSetup({ dataDir: options.dataDir, port: options.port }))) { io.log(`Setup cancelled. Run ${cliPrefix()} when you're ready.`); return 130; }
+      if (options.command === "setup") await askOwnerEmail(prompts, (email) => runAccess({ ...options, command: "access", accessAction: "add", email }), (line) => io.log(line));
     }
     const saved = readCliStartup(options.dataDir);
     // Only setup revisits the access choice; normal starts reuse consent and never turn a local session public.

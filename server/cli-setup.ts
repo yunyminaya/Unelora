@@ -201,6 +201,18 @@ async function connectNative(
   return state.models;
 }
 
+/** El dueño de una instalación nueva se identifica con su correo: sin esto solo se entra con códigos de
+ * vinculación, que se muestran en la terminal del servidor. Enter lo salta. */
+export async function askOwnerEmail(
+  prompts: SetupIo,
+  save: (email: string) => Promise<number>,
+  log: (line: string) => void,
+): Promise<void> {
+  const owner = (await prompts.ask("\nYour email, to sign in as the owner of this installation (Enter to skip): ")).trim();
+  if (!owner) return;
+  if ((await save(owner)) === 0) log(`Saved. Sign in as ${owner} with "Email sign-in".`);
+}
+
 export async function runSetup(
   options: { dataDir: string; port: number },
   io: SetupIo = defaultSetupIo(),
