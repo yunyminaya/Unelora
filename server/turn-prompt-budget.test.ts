@@ -2,6 +2,7 @@
 // Claude turn appends with --append-system-prompt-file, and what a Codex turn sets as developer instructions. Each may
 // move at most 2% either way (lower a number to lock in a win); a bigger change moves its baseline by hand.
 import { describe, expect, it } from "vitest";
+import { homedir } from "node:os";
 import { chiefOfStaffSystemPrompt } from "./chief-of-staff.ts";
 import { codexDeveloperInstructions, syncCodexInstructions } from "./drivers/codex-instructions.ts";
 import { volatileContextNote, withVolatileNote } from "./drivers/prompt-split.ts";
@@ -48,7 +49,7 @@ async function measured(): Promise<Record<string, number>> {
     "reply-habits": bytes(replyHabitsPrompt(true)),
     "tool-bridge": bytes(AGENTS_TOOL_BRIDGE_PROMPT),
     "sign-in": bytes(SIGN_IN_PROMPT),
-    "chief-of-staff": bytes(chief),
+    "chief-of-staff": bytes(chief.replaceAll(homedir(), "/home/runner")),
     // The bot's own memory paths vary with the data folder, so they count as empty strings here.
     "memory-rules": bytes(memoryRulesPrompt(BOT.id, { managedWrites: true }).replaceAll(JSON.stringify(workspaceDir(BOT.id)).slice(0, -1), "\"")),
     ...Object.fromEntries(directChatParts(true).map((part) => [part.id, bytes(part.text)])),
@@ -74,7 +75,7 @@ const PROMPT_BUDGET_BASELINE: Record<string, number> = {
   "reply-habits": 4169,
   "tool-bridge": 593,
   "sign-in": 2552,
-  "chief-of-staff": 5076,
+  "chief-of-staff": 4852,
   // +290 on purpose: how to do one kind of task (format, required fields, corrections) goes in that task's skill, not MEMORY.md.
   "memory-rules": 2338,
   "setup": 2396,
