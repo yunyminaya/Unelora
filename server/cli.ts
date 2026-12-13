@@ -945,7 +945,7 @@ export async function runOnboardingCommand(
         const owner = (await prompts.ask("\nYour email, to sign in as the owner of this installation (Enter to skip): ")).trim();
         if (owner) {
           const code = await runAccess({ ...options, command: "access", accessAction: "add", email: owner });
-          if (code === 0) io.log(`Saved. Sign in as ${owner} with \"Email sign-in\" or ${cliCommand("access list")}.`);
+          if (code === 0) io.log(`Saved. Sign in as ${owner} with "Email sign-in" or ${cliCommand("access list")}.`);
         }
       }
     }
