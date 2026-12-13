@@ -157,6 +157,7 @@ const TEAM_ACTION_KEYS: Record<string, string> = {
   usage_limits: "activity.tool.team.usageLimits",
   use_tool: "activity.tool.team.useTool",
   vm_exec: "activity.tool.team.vmExec",
+  vm_exec_status: "activity.tool.team.vmExecStatus",
 };
 
 const COMPUTER_ACTION_KEYS: Record<string, string> = {

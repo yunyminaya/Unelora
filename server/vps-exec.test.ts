@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { VpsHostUnreachableError } from "./vps-command.ts";
-import { vpsContainerExec } from "./vps-exec.ts";
+import { vpsContainerExec, vpsExecChannel } from "./vps-exec.ts";
 
 const TARGET = { sshAlias: "my-vps", container: "unelora-vps-bot-abc" };
 
@@ -14,6 +14,13 @@ describe("vm_exec on a Self-hosted VPS desktop", () => {
     expect(args.slice(-7)).toEqual(["timeout", "-k", "5", "60", "sh", "-lc", "echo hello"]);
     expect(args).toEqual(expect.arrayContaining(["-u", "cua", "-w", "/home/cua/workspace"]));
     expect(options).toEqual({ timeoutMs: 80_000 });
+  });
+
+  it("runs a root command as root inside the VPS container, which holds no host folder", async () => {
+    const runner = vi.fn().mockResolvedValue({ stdout: "", stderr: "" });
+    await vpsContainerExec(TARGET, "apt-get install -y jq", { runner, asRoot: true });
+    expect(runner.mock.calls[0]![0]).toEqual(expect.arrayContaining(["-u", "root", "-w", "/root", "HOME=/root"]));
+    expect(vpsExecChannel(TARGET, runner)).toMatchObject({ key: "vps:my-vps/unelora-vps-bot-abc", kind: "vps", rootIsHostRoot: false });
   });
 
   it("returns a command's own failure as its exit code and output", async () => {

@@ -662,6 +662,7 @@ describe("agents-proxy MCP surface", () => {
       "burst",
       "list_models",
       "vm_exec",
+      "vm_exec_status",
       "attach_file",
       "show_widget",
       "show_draft",

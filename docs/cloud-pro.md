@@ -388,7 +388,8 @@ shared-computer tools.
 
 - Neither place is listed in the Computer panel, the composer's place chip, a
   bot's Works on setting or Settings → Computers (the config answers
-  `"cloudHome": true`), nor in `select_computer`, which also drops `vm_exec`.
+  `"cloudHome": true`), nor in `select_computer`, which also drops `vm_exec` and
+  `vm_exec_status`.
   Auto never lands on either.
 - A bot still set to either (an older or imported setting) has each task
   refused with a sentence saying so, suggesting Auto, Cloud or Browser and,

@@ -603,22 +603,56 @@
     },
     {
       "name": "vm_exec",
-      "description": "Run a shell command inside your own Local VM or VPS desktop (as the desktop user, starting in /home/cua/workspace) and get its exit code, stdout and stderr back as text. Use this for all command-line work in the VM: pip install --user, running a script, generating or converting a file, checking that a file exists. Do not type commands into a terminal window and read screenshots: that is slow and unreliable. GUI programs you start appear on the VM desktop. For a long job raise timeout_seconds (default 60, at most 300). Only available on a Local VM or VPS desktop.",
+      "description": "Run a shell command in your Local VM or VPS desktop (desktop user, /home/cua/workspace); returns exit code, stdout, stderr. Use it for all command-line work, never a terminal read by screenshots. GUI apps show on its desktop. timeout_seconds: default 60, max 300; longer: background.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
           "command": {
             "type": "string",
-            "description": "The shell command to run, for example: python3 make_report.py && ls -l report.pdf"
+            "description": "The command, e.g. python3 make_report.py && ls -l report.pdf"
           },
           "timeout_seconds": {
             "type": "integer",
-            "description": "How long it may run before it is stopped. Default 60."
+            "description": "Seconds before it is stopped. Default 60."
+          },
+          "as_root": {
+            "type": "boolean",
+            "description": "Run as root, inside this VM only, in /root: apt-get install and system changes."
+          },
+          "background": {
+            "type": "boolean",
+            "description": "Answer at once with a process_id for vm_exec_status; runs up to timeout_seconds (default and most 7200)."
           }
         },
         "required": [
           "command"
+        ]
+      }
+    },
+    {
+      "name": "vm_exec_status",
+      "description": "Read or stop a vm_exec background job: state, exit code, output.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "process_id": {
+            "type": "string",
+            "pattern": "^vm-[0-9a-f]{16}$"
+          },
+          "wait_seconds": {
+            "type": "integer",
+            "maximum": 60,
+            "description": "Wait up to this long for it to end."
+          },
+          "stop": {
+            "type": "boolean",
+            "description": "Stop it and all it started."
+          }
+        },
+        "required": [
+          "process_id"
         ]
       }
     },
