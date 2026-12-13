@@ -32,6 +32,7 @@ vi.mock("./AwayEmailsSetting", () => ({ AwayEmailsSetting: none }));
 vi.mock("./NewBotDialog", () => ({ DefaultBotSettings: none }));
 vi.mock("./RemoteTeammatesSettings", () => ({ RemoteTeammatesSettings: none }));
 vi.mock("./CompanyProvidersSettings", () => ({ CompanyProvidersSettings: none }));
+vi.mock("./ServerGroupsSettings", () => ({ ServerGroupsSettings: none }));
 vi.mock("./TeamRulesSettings", () => ({ TeamRulesSettings: none }));
 vi.mock("./RoomTurnTimeoutSettings", () => ({ RoomTurnTimeoutSettings: none }));
 vi.mock("./McpCallTimeoutSettings", () => ({ McpCallTimeoutSettings: none }));
