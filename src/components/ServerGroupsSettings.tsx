@@ -13,6 +13,11 @@ interface GroupsView { links: ServerLink[]; encryptedOnly: boolean; reachable: b
 
 const failure = (cause: unknown) => (cause instanceof Error && cause.message ? cause.message : t("settings.serverGroups.failed"));
 
+function groupsView(value: unknown): GroupsView | null {
+  const view = value as Partial<GroupsView> | null | undefined;
+  return view && Array.isArray(view.links) ? view as GroupsView : null;
+}
+
 function OpenGroupForm({ onDone }: { onDone: () => void }) {
   const [group, setGroup] = useState("");
   const [name, setName] = useState("");
@@ -151,9 +156,17 @@ export function ServerGroupsSettings() {
 
   useEffect(() => {
     const controller = new AbortController();
-    void api<GroupsView>("/api/server-links", { signal: controller.signal })
-      .then((loaded) => { if (!controller.signal.aborted) setView(loaded); })
-      .catch((cause: unknown) => { if (!controller.signal.aborted) setError(failure(cause)); });
+    const load = async () => {
+      try {
+        const loaded = groupsView(await api<GroupsView>("/api/server-links", { signal: controller.signal }));
+        if (controller.signal.aborted) return;
+        if (loaded) setView(loaded);
+        else setError(t("settings.serverGroups.failed"));
+      } catch (cause) {
+        if (!controller.signal.aborted) setError(failure(cause));
+      }
+    };
+    void load();
     return () => controller.abort();
   }, [attempt]);
 
@@ -161,7 +174,9 @@ export function ServerGroupsSettings() {
     setSwitching(true);
     setNotice(null);
     try {
-      setView(await api<GroupsView>("/api/server-links/encrypted-only", { method: "POST", body: JSON.stringify({ on }) }));
+      const next = groupsView(await api<GroupsView>("/api/server-links/encrypted-only", { method: "POST", body: JSON.stringify({ on }) }));
+      if (next) setView(next);
+      else setNotice(t("settings.serverGroups.failed"));
     } catch (cause) {
       setNotice(failure(cause));
     } finally {
