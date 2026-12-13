@@ -21,7 +21,7 @@ const SECRET_PROVIDED = "Unelora credential update: the user securely provided";
 const SEAT_FREE = "the computer this conversation waited for is free again";
 const INTERRUPTED_OUTWARD = "Interrupted by an Unelora restart after it already";
 const SETTLED = "Your downstream room requests have settled.";
-const GOAL_RUN_ENDED = "The goal run this step belonged to ended with the restart.";
+const GOAL_RUN_PAUSED = "The goal run this step belonged to was paused by the restart; resume it from its card.";
 const INTERRUPTED_LINE = "turn interrupted — Unelora restarted";
 
 const jsonl = (path: string): any[] => existsSync(path)
@@ -495,7 +495,7 @@ it("R6 does not rerun a member's cut turn that already pushed: the root ends wit
   }
 }, hostTimeout(90_000));
 
-it("R7 does not rerun a cut goal step after a restart: its run ended with the restart, the step ends with that reason, silently", () => scenario(async (f) => {
+it("R7 does not rerun a cut goal step after a restart: its run pauses with the restart, the step ends with that reason, silently", () => scenario(async (f) => {
   const mira = await f.bot("Mira", "Engineering");
   const room = await f.room("Engineering", [f.clive.id, mira.id], { kind: "member", botId: f.clive.id });
   f.script(f.clive.id, { key: "C-STEP", match: ["R7-GOAL"], readyFile: f.ready("step"), gateFile: f.gate("step"), reply: "never" });
@@ -510,14 +510,14 @@ it("R7 does not rerun a cut goal step after a restart: its run ended with the re
   f.open("step");
   await expect.poll(() => f.roomRoots(room.threadId)[0]?.status, { timeout: 30_000 }).toBe("failed");
   const after = f.roomRoots(room.threadId)[0];
-  expect(after).toMatchObject({ id: step.id, status: "failed", restarts: 1, result: GOAL_RUN_ENDED });
+  expect(after).toMatchObject({ id: step.id, status: "failed", restarts: 1, result: GOAL_RUN_PAUSED });
   expect(f.eventsOf(step.id)).toContain("restart_reconciled");
-  expect((await f.messages(room.threadId)).find((message: any) => message.id === card.id).goalRun.status).not.toBe("working");
+  expect((await f.messages(room.threadId)).find((message: any) => message.id === card.id).goalRun).toMatchObject({ status: "paused", pauseReason: "infra", resumable: true });
   await f.settle(1_500);
   expect(f.turns(f.clive.id).filter((record: any) => record.planKey !== "C-STEP")).toEqual([]);
   expect(f.roomRoots(room.threadId)).toHaveLength(1);
   expect(await f.chips(room.threadId, RERUN_CHIP)).toHaveLength(0);
-  expect(await f.chips(room.threadId, GOAL_RUN_ENDED)).toHaveLength(0);
+  expect(await f.chips(room.threadId, GOAL_RUN_PAUSED)).toHaveLength(0);
   expect(await f.chips(room.threadId, INTERRUPTED_LINE)).toHaveLength(0);
   expect((await f.roomView(room.id))).toMatchObject({ working: false, busyBotId: null });
   expect(nothingLive(f)).toEqual([]);
@@ -648,9 +648,9 @@ it("R9 a one-on-one goal step hands work to a teammate from its own root, and th
   expect(f.turns().map((record: any) => record.planKey)).toEqual(["C-STEP", "M0", "C1"]);
 }), hostTimeout(120_000));
 
-it("R9 does not rerun a one-on-one goal step after a restart: its goal run ended with the restart", () => scenario(async (f) => {
+it("R9 does not rerun a one-on-one goal step after a restart: its goal run pauses, and Resume picks it up on its card", () => scenario(async (f) => {
   const clive = (await f.bots()).find((bot: any) => bot.id === f.clive.id);
-  f.script(f.clive.id, { key: "C-STEP", match: ["R9R-GOAL"], readyFile: f.ready("step"), gateFile: f.gate("step"), reply: "never" });
+  f.script(f.clive.id, { key: "C-STEP", match: ["R9R-GOAL", "This is turn 1 of"], readyFile: f.ready("step"), gateFile: f.gate("step"), reply: "never" });
   expect((await sendGoal(f, clive, "R9R-GOAL: publish the export page.")).status).toBe(202);
   await expect.poll(() => existsSync(f.ready("step")), { timeout: 30_000 }).toBe(true);
   const card = (await f.messages(clive.threadId)).find((message: any) => message.kind === "goal.run");
@@ -660,10 +660,19 @@ it("R9 does not rerun a one-on-one goal step after a restart: its goal run ended
   await f.restart("SIGTERM");
   f.open("step");
   await expect.poll(() => f.db().assignments.find((row: any) => row.id === step.id)?.status, { timeout: 30_000 }).toBe("failed");
-  expect(f.db().assignments.find((row: any) => row.id === step.id)).toMatchObject({ restarts: 1, result: GOAL_RUN_ENDED });
+  expect(f.db().assignments.find((row: any) => row.id === step.id)).toMatchObject({ restarts: 1, result: GOAL_RUN_PAUSED });
   await f.settle(1_500);
   expect(f.turns(f.clive.id).map((record: any) => record.planKey)).toEqual([]);
   expect(await f.chips(clive.threadId, RERUN_CHIP)).toHaveLength(0);
   await expect.poll(() => nothingLive(f), { timeout: 15_000 }).toEqual([]);
-}), hostTimeout(90_000));
+  const paused = (await f.messages(clive.threadId)).find((message: any) => message.id === card.id).goalRun;
+  expect(paused).toMatchObject({ status: "paused", pauseReason: "infra", resumable: true });
+  f.script(f.clive.id, { key: "C-RESUME", match: ["R9R-GOAL", "the person resumed it"], reply: `R9R-DONE: published.\n${goalDone("The export page is published.")}` });
+  const resumed = await f.api("POST", `/api/bots/${clive.id}/goal-runs/${card.goalRun.runId}/resume`, { threadId: clive.threadId });
+  expect(resumed.status).toBe(202);
+  await expect.poll(async () => (await f.messages(clive.threadId)).find((message: any) => message.id === card.id)?.goalRun?.status, { timeout: 30_000 }).toBe("completed");
+  expect(f.turns(f.clive.id).map((record: any) => record.planKey)).toEqual(["C-RESUME"]);
+  expect((await f.messages(clive.threadId)).filter((message: any) => message.kind === "goal.run")).toHaveLength(1);
+  expect((await f.api("POST", `/api/bots/${clive.id}/goal-runs/${card.goalRun.runId}/resume`, { threadId: clive.threadId })).status).toBe(409);
+}), hostTimeout(120_000));
 

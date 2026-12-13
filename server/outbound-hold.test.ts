@@ -22,7 +22,7 @@ afterEach(async () => {
 
 const calls = [{ slug: "GMAIL_SEND_EMAIL", arguments: { to: "ana@example.com", subject: "Hello" } }];
 
-function setup(bot: HoldBot) {
+function setup(bot: HoldBot, moneyAndDeletes?: () => boolean) {
   const dataDir = mkdtempSync(join(tmpdir(), "outbound-hold-"));
   dirs.push(dataDir);
   const appended: Array<{ threadId: string; message: { id: string; card?: Record<string, unknown> } & Record<string, unknown> }> = [];
@@ -60,6 +60,7 @@ function setup(bot: HoldBot) {
     connectorThread: () => ({ group: undefined }),
     activeGroupTurnForBot: () => null,
     notify: (notification) => notified.push(notification),
+    ...(moneyAndDeletes ? { moneyAndDeletes } : {}),
   };
   const input = { bot, threadId: "t1", tool: "GMAIL_SEND_EMAIL", calls, opaque: false, fullAccess: false };
   return { hold: createOutboundHold(deps), dataDir, appended, patches, activity, notified, outboundRequests, input };
@@ -235,5 +236,62 @@ describe("Full access with no sending rule of its own", () => {
     expect(allowing.appended).toHaveLength(1);
     allowing.outboundRequests.resolve({ threadId: "t1", requestId: allowing.appended[0].message.card!.requestId as string, behavior: "deny" });
     await expect(pending).resolves.toMatchObject({ ok: false });
+  });
+});
+
+describe("payments and deletes", () => {
+  const refund = [{ slug: "STRIPE_CREATE_REFUND", arguments: { charge: "ch_1", amount: 42 } }];
+  const deletion = [{ slug: "GITHUB_DELETE_A_REPOSITORY", arguments: { owner: "ana", repo: "site" } }];
+  const full = { fullAccess: true };
+
+  it("wait on the card at Full access and under Send without asking, with no Always allow", async () => {
+    for (const owner of [bot(undefined), bot({ policy: "allow" })]) {
+      const held = setup(owner);
+      const input = { ...held.input, ...full, tool: "STRIPE_CREATE_REFUND", calls: refund };
+      const pending = held.hold.hold({ ...input, active: () => true });
+      expect(held.appended).toHaveLength(1);
+      const card = held.appended[0].message.card!;
+      expect(card).toMatchObject({ tool: "STRIPE_CREATE_REFUND", heldCode: "approval.held.outbound", outboundRequest: { app: "Stripe" } });
+      expect(card).not.toHaveProperty("allowKey");
+      expect(() => held.hold.beforeDispatch({ ...input, approved: false })).toThrow("Ask for approval again");
+      held.outboundRequests.resolve({ threadId: "t1", requestId: card.requestId as string, behavior: "allow" });
+      await expect(pending).resolves.toEqual({ ok: true, approved: true });
+      expect(() => held.hold.beforeDispatch({ ...input, approved: true })).not.toThrow();
+    }
+  });
+
+  it("a delete that sends nothing asks too, without saying it sends something", async () => {
+    const held = setup(bot(undefined));
+    const input = { ...held.input, ...full, tool: "GITHUB_DELETE_A_REPOSITORY", calls: deletion };
+    const pending = held.hold.hold({ ...input, active: () => true });
+    const card = held.appended[0].message.card!;
+    expect(card).toMatchObject({ tool: "GITHUB_DELETE_A_REPOSITORY", outboundRequest: { app: "GitHub" } });
+    expect(card).not.toHaveProperty("heldCode");
+    expect(card).not.toHaveProperty("held");
+    held.outboundRequests.resolve({ threadId: "t1", requestId: card.requestId as string, behavior: "deny" });
+    await expect(pending).resolves.toMatchObject({ ok: false, text: expect.stringContaining("the user declined") });
+  });
+
+  it("an ordinary send at Full access still goes without a card", async () => {
+    const held = setup(bot(undefined));
+    await expect(send(held, full)).resolves.toEqual({ ok: true, approved: false });
+    expect(held.appended).toEqual([]);
+  });
+
+  it("go without a card at Full access once the server turns the switch off, as before", async () => {
+    const held = setup(bot(undefined), () => false);
+    const input = { ...held.input, ...full, tool: "STRIPE_CREATE_REFUND", calls: refund };
+    await expect(held.hold.hold({ ...input, active: () => true })).resolves.toEqual({ ok: true, approved: false });
+    expect(() => held.hold.beforeDispatch({ ...input, approved: false })).not.toThrow();
+    expect(held.appended).toEqual([]);
+  });
+
+  it("a switch turned back on before dispatch refuses a payment nobody approved", async () => {
+    let on = false;
+    const held = setup(bot(undefined), () => on);
+    const input = { ...held.input, ...full, tool: "STRIPE_CREATE_REFUND", calls: refund };
+    const answer = await held.hold.hold({ ...input, active: () => true });
+    on = true;
+    expect(() => held.hold.beforeDispatch({ ...input, approved: answer.ok && answer.approved })).toThrow("Ask for approval again");
   });
 });

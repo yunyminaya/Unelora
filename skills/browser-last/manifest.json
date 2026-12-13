@@ -1,0 +1,9 @@
+{
+  "id": "browser-last",
+  "name": "Browser Last",
+  "version": "1.0.0",
+  "description": "The browser is the last resort: only when nothing else works, one tab at a time, closed when the turn ends.",
+  "defaultEnabled": true,
+  "triggerTerms": ["open the browser", "open a browser", "browser", "new tab", "chrome", "browse the web"],
+  "requiredCapabilities": []
+}

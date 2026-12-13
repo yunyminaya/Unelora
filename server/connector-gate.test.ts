@@ -45,7 +45,7 @@ function fakeServer(tools: Json[], answer: (tool: string, args: Json) => Json = 
   return { server, calls };
 }
 
-function fixture(options: { bot?: Partial<GateBot>; shared?: ReturnType<typeof installation>; own?: ReturnType<typeof installation> | null; personApps?: string[]; policy?: string; servers?: GateServers; callMs?: number } = {}) {
+function fixture(options: { bot?: Partial<GateBot>; shared?: ReturnType<typeof installation>; own?: ReturnType<typeof installation> | null; personApps?: string[]; policy?: string; servers?: GateServers; callMs?: number; moneyAndDeletes?: () => boolean } = {}) {
   const bot: GateBot = { id: "b1", name: "Scout", ...options.bot };
   const bots = new Map([[bot.id, bot]]);
   const rows: Array<Omit<DecisionRow, "at">> = [];
@@ -67,6 +67,7 @@ function fixture(options: { bot?: Partial<GateBot>; shared?: ReturnType<typeof i
     decide: (row) => rows.push(row),
     log: (line) => lines.push(line),
     ...(options.callMs ? { callMs: options.callMs } : {}),
+    ...(options.moneyAndDeletes ? { moneyAndDeletes: options.moneyAndDeletes } : {}),
   });
   return { gate, bot, bots, rows, lines, shared, asked };
 }
@@ -146,6 +147,18 @@ describe("a connected app's tool, called outside a turn", () => {
       message: "Scout asks before it sends anything for you, so this page cannot send through Gmail. Ask Scout in the chat to send it.",
     });
     expect(await careful.gate.call(caller({ engaged: true }), { connector: "gmail", tool: "GMAIL_TRASH_MESSAGE" }, {})).toMatchObject({ ok: true });
+  });
+
+  it("never deletes for a page, since a turn would ask, unless the server turned that off", async () => {
+    const deletes = caller({ declared: [{ connector: "gmail", tools: ["GMAIL_DELETE_MESSAGE"] }], engaged: true });
+    const asking = fixture({ shared: installation("shared", { readOnly: [] }) });
+    expect(await asking.gate.call(deletes, { connector: "gmail", tool: "GMAIL_DELETE_MESSAGE" }, {})).toEqual({
+      ok: false, reason: "needs-access", status: 403,
+      message: "Scout asks before it pays for or deletes anything, so this page cannot do this in Gmail. Ask Scout in the chat to do it.",
+    });
+    expect(asking.shared.calls()).toEqual([]);
+    const off = fixture({ shared: installation("shared", { readOnly: [] }), moneyAndDeletes: () => false });
+    expect(await off.gate.call(deletes, { connector: "gmail", tool: "GMAIL_DELETE_MESSAGE" }, {})).toMatchObject({ ok: true });
   });
 
   it("reads the bot again just before the call goes out", async () => {

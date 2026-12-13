@@ -161,6 +161,39 @@ describe("channel tasks", () => {
       .toBe("completed");
   });
 
+  it("pauses a working goal card after a restart so it can be resumed from the turn it reached", async () => {
+    const { store } = await freshStore();
+    const bot = store.createBot();
+    const channel = store.createGroup("Product", [bot.id]);
+    const working = store.appendMessage(channel.threadId, {
+      role: "bot",
+      kind: "goal.run",
+      text: "Goal in progress",
+      goalRun: {
+        runId: "goal-working",
+        goal: "Prepare the report",
+        status: "working",
+        coordinatorBotId: bot.id,
+        coordinatorName: bot.name,
+        turnCount: 4,
+        maxTurns: 13,
+        detail: "Lead is working on team turn 4 of 13.",
+        detailCode: "chat.notice.goalWorking",
+        detailParams: { name: "Lead", turn: "4", max: "13" },
+        startedAt: 100,
+      },
+    });
+
+    expect(store.reconcileInterruptedGroupGoals(() => ({ status: "paused", pauseReason: "infra", detail: "Restarted.", finishedAt: 200 }))).toBe(1);
+    const card = store.messagesFor(channel.threadId).find((message) => message.id === working.id);
+    expect(card).toMatchObject({
+      text: "Goal paused: Restarted.",
+      goalRun: { status: "paused", pauseReason: "infra", resumable: true, detail: "Restarted.", turnCount: 4, maxTurns: 13, finishedAt: 200 },
+    });
+    expect(card?.goalRun?.detailCode).toBeUndefined();
+    expect(card?.goalRun?.detailParams).toBeUndefined();
+  });
+
   it("keeps a longer turn limit on one conversation and reloads it", async () => {
     const { store, Store } = await freshStore();
     const bot = store.createBot();
