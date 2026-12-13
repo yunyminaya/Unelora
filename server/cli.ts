@@ -939,6 +939,15 @@ export async function runOnboardingCommand(
         io.log(`Setup cancelled. Run ${cliPrefix()} when you're ready.`);
         return 130;
       }
+      // El dueño de una instalación nueva se identifica con su correo. Sin esto solo se entra con
+      // códigos de vinculación, y en un servidor remoto nadie sabría quién es el dueño.
+      if (options.command === "setup") {
+        const owner = (await prompts.ask("\nYour email, to sign in as the owner of this installation (Enter to skip): ")).trim();
+        if (owner) {
+          const code = await runAccess({ ...options, command: "access", accessAction: "add", email: owner });
+          if (code === 0) io.log(`Saved. Sign in as ${owner} with \"Email sign-in\" or ${cliCommand("access list")}.`);
+        }
+      }
     }
     const saved = readCliStartup(options.dataDir);
     // Only setup revisits the access choice; normal starts reuse consent and never turn a local session public.
