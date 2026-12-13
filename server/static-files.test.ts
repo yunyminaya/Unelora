@@ -33,6 +33,7 @@ describe("serveStatic", () => {
 
   it("answers the app's paths with the app, and keeps hashed assets for good", () => {
     expect(get("/").body).toBe("app");
+    expect(get("/").headers).toMatchObject({ "content-security-policy": "frame-ancestors 'none'", "x-frame-options": "DENY" });
     expect(get("/settings").body).toBe("app");
     expect(get("/rail/more").body).toBe("app");
     expect(get("/assets/rail-1a2b.js").headers["cache-control"]).toBe("public, max-age=31536000, immutable");
