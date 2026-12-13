@@ -1,0 +1,14 @@
+{
+  "id": "specific-follow-up",
+  "name": "Specific Follow Up",
+  "version": "1.0.0",
+  "description": "n: Draft a concise sales follow-up that preserves real context and offers an easy next step.",
+  "defaultEnabled": true,
+  "triggerTerms": [
+    "specific follow up",
+    "seguimiento especifico",
+    "segundo mensaje",
+    "recordatorio"
+  ],
+  "requiredCapabilities": []
+}

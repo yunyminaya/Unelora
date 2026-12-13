@@ -1,0 +1,14 @@
+{
+  "id": "follow-up-triage",
+  "name": "Follow Up Triage",
+  "version": "1.0.0",
+  "description": "n: Identify only the sales conversations where the user's team genuinely owes the next step.",
+  "defaultEnabled": true,
+  "triggerTerms": [
+    "follow up triage",
+    "seguimiento de bandeja",
+    "pendientes de respuesta",
+    "triaje"
+  ],
+  "requiredCapabilities": []
+}

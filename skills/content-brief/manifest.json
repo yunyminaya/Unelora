@@ -1,0 +1,14 @@
+{
+  "id": "content-brief",
+  "name": "Content Brief",
+  "version": "1.0.0",
+  "description": "n: Create a search-informed content brief that is useful to readers and specific to the business.",
+  "defaultEnabled": true,
+  "triggerTerms": [
+    "content brief",
+    "brief de contenido",
+    "encargo de articulo",
+    "brief seo"
+  ],
+  "requiredCapabilities": []
+}

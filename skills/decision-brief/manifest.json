@@ -1,0 +1,14 @@
+{
+  "id": "decision-brief",
+  "name": "Decision Brief",
+  "version": "1.0.0",
+  "description": "n: Turn verified competitor changes into a watch, investigate, respond, or ignore decision.",
+  "defaultEnabled": true,
+  "triggerTerms": [
+    "decision brief",
+    "informe de decision",
+    "brief de decision",
+    "recomendacion"
+  ],
+  "requiredCapabilities": []
+}

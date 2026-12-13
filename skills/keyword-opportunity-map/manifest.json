@@ -1,0 +1,15 @@
+{
+  "id": "keyword-opportunity-map",
+  "name": "Keyword Opportunity Map",
+  "version": "1.0.0",
+  "description": "n: Build an evidence-based map of search topics, intent, gaps, and priorities.",
+  "defaultEnabled": true,
+  "triggerTerms": [
+    "keyword research",
+    "search opportunities",
+    "mapa de palabras clave",
+    "oportunidades de busqueda",
+    "temas de busqueda"
+  ],
+  "requiredCapabilities": []
+}
