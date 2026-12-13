@@ -17,8 +17,10 @@ A follow-up proved by its live turn generation, originating wait run and fired n
 can create its next wait in the same bot's direct chat. Continuation authorization is
 checked again after the initial probe, before returning immediate follow-up instructions
 or persisting a wait. The multi-stage e2e test exercises two completions and
-registration of the next stage. Scheduled routines and unrelated outside events
-retain their existing refusal. A condition already true returns immediately and
+registration of the next stage. Unrelated outside events retain their existing
+refusal. A scheduled routine's run, and a check-back's turn it set, may create a
+wait within the follow-up limits (three per run, 24 hours at most); its follow-up
+runs at an outside event's level and sets nothing further. A condition already true returns immediately and
 directs the bot to carry out its follow-up in that turn.
 
 ```sh

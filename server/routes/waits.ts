@@ -5,6 +5,7 @@ import { isAbsolute } from "node:path";
 import { WAIT_HOURS, WAIT_KINDS, type WaitKind } from "../../shared/waits.ts";
 import type { Surface } from "../../shared/wire.ts";
 import type { json as sendJson } from "../harness/http.ts";
+import { countedLineage, type FollowUpBudget, type FollowUpFacts, type FollowUpLineage } from "../host/follow-up-budget.ts";
 import { expandHome } from "../wait-probes.ts";
 import { WAIT_WAKE_MS, waitList, type NewWaitCondition, type WaitManager, type WaitSetBy } from "../waits.ts";
 import { PASS } from "./table.ts";
@@ -15,8 +16,8 @@ const CANCEL = "/api/internal/waits/cancel";
 export const WAIT_MESSAGES = {
   notYours: "This conversation is not yours.",
   room: "Waits are made in a one-to-one chat with the person, not in a room.",
-  notPerson: "A wait needs the person's own request in this chat or a verified continuation of its completed wait. Scheduled routines and outside events cannot set one. Work handed on by a bot needs the person's original request and can only create a wait.",
-  handedStop: "Work handed to you by a bot can set one wait but not stop one: it ends on its own, or the person stops it.",
+  notPerson: "A wait needs the person's own request in this chat, a verified continuation of its completed wait, a scheduled routine's run, or work a bot handed on for the person's own request or routine, which can only create one. Outside events cannot set one.",
+  handedStop: "Work handed to you by a bot, or a follow-up of a routine run or of such work, can set a wait but not stop one: it ends on its own, or the person stops it.",
   serverHost: "File and program waits look at the computer Unelora runs on, and here that is a server, not the computer you work on. Use url_contains, url_missing or bot_idle.",
   guest: "File and program waits are only for the owner of this computer. Use url_contains, url_missing or bot_idle.",
   guestFollowUp: "Guests can be told when something happens, but can't set a follow-up. Make the wait without follow_up.",
@@ -122,14 +123,30 @@ export function parseWaitRequest(body: unknown, home: string): { ok: true; reque
   return { ok: true, request };
 }
 
-export function waitSourceRefusal(turn: {
+export interface WaitSourceFacts {
   owned: boolean; room: boolean; depth: number; handedOff: boolean; routineRun: boolean; outsideDriven: boolean; personStarted: boolean; guest: boolean;
   op?: "create" | "cancel"; assignmentId?: string; waitContinuation?: boolean;
   /** A Cloud home confines outside work; off a Cloud its record only stops a level travelling (outside-lineage.ts). */
   cloudHome?: boolean;
-}): string | null {
+  /** The routine run or handed-on work this turn would set a follow-up for (host/follow-up-budget.ts): it may create one. */
+  followUp?: FollowUpFacts | null;
+}
+
+export function waitSourceRefusal(turn: WaitSourceFacts): string | null {
   if (!turn.owned) return WAIT_MESSAGES.notYours;
   if (turn.room) return WAIT_MESSAGES.room;
+  if (turn.followUp?.carried && turn.op !== "create") return WAIT_MESSAGES.handedStop;
+  const own = personWaitRefusal(turn);
+  if (own && turn.followUp && turn.op === "create" && !turn.guest && !turn.outsideDriven) return null;
+  return own;
+}
+
+/** The run a wait this turn makes counts against, or null when it is the person's own or its verified continuation. */
+export function waitLineage(turn: WaitSourceFacts): FollowUpLineage | null {
+  return countedLineage(turn.followUp, turn.owned && !turn.room ? personWaitRefusal({ ...turn, op: "create" }) : null);
+}
+
+function personWaitRefusal(turn: WaitSourceFacts): string | null {
   if (turn.waitContinuation && turn.routineRun && turn.depth === 0 && !turn.handedOff && !turn.guest && turn.op === "create") return null;
   // Off a Cloud, mail read or work handed on from such a conversation does not undo the person's own request that started this turn.
   const outside = turn.outsideDriven && (turn.cloudHome !== false || !turn.personStarted);
@@ -182,6 +199,9 @@ export interface WaitRouteContext {
   /** Whose turn this provably is, kept on the wait it sets (wait-host.ts waitSetBy); absent or undefined, nobody's. */
   setBy?: () => WaitSetBy | undefined;
   peer: (nameOrId: string) => { id: string; name: string } | "self" | null;
+  /** Set for a routine run or work handed on: the run a new wait counts against, and that run's count. Such a wait's
+   * follow-up never carries the setter's person (setBy), so it runs as an outside event and sets nothing further. */
+  followUps?: { lineage(): FollowUpLineage | null; budget: Pick<FollowUpBudget, "refusal" | "spend"> };
   /** Why no bot here has that name: where it lives among the person's other places, or that bots work as one place. */
   elsewhere?: (name: string) => { where: string } | { hint: string } | null;
 }
@@ -223,6 +243,9 @@ export function createWaitRoutes(deps: { waits: Pick<WaitManager, "create" | "li
     if (!parsed.ok) return void json(res, 400, { error: parsed.error });
     const { request } = parsed;
     if (request.followUp && ctx.guest()) return void json(res, 403, { error: WAIT_MESSAGES.guestFollowUp });
+    const lineage = ctx.followUps?.lineage() ?? null;
+    const capped = lineage && ctx.followUps!.budget.refusal(lineage, request.hours * 3_600_000);
+    if (capped) return void json(res, 409, { error: capped });
     if (request.kind.startsWith("file_") || request.kind.startsWith("process_")) {
       const away = ctx.hostRefusal();
       if (away) return void json(res, 403, { error: away });
@@ -253,7 +276,7 @@ export function createWaitRoutes(deps: { waits: Pick<WaitManager, "create" | "li
       ...(request.followUp ? { followUp: request.followUp } : {}),
       hours: request.hours,
       ...(assignmentId ? { assignmentId } : {}),
-      ...(ctx.setBy ? { setBy: ctx.setBy } : {}),
+      ...(ctx.setBy && !lineage ? { setBy: ctx.setBy } : {}),
       ...(assignmentId || continuation ? {
         stillAllowed: () => {
           if (assignmentId && ctx.assignmentId?.() !== assignmentId) return WAIT_MESSAGES.notPerson;
@@ -267,6 +290,7 @@ export function createWaitRoutes(deps: { waits: Pick<WaitManager, "create" | "li
       ? `${result.text}\nCarry out follow_up now in this turn: ${request.followUp}`
       : result.text });
     const { wait, note } = result;
+    if (lineage) ctx.followUps!.budget.spend(lineage);
     const then = request.followUp ? `, and you will then do what you wrote in follow_up${deps.cloudHome ? " in a run that reports in its own results chat, not this one" : ""}` : "";
     const every = WAIT_WAKE_MS / 60_000;
     const sleeps = deps.sleeps ? ` While My Cloud sleeps it wakes to check every ${every} minutes, so the message can come up to ${every} minutes late: tell the person that too.` : "";

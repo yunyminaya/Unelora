@@ -6,7 +6,7 @@ conversation with the note. See [Routine schedules](../routine-schedules.md#chec
 ## Automated checks
 
 ```sh
-pnpm exec vitest run server/host/check-back-time.test.ts server/host/check-backs.test.ts server/routes/check-backs.test.ts src/components/CheckBackLine.dom.test.ts
+pnpm exec vitest run server/host/check-back-time.test.ts server/host/check-backs.test.ts server/host/follow-up-budget.test.ts server/routes/check-backs.test.ts server/routes/waits.test.ts src/components/CheckBackLine.dom.test.ts
 OMB_TEST_PORTS=20900-20999 pnpm exec vitest run server/check-backs.e2e.test.ts server/cloud-team-check-backs.e2e.test.ts
 ```
 
@@ -17,6 +17,11 @@ Unix sockets cap their path near 104 bytes: run the e2e tests with a short `TMPD
 - `check-backs`: fires once at its time with nobody asked and the asker's origin; limits;
   restart and catch-up once, late; a start cut by a stop is never run again; cancel; a gone
   conversation, bot or person drops it; a busy chat waits; a refused start is retried.
+- `follow-up-budget`, `routes/check-backs`, `routes/waits`: a scheduled routine's run and work
+  handed on for the person or their routine may set a follow-up, counted against that run:
+  three per run, 24 hours ahead at most, one more level from a follow-up's own turn, kept past a
+  restart; an outside event, a room and a guest are still refused; the person's own turn is not
+  counted.
 - `check-backs.e2e`: on a fixture with the fake engine, a turn sets two check-backs, Cancel
   stops one, and a minute later the same bot is woken in the same conversation with the note
   and no card; that turn sets the next one.
