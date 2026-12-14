@@ -59,6 +59,8 @@ import com.unelora.companion.core.OptionCard
 import com.unelora.companion.glasses.GlassesCapture
 import android.Manifest
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.location.LocationManager
 import androidx.activity.result.contract.ActivityResultContracts
@@ -440,6 +442,19 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
                 session.send(chat, "Estás en modo reunión: toma notas de lo que se dice y al final dame un resumen en español con quién dijo qué, acuerdos y tareas.")
             }) {
                 Text("Reunión")
+            }
+            TextButton(onClick = {
+                val activity = glassesActivity
+                if (activity != null) {
+                    val lm = glassesContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+                    @Suppress("MissingPermission")
+                    val loc = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER) ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+                    val uri = if (loc != null) Uri.parse("geo:${loc.latitude},${loc.longitude}?q=${loc.latitude},${loc.longitude}") else Uri.parse("geo:0,0?q=mi ubicación")
+                    runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                        .onFailure { glassesError = "No hay app de mapas en el teléfono." }
+                }
+            }) {
+                Text("Mapa")
             }
             TextButton(onClick = {
                 session.send(chat, "Estás en modo transmisión en vivo. Plataformas: YouTube, Instagram, TikTok y Keeloke. Actúa como asistente de la transmisión: lee los comentarios en vivo de la cuenta iniciada en el navegador, dime cuántos espectadores hay, contesta a los clientes con precios y stock reales de vendoto, apunta interesados y pedidos, y al terminar pasa el resumen a Ventas y Atención. Pregúntame en qué cuenta o enlace está la transmisión si lo necesitas.")

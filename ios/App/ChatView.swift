@@ -49,6 +49,7 @@ struct ChatView: View {
     @State private var showingComputer = false
     @State private var showingPlus = false
     @State private var showingPersonPrompt = false
+    @State private var showingMap = false
     @State private var personNameDraft = ""
     @State private var pendingPersonPhoto: Data?
     @State private var showingProfile = false
@@ -407,6 +408,7 @@ struct ChatView: View {
                 startLiveCall(bot)
             }
         }
+        .sheet(isPresented: $showingMap) { MapSheetView() }
         .alert("Guardar persona", isPresented: $showingPersonPrompt) {
             TextField("Nombre", text: $personNameDraft)
             Button("Guardar") { Task { await savePerson() } }
@@ -1212,6 +1214,10 @@ struct ChatView: View {
                 id: "glassesMoment", systemImage: "bookmark", title: "Guardar momento",
                 subtitle: "Guardar esta foto para encontrarla después", disabled: !canAddAttachment
             ) { Task { await askWithGlasses("Guarda este momento y lo que ves en la foto para poder encontrarlo después por lo que dije o vi.") } },
+            PlusAction(
+                id: "openMap", systemImage: "map.fill", title: "Abrir mapa",
+                subtitle: "Ver tu ubicación en el mapa"
+            ) { showingMap = true },
             PlusAction(
                 id: "savedPlaces", systemImage: "mappin.and.ellipse", title: "Sitios guardados",
                 subtitle: "Ver tus lugares guardados con notas"
