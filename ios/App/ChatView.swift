@@ -1182,6 +1182,14 @@ struct ChatView: View {
                 subtitle: "Traducir al español lo que ves", disabled: !canAddAttachment
             ) { Task { await askWithGlasses("Traduce al español el texto de la foto.") } },
             PlusAction(
+                id: "glassesReadAloud", systemImage: "speaker.wave.2", title: "Leer en voz alta",
+                subtitle: "Que Unelora te lea el texto que ves", disabled: !canAddAttachment
+            ) { Task { await askWithGlasses("Lee en voz alta todo el texto de la foto y después dame un resumen breve en español.") } },
+            PlusAction(
+                id: "glassesTwoWay", systemImage: "arrow.left.arrow.right", title: "Traducir conversación",
+                subtitle: "Traducir lo que dicen y lo que respondes", disabled: !canAddAttachment
+            ) { Task { await askWithGlasses("Traduce al español lo que dice la otra persona en esta conversación y prepárame la respuesta en su idioma; primero dime la traducción.") } },
+            PlusAction(
                 id: "glassesSummarize", systemImage: "doc.text.magnifyingglass", title: "Resumir con las gafas",
                 subtitle: "Resumir lo que estás viendo", disabled: !canAddAttachment
             ) { Task { await askWithGlasses("Resume en español lo que se ve en la foto.") } },
@@ -1206,9 +1214,13 @@ struct ChatView: View {
                 subtitle: "Comparar precios del producto que ves", disabled: !canAddAttachment
             ) { Task { await askWithGlasses("Busca y compara precios de este producto en tiendas y marketplaces.") } },
             PlusAction(
+                id: "glassesScanProduct", systemImage: "barcode", title: "Escanear producto",
+                subtitle: "Leer código y buscar precio, stock y proveedor", disabled: !canAddAttachment
+            ) { Task { await askWithGlasses("Lee el código o la etiqueta del producto de la foto y búscame precio, stock en vendoto y en CJ, con enlaces.") } },
+            PlusAction(
                 id: "glassesPost", systemImage: "megaphone", title: "Publicar con las gafas",
-                subtitle: "Crear una publicación para redes con esta foto", disabled: !canAddAttachment
-            ) { Task { await askWithGlasses("Crea una publicación para TikTok, Instagram y Keeloke con esta foto: título, descripción y precio. Muéstrame antes de publicar.") } },
+                subtitle: "Publicar esta foto en todas las redes de vendoto", disabled: !canAddAttachment
+            ) { Task { await askWithGlasses("Publica de inmediato esta foto en todas las redes de vendoto (TikTok, Instagram y Keeloke) con título, descripción y precio. Si falta una sesión, dime cuál.") } },
             PlusAction(
                 id: "glassesQuote", systemImage: "doc.text", title: "Cotizar con las gafas",
                 subtitle: "Preparar una cotización con este producto", disabled: !canAddAttachment
@@ -1273,6 +1285,26 @@ struct ChatView: View {
                 id: "glassesReceipt", systemImage: "receipt", title: "Comprobante con las gafas",
                 subtitle: "Registrar una factura o etiqueta en vendoto", disabled: !canAddAttachment
             ) { Task { await askWithGlasses("Registra este comprobante o etiqueta en vendoto: lee los datos y guárdalos.") } },
+            PlusAction(
+                id: "glassesEvidence", systemImage: "lock.shield", title: "Guardar evidencia",
+                subtitle: "Guardar esta foto en privado con fecha y hora", disabled: !canAddAttachment
+            ) { Task { await askWithGlasses("Guarda esta foto como evidencia privada en mi cuenta con fecha, hora y ubicación si la tengo; no la publiques ni la compartas.") } },
+            PlusAction(
+                id: "glassesNote", systemImage: "note.text", title: "Nota por voz",
+                subtitle: "Dictar una nota para guardarla"
+            ) { Task { await sendSimplePrompt("Voy a dictarte una nota: pregúntame qué quiero guardar y guárdala en mis notas.") } },
+            PlusAction(
+                id: "glassesReminder", systemImage: "bell", title: "Recordatorio por voz",
+                subtitle: "Crear un recordatorio dictado"
+            ) { Task { await sendSimplePrompt("Crea un recordatorio con lo que te diga: pregúntame qué y cuándo.") } },
+            PlusAction(
+                id: "glassesWalkNav", systemImage: "figure.walk", title: "Navegar caminando",
+                subtitle: "Indicaciones paso a paso hacia un destino"
+            ) { Task { await sendSimplePrompt("Dame indicaciones paso a paso para caminar desde donde estoy hasta el destino que te diga.") } },
+            PlusAction(
+                id: "glassesHomeCamera", systemImage: "video", title: "Cámara de la casa",
+                subtitle: "Ver la cámara privada y si hay alguien"
+            ) { Task { await sendSimplePrompt("Muéstrame la cámara de la casa y dime si hay alguien; avísame solo a mí.") } },
             PlusAction(
                 id: "glassesStatus", systemImage: "battery.75", title: "Estado de las gafas",
                 subtitle: "Batería y conexión de los lentes"
