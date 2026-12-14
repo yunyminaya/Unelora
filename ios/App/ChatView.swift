@@ -1306,6 +1306,54 @@ struct ChatView: View {
                 subtitle: "Ver la cámara privada y si hay alguien"
             ) { Task { await sendSimplePrompt("Muéstrame la cámara de la casa y dime si hay alguien; avísame solo a mí.") } },
             PlusAction(
+                id: "glassesIdentify", systemImage: "magnifyingglass", title: "Identificar lo que ves",
+                subtitle: "Reconocer objeto, planta, animal o lugar", disabled: !canAddAttachment
+            ) { Task { await askWithGlasses("Identifica en español lo que se ve en la foto: qué es, para qué sirve o qué especie es, con datos ciertos.") } },
+            PlusAction(
+                id: "glassesGuide", systemImage: "building.columns", title: "Guía del lugar",
+                subtitle: "Historia y datos de lo que estás viendo", disabled: !canAddAttachment
+            ) { Task { await askWithGlasses("Dime qué lugar, edificio o monumento es el de la foto y dame su historia y datos importantes en español.") } },
+            PlusAction(
+                id: "glassesHowTo", systemImage: "wrench.and.screwdriver", title: "Ayuda paso a paso",
+                subtitle: "Cómo arreglar o hacer lo que ves", disabled: !canAddAttachment
+            ) { Task { await askWithGlasses("Explícame paso a paso en español cómo hacer o arreglar lo que se ve en la foto.") } },
+            PlusAction(
+                id: "glassesAccessibility", systemImage: "eye", title: "Describir lo que me rodea",
+                subtitle: "Descripción para accesibilidad", disabled: !canAddAttachment
+            ) { Task { await askWithGlasses("Describe en español todo lo que se ve delante de mí: personas, obstáculos, objetos y ambiente, de forma útil para alguien con baja visión.") } },
+            PlusAction(
+                id: "glassesReceta", systemImage: "frying.pan", title: "Receta con las gafas",
+                subtitle: "Cocinar con lo que tienes delante", disabled: !canAddAttachment
+            ) { Task { await askWithGlasses("Mira lo que tengo y dime una receta en español con pasos; si es un plato de la foto, dame los ingredientes y la preparación.") } },
+            PlusAction(
+                id: "glassesAgenda", systemImage: "calendar", title: "Mi agenda",
+                subtitle: "Qué tengo hoy y mañana"
+            ) { Task { await sendSimplePrompt("Dime mi agenda de hoy y mañana en español.") } },
+            PlusAction(
+                id: "glassesEvent", systemImage: "calendar.badge.plus", title: "Crear evento",
+                subtitle: "Agendar algo por voz"
+            ) { Task { await sendSimplePrompt("Crea un evento en mi calendario: pregúntame qué, el día y la hora.") } },
+            PlusAction(
+                id: "glassesMail", systemImage: "envelope", title: "Leer correos",
+                subtitle: "Lo importante de mi correo"
+            ) { Task { await sendSimplePrompt("Léeme y resúmeme los correos importantes de hoy; dime cuáles necesitan respuesta.") } },
+            PlusAction(
+                id: "glassesWhatsApp", systemImage: "message", title: "Responder mensajes",
+                subtitle: "Leer y contestar WhatsApp por voz"
+            ) { Task { await sendSimplePrompt("Léeme los mensajes nuevos de WhatsApp y ayúdame a responder.") } },
+            PlusAction(
+                id: "glassesWeather", systemImage: "cloud.sun", title: "Clima",
+                subtitle: "Tiempo de ahora y próximas horas"
+            ) { Task { await sendSimplePrompt("Dime el clima de ahora y las próximas horas donde estoy.") } },
+            PlusAction(
+                id: "glassesNews", systemImage: "newspaper", title: "Noticias",
+                subtitle: "Lo más importante de ahora"
+            ) { Task { await sendSimplePrompt("Dame las noticias más importantes de ahora en español, en cinco puntos.") } },
+            PlusAction(
+                id: "glassesMusic", systemImage: "music.note", title: "Música",
+                subtitle: "Poner o pausar música por voz"
+            ) { Task { await sendSimplePrompt("Controla mi música: pregúntame qué quiero escuchar, pausar o saltar.") } },
+            PlusAction(
                 id: "glassesStatus", systemImage: "battery.75", title: "Estado de las gafas",
                 subtitle: "Batería y conexión de los lentes"
             ) { Task { await sendSimplePrompt("Dime cómo están las gafas: batería y conexión.") } },
