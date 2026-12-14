@@ -48,6 +48,9 @@ struct ChatView: View {
     @State private var showingTasks = false
     @State private var showingComputer = false
     @State private var showingPlus = false
+    @State private var showingPersonPrompt = false
+    @State private var personNameDraft = ""
+    @State private var pendingPersonPhoto: Data?
     @State private var showingProfile = false
     @State private var showCommandHUD = false
     @State private var shareFile: ShareFile?
@@ -403,6 +406,13 @@ struct ChatView: View {
                 LiveCallDisclosure().accept()
                 startLiveCall(bot)
             }
+        }
+        .alert("Guardar persona", isPresented: $showingPersonPrompt) {
+            TextField("Nombre", text: $personNameDraft)
+            Button("Guardar") { Task { await savePerson() } }
+            Button("Cancelar", role: .cancel) { pendingPersonPhoto = nil }
+        } message: {
+            Text("Escribe el nombre de la persona que guardaste con su permiso.")
         }
     }
 
@@ -1191,6 +1201,14 @@ struct ChatView: View {
                 subtitle: "Contar lo que se ve en la foto", disabled: !canAddAttachment
             ) { Task { await askWithGlasses("Cuenta el inventario que se ve en la foto y dime la cantidad.") } },
             PlusAction(
+                id: "glassesSavePerson", systemImage: "person.crop.circle.badge.plus", title: "Guardar persona",
+                subtitle: "Guardar la cara y el nombre de alguien con su permiso", disabled: !canAddAttachment
+            ) { Task { await preparePersonPhoto() } },
+            PlusAction(
+                id: "glassesWhoIs", systemImage: "person.crop.circle.badge.questionmark", title: "¿Quién es?",
+                subtitle: "Reconocer una persona guardada con su permiso", disabled: !canAddAttachment
+            ) { Task { await askWhoIsThis() } },
+            PlusAction(
                 id: "emergency", systemImage: "sos", title: "Emergencia",
                 subtitle: "Compartir tu ubicación y avisar a Cristina"
             ) { Task { await sendEmergency() } },
@@ -1472,6 +1490,64 @@ struct ChatView: View {
         } catch {
             if threadId == importingThread { attachmentError = error.localizedDescription }
             else { threadDrafts[importingThread]?.error = error.localizedDescription }
+        }
+    }
+
+    private func preparePersonPhoto() async {
+        guard !preparingAttachments, !sendingMessage else { return }
+        do {
+            pendingPersonPhoto = try await glassesCamera.captureFrame()
+            personNameDraft = ""
+            showingPersonPrompt = true
+        } catch {
+            attachmentError = error.localizedDescription
+        }
+    }
+
+    private func savePerson() async {
+        guard let photo = pendingPersonPhoto else { return }
+        let name = personNameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        pendingPersonPhoto = nil
+        guard !name.isEmpty else { return }
+        do {
+            try PeopleStore.shared.save(name: name, jpeg: photo)
+            attachmentError = "Guardada: \(name)"
+        } catch {
+            attachmentError = error.localizedDescription
+        }
+    }
+
+    private func askWhoIsThis() async {
+        guard !preparingAttachments, !sendingMessage else { return }
+        preparingAttachments = true
+        attachmentError = nil
+        defer { preparingAttachments = false }
+        do {
+            let data = try await glassesCamera.captureFrame()
+            var outgoing: [PendingMessageAttachment] = [
+                PendingMessageAttachment(id: UUID(), data: data, name: "Glasses.jpg", mime: "image/jpeg", kind: .image)
+            ]
+            var names: [String] = []
+            for person in PeopleStore.shared.people().prefix(AttachmentPolicy.maximumItems - 1) {
+                guard let image = PeopleStore.shared.image(for: person), let jpeg = image.jpegData(compressionQuality: 0.8) else { continue }
+                outgoing.append(PendingMessageAttachment(
+                    id: UUID(), data: jpeg, name: "Persona-\(person.name).jpg", mime: "image/jpeg", kind: .image
+                ))
+                names.append(person.name)
+            }
+            guard !names.isEmpty else {
+                attachmentError = "No hay personas guardadas. Usa primero Guardar persona."
+                return
+            }
+            try AttachmentPolicy.validate(outgoing)
+            let prompt = "La primera foto es la persona que tengo delante. Las demás son personas guardadas con su permiso. Dime cuál es y su nombre si coincide: \(names.joined(separator: ", ")). Si no coincide con ninguna, dilo."
+            let sent = await session.send(text: prompt, attachments: outgoing, to: current)
+            if !sent {
+                attachmentError = session.actionError ?? "No se pudo enviar."
+                session.actionError = nil
+            }
+        } catch {
+            attachmentError = error.localizedDescription
         }
     }
 
