@@ -393,6 +393,26 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
             }) {
                 Text("Compartir ubicación")
             }
+            TextButton(onClick = {
+                val granted = ContextCompat.checkSelfPermission(glassesContext, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                    ContextCompat.checkSelfPermission(glassesContext, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                if (granted) {
+                    val lm = glassesContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+                    @Suppress("MissingPermission")
+                    val loc = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER) ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+                    val prompt = if (loc != null) "Dame la ruta más rápida desde lat ${loc.latitude}, lon ${loc.longitude} hasta el destino que te diga; pregúntame el destino." else "Dame la ruta más rápida hasta el destino que te diga; pregúntame el destino y desde dónde salgo."
+                    session.send(chat, prompt)
+                } else {
+                    glassesError = "Primero toca Ubicación y da el permiso."
+                }
+            }) {
+                Text("Ruta")
+            }
+            TextButton(onClick = {
+                session.send(chat, "Quiero un aviso por zona: avísame cuando pase cerca de un lugar. Pregúntame la dirección y cuándo.")
+            }) {
+                Text("Aviso por zona")
+            }
             TextButton(onClick = sendPosition) {
                 Text("Ubicación")
             }

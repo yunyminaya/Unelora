@@ -1213,6 +1213,14 @@ struct ChatView: View {
                 subtitle: "Guardar esta foto para encontrarla después", disabled: !canAddAttachment
             ) { Task { await askWithGlasses("Guarda este momento y lo que ves en la foto para poder encontrarlo después por lo que dije o vi.") } },
             PlusAction(
+                id: "routeTo", systemImage: "arrow.triangle.turn.up.right.diamond", title: "Ruta",
+                subtitle: "Dame la ruta desde donde estoy"
+            ) { Task { await sendRoutePrompt() } },
+            PlusAction(
+                id: "zoneAlert", systemImage: "bell.badge", title: "Aviso por zona",
+                subtitle: "Avisarme cuando pase cerca de un lugar"
+            ) { Task { await sendZonePrompt() } },
+            PlusAction(
                 id: "housesNear", systemImage: "house.and.flag", title: "Casas y terrenos",
                 subtitle: "Buscar casas en venta cerca de ti"
             ) { Task { await sendHousesPrompt() } },
@@ -1591,6 +1599,31 @@ struct ChatView: View {
             }
         } catch {
             attachmentError = error.localizedDescription
+        }
+    }
+
+    private func sendRoutePrompt() async {
+        guard !preparingAttachments, !sendingMessage else { return }
+        do {
+            let location = try await LocationOnce().current()
+            let prompt = "Dame la ruta más rápida desde lat \(location.coordinate.latitude), lon \(location.coordinate.longitude) hasta el destino que te diga; pregúntame el destino."
+            let sent = await session.send(text: prompt, attachments: [], to: current)
+            if !sent {
+                attachmentError = session.actionError ?? "No se pudo enviar."
+                session.actionError = nil
+            }
+        } catch {
+            attachmentError = error.localizedDescription
+        }
+    }
+
+    private func sendZonePrompt() async {
+        guard !preparingAttachments, !sendingMessage else { return }
+        let prompt = "Quiero un aviso por zona: avísame cuando pase cerca de un lugar. Pregúntame la dirección y cuándo."
+        let sent = await session.send(text: prompt, attachments: [], to: current)
+        if !sent {
+            attachmentError = session.actionError ?? "No se pudo enviar."
+            session.actionError = nil
         }
     }
 
