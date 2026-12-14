@@ -68,11 +68,16 @@ In iOS the + sheet and in Android the row above the composer:
 - **Publicar / Cotizar / Pedido / Inventario / Comprobante**: create a social
   post, a quote, a Vendoto order, count inventory or register a receipt.
 - **Guardar persona** and **¿Quién es?**: store a consented face and name, and
-  send the current frame with the saved photos so Unelora says who it is. Only
-  people registered with their permission; strangers are not identified.
-- **Mi ubicación** and **Emergencia**: ask for the phone's location permission
-  (only for map, nearby places and routes) and send coordinates to Unelora; the
-  emergency action asks Unelora to share the location and alert Cristina at
+  send the current frame with the saved photos so Unelora says who it is. In
+  continuous mode the saved people are sent with every turn so the name comes
+  first when one matches. Only people registered with their permission;
+  strangers are not identified.
+- **Mi ubicación**, **Abrir mapa**, **Ruta**, **Compartir ubicación**, **Casas y
+  terrenos**, **Clientes y entregas**, **Sitios** and **Aviso por zona**: ask
+  for the phone's location permission (only for map, nearby places and routes)
+  and send coordinates to Unelora; iOS shows a native MapKit sheet and Android
+  opens the phone's maps app.
+- **Emergencia**: asks Unelora to share the location and alert Cristina at
   +1 614 956 8339.
 - **Casa**: ask Unelora to review connected cameras and sensors.
 - **Modo transmisión**: put Unelora in live-assistant mode for YouTube,
