@@ -160,7 +160,21 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
                 Text(if (glassesBusy) "Gafas…" else "Gafas")
             }
             TextButton(onClick = {
-                if (walkieContinuous) walkie.stopContinuous() else walkie.startContinuous(chat)
+                if (walkieContinuous) {
+                    walkie.stopContinuous()
+                } else {
+                    val activity = glassesActivity
+                    walkie.startContinuous(chat) {
+                        if (activity == null) return@startContinuous null
+                        GlassesCapture.capture(activity) { permission ->
+                            suspendCancellableCoroutine { continuation ->
+                                permissionContinuation = continuation
+                                continuation.invokeOnCancellation { permissionContinuation = null }
+                                glassesPermissionLauncher.launch(permission)
+                            }
+                        }.getOrNull()
+                    }
+                }
             }, enabled = walkieContinuous || glassesActivity != null) {
                 Text(if (walkieContinuous) "Parar" else "Continuo")
             }

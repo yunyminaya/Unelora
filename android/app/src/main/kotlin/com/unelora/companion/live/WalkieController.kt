@@ -40,6 +40,7 @@ class WalkieController(private val context: Context, private val scope: Coroutin
     private val _continuous = MutableStateFlow(false)
     val continuous: StateFlow<Boolean> = _continuous.asStateFlow()
     private var continuousTarget: ChatRef? = null
+    private var continuousFrame: (suspend () -> ByteArray?)? = null
     private var restartJob: Job? = null
 
     private var recognizer: SpeechRecognizer? = null
@@ -70,10 +71,11 @@ class WalkieController(private val context: Context, private val scope: Coroutin
         rec.startListening(intent)
     }
 
-    fun startContinuous(target: ChatRef) {
+    fun startContinuous(target: ChatRef, frame: (suspend () -> ByteArray?)? = null) {
         if (_continuous.value) return
         _continuous.value = true
         continuousTarget = target
+        continuousFrame = frame
         waitJob?.cancel()
         restartJob?.cancel()
         startListening(target)
@@ -82,6 +84,7 @@ class WalkieController(private val context: Context, private val scope: Coroutin
     fun stopContinuous() {
         _continuous.value = false
         continuousTarget = null
+        continuousFrame = null
         restartJob?.cancel()
         restartJob = null
         recognizer?.cancel()
@@ -106,6 +109,7 @@ class WalkieController(private val context: Context, private val scope: Coroutin
     fun cancel() {
         _continuous.value = false
         continuousTarget = null
+        continuousFrame = null
         restartJob?.cancel()
         restartJob = null
         recognizer?.cancel()
@@ -147,9 +151,17 @@ class WalkieController(private val context: Context, private val scope: Coroutin
 
     private fun send(target: ChatRef, text: String) {
         val baseline = session.ui.value.state.messages(target.threadId).mapTo(HashSet()) { it.id }
-        session.send(target, text)
+        val continuousNow = _continuous.value
+        val frameSource = continuousFrame
         _ui.value = WalkieUi(WalkieStage.Waiting, target.threadId, heard = text)
         waitJob = scope.launch {
+            if (continuousNow && frameSource != null) {
+                val photo = runCatching { frameSource.invoke() }.getOrNull()
+                if (photo != null && photo.isNotEmpty()) session.sendWithImage(target, text, photo)
+                else session.send(target, text)
+            } else {
+                session.send(target, text)
+            }
             // The bot's reply has settled once it stopped working and wrote something new, or asked a question.
             val reply = withTimeoutOrNull(WAIT_MS) {
                 session.ui.map { reply(it.state, target, baseline) }.first { it != null }
