@@ -24,7 +24,7 @@ Center (https://wearables.developer.meta.com):
 
 Set them (edit `project.yml` or pass them to xcodebuild) before building. The
 Info.plist derives the `MWDAT` dictionary and Bluetooth usage strings from them.
-The target now requires iOS 17 (the minimum of the Meta SDK).
+The target now requires iOS 17.2 (the minimum of the Meta SDK 0.9.0).
 
 The chat's + sheet has **Gafas Meta Ray-Ban**: the first tap starts the Meta AI
 registration/permission flow, and the next one captures a frame and attaches it
@@ -43,19 +43,46 @@ The manifest reads them as `${mwdat_application_id}` and `${mwdat_client_token}`
 The chat has a **Gafas** button beside the composer: the first tap opens Meta AI
 registration/camera permission, and the next one attaches and sends the photo.
 
-## What this does not include
+## Continuous conversation, live camera and glasses display
 
-The live call is audio-only. Talking all the time while the glasses also send
-video frames needs the live-call path to accept images; the photo-in-chat flow
-works without it.
+iOS: in Walkie, choose Unelora and tap the infinity button. The glasses camera
+streams with an on-screen live preview; the phone listens, detects the end of
+your sentence, sends it with the latest glasses frame as `Glasses.jpg`, reads
+the answer aloud, shows it on the glasses display (MWDATDisplay) and listens
+again. The same button stops it. The glasses display also shows replies from a
+hold-to-talk message.
 
-## Continuous conversation
+Android: in the chat with Unelora, **Continuo** keeps the glasses camera open
+with a live preview and saves a frame for each spoken turn; **Gafas** takes a
+photo. Answers are spoken through the glasses Bluetooth audio and shown on the
+glasses display (text only, 5 seconds).
 
-iOS: in Walkie, choose Unelora and tap the infinity button. The phone listens,
-detects the end of your sentence, sends it with the latest glasses frame as
-`Glasses.jpg`, reads the answer aloud and listens again. The same button stops
-it.
+## Quick actions with the glasses
 
-Android: in the chat with Unelora, the **Continuo** button beside the composer
-does the same turn loop by voice; the **Gafas** button sends a photo. Android
-continuous mode does not attach a frame on its own yet.
+In iOS the + sheet and in Android the row above the composer:
+
+- **Leer / Traducir / Resumir**: capture a frame and send it with the
+  instruction already written.
+- **Stock / Proveedor / Precio**: look at the product in vendoto, search CJ
+  suppliers or compare prices.
+- **Publicar / Cotizar / Pedido / Inventario / Comprobante**: create a social
+  post, a quote, a Vendoto order, count inventory or register a receipt.
+- **Guardar persona** and **¿Quién es?**: store a consented face and name, and
+  send the current frame with the saved photos so Unelora says who it is. Only
+  people registered with their permission; strangers are not identified.
+- **Mi ubicación** and **Emergencia**: ask for the phone's location permission
+  (only for map, nearby places and routes) and send coordinates to Unelora; the
+  emergency action asks Unelora to share the location and alert Cristina at
+  +1 614 956 8339.
+- **Casa**: ask Unelora to review connected cameras and sensors.
+- **Modo transmisión**: put Unelora in live-assistant mode for YouTube,
+  Instagram, TikTok and Keeloke (comments, viewers, replies, orders, summary).
+
+## Pending outside the repository
+
+- Meta Wearables Developer Center registration (Application ID and Client
+  Token) by Yuny: without it the glasses SDK cannot connect on a real phone.
+- Platform sessions (TikTok, Instagram, YouTube, Keeloke) started in Unelora's
+  browser for the live mode.
+- Photos and names of the consented people to register.
+- The live call remains audio-only.
