@@ -343,6 +343,34 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
             }, enabled = glassesActivity != null && !glassesBusy) {
                 Text("¿Quién es?")
             }
+            TextButton(onClick = {
+                val activity = glassesActivity
+                if (activity != null && !glassesBusy) {
+                    glassesBusy = true
+                    glassesError = null
+                    glassesScope.launch {
+                        val result = GlassesCapture.capture(activity) { permission ->
+                            suspendCancellableCoroutine { continuation ->
+                                permissionContinuation = continuation
+                                continuation.invokeOnCancellation { permissionContinuation = null }
+                                glassesPermissionLauncher.launch(permission)
+                            }
+                        }
+                        result.onSuccess { bytes ->
+                            val lm = glassesContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+                            @Suppress("MissingPermission")
+                            val loc = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER) ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+                            val prompt = if (loc != null) "Tomé esta foto en lat ${loc.latitude}, lon ${loc.longitude}. Márcala en el mapa y dime qué hay cerca." else "Tomé esta foto con las gafas; dime qué se ve y ofrécete a marcarla en el mapa cuando tenga ubicación."
+                            session.sendWithImage(chat, prompt, bytes)
+                        }.onFailure { error ->
+                            glassesError = error.message ?: "No se pudo usar las gafas."
+                        }
+                        glassesBusy = false
+                    }
+                }
+            }, enabled = glassesActivity != null && !glassesBusy) {
+                Text("Foto con ubicación")
+            }
             TextButton(onClick = { captureWithGlasses("Envía esta foto a un cliente por WhatsApp. Pregúntame a quién y qué mensaje quiere.") }, enabled = glassesActivity != null && !glassesBusy) {
                 Text("Enviar foto")
             }
