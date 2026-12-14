@@ -1163,6 +1163,18 @@ struct ChatView: View {
                 subtitle: "Resumir lo que estás viendo", disabled: !canAddAttachment
             ) { Task { await askWithGlasses("Resume en español lo que se ve en la foto.") } },
             PlusAction(
+                id: "glassesStock", systemImage: "shippingbox", title: "Stock con las gafas",
+                subtitle: "Cuánto tienes de este producto en vendoto", disabled: !canAddAttachment
+            ) { Task { await askWithGlasses("Mira el producto de la foto y dime cuánto stock tengo de esto en vendoto.") } },
+            PlusAction(
+                id: "glassesSupplier", systemImage: "building.2", title: "Proveedor con las gafas",
+                subtitle: "Buscar este producto en CJ o proveedores", disabled: !canAddAttachment
+            ) { Task { await askWithGlasses("Busca este producto en CJ y proveedores: precio, costo de envío y enlace.") } },
+            PlusAction(
+                id: "glassesPrice", systemImage: "tag", title: "Precio con las gafas",
+                subtitle: "Comparar precios del producto que ves", disabled: !canAddAttachment
+            ) { Task { await askWithGlasses("Busca y compara precios de este producto en tiendas y marketplaces.") } },
+            PlusAction(
                 id: "location", systemImage: "location", title: "Mi ubicación",
                 subtitle: "Decirle a Unelora dónde estás"
             ) { Task { await sendMyLocation() } },

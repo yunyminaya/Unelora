@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -210,9 +212,18 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
             Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 12.dp))
         }
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            TextButton(onClick = { captureWithGlasses("Mira el producto de la foto y dime cuánto stock tengo de esto en vendoto.") }, enabled = glassesActivity != null && !glassesBusy) {
+                Text("Stock")
+            }
+            TextButton(onClick = { captureWithGlasses("Busca este producto en CJ y proveedores: precio, costo de envío y enlace.") }, enabled = glassesActivity != null && !glassesBusy) {
+                Text("Proveedor")
+            }
+            TextButton(onClick = { captureWithGlasses("Busca y compara precios de este producto en tiendas y marketplaces.") }, enabled = glassesActivity != null && !glassesBusy) {
+                Text("Precio")
+            }
             TextButton(onClick = { captureWithGlasses("Lee el texto de la foto y explícamelo en español.") }, enabled = glassesActivity != null && !glassesBusy) {
                 Text("Leer")
             }
