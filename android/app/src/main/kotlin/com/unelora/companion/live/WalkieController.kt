@@ -13,6 +13,7 @@ import com.unelora.companion.core.ChatRef
 import com.unelora.companion.core.CompanionState
 import com.unelora.companion.core.Walkie
 import com.unelora.companion.glasses.GlassesDisplay
+import com.unelora.companion.glasses.PeopleStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -183,8 +184,19 @@ class WalkieController(private val context: Context, private val scope: Coroutin
         waitJob = scope.launch {
             if (continuousNow && frameSource != null) {
                 val photo = runCatching { frameSource.invoke() }.getOrNull()
-                if (photo != null && photo.isNotEmpty()) session.sendWithImage(target, text, photo)
-                else session.send(target, text)
+                val images = ArrayList<Pair<String, ByteArray>>()
+                if (photo != null && photo.isNotEmpty()) images.add("Glasses.jpg" to photo)
+                val people = PeopleStore.list(context)
+                people.take(8).forEach { person ->
+                    runCatching { images.add("Persona-${person.name}.jpg" to person.file.readBytes()) }
+                }
+                var outgoing = text
+                if (people.isNotEmpty()) {
+                    outgoing += "\n\n(Si la persona de la primera foto coincide con alguna de las fotos guardadas con su nombre, di su nombre primero.)"
+                }
+                if (images.size > 1) session.sendWithImages(target, outgoing, images)
+                else if (images.size == 1) session.sendWithImage(target, outgoing, images[0].second)
+                else session.send(target, outgoing)
             } else {
                 session.send(target, text)
             }
