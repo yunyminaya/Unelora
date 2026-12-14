@@ -91,23 +91,6 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
     var glassesBusy by remember { mutableStateOf(false) }
     var glassesError by remember { mutableStateOf<String?>(null) }
     var locationPending by remember { mutableStateOf(false) }
-    val sendPosition: () -> Unit = {
-        val granted = ContextCompat.checkSelfPermission(glassesContext, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-            ContextCompat.checkSelfPermission(glassesContext, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        if (granted) {
-            val lm = glassesContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-            @Suppress("MissingPermission")
-            val loc = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER) ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
-            if (loc != null) {
-                session.send(chat, "Estoy en lat ${loc.latitude}, lon ${loc.longitude}. Búscame lugares cerca o dime qué hay alrededor.")
-            } else {
-                glassesError = "No pude obtener la ubicación; abre Mapas y prueba otra vez."
-            }
-        } else {
-            locationPending = true
-            locationPermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-        }
-    }
     val locationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
         if (locationPending && grants.values.any { it }) {
             locationPending = false
@@ -125,6 +108,23 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
         }
     }
     var permissionContinuation by remember { mutableStateOf<CancellableContinuation<PermissionStatus>?>(null) }
+    val sendPosition: () -> Unit = {
+        val granted = ContextCompat.checkSelfPermission(glassesContext, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(glassesContext, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            val lm = glassesContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+            @Suppress("MissingPermission")
+            val loc = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER) ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+            if (loc != null) {
+                session.send(chat, "Estoy en lat ${loc.latitude}, lon ${loc.longitude}. Búscame lugares cerca o dime qué hay alrededor.")
+            } else {
+                glassesError = "No pude obtener la ubicación; abre Mapas y prueba otra vez."
+            }
+        } else {
+            locationPending = true
+            locationPermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        }
+    }
     val glassesPermissionLauncher = rememberLauncherForActivityResult(Wearables.RequestPermissionContract()) { result ->
         permissionContinuation?.resume(result.getOrDefault(PermissionStatus.Denied))
         permissionContinuation = null
