@@ -2663,6 +2663,23 @@ final class Session: ObservableObject {
     // MARK: - Team memory
 
     /// The section's shared people, places, decisions and terms.
+    /// One read or mark on the person's inbox or notifications; nil when it failed or the pairing changed meanwhile.
+    func personalFeed<T>(_ body: (CompanionClient) async throws -> T) async -> T? {
+        guard let client else { return nil }
+        let connectionID = connection?.id
+        do {
+            let value = try await body(client)
+            guard !Task.isCancelled, connection?.id == connectionID else { return nil }
+            return value
+        } catch {
+            guard !Task.isCancelled, connection?.id == connectionID else { return nil }
+            guard !(error is CancellationError), (error as? URLError)?.code != .cancelled else { return nil }
+            if (error as? APIError)?.isUnauthorized == true { status = .unauthorized }
+            actionError = error.localizedDescription
+            return nil
+        }
+    }
+
     func teamMemory(section: String) async -> TeamMemoryPage? {
         guard let client else { return nil }
         let connectionID = connection?.id

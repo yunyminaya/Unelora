@@ -1251,6 +1251,36 @@ public struct CompanionClient: Sendable {
         return try await send(try makeRequest("GET", "/api/bots/\(botId)/activity", query: query), as: ActivityPage.self).rows
     }
 
+    // MARK: - Inbox and notifications
+
+    public func inbox() async throws -> InboxPage {
+        try await send(try makeRequest("GET", "/api/inbox"), as: InboxPage.self)
+    }
+
+    public func markInbox(line id: String, _ mark: InboxMark) async throws -> InboxPage {
+        try await send(try makeRequest("POST", "/api/inbox/\(id)/\(mark.rawValue)"), as: InboxPage.self)
+    }
+
+    public func markInboxAllRead() async throws -> InboxPage {
+        try await send(try makeRequest("POST", "/api/inbox/read-all"), as: InboxPage.self)
+    }
+
+    public func notifications() async throws -> [NotificationEntry] {
+        try await send(try makeRequest("GET", "/api/notifications"), as: NotificationFeed.self).notifications
+    }
+
+    public func markNotificationRead(id: String) async throws {
+        try await send(try makeRequest("POST", "/api/notifications/\(id)/read"))
+    }
+
+    public func markNotificationsAllRead() async throws {
+        try await send(try makeRequest("POST", "/api/notifications/read-all"))
+    }
+
+    public func clearNotifications() async throws {
+        try await send(try makeRequest("POST", "/api/notifications/clear"))
+    }
+
     // MARK: - Team memory
 
     /// The section's shared people, places, decisions and terms. The

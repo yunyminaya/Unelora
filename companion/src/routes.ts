@@ -197,6 +197,15 @@ const ALLOWED: ReadonlyArray<{ method: string; path: RegExp }> = [
   { method: "GET", path: /^\/api\/threads\/[\w-]+\/export$/ },
   { method: "POST", path: /^\/api\/threads\/[\w-]+\/respond$/ },
   { method: "GET", path: /^\/api\/search$/ },
+  // The viewer's own inbox and notification feed: the harness scopes both to the person signed in.
+  { method: "GET", path: /^\/api\/inbox$/ },
+  { method: "GET", path: /^\/api\/inbox\/count$/ },
+  { method: "POST", path: /^\/api\/inbox\/read-all$/ },
+  { method: "POST", path: /^\/api\/inbox\/[\w-]+\/(?:read|unread|done)$/ },
+  { method: "GET", path: /^\/api\/notifications$/ },
+  { method: "POST", path: /^\/api\/notifications\/read-all$/ },
+  { method: "POST", path: /^\/api\/notifications\/clear$/ },
+  { method: "POST", path: /^\/api\/notifications\/[\w-]+\/read$/ },
 
   // Upload is image-only and capped by the harness; GET is a single generated
   // filename, never a path.

@@ -24,6 +24,7 @@ struct ChatListView: View {
     @State private var searchOpen = false
     @State private var showingUpdates = false
     @State private var showingCalendar = false
+    @State private var showingFeeds = false
     @State private var showingWalkie = false
     @State private var showingNewGroup = false
     @State private var showingNewSection = false
@@ -183,6 +184,13 @@ struct ChatListView: View {
                 RoutineCalendarView()
                     .environmentObject(session)
             }
+            .sheet(isPresented: $showingFeeds) {
+                PersonalFeedsView { threadId in
+                    guard let bot = session.state.bot(forThread: threadId) else { return }
+                    path.append(Chat.bot(bot))
+                }
+                .environmentObject(session)
+            }
             .sheet(isPresented: $showingUpdates) {
                 UpdatesSheet { chat in
                     showingUpdates = false
@@ -245,6 +253,17 @@ struct ChatListView: View {
                 .accessibilityLabel(session.connection.map { LocalizedStringKey("Connected to \($0.name)") }
                     ?? "Connected to your computer")
 
+                Button { showingFeeds = true } label: {
+                    Image(systemName: "tray")
+                        .font(.system(size: 18, weight: .medium))
+                        .foregroundStyle(Color.primary)
+                        .frame(width: 44, height: 44)
+                }
+                .buttonStyle(.plain)
+                .glassCapsule()
+                .accessibilityLabel("Inbox and notifications")
+                .accessibilityIdentifier("open-feeds")
+
             Spacer(minLength: 8)
 
             HStack(spacing: 8) {
@@ -283,7 +302,7 @@ struct ChatListView: View {
                     .foregroundStyle(Color.secondary)
                     .lineLimit(1)
             }
-            .padding(.horizontal, 104)
+            .padding(.horizontal, 112)
         }
         .padding(.horizontal, 16)
         .padding(.top, 4)
