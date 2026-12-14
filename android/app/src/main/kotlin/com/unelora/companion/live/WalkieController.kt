@@ -2,6 +2,7 @@ package com.unelora.companion.live
 
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
@@ -41,6 +42,7 @@ class WalkieController(private val context: Context, private val scope: Coroutin
     val continuous: StateFlow<Boolean> = _continuous.asStateFlow()
     private var continuousTarget: ChatRef? = null
     private var continuousFrame: (suspend () -> ByteArray?)? = null
+    private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private var restartJob: Job? = null
 
     private var recognizer: SpeechRecognizer? = null
@@ -57,8 +59,29 @@ class WalkieController(private val context: Context, private val scope: Coroutin
         startListening(target)
     }
 
+    @Suppress("DEPRECATION")
+    private fun useGlassesAudio() {
+        try {
+            audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+            audioManager.startBluetoothSco()
+            audioManager.isBluetoothScoOn = true
+        } catch (_: Exception) {
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun restoreAudio() {
+        try {
+            audioManager.stopBluetoothSco()
+            audioManager.isBluetoothScoOn = false
+            audioManager.mode = AudioManager.MODE_NORMAL
+        } catch (_: Exception) {
+        }
+    }
+
     private fun startListening(target: ChatRef) {
         chat = target
+        useGlassesAudio()
         val rec = recognizer ?: SpeechRecognizer.createSpeechRecognizer(context).also { recognizer = it }
         rec.setRecognitionListener(listener)
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
@@ -82,6 +105,7 @@ class WalkieController(private val context: Context, private val scope: Coroutin
     }
 
     fun stopContinuous() {
+        restoreAudio()
         _continuous.value = false
         continuousTarget = null
         continuousFrame = null
@@ -107,6 +131,7 @@ class WalkieController(private val context: Context, private val scope: Coroutin
     }
 
     fun cancel() {
+        restoreAudio()
         _continuous.value = false
         continuousTarget = null
         continuousFrame = null
@@ -187,6 +212,7 @@ class WalkieController(private val context: Context, private val scope: Coroutin
     }
 
     private fun speak(text: String) {
+        useGlassesAudio()
         val threadId = _ui.value.threadId
         _ui.value = WalkieUi(WalkieStage.Speaking, threadId)
         val parts = Walkie.utterances(text)
