@@ -32,7 +32,7 @@ final class WalkieMic: @unchecked Sendable {
                     let session = AVAudioSession.sharedInstance()
                     // Play-and-record once, so speaking a reply and listening
                     // again never reconfigures the session between them.
-                    try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP])
+                    try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothHFP, .allowBluetoothA2DP])
                     try session.setActive(true)
                     let engine = AVAudioEngine()
                     let input = engine.inputNode
