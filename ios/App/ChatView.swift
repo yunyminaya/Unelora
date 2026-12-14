@@ -1213,6 +1213,10 @@ struct ChatView: View {
                 subtitle: "Guardar esta foto para encontrarla después", disabled: !canAddAttachment
             ) { Task { await askWithGlasses("Guarda este momento y lo que ves en la foto para poder encontrarlo después por lo que dije o vi.") } },
             PlusAction(
+                id: "deliveryMap", systemImage: "map", title: "Clientes y entregas en el mapa",
+                subtitle: "Ver en el mapa los clientes y entregas de vendoto"
+            ) { Task { await sendSimplePrompt("Muéstrame en el mapa los clientes y entregas de vendoto.") } },
+            PlusAction(
                 id: "routeTo", systemImage: "arrow.triangle.turn.up.right.diamond", title: "Ruta",
                 subtitle: "Dame la ruta desde donde estoy"
             ) { Task { await sendRoutePrompt() } },
@@ -1620,6 +1624,15 @@ struct ChatView: View {
     private func sendZonePrompt() async {
         guard !preparingAttachments, !sendingMessage else { return }
         let prompt = "Quiero un aviso por zona: avísame cuando pase cerca de un lugar. Pregúntame la dirección y cuándo."
+        let sent = await session.send(text: prompt, attachments: [], to: current)
+        if !sent {
+            attachmentError = session.actionError ?? "No se pudo enviar."
+            session.actionError = nil
+        }
+    }
+
+    private func sendSimplePrompt(_ prompt: String) async {
+        guard !preparingAttachments, !sendingMessage else { return }
         let sent = await session.send(text: prompt, attachments: [], to: current)
         if !sent {
             attachmentError = session.actionError ?? "No se pudo enviar."
