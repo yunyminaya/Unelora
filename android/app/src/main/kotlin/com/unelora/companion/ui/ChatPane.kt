@@ -165,8 +165,7 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
                 } else {
                     val activity = glassesActivity
                     walkie.startContinuous(chat) {
-                        if (activity == null) return@startContinuous null
-                        GlassesCapture.capture(activity) { permission ->
+                        if (activity == null) null else GlassesCapture.capture(activity) { permission ->
                             suspendCancellableCoroutine { continuation ->
                                 permissionContinuation = continuation
                                 continuation.invokeOnCancellation { permissionContinuation = null }

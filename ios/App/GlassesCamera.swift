@@ -35,6 +35,7 @@ final class GlassesCamera: ObservableObject {
     private var tokens: [AnyListenerToken] = []
     @Published private(set) var latestFrame: Data?
     private var registrationTask: Task<Void, Never>?
+    private var wantsStreaming = false
 
     init() {
         startMonitoringRegistration()
@@ -81,10 +82,12 @@ final class GlassesCamera: ObservableObject {
             try await Wearables.shared.startRegistration()
             throw GlassesCameraError.registrationStarted
         }
+        wantsStreaming = true
         if streamSession == nil { try startStream() }
     }
 
     func endStreaming() {
+        wantsStreaming = false
         stopStream()
     }
 
@@ -129,7 +132,14 @@ final class GlassesCamera: ObservableObject {
         })
         tokens.append(session.errorPublisher.listen { [weak self] (_: StreamSessionError) in
             Task { @MainActor [weak self] in
-                self?.latestFrame = nil
+                guard let self else { return }
+                self.latestFrame = nil
+                guard self.wantsStreaming else { return }
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                guard self.wantsStreaming, self.streamSession != nil else { return }
+                self.streamSession = nil
+                self.tokens.removeAll()
+                try? self.startStream()
             }
         })
 
