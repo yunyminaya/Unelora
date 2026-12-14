@@ -297,7 +297,7 @@ final class WalkieController: ObservableObject {
             "estoy viendo", "estas viendo", "esto que veo", "que estoy viendo",
             "que veo", "que es esto", "mira esto", "mirame", "mira ", "mira,",
             "lee esto", "lee ", "traduce ", "que dice", "esta foto", "con las gafas",
-            "toma una foto", "saca una foto", "foto de",
+            "toma una foto", "saca una foto", "foto",
             "quienes son", "quien son", "dime quienes", "dime quien"
         ]
         return cues.contains { text.contains($0) }

@@ -1,7 +1,7 @@
-// Direct support for the Unelora smart glasses, without a companion app.
-// The glasses expose camera photos over Bluetooth LE through their vendor SDK
-// (QCSDK). Voice uses the iPhone's own Walkie microphone/speaker and the
-// glasses' Bluetooth audio route.
+// Unelora's own support for the Unelora smart glasses, with no companion app.
+// Photos and video recording use the glasses' Bluetooth control channel;
+// voice uses the iPhone's Walkie microphone/speaker and the glasses' Bluetooth
+// audio route.
 import Foundation
 import Combine
 import UIKit
@@ -322,8 +322,8 @@ extension UneloraGlasses: QCSDKManagerDelegate {
 
 #else
 
-/// Simulator builds have no QCSDK device slice; the real integration is
-/// compiled for iPhone only. The camera falls back to Meta when configured.
+/// Simulator builds have no glasses SDK slice; the real integration is
+/// compiled for iPhone only.
 final class UneloraGlasses: ObservableObject {
     static let shared = UneloraGlasses()
     @Published private(set) var isConnected = false

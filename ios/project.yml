@@ -50,9 +50,6 @@ packages:
   WebRTC:
     url: https://github.com/stasel/WebRTC
     exactVersion: 153.0.0
-  meta-wearables-dat-ios:
-    url: https://github.com/facebook/meta-wearables-dat-ios
-    from: "0.5.0"
 
 schemes:
   UneloraCompanion:
@@ -78,12 +75,6 @@ targets:
       - package: CompanionCore
         product: CompanionCore
       - package: WebRTC
-      - package: meta-wearables-dat-ios
-        product: MWDATCore
-      - package: meta-wearables-dat-ios
-        product: MWDATCamera
-      - package: meta-wearables-dat-ios
-        product: MWDATDisplay
       - target: UneloraWatch
       - target: UneloraCompanionWidgets
       - target: UneloraShareExtension
@@ -94,13 +85,10 @@ targets:
         CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "5.9"
         TARGETED_DEVICE_FAMILY: "1,2"
-        # Meta Wearables Developer Center credentials (see docs/gafas-meta.md).
-        MWDAT_META_APP_ID: REPLACE_WITH_META_APP_ID
-        MWDAT_CLIENT_TOKEN: REPLACE_WITH_META_CLIENT_TOKEN
         # The catalog lives in App/, which is already a source path.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        # HeyCyan (Demabon) glasses SDK: a device-only arm64 framework. The
-        # simulator builds the app without it and uses the Meta path.
+        # The Unelora glasses SDK is a device-only arm64 framework. The
+        # simulator builds the app without it and uses the stub.
         "FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]": "$(inherited) $(PROJECT_DIR)/Vendor"
         "OTHER_LDFLAGS[sdk=iphoneos*]": "$(inherited) -framework QCSDK"
     entitlements:
@@ -169,21 +157,12 @@ targets:
           Unelora usa tu ubicación solo para mostrarte el mapa, lugares cerca y rutas.
         NSBluetoothAlwaysUsageDescription: >-
           Unelora usa Bluetooth para conectar tus gafas de Unelora y
-          recibir sus fotos.
+          recibir sus fotos y videos.
         NSBluetoothPeripheralUsageDescription: >-
           Unelora usa Bluetooth para conectar tus gafas de Unelora.
         UIBackgroundModes:
           - bluetooth-peripheral
           - bluetooth-central
-        UISupportedExternalAccessoryProtocols:
-          - com.meta.ar.wearable
-        MWDAT:
-          AppLinkURLScheme: unelora://
-          MetaAppID: $(MWDAT_META_APP_ID)
-          ClientToken: $(MWDAT_CLIENT_TOKEN)
-          TeamID: $(DEVELOPMENT_TEAM)
-          Analytics:
-            OptOut: true
         NSBonjourServices:
           - _unelora._tcp
         # The companion listener is plain HTTP on a local address. ATS has
