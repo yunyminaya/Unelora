@@ -361,6 +361,11 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
                 Text("Ubicación")
             }
             TextButton(onClick = {
+                session.send(chat, "Revisa el estado de la casa: cámaras y sensores conectados. Avísame si hay algo raro.")
+            }) {
+                Text("Casa")
+            }
+            TextButton(onClick = {
                 session.send(chat, "Estás en modo transmisión en vivo. Plataformas: YouTube, Instagram, TikTok y Keeloke. Actúa como asistente de la transmisión: lee los comentarios en vivo de la cuenta iniciada en el navegador, dime cuántos espectadores hay, contesta a los clientes con precios y stock reales de vendoto, apunta interesados y pedidos, y al terminar pasa el resumen a Ventas y Atención. Pregúntame en qué cuenta o enlace está la transmisión si lo necesitas.")
             }) {
                 Text("En vivo")

@@ -1201,6 +1201,10 @@ struct ChatView: View {
                 subtitle: "Contar lo que se ve en la foto", disabled: !canAddAttachment
             ) { Task { await askWithGlasses("Cuenta el inventario que se ve en la foto y dime la cantidad.") } },
             PlusAction(
+                id: "homeControl", systemImage: "house", title: "Casa",
+                subtitle: "Ver cámaras y sensores conectados"
+            ) { Task { await sendHomePrompt() } },
+            PlusAction(
                 id: "glassesReceipt", systemImage: "receipt", title: "Comprobante con las gafas",
                 subtitle: "Registrar una factura o etiqueta en vendoto", disabled: !canAddAttachment
             ) { Task { await askWithGlasses("Registra este comprobante o etiqueta en vendoto: lee los datos y guárdalos.") } },
@@ -1567,6 +1571,16 @@ struct ChatView: View {
             }
         } catch {
             attachmentError = error.localizedDescription
+        }
+    }
+
+    private func sendHomePrompt() async {
+        guard !preparingAttachments, !sendingMessage else { return }
+        let prompt = "Revisa el estado de la casa: cámaras y sensores conectados. Avísame si hay algo raro."
+        let sent = await session.send(text: prompt, attachments: [], to: current)
+        if !sent {
+            attachmentError = session.actionError ?? "No se pudo enviar."
+            session.actionError = nil
         }
     }
 
