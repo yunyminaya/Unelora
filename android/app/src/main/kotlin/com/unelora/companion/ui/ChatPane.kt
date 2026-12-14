@@ -89,7 +89,7 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
         permissionContinuation?.resume(result.getOrDefault(PermissionStatus.Denied))
         permissionContinuation = null
     }
-    val captureWithGlasses: () -> Unit = {
+    val captureWithGlasses: (String) -> Unit = { prompt ->
         val activity = glassesActivity
         if (activity != null && !glassesBusy) {
             glassesBusy = true
@@ -103,8 +103,9 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
                     }
                 }
                 result.onSuccess { bytes ->
-                    session.sendWithImage(chat, draft.trim(), bytes)
-                    draft = ""
+                    val text = if (prompt.isNotBlank()) prompt else draft.trim()
+                    session.sendWithImage(chat, text, bytes)
+                    if (prompt.isBlank()) draft = ""
                 }.onFailure { error ->
                     glassesError = error.message ?: "No se pudo usar las gafas."
                 }
@@ -169,10 +170,24 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
             Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 12.dp))
         }
         Row(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(onClick = { captureWithGlasses("Lee el texto de la foto y explícamelo en español.") }, enabled = glassesActivity != null && !glassesBusy) {
+                Text("Leer")
+            }
+            TextButton(onClick = { captureWithGlasses("Traduce al español el texto de la foto.") }, enabled = glassesActivity != null && !glassesBusy) {
+                Text("Traducir")
+            }
+            TextButton(onClick = { captureWithGlasses("Resume en español lo que se ve en la foto.") }, enabled = glassesActivity != null && !glassesBusy) {
+                Text("Resumir")
+            }
+        }
+        Row(
             Modifier.fillMaxWidth().imePadding().navigationBarsPadding().padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(onClick = captureWithGlasses, enabled = glassesActivity != null && !glassesBusy) {
+            TextButton(onClick = { captureWithGlasses("") }, enabled = glassesActivity != null && !glassesBusy) {
                 Text(if (glassesBusy) "Gafas…" else "Gafas")
             }
             TextButton(onClick = {
