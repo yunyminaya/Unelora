@@ -1173,6 +1173,10 @@ struct ChatView: View {
                 subtitle: "Resumir lo que estás viendo", disabled: !canAddAttachment
             ) { Task { await askWithGlasses("Resume en español lo que se ve en la foto.") } },
             PlusAction(
+                id: "storeMode", systemImage: "storefront", title: "Modo tienda",
+                subtitle: "Ficha del producto y respuesta al cliente"
+            ) { Task { await sendStoreModePrompt() } },
+            PlusAction(
                 id: "glassesStock", systemImage: "shippingbox", title: "Stock con las gafas",
                 subtitle: "Cuánto tienes de este producto en vendoto", disabled: !canAddAttachment
             ) { Task { await askWithGlasses("Mira el producto de la foto y dime cuánto stock tengo de esto en vendoto.") } },
@@ -1602,6 +1606,16 @@ struct ChatView: View {
             }
         } catch {
             attachmentError = error.localizedDescription
+        }
+    }
+
+    private func sendStoreModePrompt() async {
+        guard !preparingAttachments, !sendingMessage else { return }
+        let prompt = "Actúa en modo tienda: te muestro productos con las gafas y me das la ficha del producto, precio y una respuesta lista para el cliente."
+        let sent = await session.send(text: prompt, attachments: [], to: current)
+        if !sent {
+            attachmentError = session.actionError ?? "No se pudo enviar."
+            session.actionError = nil
         }
     }
 
