@@ -1213,6 +1213,10 @@ struct ChatView: View {
                 subtitle: "Guardar esta foto para encontrarla después", disabled: !canAddAttachment
             ) { Task { await askWithGlasses("Guarda este momento y lo que ves en la foto para poder encontrarlo después por lo que dije o vi.") } },
             PlusAction(
+                id: "savedPlaces", systemImage: "mappin.and.ellipse", title: "Sitios guardados",
+                subtitle: "Ver tus lugares guardados con notas"
+            ) { Task { await sendSimplePrompt("Dime mis sitios guardados con sus notas.") } },
+            PlusAction(
                 id: "deliveryMap", systemImage: "map", title: "Clientes y entregas en el mapa",
                 subtitle: "Ver en el mapa los clientes y entregas de vendoto"
             ) { Task { await sendSimplePrompt("Muéstrame en el mapa los clientes y entregas de vendoto.") } },
