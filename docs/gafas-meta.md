@@ -48,3 +48,14 @@ registration/camera permission, and the next one attaches and sends the photo.
 The live call is audio-only. Talking all the time while the glasses also send
 video frames needs the live-call path to accept images; the photo-in-chat flow
 works without it.
+
+## Continuous conversation
+
+iOS: in Walkie, choose Unelora and tap the infinity button. The phone listens,
+detects the end of your sentence, sends it with the latest glasses frame as
+`Glasses.jpg`, reads the answer aloud and listens again. The same button stops
+it.
+
+Android: in the chat with Unelora, the **Continuo** button beside the composer
+does the same turn loop by voice; the **Gafas** button sends a photo. Android
+continuous mode does not attach a frame on its own yet.
