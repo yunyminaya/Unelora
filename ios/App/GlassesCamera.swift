@@ -101,10 +101,6 @@ final class GlassesCamera: ObservableObject {
             try await UneloraGlasses.shared.connectIfNeeded()
             wantsStreaming = true
             streaming = true
-            if let data = try? await UneloraGlasses.shared.capturePhoto() {
-                latestFrame = data
-                if let image = UIImage(data: data) { onPreview?(image) }
-            }
             return
         }
         let wearables = Wearables.shared

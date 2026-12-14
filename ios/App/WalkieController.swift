@@ -305,14 +305,13 @@ final class WalkieController: ObservableObject {
     private func sendContinuous(words: String, session: Session, target: Bot) async {
         let baseline = Set(session.state.transcript(forThread: target.threadId).map(\.id))
         var attachments: [PendingMessageAttachment] = []
-        if let glasses, asksAboutWhatIsSeen(words) {
-            // The glasses take a fresh photo for each "estoy viendo" request;
-            // the first frame from when Walkie started may be out of date.
-            try? await glasses.captureFrame()
-        }
-        if let frame = glasses?.latestFrame, !frame.isEmpty {
-            let photo = PendingMessageAttachment(id: UUID(), data: frame, name: "Glasses.jpg", mime: "image/jpeg", kind: .image)
-            if (try? AttachmentPolicy.validate([photo])) != nil { attachments.append(photo) }
+        if asksAboutWhatIsSeen(words), let glasses {
+            // The glasses only take a photo when asked; the frame is new for
+            // each "estoy viendo" request and stays connected in between.
+            if let data = try? await glasses.captureFrame() {
+                let photo = PendingMessageAttachment(id: UUID(), data: data, name: "Glasses.jpg", mime: "image/jpeg", kind: .image)
+                if (try? AttachmentPolicy.validate([photo])) != nil { attachments.append(photo) }
+            }
         }
         var outgoingWords = words
         var peopleAdded = 0
