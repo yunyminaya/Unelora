@@ -11,6 +11,7 @@ import com.meta.wearable.dat.camera.types.StreamState
 import com.meta.wearable.dat.camera.types.VideoQuality
 import com.meta.wearable.dat.core.Wearables
 import com.meta.wearable.dat.core.selectors.AutoDeviceSelector
+import com.meta.wearable.dat.core.session.DeviceSession
 import com.meta.wearable.dat.core.session.DeviceSessionState
 import com.meta.wearable.dat.core.types.Permission
 import com.meta.wearable.dat.core.types.PermissionStatus
@@ -26,8 +27,11 @@ object GlassesCapture {
         activity: Activity,
         requestPermission: suspend (Permission) -> PermissionStatus,
     ): Result<ByteArray> {
-        val sessionResult = Wearables.createSession(AutoDeviceSelector())
-        val session = sessionResult.getOrNull()
+        val sessionReady = CompletableDeferred<DeviceSession?>()
+        Wearables.createSession(AutoDeviceSelector())
+            .onSuccess { sessionReady.complete(it) }
+            .onFailure { _, _ -> sessionReady.complete(null) }
+        val session = sessionReady.await()
         if (session == null) {
             Wearables.startRegistration(activity)
             return Result.failure(IllegalStateException("Aprueba la conexión en Meta AI y toca otra vez."))
@@ -47,9 +51,13 @@ object GlassesCapture {
                 return Result.failure(IllegalStateException("La app Meta AI no dio permiso de cámara a Unelora."))
             }
 
-            val added = session.addCamera(
+            val cameraReady = CompletableDeferred<Camera?>()
+            session.addCamera(
                 StreamConfiguration(videoQuality = VideoQuality.MEDIUM, frameRate = 24, compressVideo = true)
-            ).getOrNull()
+            )
+                .onSuccess { cameraReady.complete(it) }
+                .onFailure { _, _ -> cameraReady.complete(null) }
+            val added = cameraReady.await()
                 ?: return Result.failure(IllegalStateException("No se pudo abrir la cámara de las gafas."))
             camera = added
             val stream = added.stream
