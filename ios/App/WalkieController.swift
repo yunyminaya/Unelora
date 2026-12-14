@@ -297,9 +297,22 @@ final class WalkieController: ObservableObject {
             "estoy viendo", "estas viendo", "esto que veo", "que estoy viendo",
             "que veo", "que es esto", "mira esto", "mirame", "mira ", "mira,",
             "lee esto", "lee ", "traduce ", "que dice", "esta foto", "con las gafas",
-            "toma una foto", "saca una foto", "foto de", "graba", "grabar",
+            "toma una foto", "saca una foto", "foto de",
             "quienes son", "quien son", "dime quienes", "dime quien"
         ]
+        return cues.contains { text.contains($0) }
+    }
+
+    private func asksToStartRecording(_ words: String) -> Bool {
+        let text = words.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
+        guard !text.contains("no grabes") && !text.contains("no grabar") else { return false }
+        let cues = ["graba", "grabar", "empieza a grabar", "empieza a grabar video", "graba video"]
+        return cues.contains { text.contains($0) }
+    }
+
+    private func asksToStopRecording(_ words: String) -> Bool {
+        let text = words.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
+        let cues = ["para de grabar", "deja de grabar", "deten la grabacion", "deten grabacion", "stop grabacion"]
         return cues.contains { text.contains($0) }
     }
 
@@ -326,7 +339,25 @@ final class WalkieController: ObservableObject {
         let baseline = Set(session.state.transcript(forThread: target.threadId).map(\.id))
         var attachments: [PendingMessageAttachment] = []
         var outgoingWords = words
-        if asksAboutWhatIsSeen(words) {
+        var recordingAction = false
+        if asksToStopRecording(words) {
+            if let glasses {
+                do {
+                    try await glasses.stopRecording()
+                    outgoingWords = "Ya paré la grabación de video con las gafas. " + words
+                    recordingAction = true
+                } catch {}
+            }
+        } else if asksToStartRecording(words) {
+            if let glasses {
+                do {
+                    try await glasses.startRecording()
+                    outgoingWords = "Estoy grabando video con las gafas. " + words
+                    recordingAction = true
+                } catch {}
+            }
+        }
+        if !recordingAction, asksAboutWhatIsSeen(words) {
             if let glasses {
                 // The glasses only take a photo when asked; the frame is new for
                 // each "estoy viendo" request and stays connected in between.
@@ -455,7 +486,23 @@ final class WalkieController: ObservableObject {
         session.actionError = nil
         var attachments: [PendingMessageAttachment] = []
         var outgoingWords = words
-        if asksAboutWhatIsSeen(words) {
+        var recordingAction = false
+        if asksToStopRecording(words) {
+            let camera = GlassesCamera()
+            do {
+                try await camera.stopRecording()
+                outgoingWords = "Ya paré la grabación de video con las gafas. " + words
+                recordingAction = true
+            } catch {}
+        } else if asksToStartRecording(words) {
+            let camera = GlassesCamera()
+            do {
+                try await camera.startRecording()
+                outgoingWords = "Estoy grabando video con las gafas. " + words
+                recordingAction = true
+            } catch {}
+        }
+        if !recordingAction, asksAboutWhatIsSeen(words) {
             let camera = GlassesCamera()
             if let data = try? await camera.captureFrame() {
                 let photo = PendingMessageAttachment(id: UUID(), data: data, name: "Glasses.jpg", mime: "image/jpeg", kind: .image)

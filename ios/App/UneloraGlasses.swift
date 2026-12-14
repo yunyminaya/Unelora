@@ -17,6 +17,7 @@ final class UneloraGlasses: NSObject, ObservableObject {
     @Published private(set) var isConnected = false
     @Published private(set) var connectedName: String?
     @Published private(set) var batteryLevel: Int?
+    @Published private(set) var isRecording = false
 
     private static let vendorService = CBUUID(string: "DE5BF728-D711-4E47-AF26-65E3012A5DC7")
     private static let redactedNamePrefixes = [
@@ -70,6 +71,31 @@ final class UneloraGlasses: NSObject, ObservableObject {
                 DispatchQueue.main.async { self?.finishPhoto(.failure(GlassesCameraError.timeout)) }
             }
             self.requestAiPhoto(attempt: 0)
+        }
+    }
+
+    func startVideoRecording() async throws {
+        try await connectIfNeeded()
+        try await setDeviceMode(rawValue: 2)
+        await MainActor.run { self.isRecording = true }
+    }
+
+    func stopVideoRecording() async throws {
+        try await connectIfNeeded()
+        try await setDeviceMode(rawValue: 3)
+        await MainActor.run { self.isRecording = false }
+    }
+
+    private func setDeviceMode(rawValue: Int) async throws {
+        guard let mode = QCOperatorDeviceMode(rawValue: rawValue) else {
+            throw GlassesCameraError.noGlasses
+        }
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            QCSDKCmdCreator.setDeviceMode(mode, success: {
+                DispatchQueue.main.async { continuation.resume() }
+            }, fail: { _ in
+                DispatchQueue.main.async { continuation.resume(throwing: GlassesCameraError.noGlasses) }
+            })
         }
     }
 
@@ -303,9 +329,12 @@ final class UneloraGlasses: ObservableObject {
     @Published private(set) var isConnected = false
     @Published private(set) var connectedName: String?
     @Published private(set) var batteryLevel: Int?
+    @Published private(set) var isRecording = false
 
     func connectIfNeeded() async throws { throw GlassesCameraError.noGlasses }
     func capturePhoto(timeout: TimeInterval = 30) async throws -> Data { throw GlassesCameraError.noGlasses }
+    func startVideoRecording() async throws { throw GlassesCameraError.noGlasses }
+    func stopVideoRecording() async throws { throw GlassesCameraError.noGlasses }
     func disconnect() {}
 }
 

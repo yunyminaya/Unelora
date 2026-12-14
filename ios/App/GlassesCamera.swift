@@ -124,6 +124,16 @@ final class GlassesCamera: ObservableObject {
         stopStream()
     }
 
+    func startRecording() async throws {
+        guard !metaConfigured else { throw GlassesCameraError.noGlasses }
+        try await UneloraGlasses.shared.startVideoRecording()
+    }
+
+    func stopRecording() async throws {
+        guard !metaConfigured else { throw GlassesCameraError.noGlasses }
+        try await UneloraGlasses.shared.stopVideoRecording()
+    }
+
     func captureFrame(timeout: TimeInterval = 25) async throws -> Data {
         if !metaConfigured {
             let data = try await UneloraGlasses.shared.capturePhoto(timeout: max(timeout, 30))
