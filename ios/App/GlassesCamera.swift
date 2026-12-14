@@ -34,7 +34,7 @@ final class GlassesCamera: ObservableObject {
 
     private var session: DeviceSession?
     private var camera: Camera?
-    private var stream: Stream?
+    private var stream: MWDATCamera.Stream?
     private var tokens: [any AnyListenerToken] = []
     private var registrationTask: Task<Void, Never>?
     private var wantsStreaming = false
