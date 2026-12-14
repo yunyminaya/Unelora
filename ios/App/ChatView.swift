@@ -1201,6 +1201,10 @@ struct ChatView: View {
                 subtitle: "Contar lo que se ve en la foto", disabled: !canAddAttachment
             ) { Task { await askWithGlasses("Cuenta el inventario que se ve en la foto y dime la cantidad.") } },
             PlusAction(
+                id: "glassesReceipt", systemImage: "receipt", title: "Comprobante con las gafas",
+                subtitle: "Registrar una factura o etiqueta en vendoto", disabled: !canAddAttachment
+            ) { Task { await askWithGlasses("Registra este comprobante o etiqueta en vendoto: lee los datos y guárdalos.") } },
+            PlusAction(
                 id: "glassesSavePerson", systemImage: "person.crop.circle.badge.plus", title: "Guardar persona",
                 subtitle: "Guardar la cara y el nombre de alguien con su permiso", disabled: !canAddAttachment
             ) { Task { await preparePersonPhoto() } },

@@ -309,6 +309,9 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
             }, enabled = glassesActivity != null && !glassesBusy) {
                 Text("¿Quién es?")
             }
+            TextButton(onClick = { captureWithGlasses("Registra este comprobante o etiqueta en vendoto: lee los datos y guárdalos.") }, enabled = glassesActivity != null && !glassesBusy) {
+                Text("Comprobante")
+            }
             TextButton(onClick = { captureWithGlasses("Crea una publicación para TikTok, Instagram y Keeloke con esta foto: título, descripción y precio. Muéstrame antes de publicar.") }, enabled = glassesActivity != null && !glassesBusy) {
                 Text("Publicar")
             }
