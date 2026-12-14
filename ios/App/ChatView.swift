@@ -1261,6 +1261,10 @@ struct ChatView: View {
                 subtitle: "Decirle a Unelora dónde estás"
             ) { Task { await sendMyLocation() } },
             PlusAction(
+                id: "meetingMode", systemImage: "person.3", title: "Modo reunión",
+                subtitle: "Tomar notas y resumir acuerdos y tareas"
+            ) { Task { await sendSimplePrompt("Estás en modo reunión: toma notas de lo que se dice y al final dame un resumen en español con quién dijo qué, acuerdos y tareas.") } },
+            PlusAction(
                 id: "liveMode", systemImage: "dot.radiowaves.left.and.right", title: "Modo transmisión",
                 subtitle: "Unelora te ayuda durante la transmisión en vivo"
             ) { Task { await sendLiveModePrompt() } },
