@@ -256,7 +256,7 @@ struct WalkieView: View {
 
     private var continuousPhaseText: String {
         switch walkie.phase {
-        case .listening: return "Escuchando… habla cuando quieras"
+        case .listening: return walkie.lensFeedback ?? "Di «Une» y tu orden"
         case .transcribing: return "Entendiendo lo que dijiste…"
         case .sending: return "Enviando a \(targetName)…"
         case .waiting: return "\(targetName) está respondiendo…"
@@ -284,7 +284,7 @@ struct WalkieView: View {
                 Text(continuousPhaseText)
                     .font(.footnote)
                     .opacity(0.9)
-                    .lineLimit(1)
+                    .lineLimit(2)
                     .minimumScaleFactor(0.8)
             }
             Spacer(minLength: 0)

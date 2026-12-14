@@ -4,6 +4,7 @@ import UIKit
 
 enum GlassesCameraError: LocalizedError {
     case bluetoothOff, bluetoothDenied
+    case commandFailed
     case noGlasses
     case registrationStarted
     case permissionDenied
@@ -15,6 +16,8 @@ enum GlassesCameraError: LocalizedError {
             return "Activa Bluetooth en Ajustes y vuelve a conectar."
         case .bluetoothDenied:
             return "Permite a Unelora usar Bluetooth en Ajustes → Privacidad y seguridad → Bluetooth."
+        case .commandFailed:
+            return "Los lentes no confirmaron la orden. Comprueba su estado antes de repetirla."
         case .noGlasses:
             return "No encontré las gafas de Unelora. Enciéndelas y acerca el teléfono."
         case .registrationStarted:

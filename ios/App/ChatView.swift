@@ -4154,11 +4154,13 @@ private struct GlassesStatusView: View {
     @ObservedObject private var glasses = UneloraGlasses.shared
     @State private var busy = false
     @State private var message: String?
+    @State private var feedback: String?
+    @State private var active: LensAction?
 
     var body: some View {
         NavigationStack {
             List {
-                Section("Gafas Unelora") {
+                Section("Lentes Unelora") {
                     if busy {
                         ProgressView("Buscando las gafas…")
                     } else if glasses.isConnected {
@@ -4172,18 +4174,45 @@ private struct GlassesStatusView: View {
                     }
                     .disabled(busy)
                 }
+                if glasses.isConnected {
+                    Section("Controles de los lentes") {
+                        ForEach(LensAction.allCases) { action in
+                            Button {
+                                Task { await run(action) }
+                            } label: {
+                                HStack {
+                                    Text(action.rawValue)
+                                    Spacer()
+                                    if active == action { ProgressView() }
+                                }
+                            }
+                            .disabled(busy || active != nil)
+                        }
+                    }
+                }
                 Section("Prueba de cámara") {
                     Text("Cierra esta pantalla y toca + y luego Gafas. Verás la foto en el borrador antes de enviarla.")
                 }
                 Section("Conversación continua") {
-                    Text("Abre la pantalla de voz y toca ∞ para empezar a hablar. Toca el botón de detener para terminar.")
+                    Text("Toca ∞ en la pantalla de voz. Di «Une, foto», «Une, graba» o «Une, para de grabar». Para mandar una imagen al agente di «Une, mira esto».")
                 }
             }
+            .alert("Lentes Unelora", isPresented: Binding(get: { feedback != nil }, set: { if !$0 { feedback = nil } })) {
+                Button("Aceptar") { feedback = nil }
+            } message: { Text(feedback ?? "") }
             .navigationTitle("Estado de las gafas")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Cerrar") { dismiss() } }
             .task { await check() }
         }
+    }
+
+    @MainActor private func run(_ action: LensAction) async {
+        guard active == nil, !busy else { return }
+        active = action
+        defer { active = nil }
+        do { feedback = try await glasses.execute(action) }
+        catch { feedback = error.localizedDescription }
     }
 
     @MainActor private func check() async {

@@ -223,6 +223,7 @@ final class WalkieController: ObservableObject {
         Task { @MainActor [weak self] in
             guard let self else { return }
             await self.waitForFinal()
+            guard self.continuous, self.request === request else { return }
             self.cancelRecognition()
             let words = self.heard.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !words.isEmpty else {
@@ -274,7 +275,11 @@ final class WalkieController: ObservableObject {
         if phase != .idle { phase = .idle }
     }
 
+    @Published private(set) var lensFeedback: String?
+
     private func runContinuous() async {
+        var armedUntil = Date.distantPast
+        lensFeedback = nil
         while continuous, !Task.isCancelled, let session = continuousSession, let target = continuousTarget {
             heard = ""
             draft = ""
@@ -286,7 +291,31 @@ final class WalkieController: ObservableObject {
             guard continuous, !Task.isCancelled else { break }
             let words = draft.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !words.isEmpty else { continue }
-            await sendContinuous(words: words, session: session, target: target)
+            let parsed = GlassesCommand.parse(words, armed: Date() < armedUntil)
+            guard let command = parsed ?? (translatingConversation ? .message(words) : nil) else {
+                lensFeedback = nil
+                continue
+            }
+            armedUntil = .distantPast
+            if command == .wake {
+                armedUntil = Date().addingTimeInterval(12)
+                lensFeedback = "Te escucho · 12 segundos"
+                Haptics.selection()
+                continue
+            }
+            if let action = LensAction(command) {
+                phase = .sending
+                do {
+                    lensFeedback = try await UneloraGlasses.shared.execute(action)
+                    Haptics.selection()
+                } catch {
+                    lensFeedback = error.localizedDescription
+                }
+                continue
+            }
+            guard case let .message(message) = command else { continue }
+            lensFeedback = nil
+            await sendContinuous(words: message, session: session, target: target)
         }
         if continuous { continuous = false }
         if phase != .idle, phase != .waiting, phase != .sending, phase != .speaking { phase = .idle }
@@ -303,19 +332,6 @@ final class WalkieController: ObservableObject {
             "quienes son", "quien son", "dime quienes", "dime quien",
             "placa", "vehiculo", "carro", "coche", "matricula"
         ]
-        return cues.contains { text.contains($0) }
-    }
-
-    private func asksToStartRecording(_ words: String) -> Bool {
-        let text = words.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
-        guard !text.contains("no grabes") && !text.contains("no grabar") else { return false }
-        let cues = ["graba", "grabar", "empieza a grabar", "empieza a grabar video", "graba video"]
-        return cues.contains { text.contains($0) }
-    }
-
-    private func asksToStopRecording(_ words: String) -> Bool {
-        let text = words.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
-        let cues = ["para de grabar", "deja de grabar", "deten la grabacion", "deten grabacion", "stop grabacion"]
         return cues.contains { text.contains($0) }
     }
 
@@ -359,7 +375,6 @@ final class WalkieController: ObservableObject {
         let baseline = Set(session.state.transcript(forThread: target.threadId).map(\.id))
         var attachments: [PendingMessageAttachment] = []
         var outgoingWords = words
-        var recordingAction = false
         if asksToStopTranslation(words) {
             translatingConversation = false
             outgoingWords = "Dejé de traducir la conversación."
@@ -369,34 +384,20 @@ final class WalkieController: ObservableObject {
         } else if translatingConversation {
             outgoingWords = "Traduce al español lo que dice la persona. No respondas al contenido, solo traduce: \(words)"
         }
-        if asksToStopRecording(words) {
-            if let glasses {
-                do {
-                    try await glasses.stopRecording()
-                    outgoingWords = "Ya paré la grabación de video con las gafas. " + words
-                    recordingAction = true
-                } catch {}
-            }
-        } else if asksToStartRecording(words) {
-            if let glasses {
-                do {
-                    try await glasses.startRecording()
-                    outgoingWords = "Estoy grabando video con las gafas. " + words
-                    recordingAction = true
-                } catch {}
-            }
-        }
-        if !recordingAction, asksAboutWhatIsSeen(words) {
-            if let glasses {
-                // The glasses only take a photo when asked; the frame is new for
-                // each "estoy viendo" request and stays connected in between.
-                if let data = try? await glasses.captureFrame() {
-                    let photo = PendingMessageAttachment(id: UUID(), data: data, name: "Glasses.jpg", mime: "image/jpeg", kind: .image)
-                    if (try? AttachmentPolicy.validate([photo])) != nil { attachments.append(photo) }
-                }
+        if !translatingConversation, !asksToStopTranslation(words), asksAboutWhatIsSeen(words) {
+            do {
+                guard let glasses else { throw GlassesCameraError.noGlasses }
+                let data = try await glasses.captureFrame()
+                let photo = PendingMessageAttachment(id: UUID(), data: data, name: "Glasses.jpg", mime: "image/jpeg", kind: .image)
+                try AttachmentPolicy.validate([photo])
+                attachments.append(photo)
+            } catch {
+                lensFeedback = error.localizedDescription
+                return
             }
             addSavedPeople(to: &attachments, outgoingWords: &outgoingWords)
         }
+        guard continuous, !Task.isCancelled else { return }
         note = nil
         phase = .sending
         let sent = await session.send(text: outgoingWords, attachments: attachments, to: .bot(target))
@@ -419,6 +420,7 @@ final class WalkieController: ObservableObject {
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true
         request.addsPunctuation = true
+        if continuous { request.contextualStrings = ["Une", "Unelora", "Une foto", "Une graba", "Une para de grabar"] }
         request.taskHint = .dictation
         if recognizer.supportsOnDeviceRecognition { request.requiresOnDeviceRecognition = true }
         let id = ObjectIdentifier(request)
@@ -436,7 +438,11 @@ final class WalkieController: ObservableObject {
         guard let request, ObjectIdentifier(request) == id else { return }
         if let text, !text.isEmpty, phase == .listening || phase == .transcribing { heard = text }
         if done { resumeFinal() }
-        if continuous, phase == .listening, let text, !text.isEmpty { scheduleSilenceCheck(text) }
+        if continuous, phase == .listening {
+            if done, !heard.isEmpty { finishContinuousTurn() }
+            else if done { scheduleSilenceCheck(heard) }
+            else if let text, !text.isEmpty { scheduleSilenceCheck(text) }
+        }
     }
 
     func pressEnded() async {
@@ -507,6 +513,12 @@ final class WalkieController: ObservableObject {
         note = nil
         phase = .sending
         Haptics.impact(.light)
+        if let command = GlassesCommand.parse(words, armed: !translatingConversation), let action = LensAction(command) {
+            do { note = try await UneloraGlasses.shared.execute(action) }
+            catch { note = error.localizedDescription }
+            phase = .idle
+            return
+        }
         let baseline = Set(session.state.transcript(forThread: target.threadId).map(\.id))
         // Walkie speaks through ElevenLabs on the phone. Only carry the
         // agent's saved voice across when the computer is using the same
@@ -515,7 +527,6 @@ final class WalkieController: ObservableObject {
         session.actionError = nil
         var attachments: [PendingMessageAttachment] = []
         var outgoingWords = words
-        var recordingAction = false
         if asksToStopTranslation(words) {
             translatingConversation = false
             outgoingWords = "Dejé de traducir la conversación."
@@ -525,22 +536,7 @@ final class WalkieController: ObservableObject {
         } else if translatingConversation {
             outgoingWords = "Traduce al español lo que dice la persona. No respondas al contenido, solo traduce: \(words)"
         }
-        if asksToStopRecording(words) {
-            let camera = GlassesCamera()
-            do {
-                try await camera.stopRecording()
-                outgoingWords = "Ya paré la grabación de video con las gafas. " + words
-                recordingAction = true
-            } catch {}
-        } else if asksToStartRecording(words) {
-            let camera = GlassesCamera()
-            do {
-                try await camera.startRecording()
-                outgoingWords = "Estoy grabando video con las gafas. " + words
-                recordingAction = true
-            } catch {}
-        }
-        if !recordingAction, asksAboutWhatIsSeen(words) {
+        if !translatingConversation, !asksToStopTranslation(words), asksAboutWhatIsSeen(words) {
             let camera = GlassesCamera()
             if let data = try? await camera.captureFrame() {
                 let photo = PendingMessageAttachment(id: UUID(), data: data, name: "Glasses.jpg", mime: "image/jpeg", kind: .image)

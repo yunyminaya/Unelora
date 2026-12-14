@@ -215,7 +215,6 @@ final class UneloraGlasses: NSObject, ObservableObject {
                         self.peripheral = peripheral
                         self.connectedName = peripheral.name
                         self.isConnected = true
-                        QCSDKCmdCreator.setVoiceWakeup(true) { _, _, _ in }
                         cont?.resume()
                     } else {
                         cont?.resume(throwing: GlassesCameraError.noGlasses)
