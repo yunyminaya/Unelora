@@ -16,6 +16,8 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        manifestPlaceholders["mwdat_application_id"] = project.findProperty("mwdat_application_id") as String? ?: ""
+        manifestPlaceholders["mwdat_client_token"] = project.findProperty("mwdat_client_token") as String? ?: ""
     }
 
     buildTypes {
@@ -58,6 +60,8 @@ dependencies {
     implementation(libs.play.services.code.scanner)
     implementation(libs.coroutines.play.services)
     implementation(libs.stream.webrtc)
+    implementation(libs.mwdat.core)
+    implementation(libs.mwdat.camera)
 
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)

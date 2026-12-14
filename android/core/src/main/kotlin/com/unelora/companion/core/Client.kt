@@ -94,6 +94,31 @@ class CompanionClient internal constructor(
         call(request("POST", "/api/groups/$groupId/messages", body = JsonObject(mapOf("text" to JsonPrimitive(text)))))
     }
 
+    suspend fun uploadImage(data: ByteArray, mime: String = "image/jpeg", uploadId: String? = null): String {
+        val query = if (uploadId != null) mapOf("uploadId" to uploadId) else emptyMap()
+        val builder = Request.Builder().url(url("/api/attachments", query)).post(data.toRequestBody(mime.toMediaType()))
+        token?.let { builder.header("Authorization", "Bearer $it") }
+        val body = call(builder.build())
+        return (WireJson.parseToJsonElement(body) as? JsonObject)?.get("path")?.jsonPrimitive?.contentOrNull
+            ?: throw ApiException(400, "No se pudo subir la imagen.")
+    }
+
+    suspend fun sendToBotWithImage(botId: String, text: String, threadId: String?, image: ByteArray, name: String = "Glasses.jpg") {
+        val path = uploadImage(image, "image/jpeg")
+        sendToBot(botId, withImageTag(text, path, name), threadId)
+    }
+
+    suspend fun sendToRoomWithImage(groupId: String, text: String, image: ByteArray, name: String = "Glasses.jpg") {
+        val path = uploadImage(image, "image/jpeg")
+        sendToRoom(groupId, withImageTag(text, path, name))
+    }
+
+    private fun withImageTag(text: String, path: String, name: String): String {
+        val tag = "<attached-image path=\"$path\" name=\"$name\" />"
+        val trimmed = text.trim()
+        return if (trimmed.isEmpty()) tag else trimmed + "\n\n" + tag
+    }
+
     /** Answers an approval or question; returns the computer's outcome, `unavailable` when nothing was waiting. */
     suspend fun respond(threadId: String, requestId: String, behavior: String, message: String? = null, reviewedSha256: String? = null): String? {
         val body = buildMap {

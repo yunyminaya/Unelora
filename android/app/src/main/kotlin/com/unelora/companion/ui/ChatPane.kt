@@ -1,5 +1,7 @@
 package com.unelora.companion.ui
 
+import android.app.Activity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,12 +31,14 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -47,6 +51,13 @@ import com.unelora.companion.SessionUi
 import com.unelora.companion.core.ChatRef
 import com.unelora.companion.core.Message
 import com.unelora.companion.core.OptionCard
+import com.unelora.companion.glasses.GlassesCapture
+import com.meta.wearable.dat.core.Wearables
+import com.meta.wearable.dat.core.types.PermissionStatus
+import kotlin.coroutines.resume
+import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,6 +70,40 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
     val call by liveCalls.ui.collectAsState()
     val remote = liveCalls.remoteCall(ui.state.liveCall, chat.threadId)
     var draft by rememberSaveable(chat.threadId) { mutableStateOf("") }
+
+    val glassesContext = androidx.compose.ui.platform.LocalContext.current
+    val glassesActivity = glassesContext as? Activity
+    val glassesScope = rememberCoroutineScope()
+    var glassesBusy by remember { mutableStateOf(false) }
+    var glassesError by remember { mutableStateOf<String?>(null) }
+    var permissionContinuation by remember { mutableStateOf<CancellableContinuation<PermissionStatus>?>(null) }
+    val glassesPermissionLauncher = rememberLauncherForActivityResult(Wearables.RequestPermissionContract()) { result ->
+        permissionContinuation?.resume(result.getOrDefault(PermissionStatus.Denied))
+        permissionContinuation = null
+    }
+    val captureWithGlasses: () -> Unit = {
+        val activity = glassesActivity
+        if (activity != null && !glassesBusy) {
+            glassesBusy = true
+            glassesError = null
+            glassesScope.launch {
+                val result = GlassesCapture.capture(activity) { permission ->
+                    suspendCancellableCoroutine { continuation ->
+                        permissionContinuation = continuation
+                        continuation.invokeOnCancellation { permissionContinuation = null }
+                        glassesPermissionLauncher.launch(permission)
+                    }
+                }
+                result.onSuccess { bytes ->
+                    session.sendWithImage(chat, draft.trim(), bytes)
+                    draft = ""
+                }.onFailure { error ->
+                    glassesError = error.message ?: "No se pudo usar las gafas."
+                }
+                glassesBusy = false
+            }
+        }
+    }
 
     LaunchedEffect(chat.threadId) { session.markRead(chat) }
 
@@ -102,10 +147,16 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
                 MessageRow(message) { choice -> message.card?.let { session.answer(chat.threadId, it, choice) } }
             }
         }
+        glassesError?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 12.dp))
+        }
         Row(
             Modifier.fillMaxWidth().imePadding().navigationBarsPadding().padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            TextButton(onClick = captureWithGlasses, enabled = glassesActivity != null && !glassesBusy) {
+                Text(if (glassesBusy) "Gafas…" else "Gafas")
+            }
             OutlinedTextField(
                 value = draft,
                 onValueChange = { draft = it },

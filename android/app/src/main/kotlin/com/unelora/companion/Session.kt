@@ -121,6 +121,13 @@ class Session(
         }
     }
 
+    fun sendWithImage(chat: ChatRef, text: String, jpeg: ByteArray) = act { client ->
+        when (chat) {
+            is ChatRef.BotChat -> client.sendToBotWithImage(chat.bot.id, text, chat.threadId, jpeg)
+            is ChatRef.RoomChat -> client.sendToRoomWithImage(chat.room.id, text, jpeg)
+        }
+    }
+
     fun answer(threadId: String, card: OptionCard, choice: String) = act { client ->
         if (client.answer(threadId, card, choice) == "unavailable") {
             _ui.update { it.copy(problem = "Esa pregunta ya no está abierta.") }

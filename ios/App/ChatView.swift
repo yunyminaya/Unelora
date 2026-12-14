@@ -24,6 +24,7 @@ struct ChatView: View {
     @State private var selectedThreadId: String
     @EnvironmentObject private var session: Session
     @EnvironmentObject private var liveCall: LiveCallController
+    @StateObject private var glassesCamera = GlassesCamera()
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -1145,6 +1146,10 @@ struct ChatView: View {
                 id: "files", systemImage: "paperclip", title: "Choose File",
                 subtitle: "Add a document from Files", disabled: !canAddAttachment
             ) { showingFileImporter = true },
+            PlusAction(
+                id: "glasses", systemImage: "eyeglasses", title: "Gafas Meta Ray-Ban",
+                subtitle: "Tomar una foto con las gafas", disabled: !canAddAttachment
+            ) { Task { await importGlassesFrame() } },
         ]
         if case let .bot(bot) = current {
             out.append(PlusAction(
@@ -1411,6 +1416,36 @@ struct ChatView: View {
             }
             if threadId == importingThread { attachments.append(contentsOf: imported) }
             else { threadDrafts[importingThread, default: ComposerSnapshot()].attachments.append(contentsOf: imported) }
+            Haptics.selection()
+        } catch {
+            if threadId == importingThread { attachmentError = error.localizedDescription }
+            else { threadDrafts[importingThread]?.error = error.localizedDescription }
+        }
+    }
+
+    private func importGlassesFrame() async {
+        guard !preparingAttachments, !sendingMessage else { return }
+        let importingThread = threadId
+        let existingAttachments = attachments
+        guard existingAttachments.count < AttachmentPolicy.maximumItems else {
+            attachmentError = "Send up to \(AttachmentPolicy.maximumItems) items at a time."
+            return
+        }
+        preparingAttachments = true
+        attachmentError = nil
+        defer { preparingAttachments = false }
+        do {
+            let data = try await glassesCamera.captureFrame()
+            let candidate = PendingMessageAttachment(
+                id: UUID(),
+                data: data,
+                name: "Glasses.jpg",
+                mime: "image/jpeg",
+                kind: .image
+            )
+            try AttachmentPolicy.validate(existingAttachments + [candidate])
+            if threadId == importingThread { attachments.append(candidate) }
+            else { threadDrafts[importingThread, default: ComposerSnapshot()].attachments.append(candidate) }
             Haptics.selection()
         } catch {
             if threadId == importingThread { attachmentError = error.localizedDescription }
