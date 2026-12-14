@@ -297,23 +297,13 @@ final class WalkieController: ObservableObject {
             "estoy viendo", "estas viendo", "esto que veo", "que estoy viendo",
             "que veo", "que es esto", "mira esto", "mirame", "mira ", "mira,",
             "lee esto", "lee ", "traduce ", "que dice", "esta foto", "con las gafas",
-            "toma una foto", "saca una foto", "foto de"
+            "toma una foto", "saca una foto", "foto de", "graba", "grabar",
+            "quienes son", "quien son", "dime quienes", "dime quien"
         ]
         return cues.contains { text.contains($0) }
     }
 
-    private func sendContinuous(words: String, session: Session, target: Bot) async {
-        let baseline = Set(session.state.transcript(forThread: target.threadId).map(\.id))
-        var attachments: [PendingMessageAttachment] = []
-        if asksAboutWhatIsSeen(words), let glasses {
-            // The glasses only take a photo when asked; the frame is new for
-            // each "estoy viendo" request and stays connected in between.
-            if let data = try? await glasses.captureFrame() {
-                let photo = PendingMessageAttachment(id: UUID(), data: data, name: "Glasses.jpg", mime: "image/jpeg", kind: .image)
-                if (try? AttachmentPolicy.validate([photo])) != nil { attachments.append(photo) }
-            }
-        }
-        var outgoingWords = words
+    private func addSavedPeople(to attachments: inout [PendingMessageAttachment], outgoingWords: inout String) {
         var peopleAdded = 0
         for person in PeopleStore.shared.people().prefix(AttachmentPolicy.maximumItems - 1) {
             guard attachments.count < AttachmentPolicy.maximumItems,
@@ -328,7 +318,24 @@ final class WalkieController: ObservableObject {
             }
         }
         if peopleAdded > 0 {
-            outgoingWords += "\n\n(Si la persona de la primera foto coincide con alguna de las fotos guardadas con su nombre, di su nombre primero.)"
+            outgoingWords += "\n\n(La primera foto es lo que veo con las gafas. Si en ella aparecen personas que coinciden con las fotos guardadas con su nombre, dime TODOS sus nombres. Si alguien no coincide con ninguna foto guardada, no digas su nombre ni lo identifiques.)"
+        }
+    }
+
+    private func sendContinuous(words: String, session: Session, target: Bot) async {
+        let baseline = Set(session.state.transcript(forThread: target.threadId).map(\.id))
+        var attachments: [PendingMessageAttachment] = []
+        var outgoingWords = words
+        if asksAboutWhatIsSeen(words) {
+            if let glasses {
+                // The glasses only take a photo when asked; the frame is new for
+                // each "estoy viendo" request and stays connected in between.
+                if let data = try? await glasses.captureFrame() {
+                    let photo = PendingMessageAttachment(id: UUID(), data: data, name: "Glasses.jpg", mime: "image/jpeg", kind: .image)
+                    if (try? AttachmentPolicy.validate([photo])) != nil { attachments.append(photo) }
+                }
+            }
+            addSavedPeople(to: &attachments, outgoingWords: &outgoingWords)
         }
         note = nil
         phase = .sending
@@ -447,14 +454,16 @@ final class WalkieController: ObservableObject {
         let voiceId = await session.configStatus()?.walkieAgentVoice(target.voice)
         session.actionError = nil
         var attachments: [PendingMessageAttachment] = []
+        var outgoingWords = words
         if asksAboutWhatIsSeen(words) {
             let camera = GlassesCamera()
             if let data = try? await camera.captureFrame() {
                 let photo = PendingMessageAttachment(id: UUID(), data: data, name: "Glasses.jpg", mime: "image/jpeg", kind: .image)
                 if (try? AttachmentPolicy.validate([photo])) != nil { attachments.append(photo) }
             }
+            addSavedPeople(to: &attachments, outgoingWords: &outgoingWords)
         }
-        await session.send(words, attachments: attachments, to: .bot(target))
+        await session.send(outgoingWords, attachments: attachments, to: .bot(target))
         if let error = session.actionError {
             // Said here, where you are looking, rather than as an alert
             // behind this full-screen view. The draft stays for a retry.
