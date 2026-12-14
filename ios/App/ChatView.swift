@@ -1186,6 +1186,10 @@ struct ChatView: View {
                 subtitle: "Resumir lo que estás viendo", disabled: !canAddAttachment
             ) { Task { await askWithGlasses("Resume en español lo que se ve en la foto.") } },
             PlusAction(
+                id: "glassesPlate", systemImage: "car", title: "Placa de vehículo",
+                subtitle: "Leer la placa de un carro con las gafas", disabled: !canAddAttachment
+            ) { Task { await askWithGlasses("Lee la placa del vehículo de la foto: dime el número y el estado o país. Si hay datos públicos del vehículo, dímelos; no inventes.") } },
+            PlusAction(
                 id: "storeMode", systemImage: "storefront", title: "Modo tienda",
                 subtitle: "Ficha del producto y respuesta al cliente"
             ) { Task { await sendStoreModePrompt() } },

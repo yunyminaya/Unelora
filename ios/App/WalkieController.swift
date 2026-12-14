@@ -298,7 +298,8 @@ final class WalkieController: ObservableObject {
             "que veo", "que es esto", "mira esto", "mirame", "mira ", "mira,",
             "lee esto", "lee ", "traduce ", "que dice", "esta foto", "con las gafas",
             "toma una foto", "saca una foto", "foto",
-            "quienes son", "quien son", "dime quienes", "dime quien"
+            "quienes son", "quien son", "dime quienes", "dime quien",
+            "placa", "vehiculo", "carro", "coche", "matricula"
         ]
         return cues.contains { text.contains($0) }
     }
@@ -510,7 +511,7 @@ final class WalkieController: ObservableObject {
             }
             addSavedPeople(to: &attachments, outgoingWords: &outgoingWords)
         }
-        await session.send(outgoingWords, attachments: attachments, to: .bot(target))
+        await session.send(text: outgoingWords, attachments: attachments, to: .bot(target))
         if let error = session.actionError {
             // Said here, where you are looking, rather than as an alert
             // behind this full-screen view. The draft stays for a retry.
