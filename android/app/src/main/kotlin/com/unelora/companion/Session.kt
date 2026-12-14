@@ -121,6 +121,13 @@ class Session(
         }
     }
 
+    fun sendWithImages(chat: ChatRef, text: String, images: List<Pair<String, ByteArray>>) = act { client ->
+        when (chat) {
+            is ChatRef.BotChat -> client.sendToBotWithImages(chat.bot.id, text, chat.threadId, images)
+            is ChatRef.RoomChat -> client.sendToRoomWithImages(chat.room.id, text, images)
+        }
+    }
+
     fun sendWithImage(chat: ChatRef, text: String, jpeg: ByteArray) = act { client ->
         when (chat) {
             is ChatRef.BotChat -> client.sendToBotWithImage(chat.bot.id, text, chat.threadId, jpeg)

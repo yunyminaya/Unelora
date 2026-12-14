@@ -113,6 +113,24 @@ class CompanionClient internal constructor(
         sendToRoom(groupId, withImageTag(text, path, name))
     }
 
+    suspend fun sendToBotWithImages(botId: String, text: String, threadId: String?, images: List<Pair<String, ByteArray>>) {
+        val tags = images.joinToString("\n\n") { (name, data) ->
+            val path = uploadImage(data, "image/jpeg")
+            "<attached-image path=\"$path\" name=\"$name\" />"
+        }
+        val body = (text.trim() + "\n\n" + tags).trim()
+        sendToBot(botId, body, threadId)
+    }
+
+    suspend fun sendToRoomWithImages(groupId: String, text: String, images: List<Pair<String, ByteArray>>) {
+        val tags = images.joinToString("\n\n") { (name, data) ->
+            val path = uploadImage(data, "image/jpeg")
+            "<attached-image path=\"$path\" name=\"$name\" />"
+        }
+        val body = (text.trim() + "\n\n" + tags).trim()
+        sendToRoom(groupId, body)
+    }
+
     private fun withImageTag(text: String, path: String, name: String): String {
         val tag = "<attached-image path=\"$path\" name=\"$name\" />"
         val trimmed = text.trim()
