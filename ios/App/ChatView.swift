@@ -53,6 +53,8 @@ struct ChatView: View {
     @State private var showingMap = false
     @State private var personNameDraft = ""
     @State private var pendingPersonPhoto: Data?
+    @State private var pendingPhoneCameraPrompt: String?
+    @State private var showingPhoneCamera = false
     @State private var showingPlacePrompt = false
     @State private var placeNameDraft = ""
     @State private var pendingPlace: CLPlacemarkLocation?
@@ -413,6 +415,14 @@ struct ChatView: View {
             }
         }
         .sheet(isPresented: $showingMap) { MapSheetView() }
+        .fullScreenCover(isPresented: $showingPhoneCamera) {
+            PhoneCameraPicker { image in
+                guard let prompt = pendingPhoneCameraPrompt else { return }
+                pendingPhoneCameraPrompt = nil
+                Task { await sendPhonePhoto(image, prompt: prompt) }
+            }
+            .ignoresSafeArea()
+        }
         .alert("Guardar sitio", isPresented: $showingPlacePrompt) {
             TextField("Nombre del sitio", text: $placeNameDraft)
             Button("Guardar") { Task { await savePlace() } }
@@ -1914,6 +1924,36 @@ struct ChatView: View {
             let data = try await glassesCamera.captureFrame()
             let photo = PendingMessageAttachment(
                 id: UUID(), data: data, name: "Glasses.jpg", mime: "image/jpeg", kind: .image
+            )
+            try AttachmentPolicy.validate([photo])
+            let target = current
+            let sent = await session.send(text: prompt, attachments: [photo], to: target)
+            if !sent {
+                attachmentError = session.actionError ?? "No se pudo enviar."
+                session.actionError = nil
+            }
+        } catch {
+            if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                pendingPhoneCameraPrompt = prompt
+                showingPhoneCamera = true
+            } else {
+                attachmentError = error.localizedDescription
+            }
+        }
+    }
+
+    private func sendPhonePhoto(_ image: UIImage, prompt: String) async {
+        guard !preparingAttachments, !sendingMessage else { return }
+        guard let data = image.jpegData(compressionQuality: 0.85) else {
+            attachmentError = "No se pudo preparar la foto del iPhone."
+            return
+        }
+        preparingAttachments = true
+        attachmentError = nil
+        defer { preparingAttachments = false }
+        do {
+            let photo = PendingMessageAttachment(
+                id: UUID(), data: data, name: "iPhone.jpg", mime: "image/jpeg", kind: .image
             )
             try AttachmentPolicy.validate([photo])
             let target = current
