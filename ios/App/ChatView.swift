@@ -1230,6 +1230,10 @@ struct ChatView: View {
                 subtitle: "Ver tu ubicación en el mapa"
             ) { showingMap = true },
             PlusAction(
+                id: "photoWithLocation", systemImage: "camera.metering.unknown", title: "Foto con ubicación",
+                subtitle: "Tomar una foto con las gafas y marcar dónde es", disabled: !canAddAttachment
+            ) { Task { await askWithGlassesAtLocation() } },
+            PlusAction(
                 id: "savePlace", systemImage: "mappin.circle", title: "Guardar sitio",
                 subtitle: "Guardar tu ubicación actual con un nombre"
             ) { Task { await preparePlace() } },
@@ -1666,6 +1670,34 @@ struct ChatView: View {
         if !sent {
             attachmentError = session.actionError ?? "No se pudo enviar."
             session.actionError = nil
+        }
+    }
+
+    private func askWithGlassesAtLocation() async {
+        guard !preparingAttachments, !sendingMessage else { return }
+        preparingAttachments = true
+        attachmentError = nil
+        defer { preparingAttachments = false }
+        do {
+            let data = try await glassesCamera.captureFrame()
+            let location = try? await LocationOnce().current()
+            let photo = PendingMessageAttachment(
+                id: UUID(), data: data, name: "Glasses.jpg", mime: "image/jpeg", kind: .image
+            )
+            try AttachmentPolicy.validate([photo])
+            let whereText: String
+            if let location {
+                whereText = "Tomé esta foto en lat \(location.coordinate.latitude), lon \(location.coordinate.longitude). Márcala en el mapa y dime qué hay cerca."
+            } else {
+                whereText = "Tomé esta foto con las gafas; dime qué se ve y ofrece marcarla en el mapa cuando tenga ubicación."
+            }
+            let sent = await session.send(text: whereText, attachments: [photo], to: current)
+            if !sent {
+                attachmentError = session.actionError ?? "No se pudo enviar."
+                session.actionError = nil
+            }
+        } catch {
+            attachmentError = error.localizedDescription
         }
     }
 
