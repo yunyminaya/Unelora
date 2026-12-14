@@ -35,6 +35,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -63,6 +64,7 @@ import android.location.LocationManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.unelora.companion.glasses.GlassesStream
+import com.unelora.companion.glasses.PeopleStore
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.asImageBitmap
 import com.meta.wearable.dat.core.Wearables
@@ -93,6 +95,9 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
     var glassesBusy by remember { mutableStateOf(false) }
     var glassesError by remember { mutableStateOf<String?>(null) }
     var locationPending by remember { mutableStateOf(false) }
+    var showingPersonDialog by remember { mutableStateOf(false) }
+    var personName by remember { mutableStateOf("") }
+    var pendingPersonPhoto by remember { mutableStateOf<ByteArray?>(null) }
     val locationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
         if (locationPending && grants.values.any { it }) {
             locationPending = false
@@ -208,6 +213,33 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
                 )
             }
         }
+        if (showingPersonDialog) {
+            AlertDialog(
+                onDismissRequest = { showingPersonDialog = false; pendingPersonPhoto = null },
+                title = { Text("Guardar persona") },
+                text = {
+                    OutlinedTextField(
+                        value = personName,
+                        onValueChange = { personName = it },
+                        label = { Text("Nombre") },
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val photo = pendingPersonPhoto
+                        if (photo != null && personName.isNotBlank()) {
+                            PeopleStore.save(glassesContext, personName, photo)
+                            glassesError = "Guardada: $personName"
+                        }
+                        showingPersonDialog = false
+                        pendingPersonPhoto = null
+                    }) { Text("Guardar") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showingPersonDialog = false; pendingPersonPhoto = null }) { Text("Cancelar") }
+                },
+            )
+        }
         glassesError?.let {
             Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 12.dp))
         }
@@ -215,6 +247,68 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            TextButton(onClick = {
+                val activity = glassesActivity
+                if (activity != null && !glassesBusy) {
+                    glassesBusy = true
+                    glassesError = null
+                    glassesScope.launch {
+                        val result = GlassesCapture.capture(activity) { permission ->
+                            suspendCancellableCoroutine { continuation ->
+                                permissionContinuation = continuation
+                                continuation.invokeOnCancellation { permissionContinuation = null }
+                                glassesPermissionLauncher.launch(permission)
+                            }
+                        }
+                        result.onSuccess { bytes ->
+                            pendingPersonPhoto = bytes
+                            personName = ""
+                            showingPersonDialog = true
+                        }.onFailure { error ->
+                            glassesError = error.message ?: "No se pudo usar las gafas."
+                        }
+                        glassesBusy = false
+                    }
+                }
+            }, enabled = glassesActivity != null && !glassesBusy) {
+                Text("Guardar persona")
+            }
+            TextButton(onClick = {
+                val activity = glassesActivity
+                if (activity != null && !glassesBusy) {
+                    val people = PeopleStore.list(glassesContext)
+                    if (people.isEmpty()) {
+                        glassesError = "No hay personas guardadas. Usa primero Guardar persona."
+                    } else {
+                        glassesBusy = true
+                        glassesError = null
+                        glassesScope.launch {
+                            val result = GlassesCapture.capture(activity) { permission ->
+                                suspendCancellableCoroutine { continuation ->
+                                    permissionContinuation = continuation
+                                    continuation.invokeOnCancellation { permissionContinuation = null }
+                                    glassesPermissionLauncher.launch(permission)
+                                }
+                            }
+                            result.onSuccess { bytes ->
+                                val images = ArrayList<Pair<String, ByteArray>>()
+                                images.add("Glasses.jpg" to bytes)
+                                people.take(8).forEach { person ->
+                                    runCatching { images.add("Persona-${person.name}.jpg" to person.file.readBytes()) }
+                                }
+                                val names = people.take(8).joinToString(", ") { it.name }
+                                val prompt = "La primera foto es la persona que tengo delante. Las demás son personas guardadas con su permiso. Dime cuál es y su nombre si coincide: $names. Si no coincide con ninguna, dilo."
+                                session.sendWithImages(chat, prompt, images)
+                            }.onFailure { error ->
+                                glassesError = error.message ?: "No se pudo usar las gafas."
+                            }
+                            glassesBusy = false
+                        }
+                    }
+                }
+            }, enabled = glassesActivity != null && !glassesBusy) {
+                Text("¿Quién es?")
+            }
             TextButton(onClick = { captureWithGlasses("Crea una publicación para TikTok, Instagram y Keeloke con esta foto: título, descripción y precio. Muéstrame antes de publicar.") }, enabled = glassesActivity != null && !glassesBusy) {
                 Text("Publicar")
             }
