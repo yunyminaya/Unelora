@@ -34,8 +34,10 @@ final class GlassesCamera: ObservableObject {
     private var deviceSelector: AutoDeviceSelector?
     private var tokens: [AnyListenerToken] = []
     @Published private(set) var latestFrame: Data?
+    var onPreview: ((UIImage) -> Void)?
     private var registrationTask: Task<Void, Never>?
     private var wantsStreaming = false
+    private var lastPreviewAt = Date.distantPast
 
     init() {
         startMonitoringRegistration()
@@ -128,6 +130,11 @@ final class GlassesCamera: ObservableObject {
                 guard let self, let image = frame.makeUIImage(),
                       let data = image.jpegData(compressionQuality: 0.85) else { return }
                 self.latestFrame = data
+                let now = Date()
+                if now.timeIntervalSince(self.lastPreviewAt) >= 0.4 {
+                    self.lastPreviewAt = now
+                    self.onPreview?(image)
+                }
             }
         })
         tokens.append(session.errorPublisher.listen { [weak self] (_: StreamSessionError) in

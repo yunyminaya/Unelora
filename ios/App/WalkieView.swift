@@ -267,8 +267,17 @@ struct WalkieView: View {
 
     private var continuousBar: some View {
         HStack(spacing: 14) {
-            Image(systemName: "infinity")
-                .font(.system(size: 22, weight: .semibold))
+            if let preview = walkie.glassesPreview {
+                Image(uiImage: preview)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 52, height: 52)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .accessibilityLabel("Vista en vivo de las gafas")
+            } else {
+                Image(systemName: "infinity")
+                    .font(.system(size: 22, weight: .semibold))
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text("Conversación continua")
                     .font(.system(size: 17, weight: .semibold))

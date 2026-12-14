@@ -11,6 +11,7 @@
 // installed voice reads it instead.
 import AVFoundation
 import CompanionCore
+import UIKit
 import Speech
 import SwiftUI
 
@@ -103,6 +104,7 @@ final class WalkieController: ObservableObject {
     private var deviceWaiter: CheckedContinuation<Void, Never>?
 
     @Published private(set) var continuous = false
+    @Published private(set) var glassesPreview: UIImage?
     private var glasses: GlassesCamera?
     private var continuousTask: Task<Void, Never>?
     private var continuousSession: Session?
@@ -240,6 +242,7 @@ final class WalkieController: ObservableObject {
         continuousSession = session
         continuousTarget = target
         glasses = GlassesCamera()
+        glasses?.onPreview = { [weak self] image in self?.glassesPreview = image }
         Task { [weak self] in
             do { try await self?.glasses?.beginStreaming() } catch {
                 self?.note = "Cámara de las gafas: \(error.localizedDescription) Sigo con la voz."
@@ -262,6 +265,7 @@ final class WalkieController: ObservableObject {
         stopVoice()
         glasses?.endStreaming()
         glasses = nil
+        glassesPreview = nil
         cancelRecognition()
         if phase != .idle { phase = .idle }
     }
