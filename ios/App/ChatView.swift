@@ -1170,7 +1170,7 @@ struct ChatView: View {
                 subtitle: "Add a document from Files", disabled: !canAddAttachment
             ) { showingFileImporter = true },
             PlusAction(
-                id: "glasses", systemImage: "eyeglasses", title: "Gafas Meta Ray-Ban",
+                id: "glasses", systemImage: "eyeglasses", title: "Gafas",
                 subtitle: "Tomar una foto con las gafas", disabled: !canAddAttachment
             ) { Task { await importGlassesFrame() } },
             PlusAction(

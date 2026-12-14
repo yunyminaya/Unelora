@@ -34,6 +34,15 @@ final class WalkieMic: @unchecked Sendable {
                     // again never reconfigures the session between them.
                     try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothHFP, .allowBluetoothA2DP])
                     try session.setActive(true)
+                    // Unelora glasses and other Bluetooth headsets: use their
+                    // microphone and speaker when they are connected.
+                    let bluetooth = session.availableInputs?.first {
+                        $0.portType == .bluetoothHFP || $0.portType == .bluetoothLE
+                    }
+                    if let bluetooth {
+                        try? session.setPreferredInput(bluetooth)
+                        try? session.overrideOutputAudioPort(.none)
+                    }
                     let engine = AVAudioEngine()
                     let input = engine.inputNode
                     let format = input.outputFormat(forBus: 0)

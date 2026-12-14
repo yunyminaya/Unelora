@@ -13,13 +13,13 @@ enum GlassesCameraError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .noGlasses:
-            return "No encontré las gafas. Enciéndelas, abre las patillas y acerca el teléfono."
+            return "No encontré las gafas de Unelora. Enciéndelas y acerca el teléfono."
         case .registrationStarted:
-            return "Aprueba la conexión en la app Meta AI y toca de nuevo \"Gafas Meta Ray-Ban\"."
+            return "Acerca el teléfono a las gafas de Unelora y confirma la conexión."
         case .permissionDenied:
-            return "La app Meta AI no dio permiso de cámara a Unelora."
+            return "Las gafas de Unelora no dieron permiso de cámara."
         case .timeout:
-            return "Las gafas no mandaron ninguna imagen. Revisa que estén conectadas y abiertas."
+            return "Las gafas de Unelora no enviaron la foto. Revisa que estén encendidas y conectadas."
         }
     }
 }
@@ -41,9 +41,22 @@ final class GlassesCamera: ObservableObject {
     private var lastPreviewAt = Date.distantPast
     private(set) var lastError: Error?
 
+    /// Meta Wearables needs a real App ID from the developer portal. Until
+    /// those credentials are filled in, the app uses the glasses' own
+    /// direct glasses protocol (Demabon and compatible models).
+    private var metaConfigured: Bool {
+        guard let meta = Bundle.main.object(forInfoDictionaryKey: "MWDAT") as? [String: Any],
+              let appId = meta["MetaAppID"] as? String,
+              !appId.isEmpty,
+              !appId.hasPrefix("REPLACE") else { return false }
+        return true
+    }
+
     init() {
-        try? Wearables.configure()
-        startMonitoringRegistration()
+        if metaConfigured {
+            try? Wearables.configure()
+            startMonitoringRegistration()
+        }
     }
 
     private func startMonitoringRegistration() {
@@ -76,10 +89,24 @@ final class GlassesCamera: ObservableObject {
     }
 
     func register() async throws {
+        if !metaConfigured {
+            try await UneloraGlasses.shared.connectIfNeeded()
+            return
+        }
         try await Wearables.shared.startRegistration()
     }
 
     func beginStreaming() async throws {
+        if !metaConfigured {
+            try await UneloraGlasses.shared.connectIfNeeded()
+            wantsStreaming = true
+            streaming = true
+            if let data = try? await UneloraGlasses.shared.capturePhoto() {
+                latestFrame = data
+                if let image = UIImage(data: data) { onPreview?(image) }
+            }
+            return
+        }
         let wearables = Wearables.shared
         if wearables.registrationState == .registered {
             isRegistered = true
@@ -94,10 +121,20 @@ final class GlassesCamera: ObservableObject {
 
     func endStreaming() {
         wantsStreaming = false
+        if !metaConfigured {
+            streaming = false
+            return
+        }
         stopStream()
     }
 
     func captureFrame(timeout: TimeInterval = 25) async throws -> Data {
+        if !metaConfigured {
+            let data = try await UneloraGlasses.shared.capturePhoto(timeout: max(timeout, 30))
+            latestFrame = data
+            if let image = UIImage(data: data) { onPreview?(image) }
+            return data
+        }
         let wearables = Wearables.shared
         if wearables.registrationState == .registered { isRegistered = true }
         if !isRegistered {
