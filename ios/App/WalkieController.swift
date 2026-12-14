@@ -102,6 +102,15 @@ final class WalkieController: ObservableObject {
     private var speaking: Task<Void, Never>?
     private var deviceWaiter: CheckedContinuation<Void, Never>?
 
+    @Published private(set) var continuous = false
+    private var glasses: GlassesCamera?
+    private var continuousTask: Task<Void, Never>?
+    private var continuousSession: Session?
+    private var continuousTarget: Bot?
+    private var silenceTask: Task<Void, Never>?
+    private var turnWaiter: CheckedContinuation<Void, Never>?
+    private var speechWaiter: CheckedContinuation<Void, Never>?
+
     private struct Pending {
         let threadId: String
         let name: String
@@ -157,6 +166,7 @@ final class WalkieController: ObservableObject {
 
     /// Give the microphone back: leaving Walkie, or the app leaving the screen.
     func suspend() {
+        if continuous { stopContinuous() }
         cancelRecognition()
         mic.cool()
         ready = false
@@ -187,6 +197,117 @@ final class WalkieController: ObservableObject {
         }
     }
 
+    private func scheduleSilenceCheck(_ last: String) {
+        silenceTask?.cancel()
+        silenceTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(1600))
+            guard let self, !Task.isCancelled, self.continuous, self.phase == .listening, self.heard == last else { return }
+            self.finishContinuousTurn()
+        }
+    }
+
+    private func finishContinuousTurn() {
+        guard continuous, phase == .listening else { return }
+        startWhenReady = false
+        guard let request else {
+            phase = .idle
+            return
+        }
+        phase = .transcribing
+        mic.route(nil)
+        request.endAudio()
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            await self.waitForFinal()
+            self.cancelRecognition()
+            let words = self.heard.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !words.isEmpty else {
+                if self.continuous { self.phase = .listening; self.startRecognition() }
+                return
+            }
+            self.draft = words
+            self.turnWaiter?.resume()
+            self.turnWaiter = nil
+        }
+    }
+
+    func startContinuous(session: Session, target: Bot) async {
+        guard !continuous else { return }
+        note = nil
+        await prepare()
+        guard ready else { return }
+        continuous = true
+        continuousSession = session
+        continuousTarget = target
+        glasses = GlassesCamera()
+        Task { [weak self] in
+            do { try await self?.glasses?.beginStreaming() } catch {
+                self?.note = "Cámara de las gafas: \(error.localizedDescription) Sigo con la voz."
+            }
+        }
+        continuousTask?.cancel()
+        continuousTask = Task { [weak self] in await self?.runContinuous() }
+    }
+
+    func stopContinuous() {
+        continuous = false
+        continuousTask?.cancel()
+        continuousTask = nil
+        silenceTask?.cancel()
+        silenceTask = nil
+        turnWaiter?.resume()
+        turnWaiter = nil
+        speechWaiter?.resume()
+        speechWaiter = nil
+        stopVoice()
+        glasses?.endStreaming()
+        glasses = nil
+        cancelRecognition()
+        if phase != .idle { phase = .idle }
+    }
+
+    private func runContinuous() async {
+        while continuous, !Task.isCancelled, let session = continuousSession, let target = continuousTarget {
+            heard = ""
+            draft = ""
+            phase = .listening
+            startRecognition()
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                turnWaiter = continuation
+            }
+            guard continuous, !Task.isCancelled else { break }
+            let words = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !words.isEmpty else { continue }
+            await sendContinuous(words: words, session: session, target: target)
+        }
+        if continuous { continuous = false }
+        if phase != .idle, phase != .waiting, phase != .sending, phase != .speaking { phase = .idle }
+    }
+
+    private func sendContinuous(words: String, session: Session, target: Bot) async {
+        let baseline = Set(session.state.transcript(forThread: target.threadId).map(\.id))
+        var attachments: [PendingMessageAttachment] = []
+        if let frame = glasses?.latestFrame, !frame.isEmpty {
+            let photo = PendingMessageAttachment(id: UUID(), data: frame, name: "Glasses.jpg", mime: "image/jpeg", kind: .image)
+            if (try? AttachmentPolicy.validate([photo])) != nil { attachments.append(photo) }
+        }
+        note = nil
+        phase = .sending
+        let sent = await session.send(text: words, attachments: attachments, to: .bot(target))
+        guard continuous, !Task.isCancelled else { return }
+        guard sent else {
+            note = session.actionError ?? "No se pudo enviar."
+            session.actionError = nil
+            return
+        }
+        reply = ""
+        pending = Pending(threadId: target.threadId, name: target.name, voiceId: nil, baseline: baseline, sentAt: Date())
+        phase = .waiting
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            speechWaiter = continuation
+        }
+    }
+
     private func startRecognition() {
         guard let recognizer else { return }
         let request = SFSpeechAudioBufferRecognitionRequest()
@@ -209,6 +330,7 @@ final class WalkieController: ObservableObject {
         guard let request, ObjectIdentifier(request) == id else { return }
         if let text, !text.isEmpty, phase == .listening || phase == .transcribing { heard = text }
         if done { resumeFinal() }
+        if continuous, phase == .listening, let text, !text.isEmpty { scheduleSilenceCheck(text) }
     }
 
     func pressEnded() async {
@@ -319,11 +441,17 @@ final class WalkieController: ObservableObject {
             replyFrom = pending.name
             replyVoice = pending.voiceId
             Haptics.success()
-            if speaksReplies { speak(answer) } else { phase = .idle }
+            if speaksReplies { speak(answer) } else if continuous {
+                phase = .idle
+                speechWaiter?.resume()
+                speechWaiter = nil
+            } else { phase = .idle }
         } else if Date().timeIntervalSince(pending.sentAt) > Self.patience {
             self.pending = nil
             phase = .idle
             note = String(localized: "\(pending.name) is still working. The answer will be in the chat.")
+            speechWaiter?.resume()
+            speechWaiter = nil
         }
     }
 
@@ -343,6 +471,7 @@ final class WalkieController: ObservableObject {
     }
 
     func shutdown() {
+        stopContinuous()
         suspend()
         stopVoice()
         pending = nil
@@ -368,6 +497,8 @@ final class WalkieController: ObservableObject {
             guard let self, !Task.isCancelled else { return }
             self.speaking = nil
             if self.phase == .speaking { self.phase = .idle }
+            self.speechWaiter?.resume()
+            self.speechWaiter = nil
         }
     }
 

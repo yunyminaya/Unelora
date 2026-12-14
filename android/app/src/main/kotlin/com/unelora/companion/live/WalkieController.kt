@@ -13,6 +13,7 @@ import com.unelora.companion.core.CompanionState
 import com.unelora.companion.core.Walkie
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,6 +37,11 @@ class WalkieController(private val context: Context, private val scope: Coroutin
     private val _ui = MutableStateFlow(WalkieUi())
     val ui: StateFlow<WalkieUi> = _ui.asStateFlow()
 
+    private val _continuous = MutableStateFlow(false)
+    val continuous: StateFlow<Boolean> = _continuous.asStateFlow()
+    private var continuousTarget: ChatRef? = null
+    private var restartJob: Job? = null
+
     private var recognizer: SpeechRecognizer? = null
     private var chat: ChatRef? = null
     private var waitJob: Job? = null
@@ -47,6 +53,10 @@ class WalkieController(private val context: Context, private val scope: Coroutin
     fun press(target: ChatRef) {
         stopSpeaking()
         waitJob?.cancel()
+        startListening(target)
+    }
+
+    private fun startListening(target: ChatRef) {
         chat = target
         val rec = recognizer ?: SpeechRecognizer.createSpeechRecognizer(context).also { recognizer = it }
         rec.setRecognitionListener(listener)
@@ -60,11 +70,44 @@ class WalkieController(private val context: Context, private val scope: Coroutin
         rec.startListening(intent)
     }
 
+    fun startContinuous(target: ChatRef) {
+        if (_continuous.value) return
+        _continuous.value = true
+        continuousTarget = target
+        waitJob?.cancel()
+        restartJob?.cancel()
+        startListening(target)
+    }
+
+    fun stopContinuous() {
+        _continuous.value = false
+        continuousTarget = null
+        restartJob?.cancel()
+        restartJob = null
+        recognizer?.cancel()
+        waitJob?.cancel()
+        stopSpeaking()
+        _ui.value = WalkieUi()
+    }
+
+    private fun restartSoon(target: ChatRef) {
+        if (!_continuous.value) return
+        restartJob?.cancel()
+        restartJob = scope.launch {
+            delay(350)
+            if (_continuous.value && continuousTarget?.threadId == target.threadId) startListening(target)
+        }
+    }
+
     fun release() {
         if (_ui.value.stage == WalkieStage.Listening) recognizer?.stopListening()
     }
 
     fun cancel() {
+        _continuous.value = false
+        continuousTarget = null
+        restartJob?.cancel()
+        restartJob = null
         recognizer?.cancel()
         waitJob?.cancel()
         stopSpeaking()
@@ -82,6 +125,7 @@ class WalkieController(private val context: Context, private val scope: Coroutin
             best(partial)?.let { heard -> _ui.value = _ui.value.copy(heard = heard) }
         }
         override fun onError(error: Int) {
+            chat?.let { if (_continuous.value) { restartSoon(it); return } }
             val words = if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) "No te oí. Mantén el botón y habla."
             else if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) "Unelora no tiene permiso para el micrófono."
             else "El reconocimiento de voz falló."
@@ -91,6 +135,7 @@ class WalkieController(private val context: Context, private val scope: Coroutin
             val text = best(results)?.trim().orEmpty()
             val target = chat
             if (text.isEmpty() || target == null) {
+                if (_continuous.value && target != null) { restartSoon(target); return }
                 _ui.value = WalkieUi(problem = "No te oí. Mantén el botón y habla.", threadId = target?.threadId)
                 return
             }
@@ -111,6 +156,7 @@ class WalkieController(private val context: Context, private val scope: Coroutin
             }
             if (reply == null) {
                 _ui.value = WalkieUi(problem = "La respuesta tarda; queda en el chat.", threadId = target.threadId)
+                if (_continuous.value) restartSoon(target)
                 return@launch
             }
             speak(Walkie.speakable(reply))
@@ -146,8 +192,16 @@ class WalkieController(private val context: Context, private val scope: Coroutin
             if (!ttsReady) { _ui.value = WalkieUi(problem = "Este teléfono no tiene voz para leer la respuesta.", threadId = threadId); return@TextToSpeech }
             ready.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
                 override fun onStart(utteranceId: String?) {}
-                override fun onDone(utteranceId: String?) { if (utteranceId == LAST) _ui.value = WalkieUi() }
-                @Deprecated("Deprecated in Java") override fun onError(utteranceId: String?) { _ui.value = WalkieUi() }
+                override fun onDone(utteranceId: String?) {
+                    if (utteranceId == LAST) {
+                        val target = continuousTarget
+                        if (_continuous.value && target != null) restartSoon(target) else _ui.value = WalkieUi()
+                    }
+                }
+                @Deprecated("Deprecated in Java") override fun onError(utteranceId: String?) {
+                    val target = continuousTarget
+                    if (_continuous.value && target != null) restartSoon(target) else _ui.value = WalkieUi()
+                }
             })
             go(ready)
         }

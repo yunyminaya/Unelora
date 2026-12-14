@@ -28,11 +28,12 @@ enum GlassesCameraError: LocalizedError {
 final class GlassesCamera: ObservableObject {
     @Published private(set) var isRegistered = false
     @Published private(set) var registrationState = "unregistered"
+    @Published private(set) var streaming = false
 
     private var streamSession: StreamSession?
     private var deviceSelector: AutoDeviceSelector?
     private var tokens: [AnyListenerToken] = []
-    private var latestFrame: Data?
+    @Published private(set) var latestFrame: Data?
     private var registrationTask: Task<Void, Never>?
 
     init() {
@@ -71,6 +72,22 @@ final class GlassesCamera: ObservableObject {
         try await Wearables.shared.startRegistration()
     }
 
+    func beginStreaming() async throws {
+        let wearables = Wearables.shared
+        if wearables.registrationState == .registered {
+            isRegistered = true
+        }
+        if !isRegistered {
+            try await Wearables.shared.startRegistration()
+            throw GlassesCameraError.registrationStarted
+        }
+        if streamSession == nil { try startStream() }
+    }
+
+    func endStreaming() {
+        stopStream()
+    }
+
     func captureFrame(timeout: TimeInterval = 25) async throws -> Data {
         let wearables = Wearables.shared
         if wearables.registrationState == .registered {
@@ -101,6 +118,7 @@ final class GlassesCamera: ObservableObject {
         let config = StreamSessionConfig(videoCodec: .raw, resolution: .high, frameRate: 30)
         let session = StreamSession(streamSessionConfig: config, deviceSelector: selector)
         streamSession = session
+        streaming = true
 
         tokens.append(session.videoFramePublisher.listen { [weak self] (frame: VideoFrame) in
             Task { @MainActor [weak self] in
@@ -139,6 +157,7 @@ final class GlassesCamera: ObservableObject {
     private func stopStream() {
         let session = streamSession
         streamSession = nil
+        streaming = false
         tokens.removeAll()
         deviceSelector = nil
         Task { await session?.stop() }

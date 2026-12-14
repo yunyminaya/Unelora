@@ -33,7 +33,8 @@ struct WalkieView: View {
             if roster.isEmpty { empty } else { agentList(roster) }
             liveCard
             keys
-            if reviewing { reviewBar } else { talkBar }
+            if walkie.continuous { continuousBar }
+            else if reviewing { reviewBar } else { talkBar }
         }
         .padding(.horizontal, 16)
         .padding(.top, 8)
@@ -87,6 +88,12 @@ struct WalkieView: View {
                 }
             }
             Spacer()
+            GlassButton(systemImage: walkie.continuous ? "stop.circle.fill" : "infinity", size: 44, weight: .semibold) {
+                Haptics.selection()
+                if walkie.continuous { walkie.stopContinuous() }
+                else if let target { Task { await walkie.startContinuous(session: session, target: target) } }
+            }
+            .accessibilityLabel(walkie.continuous ? "Detener conversación continua" : "Conversación continua")
             GlassButton(systemImage: "person.wave.2.fill", size: 44, weight: .semibold) { showingVoice = true }
                 .accessibilityLabel("Voice settings")
             GlassButton(systemImage: "xmark", size: 44, weight: .semibold) { dismiss() }
@@ -247,7 +254,49 @@ struct WalkieView: View {
 
     // MARK: - Talk
 
-    private var talkDisabled: Bool { target == nil || walkie.phase == .transcribing }
+    private var continuousPhaseText: String {
+        switch walkie.phase {
+        case .listening: return "Escuchando… habla cuando quieras"
+        case .transcribing: return "Entendiendo lo que dijiste…"
+        case .sending: return "Enviando a \(targetName)…"
+        case .waiting: return "\(targetName) está respondiendo…"
+        case .speaking: return "\(targetName) está hablando…"
+        default: return "Conversación continua"
+        }
+    }
+
+    private var continuousBar: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "infinity")
+                .font(.system(size: 22, weight: .semibold))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Conversación continua")
+                    .font(.system(size: 17, weight: .semibold))
+                Text(continuousPhaseText)
+                    .font(.footnote)
+                    .opacity(0.9)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            Spacer(minLength: 0)
+            Button {
+                Haptics.selection()
+                walkie.stopContinuous()
+            } label: {
+                Image(systemName: "stop.circle.fill")
+                    .font(.system(size: 30))
+                    .foregroundStyle(.white)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Detener conversación continua")
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 20)
+        .frame(height: 76)
+        .background(Capsule().fill(Color.accentColor))
+    }
+
+    private var talkDisabled: Bool { target == nil || walkie.phase == .transcribing || walkie.continuous }
 
     private var talkBar: some View {
         let listening = walkie.phase == .listening

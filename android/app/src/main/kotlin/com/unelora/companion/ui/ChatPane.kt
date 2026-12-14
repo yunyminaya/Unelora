@@ -67,6 +67,8 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
     val canLoadOlder = ui.state.hasMore[chat.threadId] == true
     val list = rememberLazyListState()
     val liveCalls = (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.unelora.companion.UneloraApp).liveCalls
+    val walkie = (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.unelora.companion.UneloraApp).walkie
+    val walkieContinuous by walkie.continuous.collectAsState()
     val call by liveCalls.ui.collectAsState()
     val remote = liveCalls.remoteCall(ui.state.liveCall, chat.threadId)
     var draft by rememberSaveable(chat.threadId) { mutableStateOf("") }
@@ -156,6 +158,11 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
         ) {
             TextButton(onClick = captureWithGlasses, enabled = glassesActivity != null && !glassesBusy) {
                 Text(if (glassesBusy) "Gafas…" else "Gafas")
+            }
+            TextButton(onClick = {
+                if (walkieContinuous) walkie.stopContinuous() else walkie.startContinuous(chat)
+            }, enabled = walkieContinuous || glassesActivity != null) {
+                Text(if (walkieContinuous) "Parar" else "Continuo")
             }
             OutlinedTextField(
                 value = draft,
