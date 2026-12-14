@@ -109,6 +109,7 @@ final class WalkieController: ObservableObject {
     private var continuousTask: Task<Void, Never>?
     private var continuousSession: Session?
     private var continuousTarget: Bot?
+    private var translatingConversation = false
     private var silenceTask: Task<Void, Never>?
     private var turnWaiter: CheckedContinuation<Void, Never>?
     private var speechWaiter: CheckedContinuation<Void, Never>?
@@ -255,6 +256,7 @@ final class WalkieController: ObservableObject {
 
     func stopContinuous() {
         continuous = false
+        translatingConversation = false
         continuousTask?.cancel()
         continuousTask = nil
         silenceTask?.cancel()
@@ -317,6 +319,23 @@ final class WalkieController: ObservableObject {
         return cues.contains { text.contains($0) }
     }
 
+    private func asksToStartTranslation(_ words: String) -> Bool {
+        let text = words.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
+        let cues = [
+            "traduce lo que dice", "traduce lo que habla", "traduce lo que hablan",
+            "traduce lo que me hablan", "traduce lo que estan diciendo",
+            "traduce la conversacion", "modo traductor", "traduceme lo que",
+            "traduce lo que esta persona dice", "traduce lo que dicen"
+        ]
+        return cues.contains { text.contains($0) }
+    }
+
+    private func asksToStopTranslation(_ words: String) -> Bool {
+        let text = words.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
+        let cues = ["para de traducir", "deja de traducir", "no traduzcas mas", "stop traduccion", "termina la traduccion"]
+        return cues.contains { text.contains($0) }
+    }
+
     private func addSavedPeople(to attachments: inout [PendingMessageAttachment], outgoingWords: inout String) {
         var peopleAdded = 0
         for person in PeopleStore.shared.people().prefix(AttachmentPolicy.maximumItems - 1) {
@@ -341,6 +360,15 @@ final class WalkieController: ObservableObject {
         var attachments: [PendingMessageAttachment] = []
         var outgoingWords = words
         var recordingAction = false
+        if asksToStopTranslation(words) {
+            translatingConversation = false
+            outgoingWords = "Dejé de traducir la conversación."
+        } else if asksToStartTranslation(words) {
+            translatingConversation = true
+            outgoingWords = "Listo, estoy escuchando y traduciendo lo que hablan. Para parar, dime «para de traducir»."
+        } else if translatingConversation {
+            outgoingWords = "Traduce al español lo que dice la persona. No respondas al contenido, solo traduce: \(words)"
+        }
         if asksToStopRecording(words) {
             if let glasses {
                 do {
@@ -488,6 +516,15 @@ final class WalkieController: ObservableObject {
         var attachments: [PendingMessageAttachment] = []
         var outgoingWords = words
         var recordingAction = false
+        if asksToStopTranslation(words) {
+            translatingConversation = false
+            outgoingWords = "Dejé de traducir la conversación."
+        } else if asksToStartTranslation(words) {
+            translatingConversation = true
+            outgoingWords = "Listo, estoy escuchando y traduciendo lo que hablan. Para parar, dime «para de traducir»."
+        } else if translatingConversation {
+            outgoingWords = "Traduce al español lo que dice la persona. No respondas al contenido, solo traduce: \(words)"
+        }
         if asksToStopRecording(words) {
             let camera = GlassesCamera()
             do {
