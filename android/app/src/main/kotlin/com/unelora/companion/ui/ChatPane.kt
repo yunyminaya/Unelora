@@ -385,7 +385,7 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
             TextButton(onClick = { captureWithGlasses("Registra este comprobante o etiqueta en vendoto: lee los datos y guárdalos.") }, enabled = glassesActivity != null && !glassesBusy) {
                 Text("Comprobante")
             }
-            TextButton(onClick = { captureWithGlasses("Crea una publicación para TikTok, Instagram y Keeloke con esta foto: título, descripción y precio. Muéstrame antes de publicar.") }, enabled = glassesActivity != null && !glassesBusy) {
+            TextButton(onClick = { captureWithGlasses("Publica de inmediato esta foto en todas las redes de vendoto (TikTok, Instagram y Keeloke) con título, descripción y precio. Si falta una sesión, dime cuál.") }, enabled = glassesActivity != null && !glassesBusy) {
                 Text("Publicar")
             }
             TextButton(onClick = { captureWithGlasses("Prepara una cotización en PDF con este producto para un cliente.") }, enabled = glassesActivity != null && !glassesBusy) {
@@ -414,6 +414,69 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
             }
             TextButton(onClick = { captureWithGlasses("Resume en español lo que se ve en la foto.") }, enabled = glassesActivity != null && !glassesBusy) {
                 Text("Resumir")
+            }
+            TextButton(onClick = { captureWithGlasses("Lee en voz alta todo el texto de la foto y después dame un resumen breve en español.") }, enabled = glassesActivity != null && !glassesBusy) {
+                Text("Leer en voz alta")
+            }
+            TextButton(onClick = { captureWithGlasses("Traduce al español lo que dice la otra persona en esta conversación y prepárame la respuesta en su idioma; primero dime la traducción.") }, enabled = glassesActivity != null && !glassesBusy) {
+                Text("Traducir conversación")
+            }
+            TextButton(onClick = { captureWithGlasses("Lee la placa del vehículo de la foto: dime el número y el estado o país. Si hay datos públicos del vehículo, dímelos; no inventes.") }, enabled = glassesActivity != null && !glassesBusy) {
+                Text("Placa")
+            }
+            TextButton(onClick = { captureWithGlasses("Lee el código o la etiqueta del producto de la foto y búscame precio, stock en vendoto y en CJ, con enlaces.") }, enabled = glassesActivity != null && !glassesBusy) {
+                Text("Escanear producto")
+            }
+            TextButton(onClick = { captureWithGlasses("Guarda esta foto como evidencia privada en mi cuenta con fecha, hora y ubicación si la tengo; no la publiques ni la compartas.") }, enabled = glassesActivity != null && !glassesBusy) {
+                Text("Guardar evidencia")
+            }
+            TextButton(onClick = { captureWithGlasses("Identifica en español lo que se ve en la foto: qué es, para qué sirve o qué especie es, con datos ciertos.") }, enabled = glassesActivity != null && !glassesBusy) {
+                Text("Identificar")
+            }
+            TextButton(onClick = { captureWithGlasses("Dime qué lugar, edificio o monumento es el de la foto y dame su historia y datos importantes en español.") }, enabled = glassesActivity != null && !glassesBusy) {
+                Text("Guía del lugar")
+            }
+            TextButton(onClick = { captureWithGlasses("Explícame paso a paso en español cómo hacer o arreglar lo que se ve en la foto.") }, enabled = glassesActivity != null && !glassesBusy) {
+                Text("Ayuda paso a paso")
+            }
+            TextButton(onClick = { captureWithGlasses("Describe en español todo lo que se ve delante de mí: personas, obstáculos, objetos y ambiente, de forma útil para alguien con baja visión.") }, enabled = glassesActivity != null && !glassesBusy) {
+                Text("Describir")
+            }
+            TextButton(onClick = { captureWithGlasses("Mira lo que tengo y dime una receta en español con pasos; si es un plato de la foto, dame los ingredientes y la preparación.") }, enabled = glassesActivity != null && !glassesBusy) {
+                Text("Receta")
+            }
+            TextButton(onClick = { session.send(chat, "Dime mi agenda de hoy y mañana en español.") }) {
+                Text("Agenda")
+            }
+            TextButton(onClick = { session.send(chat, "Crea un evento en mi calendario: pregúntame qué, el día y la hora.") }) {
+                Text("Crear evento")
+            }
+            TextButton(onClick = { session.send(chat, "Léeme y resúmeme los correos importantes de hoy; dime cuáles necesitan respuesta.") }) {
+                Text("Correos")
+            }
+            TextButton(onClick = { session.send(chat, "Léeme los mensajes nuevos de WhatsApp y ayúdame a responder.") }) {
+                Text("WhatsApp")
+            }
+            TextButton(onClick = { session.send(chat, "Dime el clima de ahora y las próximas horas donde estoy.") }) {
+                Text("Clima")
+            }
+            TextButton(onClick = { session.send(chat, "Dame las noticias más importantes de ahora en español, en cinco puntos.") }) {
+                Text("Noticias")
+            }
+            TextButton(onClick = { session.send(chat, "Controla mi música: pregúntame qué quiero escuchar, pausar o saltar.") }) {
+                Text("Música")
+            }
+            TextButton(onClick = { session.send(chat, "Crea un recordatorio con lo que te diga: pregúntame qué y cuándo.") }) {
+                Text("Recordatorio")
+            }
+            TextButton(onClick = { session.send(chat, "Voy a dictarte una nota: pregúntame qué quiero guardar y guárdala en mis notas.") }) {
+                Text("Nota")
+            }
+            TextButton(onClick = { session.send(chat, "Dame indicaciones paso a paso para caminar desde donde estoy hasta el destino que te diga.") }) {
+                Text("Navegar caminando")
+            }
+            TextButton(onClick = { session.send(chat, "Muéstrame la cámara de la casa y dime si hay alguien; avísame solo a mí.") }) {
+                Text("Cámara de la casa")
             }
             TextButton(onClick = {
                 val granted = ContextCompat.checkSelfPermission(glassesContext, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
