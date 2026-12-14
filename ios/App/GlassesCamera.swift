@@ -29,17 +29,20 @@ final class GlassesCamera: ObservableObject {
     @Published private(set) var isRegistered = false
     @Published private(set) var registrationState = "unregistered"
     @Published private(set) var streaming = false
-
-    private var streamSession: StreamSession?
-    private var deviceSelector: AutoDeviceSelector?
-    private var tokens: [AnyListenerToken] = []
     @Published private(set) var latestFrame: Data?
     var onPreview: ((UIImage) -> Void)?
+
+    private var session: DeviceSession?
+    private var camera: Camera?
+    private var stream: Stream?
+    private var tokens: [any AnyListenerToken] = []
     private var registrationTask: Task<Void, Never>?
     private var wantsStreaming = false
     private var lastPreviewAt = Date.distantPast
+    private(set) var lastError: Error?
 
     init() {
+        try? Wearables.configure()
         startMonitoringRegistration()
     }
 
@@ -61,6 +64,7 @@ final class GlassesCamera: ObservableObject {
                 case .registered:
                     self.isRegistered = true
                     self.registrationState = "registered"
+                    if self.wantsStreaming, self.stream == nil { try? self.startStream() }
                 case .registering:
                     self.registrationState = "registering"
                 default:
@@ -85,7 +89,7 @@ final class GlassesCamera: ObservableObject {
             throw GlassesCameraError.registrationStarted
         }
         wantsStreaming = true
-        if streamSession == nil { try startStream() }
+        if stream == nil { try startStream() }
     }
 
     func endStreaming() {
@@ -95,18 +99,17 @@ final class GlassesCamera: ObservableObject {
 
     func captureFrame(timeout: TimeInterval = 25) async throws -> Data {
         let wearables = Wearables.shared
-        if wearables.registrationState == .registered {
-            isRegistered = true
-        }
+        if wearables.registrationState == .registered { isRegistered = true }
         if !isRegistered {
             try await Wearables.shared.startRegistration()
             throw GlassesCameraError.registrationStarted
         }
-
         latestFrame = nil
         try startStream()
-        defer { stopStream() }
-
+        defer {
+            wantsStreaming = false
+            stopStream()
+        }
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             if let frame = latestFrame, !frame.isEmpty { return frame }
@@ -119,64 +122,83 @@ final class GlassesCamera: ObservableObject {
         stopStream()
         let wearables = Wearables.shared
         let selector = AutoDeviceSelector(wearables: wearables)
-        deviceSelector = selector
-        let config = StreamSessionConfig(videoCodec: .raw, resolution: .high, frameRate: 30)
-        let session = StreamSession(streamSessionConfig: config, deviceSelector: selector)
-        streamSession = session
-        streaming = true
-
-        tokens.append(session.videoFramePublisher.listen { [weak self] (frame: VideoFrame) in
-            Task { @MainActor [weak self] in
-                guard let self, let image = frame.makeUIImage(),
-                      let data = image.jpegData(compressionQuality: 0.85) else { return }
-                self.latestFrame = data
-                let now = Date()
-                if now.timeIntervalSince(self.lastPreviewAt) >= 0.4 {
-                    self.lastPreviewAt = now
-                    self.onPreview?(image)
-                }
-            }
+        let session = try wearables.createSession(deviceSelector: selector)
+        self.session = session
+        tokens.append(session.errorPublisher.listen { [weak self] (_: DeviceSessionError) in
+            Task { @MainActor [weak self] in self?.handleStreamFailure() }
         })
-        tokens.append(session.errorPublisher.listen { [weak self] (_: StreamSessionError) in
-            Task { @MainActor [weak self] in
+        try session.start()
+        Task { @MainActor [weak self] in
+            for await state in session.stateStream() {
                 guard let self else { return }
-                self.latestFrame = nil
-                guard self.wantsStreaming else { return }
-                try? await Task.sleep(nanoseconds: 2_000_000_000)
-                guard self.wantsStreaming, self.streamSession != nil else { return }
-                self.streamSession = nil
-                self.tokens.removeAll()
-                try? self.startStream()
-            }
-        })
-
-        Task { [weak self] in
-            do {
-                let status = try await Wearables.shared.checkPermissionStatus(.camera)
-                if status == .granted {
-                    await session.start()
-                } else {
-                    let result = try await Wearables.shared.requestPermission(.camera)
-                    if result == .granted {
-                        await session.start()
-                    } else {
-                        self?.lastError = GlassesCameraError.permissionDenied
-                    }
+                if state == .started {
+                    await self.attachCamera(session: session)
+                    return
                 }
-            } catch {
-                await session.start()
             }
         }
     }
 
-    private(set) var lastError: Error?
+    private func attachCamera(session: DeviceSession) async {
+        do {
+            var status = try await Wearables.shared.checkPermissionStatus(.camera)
+            if status != .granted {
+                status = try await Wearables.shared.requestPermission(.camera)
+            }
+            guard status == .granted else { throw GlassesCameraError.permissionDenied }
+            guard let added = try session.addCamera(config: StreamConfiguration(videoCodec: .raw, resolution: .high, frameRate: 30)) else {
+                throw GlassesCameraError.noGlasses
+            }
+            camera = added
+            let stream = added.stream
+            self.stream = stream
+            tokens.append(stream.videoFramePublisher.listen { [weak self] (frame: VideoFrame) in
+                Task { @MainActor [weak self] in
+                    guard let self, let image = frame.makeUIImage(),
+                          let data = image.jpegData(compressionQuality: 0.85) else { return }
+                    self.latestFrame = data
+                    let now = Date()
+                    if now.timeIntervalSince(self.lastPreviewAt) >= 0.4 {
+                        self.lastPreviewAt = now
+                        self.onPreview?(image)
+                    }
+                }
+            })
+            tokens.append(stream.errorPublisher.listen { [weak self] (_: StreamError) in
+                Task { @MainActor [weak self] in self?.handleStreamFailure() }
+            })
+            stream.start()
+            streaming = true
+        } catch {
+            lastError = error
+            handleStreamFailure()
+        }
+    }
+
+    private func handleStreamFailure() {
+        latestFrame = nil
+        streaming = false
+        guard wantsStreaming else { return }
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            guard let self, self.wantsStreaming, self.stream == nil else { return }
+            self.cleanup()
+            try? self.startStream()
+        }
+    }
+
+    private func cleanup() {
+        tokens.removeAll()
+        stream = nil
+        camera = nil
+        session = nil
+    }
 
     private func stopStream() {
-        let session = streamSession
-        streamSession = nil
         streaming = false
-        tokens.removeAll()
-        deviceSelector = nil
-        Task { await session?.stop() }
+        stream?.stop()
+        camera?.stop()
+        session?.stop()
+        cleanup()
     }
 }

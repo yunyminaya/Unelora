@@ -12,7 +12,7 @@ name: UneloraCompanion
 options:
   bundleIdPrefix: com.unelora.mobile
   deploymentTarget:
-    iOS: "17.0"
+    iOS: "17.2"
   createIntermediateGroups: true
 
 # Build settings every target inherits.
