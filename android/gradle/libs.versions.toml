@@ -50,6 +50,7 @@ play-services-code-scanner = { module = "com.google.android.gms:play-services-co
 stream-webrtc = { module = "io.getstream:stream-webrtc-android", version.ref = "streamWebrtc" }
 mwdat-core = { module = "com.meta.wearable:mwdat-core", version.ref = "mwdat" }
 mwdat-camera = { module = "com.meta.wearable:mwdat-camera", version.ref = "mwdat" }
+mwdat-display = { module = "com.meta.wearable:mwdat-display", version.ref = "mwdat" }
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

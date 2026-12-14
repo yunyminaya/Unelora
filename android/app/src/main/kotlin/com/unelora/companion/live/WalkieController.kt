@@ -12,6 +12,7 @@ import com.unelora.companion.Session
 import com.unelora.companion.core.ChatRef
 import com.unelora.companion.core.CompanionState
 import com.unelora.companion.core.Walkie
+import com.unelora.companion.glasses.GlassesDisplay
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -191,6 +192,7 @@ class WalkieController(private val context: Context, private val scope: Coroutin
             val reply = withTimeoutOrNull(WAIT_MS) {
                 session.ui.map { reply(it.state, target, baseline) }.first { it != null }
             }
+            if (reply != null) scope.launch { runCatching { GlassesDisplay.show(Walkie.speakable(reply)) } }
             if (reply == null) {
                 _ui.value = WalkieUi(problem = "La respuesta tarda; queda en el chat.", threadId = target.threadId)
                 if (_continuous.value) restartSoon(target)
