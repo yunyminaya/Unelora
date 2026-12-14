@@ -112,6 +112,7 @@ final class WalkieController: ObservableObject {
     private var silenceTask: Task<Void, Never>?
     private var turnWaiter: CheckedContinuation<Void, Never>?
     private var speechWaiter: CheckedContinuation<Void, Never>?
+    private let glassesDisplay = GlassesDisplay()
 
     private struct Pending {
         let threadId: String
@@ -266,6 +267,7 @@ final class WalkieController: ObservableObject {
         glasses?.endStreaming()
         glasses = nil
         glassesPreview = nil
+        Task { [weak self] in await self?.glassesDisplay.stop() }
         cancelRecognition()
         if phase != .idle { phase = .idle }
     }
@@ -445,6 +447,8 @@ final class WalkieController: ObservableObject {
             replyFrom = pending.name
             replyVoice = pending.voiceId
             Haptics.success()
+            let shown = Walkie.speakable(answer)
+            Task { [weak self] in await self?.glassesDisplay.show(shown) }
             if speaksReplies { speak(answer) } else if continuous {
                 phase = .idle
                 speechWaiter?.resume()

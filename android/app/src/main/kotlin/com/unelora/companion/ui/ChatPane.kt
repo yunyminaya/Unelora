@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -46,12 +47,16 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.clip
 import com.unelora.companion.Session
 import com.unelora.companion.SessionUi
 import com.unelora.companion.core.ChatRef
 import com.unelora.companion.core.Message
 import com.unelora.companion.core.OptionCard
 import com.unelora.companion.glasses.GlassesCapture
+import com.unelora.companion.glasses.GlassesStream
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
 import com.meta.wearable.dat.core.Wearables
 import com.meta.wearable.dat.core.types.PermissionStatus
 import kotlin.coroutines.resume
@@ -69,6 +74,7 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
     val liveCalls = (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.unelora.companion.UneloraApp).liveCalls
     val walkie = (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.unelora.companion.UneloraApp).walkie
     val walkieContinuous by walkie.continuous.collectAsState()
+    val glassesPreview by GlassesStream.preview.collectAsState()
     val call by liveCalls.ui.collectAsState()
     val remote = liveCalls.remoteCall(ui.state.liveCall, chat.threadId)
     var draft by rememberSaveable(chat.threadId) { mutableStateOf("") }
@@ -149,6 +155,16 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
                 MessageRow(message) { choice -> message.card?.let { session.answer(chat.threadId, it, choice) } }
             }
         }
+        if (walkieContinuous) {
+            glassesPreview?.let { bitmap ->
+                Image(
+                    bitmap = bitmap.asImageBitmap(),
+                    contentDescription = "Cámara de las gafas",
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.padding(horizontal = 12.dp).height(90.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)),
+                )
+            }
+        }
         glassesError?.let {
             Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 12.dp))
         }
@@ -162,16 +178,23 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
             TextButton(onClick = {
                 if (walkieContinuous) {
                     walkie.stopContinuous()
+                    GlassesStream.stop()
                 } else {
                     val activity = glassesActivity
-                    walkie.startContinuous(chat) {
-                        if (activity == null) null else GlassesCapture.capture(activity) { permission ->
-                            suspendCancellableCoroutine { continuation ->
-                                permissionContinuation = continuation
-                                continuation.invokeOnCancellation { permissionContinuation = null }
-                                glassesPermissionLauncher.launch(permission)
+                    if (activity != null) {
+                        glassesScope.launch {
+                            val started = GlassesStream.ensureStarted(activity) { permission ->
+                                suspendCancellableCoroutine { continuation ->
+                                    permissionContinuation = continuation
+                                    continuation.invokeOnCancellation { permissionContinuation = null }
+                                    glassesPermissionLauncher.launch(permission)
+                                }
                             }
-                        }.getOrNull()
+                            started.onFailure { error ->
+                                glassesError = error.message ?: "No se pudo encender la cámara de las gafas."
+                            }
+                            walkie.startContinuous(chat) { GlassesStream.currentJpeg() }
+                        }
                     }
                 }
             }, enabled = walkieContinuous || glassesActivity != null) {
