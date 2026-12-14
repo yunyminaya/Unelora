@@ -378,6 +378,21 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
             }) {
                 Text("Casas")
             }
+            TextButton(onClick = {
+                val granted = ContextCompat.checkSelfPermission(glassesContext, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                    ContextCompat.checkSelfPermission(glassesContext, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                if (granted) {
+                    val lm = glassesContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+                    @Suppress("MissingPermission")
+                    val loc = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER) ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+                    val where = if (loc != null) "lat ${loc.latitude}, lon ${loc.longitude}" else "ubicación no disponible"
+                    session.send(chat, "Comparte mi ubicación actual ($where) y mándasela a Cristina al +1 614 956 8339.")
+                } else {
+                    glassesError = "Primero toca Ubicación y da el permiso."
+                }
+            }) {
+                Text("Compartir ubicación")
+            }
             TextButton(onClick = sendPosition) {
                 Text("Ubicación")
             }

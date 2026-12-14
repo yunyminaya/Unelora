@@ -1229,6 +1229,10 @@ struct ChatView: View {
                 subtitle: "Reconocer una persona guardada con su permiso", disabled: !canAddAttachment
             ) { Task { await askWhoIsThis() } },
             PlusAction(
+                id: "shareLocation", systemImage: "square.and.arrow.up", title: "Compartir ubicación con Cristina",
+                subtitle: "Mandar tu ubicación actual a Cristina"
+            ) { Task { await sendShareLocation("Comparte mi ubicación actual") } },
+            PlusAction(
                 id: "emergency", systemImage: "sos", title: "Emergencia",
                 subtitle: "Compartir tu ubicación y avisar a Cristina"
             ) { Task { await sendEmergency() } },
@@ -1608,6 +1612,21 @@ struct ChatView: View {
         if !sent {
             attachmentError = session.actionError ?? "No se pudo enviar."
             session.actionError = nil
+        }
+    }
+
+    private func sendShareLocation(_ prefix: String) async {
+        guard !preparingAttachments, !sendingMessage else { return }
+        do {
+            let location = try await LocationOnce().current()
+            let prompt = "\(prefix) (lat \(location.coordinate.latitude), lon \(location.coordinate.longitude)) y mándasela a Cristina al +1 614 956 8339."
+            let sent = await session.send(text: prompt, attachments: [], to: current)
+            if !sent {
+                attachmentError = session.actionError ?? "No se pudo enviar."
+                session.actionError = nil
+            }
+        } catch {
+            attachmentError = error.localizedDescription
         }
     }
 
