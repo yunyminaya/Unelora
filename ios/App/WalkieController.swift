@@ -290,9 +290,26 @@ final class WalkieController: ObservableObject {
         if phase != .idle, phase != .waiting, phase != .sending, phase != .speaking { phase = .idle }
     }
 
+    /// Whether what was said is asking Unelora to look through the glasses.
+    private func asksAboutWhatIsSeen(_ words: String) -> Bool {
+        let text = words.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
+        let cues = [
+            "estoy viendo", "estas viendo", "esto que veo", "que estoy viendo",
+            "que veo", "que es esto", "mira esto", "mirame", "mira ", "mira,",
+            "lee esto", "lee ", "traduce ", "que dice", "esta foto", "con las gafas",
+            "toma una foto", "saca una foto", "foto de"
+        ]
+        return cues.contains { text.contains($0) }
+    }
+
     private func sendContinuous(words: String, session: Session, target: Bot) async {
         let baseline = Set(session.state.transcript(forThread: target.threadId).map(\.id))
         var attachments: [PendingMessageAttachment] = []
+        if let glasses, asksAboutWhatIsSeen(words) {
+            // The glasses take a fresh photo for each "estoy viendo" request;
+            // the first frame from when Walkie started may be out of date.
+            try? await glasses.captureFrame()
+        }
         if let frame = glasses?.latestFrame, !frame.isEmpty {
             let photo = PendingMessageAttachment(id: UUID(), data: frame, name: "Glasses.jpg", mime: "image/jpeg", kind: .image)
             if (try? AttachmentPolicy.validate([photo])) != nil { attachments.append(photo) }
@@ -430,7 +447,15 @@ final class WalkieController: ObservableObject {
         // provider; Fish, system, and Chatterbox IDs are not compatible.
         let voiceId = await session.configStatus()?.walkieAgentVoice(target.voice)
         session.actionError = nil
-        await session.send(words, to: .bot(target))
+        var attachments: [PendingMessageAttachment] = []
+        if asksAboutWhatIsSeen(words) {
+            let camera = GlassesCamera()
+            if let data = try? await camera.captureFrame() {
+                let photo = PendingMessageAttachment(id: UUID(), data: data, name: "Glasses.jpg", mime: "image/jpeg", kind: .image)
+                if (try? AttachmentPolicy.validate([photo])) != nil { attachments.append(photo) }
+            }
+        }
+        await session.send(words, attachments: attachments, to: .bot(target))
         if let error = session.actionError {
             // Said here, where you are looking, rather than as an alert
             // behind this full-screen view. The draft stays for a retry.
