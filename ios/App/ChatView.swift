@@ -1270,6 +1270,10 @@ struct ChatView: View {
                 subtitle: "Registrar una factura o etiqueta en vendoto", disabled: !canAddAttachment
             ) { Task { await askWithGlasses("Registra este comprobante o etiqueta en vendoto: lee los datos y guárdalos.") } },
             PlusAction(
+                id: "glassesStatus", systemImage: "battery.75", title: "Estado de las gafas",
+                subtitle: "Batería y conexión de los lentes"
+            ) { Task { await sendSimplePrompt("Dime cómo están las gafas: batería y conexión.") } },
+            PlusAction(
                 id: "glassesSavePerson", systemImage: "person.crop.circle.badge.plus", title: "Guardar persona",
                 subtitle: "Guardar la cara y el nombre de alguien con su permiso", disabled: !canAddAttachment
             ) { Task { await preparePersonPhoto() } },
