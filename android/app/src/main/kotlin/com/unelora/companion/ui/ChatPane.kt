@@ -215,6 +215,18 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            TextButton(onClick = { captureWithGlasses("Crea una publicación para TikTok, Instagram y Keeloke con esta foto: título, descripción y precio. Muéstrame antes de publicar.") }, enabled = glassesActivity != null && !glassesBusy) {
+                Text("Publicar")
+            }
+            TextButton(onClick = { captureWithGlasses("Prepara una cotización en PDF con este producto para un cliente.") }, enabled = glassesActivity != null && !glassesBusy) {
+                Text("Cotizar")
+            }
+            TextButton(onClick = { captureWithGlasses("Registra este pedido con el producto de la foto.") }, enabled = glassesActivity != null && !glassesBusy) {
+                Text("Pedido")
+            }
+            TextButton(onClick = { captureWithGlasses("Cuenta el inventario que se ve en la foto y dime la cantidad.") }, enabled = glassesActivity != null && !glassesBusy) {
+                Text("Inventario")
+            }
             TextButton(onClick = { captureWithGlasses("Mira el producto de la foto y dime cuánto stock tengo de esto en vendoto.") }, enabled = glassesActivity != null && !glassesBusy) {
                 Text("Stock")
             }

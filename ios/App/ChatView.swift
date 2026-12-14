@@ -1175,6 +1175,22 @@ struct ChatView: View {
                 subtitle: "Comparar precios del producto que ves", disabled: !canAddAttachment
             ) { Task { await askWithGlasses("Busca y compara precios de este producto en tiendas y marketplaces.") } },
             PlusAction(
+                id: "glassesPost", systemImage: "megaphone", title: "Publicar con las gafas",
+                subtitle: "Crear una publicación para redes con esta foto", disabled: !canAddAttachment
+            ) { Task { await askWithGlasses("Crea una publicación para TikTok, Instagram y Keeloke con esta foto: título, descripción y precio. Muéstrame antes de publicar.") } },
+            PlusAction(
+                id: "glassesQuote", systemImage: "doc.text", title: "Cotizar con las gafas",
+                subtitle: "Preparar una cotización con este producto", disabled: !canAddAttachment
+            ) { Task { await askWithGlasses("Prepara una cotización en PDF con este producto para un cliente.") } },
+            PlusAction(
+                id: "glassesOrder", systemImage: "cart", title: "Pedido con las gafas",
+                subtitle: "Registrar este producto como pedido", disabled: !canAddAttachment
+            ) { Task { await askWithGlasses("Registra este pedido con el producto de la foto.") } },
+            PlusAction(
+                id: "glassesInventory", systemImage: "barcode.viewfinder", title: "Inventario con las gafas",
+                subtitle: "Contar lo que se ve en la foto", disabled: !canAddAttachment
+            ) { Task { await askWithGlasses("Cuenta el inventario que se ve en la foto y dime la cantidad.") } },
+            PlusAction(
                 id: "emergency", systemImage: "sos", title: "Emergencia",
                 subtitle: "Compartir tu ubicación y avisar a Cristina"
             ) { Task { await sendEmergency() } },
