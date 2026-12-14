@@ -1150,6 +1150,18 @@ struct ChatView: View {
                 id: "glasses", systemImage: "eyeglasses", title: "Gafas Meta Ray-Ban",
                 subtitle: "Tomar una foto con las gafas", disabled: !canAddAttachment
             ) { Task { await importGlassesFrame() } },
+            PlusAction(
+                id: "glassesTranscribe", systemImage: "text.viewfinder", title: "Leer con las gafas",
+                subtitle: "Leer y resumir el texto que ves", disabled: !canAddAttachment
+            ) { Task { await askWithGlasses("Lee el texto de la foto y explícamelo en español.") } },
+            PlusAction(
+                id: "glassesTranslate", systemImage: "translate", title: "Traducir con las gafas",
+                subtitle: "Traducir al español lo que ves", disabled: !canAddAttachment
+            ) { Task { await askWithGlasses("Traduce al español el texto de la foto.") } },
+            PlusAction(
+                id: "glassesSummarize", systemImage: "doc.text.magnifyingglass", title: "Resumir con las gafas",
+                subtitle: "Resumir lo que estás viendo", disabled: !canAddAttachment
+            ) { Task { await askWithGlasses("Resume en español lo que se ve en la foto.") } },
         ]
         if case let .bot(bot) = current {
             out.append(PlusAction(
@@ -1420,6 +1432,28 @@ struct ChatView: View {
         } catch {
             if threadId == importingThread { attachmentError = error.localizedDescription }
             else { threadDrafts[importingThread]?.error = error.localizedDescription }
+        }
+    }
+
+    private func askWithGlasses(_ prompt: String) async {
+        guard !preparingAttachments, !sendingMessage else { return }
+        preparingAttachments = true
+        attachmentError = nil
+        defer { preparingAttachments = false }
+        do {
+            let data = try await glassesCamera.captureFrame()
+            let photo = PendingMessageAttachment(
+                id: UUID(), data: data, name: "Glasses.jpg", mime: "image/jpeg", kind: .image
+            )
+            try AttachmentPolicy.validate([photo])
+            let target = current
+            let sent = await session.send(text: prompt, attachments: [photo], to: target)
+            if !sent {
+                attachmentError = session.actionError ?? "No se pudo enviar."
+                session.actionError = nil
+            }
+        } catch {
+            attachmentError = error.localizedDescription
         }
     }
 
