@@ -161,6 +161,8 @@ targets:
         NSSpeechRecognitionUsageDescription: >-
           Unelora converts your speech into text so you can send it
           to a bot. Recognition runs on this phone when it can.
+        NSLocationWhenInUseUsageDescription: >-
+          Unelora usa tu ubicación solo para mostrarte el mapa, lugares cerca y rutas.
         NSBluetoothAlwaysUsageDescription: >-
           Unelora uses Bluetooth to connect to Meta Ray-Ban glasses and
           receive their camera frames.

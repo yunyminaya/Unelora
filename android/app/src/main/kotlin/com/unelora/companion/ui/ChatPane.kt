@@ -54,6 +54,12 @@ import com.unelora.companion.core.ChatRef
 import com.unelora.companion.core.Message
 import com.unelora.companion.core.OptionCard
 import com.unelora.companion.glasses.GlassesCapture
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.location.LocationManager
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import com.unelora.companion.glasses.GlassesStream
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.asImageBitmap
@@ -84,6 +90,40 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
     val glassesScope = rememberCoroutineScope()
     var glassesBusy by remember { mutableStateOf(false) }
     var glassesError by remember { mutableStateOf<String?>(null) }
+    var locationPending by remember { mutableStateOf(false) }
+    val sendPosition: () -> Unit = {
+        val granted = ContextCompat.checkSelfPermission(glassesContext, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(glassesContext, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            val lm = glassesContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+            @Suppress("MissingPermission")
+            val loc = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER) ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+            if (loc != null) {
+                session.send(chat, "Estoy en lat ${loc.latitude}, lon ${loc.longitude}. Búscame lugares cerca o dime qué hay alrededor.")
+            } else {
+                glassesError = "No pude obtener la ubicación; abre Mapas y prueba otra vez."
+            }
+        } else {
+            locationPending = true
+            locationPermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        }
+    }
+    val locationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+        if (locationPending && grants.values.any { it }) {
+            locationPending = false
+            val lm = glassesContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+            @Suppress("MissingPermission")
+            val loc = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER) ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+            if (loc != null) {
+                session.send(chat, "Estoy en lat ${loc.latitude}, lon ${loc.longitude}. Búscame lugares cerca o dime qué hay alrededor.")
+            } else {
+                glassesError = "No pude obtener la ubicación; abre Mapas y prueba otra vez."
+            }
+        } else {
+            locationPending = false
+            glassesError = "Unelora necesita permiso de ubicación para eso."
+        }
+    }
     var permissionContinuation by remember { mutableStateOf<CancellableContinuation<PermissionStatus>?>(null) }
     val glassesPermissionLauncher = rememberLauncherForActivityResult(Wearables.RequestPermissionContract()) { result ->
         permissionContinuation?.resume(result.getOrDefault(PermissionStatus.Denied))
@@ -181,6 +221,9 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
             }
             TextButton(onClick = { captureWithGlasses("Resume en español lo que se ve en la foto.") }, enabled = glassesActivity != null && !glassesBusy) {
                 Text("Resumir")
+            }
+            TextButton(onClick = sendPosition) {
+                Text("Ubicación")
             }
             TextButton(onClick = {
                 session.send(chat, "Estás en modo transmisión en vivo. Plataformas: YouTube, Instagram, TikTok y Keeloke. Actúa como asistente de la transmisión: lee los comentarios en vivo de la cuenta iniciada en el navegador, dime cuántos espectadores hay, contesta a los clientes con precios y stock reales de vendoto, apunta interesados y pedidos, y al terminar pasa el resumen a Ventas y Atención. Pregúntame en qué cuenta o enlace está la transmisión si lo necesitas.")
