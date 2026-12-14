@@ -363,6 +363,21 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
             }) {
                 Text("Emergencia")
             }
+            TextButton(onClick = {
+                val granted = ContextCompat.checkSelfPermission(glassesContext, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                    ContextCompat.checkSelfPermission(glassesContext, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                if (granted) {
+                    val lm = glassesContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+                    @Suppress("MissingPermission")
+                    val loc = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER) ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+                    val prompt = if (loc != null) "Busca casas y terrenos en venta cerca de lat ${loc.latitude}, lon ${loc.longitude} y dime los mejores con precio y enlace." else "Busca casas y terrenos en venta en mi zona y dime los mejores con precio y enlace."
+                    session.send(chat, prompt)
+                } else {
+                    glassesError = "Primero toca Ubicación y da el permiso."
+                }
+            }) {
+                Text("Casas")
+            }
             TextButton(onClick = sendPosition) {
                 Text("Ubicación")
             }

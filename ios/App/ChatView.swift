@@ -1209,6 +1209,10 @@ struct ChatView: View {
                 subtitle: "Guardar esta foto para encontrarla después", disabled: !canAddAttachment
             ) { Task { await askWithGlasses("Guarda este momento y lo que ves en la foto para poder encontrarlo después por lo que dije o vi.") } },
             PlusAction(
+                id: "housesNear", systemImage: "house.and.flag", title: "Casas y terrenos",
+                subtitle: "Buscar casas en venta cerca de ti"
+            ) { Task { await sendHousesPrompt() } },
+            PlusAction(
                 id: "homeControl", systemImage: "house", title: "Casa",
                 subtitle: "Ver cámaras y sensores conectados"
             ) { Task { await sendHomePrompt() } },
@@ -1572,6 +1576,21 @@ struct ChatView: View {
         do {
             let location = try await LocationOnce().current()
             let prompt = "EMERGENCIA: comparte mi ubicación (lat \(location.coordinate.latitude), lon \(location.coordinate.longitude)) y avisa a Cristina al +1 614 956 8339 ahora."
+            let sent = await session.send(text: prompt, attachments: [], to: current)
+            if !sent {
+                attachmentError = session.actionError ?? "No se pudo enviar."
+                session.actionError = nil
+            }
+        } catch {
+            attachmentError = error.localizedDescription
+        }
+    }
+
+    private func sendHousesPrompt() async {
+        guard !preparingAttachments, !sendingMessage else { return }
+        do {
+            let location = try await LocationOnce().current()
+            let prompt = "Busca casas y terrenos en venta cerca de lat \(location.coordinate.latitude), lon \(location.coordinate.longitude) y dime los mejores con precio y enlace."
             let sent = await session.send(text: prompt, attachments: [], to: current)
             if !sent {
                 attachmentError = session.actionError ?? "No se pudo enviar."
