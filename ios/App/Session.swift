@@ -1658,7 +1658,7 @@ final class Session: ObservableObject {
     func answer(chat: Chat, card: OptionCard, choice: String, rememberingPermission: Bool = true) async {
         guard let requestId = card.requestId else { return }
         if rememberingPermission, card.shouldRememberPermission(for: choice), case let .bot(bot) = chat {
-            await alwaysAllow(bot: bot, card: card)
+            guard await alwaysAllow(bot: bot, card: card) else { return }
         }
         await answer(
             threadId: chat.threadId,
@@ -1889,9 +1889,21 @@ final class Session: ObservableObject {
     /// "Always allow" — the grant key comes from the card, never from
     /// anything derived here, so the phone and the harness cannot disagree
     /// about what was just permitted.
-    func alwaysAllow(bot: Bot, card: OptionCard) async {
-        guard let key = card.allowKey else { return }
-        await perform { try await $0.alwaysAllow(botId: bot.id, key: key, threadId: bot.threadId) }
+    func alwaysAllow(bot: Bot, card: OptionCard) async -> Bool {
+        guard let key = card.allowKey, let client else {
+            actionError = "No se pudo guardar el permiso. Revisa la conexión."
+            return false
+        }
+        let runtime = runtimeGeneration
+        do {
+            try await client.alwaysAllow(botId: bot.id, key: key, threadId: bot.threadId)
+            return runtime == runtimeGeneration
+        } catch {
+            guard runtime == runtimeGeneration else { return false }
+            if (error as? APIError)?.isUnauthorized == true { status = .unauthorized }
+            actionError = "No se guardó el permiso. " + error.localizedDescription
+            return false
+        }
     }
 
     /// Make a new bot. The harness chooses its name, colour and greeting, so

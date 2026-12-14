@@ -3660,8 +3660,9 @@ struct CardView: View {
                             Haptics.selection()
                             answering = true
                             Task {
-                                await actions.alwaysAllow(card)
-                                await actions.answer(card, choice: allow, rememberingPermission: false)
+                                if await actions.alwaysAllow(card) {
+                                    await actions.answer(card, choice: allow, rememberingPermission: false)
+                                }
                                 answering = false
                             }
                         }

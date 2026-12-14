@@ -2,6 +2,26 @@ import XCTest
 
 final class GlassesUITests: XCTestCase {
     @MainActor
+    func testWalkieOpensWithoutAskingForSpeechBeforeUse() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-store-preview", "-threads-preview", "-open-walkie",
+            "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+            "-companion.onboarding.welcomeSeen", "YES",
+            "-companion.onboarding.notificationsSeen", "YES"
+        ]
+        app.launch()
+        let listen = app.buttons["Conversación continua"]
+        XCTAssertTrue(listen.waitForExistence(timeout: 15))
+        XCTAssertTrue(listen.isHittable)
+        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        XCTAssertFalse(system.alerts.firstMatch.waitForExistence(timeout: 2))
+        app.buttons["Close Walkie"].tap()
+        XCTAssertTrue(listen.waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
     func testOpenGlassesWithoutHardware() {
         continueAfterFailure = false
         let app = XCUIApplication()

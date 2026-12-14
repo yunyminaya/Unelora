@@ -56,11 +56,11 @@ struct WalkieView: View {
         .onAppear {
             walkie.speaksReplies = speakReplies
             if target == nil { targetId = session.state.walkieRoster.first?.bot.id ?? "" }
-            Task { await walkie.prepare() }
+            Task { await walkie.warmIfAuthorized() }
         }
         .onValueChange(of: scenePhase) { phase in
             switch phase {
-            case .active: Task { await walkie.prepare() }
+            case .active: Task { await walkie.warmIfAuthorized() }
             case .background: walkie.suspend()
             default: break
             }
@@ -91,7 +91,7 @@ struct WalkieView: View {
             GlassButton(systemImage: walkie.continuous ? "stop.circle.fill" : "infinity", size: 44, weight: .semibold) {
                 Haptics.selection()
                 if walkie.continuous { walkie.stopContinuous() }
-                else if let target { Task { await walkie.startContinuous(session: session, target: target) } }
+                else { Task { await walkie.startContinuous(session: session, target: target) } }
             }
             .accessibilityLabel(walkie.continuous ? "Detener conversación continua" : "Conversación continua")
             GlassButton(systemImage: "person.wave.2.fill", size: 44, weight: .semibold) { showingVoice = true }
@@ -120,6 +120,7 @@ struct WalkieView: View {
                     Button {
                         Haptics.selection()
                         targetId = agent.bot.id
+                        walkie.selectAgent(agent.bot)
                     } label: {
                         // Skipped unless its agent or the selection moved.
                         WalkieAgentRow(agent: agent, selected: agent.bot.id == targetId)
@@ -212,6 +213,8 @@ struct WalkieView: View {
     }
 
     private var liveBody: String {
+        if walkie.preparing { return "Preparando el micrófono…" }
+        if walkie.continuous && walkie.phase == .listening && !walkie.heard.isEmpty { return walkie.heard }
         if let note = walkie.note { return note }
         switch walkie.phase {
         case .listening, .transcribing:
@@ -258,7 +261,7 @@ struct WalkieView: View {
         switch walkie.phase {
         case .listening: return walkie.lensFeedback ?? "Di «Une» y tu orden"
         case .transcribing: return "Entendiendo lo que dijiste…"
-        case .sending: return "Enviando a \(targetName)…"
+        case .sending: return walkie.lensFeedback ?? "Enviando a \(targetName)…"
         case .waiting: return "\(targetName) está respondiendo…"
         case .speaking: return "\(targetName) está hablando…"
         default: return "Conversación continua"

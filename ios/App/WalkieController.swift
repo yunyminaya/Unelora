@@ -95,7 +95,9 @@ final class WalkieController: ObservableObject {
     private var finalArrived = false
     private var finalWaiter: CheckedContinuation<Void, Never>?
     private var ready = false
-    private var preparing = false
+    @Published private(set) var preparing = false
+    private var preparation: Task<Void, Never>?
+    private var generation = 0
     private var startWhenReady = false
 
     private var pending: Pending?
@@ -140,16 +142,41 @@ final class WalkieController: ObservableObject {
 
     /// Ask for access and start the microphone, so a press listens at once.
     func prepare() async {
-        guard !ready, !preparing else { return }
-        preparing = true
-        defer { preparing = false }
+        guard !ready else { return }
+        if let preparation { return await preparation.value }
+        let token = generation
+        let job = Task { await self.prepareInput(token) }
+        preparation = job
+        await job.value
+        if token == generation { preparation = nil }
+    }
 
-        let speech = await withCheckedContinuation { continuation in
-            SFSpeechRecognizer.requestAuthorization { continuation.resume(returning: $0) }
+    func warmIfAuthorized() async {
+        guard SFSpeechRecognizer.authorizationStatus() == .authorized,
+              AVAudioApplication.shared.recordPermission == .granted else { return }
+        await prepare()
+    }
+
+    private func prepareInput(_ token: Int) async {
+        guard token == generation else { return }
+        preparing = true
+        defer { if token == generation { preparing = false } }
+
+        var speech = SFSpeechRecognizer.authorizationStatus()
+        if speech == .notDetermined {
+            speech = await withCheckedContinuation { continuation in
+                SFSpeechRecognizer.requestAuthorization { continuation.resume(returning: $0) }
+            }
         }
-        guard speech == .authorized, await MicrophonePermission.request() else {
-            return fail(String(localized: "Walkie needs Microphone and Speech Recognition access. Turn them on in Settings."))
+        guard token == generation else { return }
+        guard speech == .authorized else { return fail("Activa Reconocimiento de voz para Unelora en Ajustes.") }
+        var permission = AVAudioApplication.shared.recordPermission
+        if permission == .undetermined {
+            _ = await MicrophonePermission.request()
+            permission = AVAudioApplication.shared.recordPermission
         }
+        guard token == generation else { return }
+        guard permission == .granted else { return fail("Activa el micrófono para Unelora en Ajustes.") }
         recognizer = Dictation.localeCandidates()
             .compactMap { SFSpeechRecognizer(locale: $0) }
             .first { $0.isAvailable }
@@ -161,6 +188,7 @@ final class WalkieController: ObservableObject {
         } catch {
             return fail(String(localized: "Couldn't start the microphone."))
         }
+        guard token == generation else { return }
         ready = true
         if startWhenReady, phase == .listening {
             startWhenReady = false
@@ -170,6 +198,10 @@ final class WalkieController: ObservableObject {
 
     /// Give the microphone back: leaving Walkie, or the app leaving the screen.
     func suspend() {
+        generation += 1
+        preparation?.cancel()
+        preparation = nil
+        preparing = false
         if continuous { stopContinuous() }
         cancelRecognition()
         mic.cool()
@@ -236,11 +268,12 @@ final class WalkieController: ObservableObject {
         }
     }
 
-    func startContinuous(session: Session, target: Bot) async {
+    func startContinuous(session: Session, target: Bot?) async {
         guard !continuous else { return }
         note = nil
+        let token = generation
         await prepare()
-        guard ready else { return }
+        guard token == generation, ready, !continuous, !Task.isCancelled else { return }
         continuous = true
         continuousSession = session
         continuousTarget = target
@@ -248,6 +281,7 @@ final class WalkieController: ObservableObject {
         glasses?.onPreview = { [weak self] image in self?.glassesPreview = image }
         Task { [weak self] in
             do { try await self?.glasses?.beginStreaming() } catch {
+                guard self?.continuous == true else { return }
                 self?.note = "Cámara de las gafas: \(error.localizedDescription) Sigo con la voz."
             }
         }
@@ -255,8 +289,17 @@ final class WalkieController: ObservableObject {
         continuousTask = Task { [weak self] in await self?.runContinuous() }
     }
 
+    func selectAgent(_ bot: Bot) {
+        if continuous {
+            continuousTarget = bot
+            lensFeedback = nil
+        }
+    }
+
     func stopContinuous() {
         continuous = false
+        continuousSession = nil
+        continuousTarget = nil
         translatingConversation = false
         continuousTask?.cancel()
         continuousTask = nil
@@ -280,7 +323,7 @@ final class WalkieController: ObservableObject {
     private func runContinuous() async {
         var armedUntil = Date.distantPast
         lensFeedback = nil
-        while continuous, !Task.isCancelled, let session = continuousSession, let target = continuousTarget {
+        while continuous, !Task.isCancelled, let session = continuousSession {
             heard = ""
             draft = ""
             phase = .listening
@@ -293,7 +336,7 @@ final class WalkieController: ObservableObject {
             guard !words.isEmpty else { continue }
             let parsed = GlassesCommand.parse(words, armed: Date() < armedUntil)
             guard let command = parsed ?? (translatingConversation ? .message(words) : nil) else {
-                lensFeedback = nil
+                lensFeedback = "Oí «" + String(words.prefix(36)) + "». Empieza por «Une»."
                 continue
             }
             armedUntil = .distantPast
@@ -304,7 +347,9 @@ final class WalkieController: ObservableObject {
                 continue
             }
             if let action = LensAction(command) {
+                note = nil
                 phase = .sending
+                lensFeedback = "Esperando confirmación de los lentes…"
                 do {
                     lensFeedback = try await UneloraGlasses.shared.execute(action)
                     if let lensFeedback { await glassesDisplay.show(lensFeedback) }
@@ -315,9 +360,18 @@ final class WalkieController: ObservableObject {
                 continue
             }
             guard case let .message(message) = command else { continue }
+            guard let target = continuousTarget else {
+                lensFeedback = "Elige un agente para enviar la consulta. Los controles de voz siguen activos."
+                continue
+            }
+            guard session.status == .live else {
+                lensFeedback = "Servidor sin conexión. Puedes usar «Une, foto» o «Une, batería»."
+                continue
+            }
             lensFeedback = nil
             await sendContinuous(words: message, session: session, target: target)
         }
+        guard !Task.isCancelled else { return }
         if continuous { continuous = false }
         if phase != .idle, phase != .waiting, phase != .sending, phase != .speaking { phase = .idle }
     }
