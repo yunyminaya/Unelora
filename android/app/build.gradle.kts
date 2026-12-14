@@ -11,7 +11,7 @@ android {
     defaultConfig {
         // The watch app shares this id: the Wearable Data Layer only links apps with the same package and signing key.
         applicationId = "com.unelora.companion"
-        minSdk = 26
+        minSdk = 29
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
