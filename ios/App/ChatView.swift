@@ -1222,6 +1222,10 @@ struct ChatView: View {
                 subtitle: "Mandar esta foto por WhatsApp; te pregunto a quién", disabled: !canAddAttachment
             ) { Task { await askWithGlasses("Envía esta foto a un cliente por WhatsApp. Pregúntame a quién y qué mensaje quiere.") } },
             PlusAction(
+                id: "glassesFindMoment", systemImage: "magnifyingglass", title: "Buscar momento",
+                subtitle: "Encontrar un momento guardado por lo que dije o vi"
+            ) { Task { await sendSimplePrompt("Busca en mis momentos guardados el que te diga; pregúntame qué busco.") } },
+            PlusAction(
                 id: "glassesMoment", systemImage: "bookmark", title: "Guardar momento",
                 subtitle: "Guardar esta foto para encontrarla después", disabled: !canAddAttachment
             ) { Task { await askWithGlasses("Guarda este momento y lo que ves en la foto para poder encontrarlo después por lo que dije o vi.") } },
