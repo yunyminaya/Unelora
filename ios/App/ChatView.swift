@@ -1162,6 +1162,10 @@ struct ChatView: View {
                 id: "glassesSummarize", systemImage: "doc.text.magnifyingglass", title: "Resumir con las gafas",
                 subtitle: "Resumir lo que estás viendo", disabled: !canAddAttachment
             ) { Task { await askWithGlasses("Resume en español lo que se ve en la foto.") } },
+            PlusAction(
+                id: "liveMode", systemImage: "dot.radiowaves.left.and.right", title: "Modo transmisión",
+                subtitle: "Unelora te ayuda durante la transmisión en vivo"
+            ) { Task { await sendLiveModePrompt() } },
         ]
         if case let .bot(bot) = current {
             out.append(PlusAction(
@@ -1432,6 +1436,16 @@ struct ChatView: View {
         } catch {
             if threadId == importingThread { attachmentError = error.localizedDescription }
             else { threadDrafts[importingThread]?.error = error.localizedDescription }
+        }
+    }
+
+    private func sendLiveModePrompt() async {
+        guard !preparingAttachments, !sendingMessage else { return }
+        let prompt = "Estás en modo transmisión en vivo. Plataformas: YouTube, Instagram, TikTok y Keeloke. Actúa como asistente de la transmisión: lee los comentarios en vivo de la cuenta iniciada en el navegador, dime cuántos espectadores hay, contesta a los clientes con precios y stock reales de vendoto, apunta interesados y pedidos, y al terminar pasa el resumen a Ventas y Atención. Pregúntame en qué cuenta o enlace está la transmisión si lo necesitas."
+        let sent = await session.send(text: prompt, attachments: [], to: current)
+        if !sent {
+            attachmentError = session.actionError ?? "No se pudo enviar."
+            session.actionError = nil
         }
     }
 
