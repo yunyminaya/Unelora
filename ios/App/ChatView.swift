@@ -1201,6 +1201,10 @@ struct ChatView: View {
                 subtitle: "Contar lo que se ve en la foto", disabled: !canAddAttachment
             ) { Task { await askWithGlasses("Cuenta el inventario que se ve en la foto y dime la cantidad.") } },
             PlusAction(
+                id: "glassesSendClient", systemImage: "paperplane", title: "Enviar foto al cliente",
+                subtitle: "Mandar esta foto por WhatsApp; te pregunto a quién", disabled: !canAddAttachment
+            ) { Task { await askWithGlasses("Envía esta foto a un cliente por WhatsApp. Pregúntame a quién y qué mensaje quiere.") } },
+            PlusAction(
                 id: "glassesMoment", systemImage: "bookmark", title: "Guardar momento",
                 subtitle: "Guardar esta foto para encontrarla después", disabled: !canAddAttachment
             ) { Task { await askWithGlasses("Guarda este momento y lo que ves en la foto para poder encontrarlo después por lo que dije o vi.") } },

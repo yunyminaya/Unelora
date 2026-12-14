@@ -309,6 +309,9 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
             }, enabled = glassesActivity != null && !glassesBusy) {
                 Text("¿Quién es?")
             }
+            TextButton(onClick = { captureWithGlasses("Envía esta foto a un cliente por WhatsApp. Pregúntame a quién y qué mensaje quiere.") }, enabled = glassesActivity != null && !glassesBusy) {
+                Text("Enviar foto")
+            }
             TextButton(onClick = { captureWithGlasses("Guarda este momento y lo que ves en la foto para poder encontrarlo después por lo que dije o vi.") }, enabled = glassesActivity != null && !glassesBusy) {
                 Text("Guardar momento")
             }
