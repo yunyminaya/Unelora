@@ -6,6 +6,7 @@
 // did that and having two folds is how two clients start disagreeing.
 import SwiftUI
 import CompanionCore
+import CoreLocation
 import PhotosUI
 import UniformTypeIdentifiers
 import ImageIO
@@ -52,6 +53,9 @@ struct ChatView: View {
     @State private var showingMap = false
     @State private var personNameDraft = ""
     @State private var pendingPersonPhoto: Data?
+    @State private var showingPlacePrompt = false
+    @State private var placeNameDraft = ""
+    @State private var pendingPlace: CLPlacemarkLocation?
     @State private var showingProfile = false
     @State private var showCommandHUD = false
     @State private var shareFile: ShareFile?
@@ -409,6 +413,13 @@ struct ChatView: View {
             }
         }
         .sheet(isPresented: $showingMap) { MapSheetView() }
+        .alert("Guardar sitio", isPresented: $showingPlacePrompt) {
+            TextField("Nombre del sitio", text: $placeNameDraft)
+            Button("Guardar") { Task { await savePlace() } }
+            Button("Cancelar", role: .cancel) { pendingPlace = nil }
+        } message: {
+            Text("Escribe un nombre para este lugar.")
+        }
         .alert("Guardar persona", isPresented: $showingPersonPrompt) {
             TextField("Nombre", text: $personNameDraft)
             Button("Guardar") { Task { await savePerson() } }
@@ -1219,9 +1230,13 @@ struct ChatView: View {
                 subtitle: "Ver tu ubicación en el mapa"
             ) { showingMap = true },
             PlusAction(
+                id: "savePlace", systemImage: "mappin.circle", title: "Guardar sitio",
+                subtitle: "Guardar tu ubicación actual con un nombre"
+            ) { Task { await preparePlace() } },
+            PlusAction(
                 id: "savedPlaces", systemImage: "mappin.and.ellipse", title: "Sitios guardados",
                 subtitle: "Ver tus lugares guardados con notas"
-            ) { Task { await sendSimplePrompt("Dime mis sitios guardados con sus notas.") } },
+            ) { Task { await sendSavedPlaces() } },
             PlusAction(
                 id: "deliveryMap", systemImage: "map", title: "Clientes y entregas en el mapa",
                 subtitle: "Ver en el mapa los clientes y entregas de vendoto"
@@ -1652,6 +1667,43 @@ struct ChatView: View {
             attachmentError = session.actionError ?? "No se pudo enviar."
             session.actionError = nil
         }
+    }
+
+    private func preparePlace() async {
+        guard !preparingAttachments, !sendingMessage else { return }
+        do {
+            let location = try await LocationOnce().current()
+            pendingPlace = CLPlacemarkLocation(location: location)
+            placeNameDraft = ""
+            showingPlacePrompt = true
+        } catch {
+            attachmentError = error.localizedDescription
+        }
+    }
+
+    private func savePlace() async {
+        guard let wrapper = pendingPlace else { return }
+        let name = placeNameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        pendingPlace = nil
+        guard !name.isEmpty else { return }
+        do {
+            try SavedPlacesStore.shared.save(name: name, location: wrapper.location)
+            attachmentError = "Sitio guardado: \(name)"
+        } catch {
+            attachmentError = error.localizedDescription
+        }
+    }
+
+    private func sendSavedPlaces() async {
+        let list = SavedPlacesStore.shared.places()
+        let prompt: String
+        if list.isEmpty {
+            prompt = "Dime mis sitios guardados con sus notas."
+        } else {
+            let lines = list.map { "\($0.name) (lat \($0.latitude), lon \($0.longitude))" }.joined(separator: "; ")
+            prompt = "Mis sitios guardados: \(lines). Muéstrame qué hay cerca de ellos o dime cuáles tengo."
+        }
+        await sendSimplePrompt(prompt)
     }
 
     private func sendHousesPrompt() async {
@@ -3921,4 +3973,9 @@ private struct MentionPicker: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Mention someone")
     }
+}
+
+final class CLPlacemarkLocation {
+    let location: CLLocation
+    init(location: CLLocation) { self.location = location }
 }
