@@ -67,6 +67,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.unelora.companion.glasses.GlassesStream
 import com.unelora.companion.glasses.PeopleStore
+import com.unelora.companion.glasses.SavedPlacesStore
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.asImageBitmap
 import com.meta.wearable.dat.core.Wearables
@@ -100,6 +101,10 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
     var showingPersonDialog by remember { mutableStateOf(false) }
     var personName by remember { mutableStateOf("") }
     var pendingPersonPhoto by remember { mutableStateOf<ByteArray?>(null) }
+    var showingPlaceDialog by remember { mutableStateOf(false) }
+    var placeName by remember { mutableStateOf("") }
+    var pendingPlaceLat by remember { mutableStateOf<Double?>(null) }
+    var pendingPlaceLon by remember { mutableStateOf<Double?>(null) }
     val locationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
         if (locationPending && grants.values.any { it }) {
             locationPending = false
@@ -214,6 +219,33 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
                     modifier = Modifier.padding(horizontal = 12.dp).height(90.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)),
                 )
             }
+        }
+        if (showingPlaceDialog) {
+            AlertDialog(
+                onDismissRequest = { showingPlaceDialog = false },
+                title = { Text("Guardar sitio") },
+                text = {
+                    OutlinedTextField(
+                        value = placeName,
+                        onValueChange = { placeName = it },
+                        label = { Text("Nombre del sitio") },
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val lat = pendingPlaceLat
+                        val lon = pendingPlaceLon
+                        if (lat != null && lon != null && placeName.isNotBlank()) {
+                            SavedPlacesStore.save(glassesContext, placeName, lat, lon)
+                            glassesError = "Sitio guardado: $placeName"
+                        }
+                        showingPlaceDialog = false
+                    }) { Text("Guardar") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showingPlaceDialog = false }) { Text("Cancelar") }
+                },
+            )
         }
         if (showingPersonDialog) {
             AlertDialog(
@@ -434,9 +466,36 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
                 Text("Entregas")
             }
             TextButton(onClick = {
-                session.send(chat, "Dime mis sitios guardados con sus notas.")
+                val places = SavedPlacesStore.list(glassesContext)
+                val prompt = if (places.isEmpty()) {
+                    "Dime mis sitios guardados con sus notas."
+                } else {
+                    "Mis sitios guardados: " + places.joinToString("; ") { "${it.name} (lat ${it.latitude}, lon ${it.longitude})" } + ". Muéstrame qué hay cerca de ellos o dime cuáles tengo."
+                }
+                session.send(chat, prompt)
             }) {
                 Text("Sitios")
+            }
+            TextButton(onClick = {
+                val granted = ContextCompat.checkSelfPermission(glassesContext, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                    ContextCompat.checkSelfPermission(glassesContext, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                if (granted) {
+                    val lm = glassesContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+                    @Suppress("MissingPermission")
+                    val loc = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER) ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+                    if (loc != null) {
+                        pendingPlaceLat = loc.latitude
+                        pendingPlaceLon = loc.longitude
+                        placeName = ""
+                        showingPlaceDialog = true
+                    } else {
+                        glassesError = "No pude obtener la ubicación; abre Mapas y prueba otra vez."
+                    }
+                } else {
+                    glassesError = "Primero toca Ubicación y da el permiso."
+                }
+            }) {
+                Text("Guardar sitio")
             }
             TextButton(onClick = {
                 session.send(chat, "Estás en modo reunión: toma notas de lo que se dice y al final dame un resumen en español con quién dijo qué, acuerdos y tareas.")
