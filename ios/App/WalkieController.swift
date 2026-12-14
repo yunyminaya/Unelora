@@ -297,9 +297,26 @@ final class WalkieController: ObservableObject {
             let photo = PendingMessageAttachment(id: UUID(), data: frame, name: "Glasses.jpg", mime: "image/jpeg", kind: .image)
             if (try? AttachmentPolicy.validate([photo])) != nil { attachments.append(photo) }
         }
+        var outgoingWords = words
+        var peopleAdded = 0
+        for person in PeopleStore.shared.people().prefix(AttachmentPolicy.maximumItems - 1) {
+            guard attachments.count < AttachmentPolicy.maximumItems,
+                  let image = PeopleStore.shared.image(for: person),
+                  let jpeg = image.jpegData(compressionQuality: 0.75) else { continue }
+            let photo = PendingMessageAttachment(
+                id: UUID(), data: jpeg, name: "Persona-\(person.name).jpg", mime: "image/jpeg", kind: .image
+            )
+            if (try? AttachmentPolicy.validate(attachments + [photo])) != nil {
+                attachments.append(photo)
+                peopleAdded += 1
+            }
+        }
+        if peopleAdded > 0 {
+            outgoingWords += "\n\n(Si la persona de la primera foto coincide con alguna de las fotos guardadas con su nombre, di su nombre primero.)"
+        }
         note = nil
         phase = .sending
-        let sent = await session.send(text: words, attachments: attachments, to: .bot(target))
+        let sent = await session.send(text: outgoingWords, attachments: attachments, to: .bot(target))
         guard continuous, !Task.isCancelled else { return }
         guard sent else {
             note = session.actionError ?? "No se pudo enviar."
