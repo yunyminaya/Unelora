@@ -11,6 +11,7 @@ import CoreBluetooth
 import QCSDK
 
 /// Owns the BLE connection to the Unelora glasses and asks them for photos.
+@MainActor
 final class UneloraGlasses: NSObject, ObservableObject {
     static let shared = UneloraGlasses()
 
@@ -25,9 +26,10 @@ final class UneloraGlasses: NSObject, ObservableObject {
         "AG01", "AG1", "AIMB", "AITOPIA", "AR500", "GL01", "L01", "P02", "Q01", "S10", "V03"
     ]
 
+    private var connection: Task<Void, Error>?
+    private var attaching: UUID?
     private var central: CBCentralManager?
     private var peripheral: CBPeripheral?
-    private var discovered: [UUID: CBPeripheral] = [:]
     private var scanContinuation: CheckedContinuation<CBPeripheral, Error>?
     private var scanTimeout: Task<Void, Never>?
     private var connectContinuation: CheckedContinuation<Void, Error>?
@@ -45,17 +47,44 @@ final class UneloraGlasses: NSObject, ObservableObject {
     /// Connects to the nearest Unelora glasses. Safe to call repeatedly.
     func connectIfNeeded() async throws {
         if isConnected, peripheral != nil { return }
+        if let connection { return try await connection.value }
+        let attempt = Task { try await self.establishConnection() }
+        connection = attempt
+        defer { connection = nil }
+        try await attempt.value
+    }
+
+    func refreshBattery() {
+        guard isConnected, let id = peripheral?.identifier else { return }
+        batteryLevel = nil
+        QCSDKCmdCreator.getDeviceBattery({ level, _ in
+            DispatchQueue.main.async {
+                guard self.peripheral?.identifier == id, (0...100).contains(level) else { return }
+                self.batteryLevel = level
+            }
+        }, fail: {})
+    }
+
+    private func establishConnection() async throws {
         if central == nil {
             central = CBCentralManager(delegate: self, queue: .main, options: nil)
         }
         try await ensurePoweredOn()
+        let candidate: CBPeripheral
         if let existing = central?.retrieveConnectedPeripherals(withServices: [Self.vendorService]).first {
-            try await attach(peripheral: existing)
-            return
+            candidate = existing
+        } else {
+            candidate = try await findGlasses()
         }
-        let found = try await findGlasses()
-        try await connect(peripheral: found)
-        try await attach(peripheral: found)
+        peripheral = candidate
+        do {
+            if candidate.state != .connected { try await connect(peripheral: candidate) }
+            try await attach(peripheral: candidate)
+        } catch {
+            resetConnection()
+            central?.cancelPeripheralConnection(candidate)
+            throw error
+        }
     }
 
     /// Takes one photo with the glasses camera and returns JPEG bytes.
@@ -112,6 +141,8 @@ final class UneloraGlasses: NSObject, ObservableObject {
     private func ensurePoweredOn() async throws {
         let deadline = Date().addingTimeInterval(8)
         while central?.state != .poweredOn {
+            if central?.state == .poweredOff { throw GlassesCameraError.bluetoothOff }
+            if central?.state == .unauthorized { throw GlassesCameraError.bluetoothDenied }
             if Date() > deadline { throw GlassesCameraError.noGlasses }
             try? await Task.sleep(nanoseconds: 150_000_000)
         }
@@ -120,7 +151,6 @@ final class UneloraGlasses: NSObject, ObservableObject {
     private func findGlasses() async throws -> CBPeripheral {
         try await withCheckedThrowingContinuation { continuation in
             self.scanContinuation = continuation
-            self.discovered.removeAll()
             self.central?.scanForPeripherals(withServices: nil, options: [CBCentralManagerScanOptionAllowDuplicatesKey: false])
             self.scanTimeout?.cancel()
             self.scanTimeout = Task { [weak self] in
@@ -165,12 +195,20 @@ final class UneloraGlasses: NSObject, ObservableObject {
 
     private func attach(peripheral: CBPeripheral) async throws {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            let attempt = UUID()
+            attaching = attempt
             self.attachContinuation = continuation
+            Task { [weak self] in
+                do { try await Task.sleep(for: .seconds(12)) } catch { return }
+                guard let self, self.attaching == attempt else { return }
+                self.resetConnection()
+            }
             let manager = QCSDKManager.shareInstance()
             manager.delegate = self
             manager.add(peripheral) { [weak self] success in
                 DispatchQueue.main.async {
-                    guard let self else { return }
+                    guard let self, self.attaching == attempt else { return }
+                    self.attaching = nil
                     let cont = self.attachContinuation
                     self.attachContinuation = nil
                     if success {
@@ -178,9 +216,6 @@ final class UneloraGlasses: NSObject, ObservableObject {
                         self.connectedName = peripheral.name
                         self.isConnected = true
                         QCSDKCmdCreator.setVoiceWakeup(true) { _, _, _ in }
-                        QCSDKCmdCreator.getDeviceBattery({ level, _ in
-                            DispatchQueue.main.async { self.batteryLevel = Int(level) }
-                        }, fail: {})
                         cont?.resume()
                     } else {
                         cont?.resume(throwing: GlassesCameraError.noGlasses)
@@ -191,6 +226,9 @@ final class UneloraGlasses: NSObject, ObservableObject {
     }
 
     private func resetConnection() {
+        attaching = nil
+        batteryLevel = nil
+        isRecording = false
         peripheral = nil
         connectedName = nil
         isConnected = false
@@ -250,18 +288,17 @@ final class UneloraGlasses: NSObject, ObservableObject {
            services.contains(vendorService) { return true }
         guard let name, !name.isEmpty else { return false }
         let lower = name.lowercased()
-        if lower.contains("heycyan") || lower.contains("demabon") || lower.contains("glasses") { return true }
+        if lower.contains("unelora") || lower.contains("heycyan") || lower.contains("demabon") || lower.contains("glasses") { return true }
         return redactedNamePrefixes.contains { name.hasPrefix($0) }
     }
 }
 
-extension UneloraGlasses: CBCentralManagerDelegate {
+extension UneloraGlasses: @preconcurrency CBCentralManagerDelegate {
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
         if central.state != .poweredOn {
-            if let cont = scanContinuation {
-                scanContinuation = nil
-                cont.resume(throwing: GlassesCameraError.noGlasses)
-            }
+            finishScan(with: nil)
+            resetConnection()
+            finishPhoto(.failure(GlassesCameraError.noGlasses))
         }
     }
 
@@ -271,18 +308,13 @@ extension UneloraGlasses: CBCentralManagerDelegate {
         advertisementData: [String: Any],
         rssi RSSI: NSNumber
     ) {
-        guard Self.looksLikeGlasses(name: peripheral.name, advertisement: advertisementData) else { return }
-        discovered[peripheral.identifier] = peripheral
-        if scanContinuation != nil {
-            // Prefer a clear Unelora glasses name when one is advertised.
-            let name = peripheral.name?.lowercased() ?? ""
-            if name.contains("demabon") || name.contains("heycyan") || discovered.count >= 2 || name.isEmpty {
-                finishScan(with: peripheral)
-            }
-        }
+        let name = advertisementData[CBAdvertisementDataLocalNameKey] as? String ?? peripheral.name
+        guard scanContinuation != nil, Self.looksLikeGlasses(name: name, advertisement: advertisementData) else { return }
+        finishScan(with: peripheral)
     }
 
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
+        guard self.peripheral === peripheral else { return }
         connectTimeout?.cancel()
         connectTimeout = nil
         guard let continuation = connectContinuation else { return }
@@ -291,6 +323,7 @@ extension UneloraGlasses: CBCentralManagerDelegate {
     }
 
     func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
+        guard self.peripheral === peripheral else { return }
         connectTimeout?.cancel()
         connectTimeout = nil
         guard let continuation = connectContinuation else { return }
@@ -299,13 +332,14 @@ extension UneloraGlasses: CBCentralManagerDelegate {
     }
 
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
+        guard self.peripheral === peripheral else { return }
         resetConnection()
         finishPhoto(.failure(GlassesCameraError.noGlasses))
     }
 }
 
 extension UneloraGlasses: QCSDKManagerDelegate {
-    func didReceiveAIChatImageData(_ imageData: Data) {
+    nonisolated func didReceiveAIChatImageData(_ imageData: Data) {
         let jpeg: Data
         if let image = UIImage(data: imageData), let converted = image.jpegData(compressionQuality: 0.85) {
             jpeg = converted
@@ -315,8 +349,8 @@ extension UneloraGlasses: QCSDKManagerDelegate {
         DispatchQueue.main.async { self.finishPhoto(.success(jpeg)) }
     }
 
-    func didUpdateBatteryLevel(_ battery: Int, charging: Bool) {
-        DispatchQueue.main.async { self.batteryLevel = battery }
+    nonisolated func didUpdateBatteryLevel(_ battery: Int, charging: Bool) {
+        DispatchQueue.main.async { if self.isConnected, (0...100).contains(battery) { self.batteryLevel = battery } }
     }
 }
 
@@ -335,6 +369,7 @@ final class UneloraGlasses: ObservableObject {
     func capturePhoto(timeout: TimeInterval = 30) async throws -> Data { throw GlassesCameraError.noGlasses }
     func startVideoRecording() async throws { throw GlassesCameraError.noGlasses }
     func stopVideoRecording() async throws { throw GlassesCameraError.noGlasses }
+    func refreshBattery() {}
     func disconnect() {}
 }
 

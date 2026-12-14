@@ -3,6 +3,7 @@ import Combine
 import UIKit
 
 enum GlassesCameraError: LocalizedError {
+    case bluetoothOff, bluetoothDenied
     case noGlasses
     case registrationStarted
     case permissionDenied
@@ -10,6 +11,10 @@ enum GlassesCameraError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
+        case .bluetoothOff:
+            return "Activa Bluetooth en Ajustes y vuelve a conectar."
+        case .bluetoothDenied:
+            return "Permite a Unelora usar Bluetooth en Ajustes → Privacidad y seguridad → Bluetooth."
         case .noGlasses:
             return "No encontré las gafas de Unelora. Enciéndelas y acerca el teléfono."
         case .registrationStarted:

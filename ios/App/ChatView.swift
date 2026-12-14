@@ -25,6 +25,7 @@ struct ChatView: View {
     @State private var selectedThreadId: String
     @EnvironmentObject private var session: Session
     @EnvironmentObject private var liveCall: LiveCallController
+    @State private var showingGlasses = false
     @StateObject private var glassesCamera = GlassesCamera()
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -414,6 +415,7 @@ struct ChatView: View {
                 startLiveCall(bot)
             }
         }
+        .sheet(isPresented: $showingGlasses) { GlassesStatusView() }
         .sheet(isPresented: $showingMap) { MapSheetView() }
         .fullScreenCover(isPresented: $showingPhoneCamera) {
             PhoneCameraPicker { image in
@@ -1114,37 +1116,40 @@ struct ChatView: View {
                     .ignoresSafeArea()
                     .onTapGesture { withAnimation(.snappy(duration: 0.28)) { showingPlus = false } }
 
-                VStack(spacing: 0) {
-                    ForEach(plusActions) { action in
-                        Button {
-                            withAnimation(.snappy(duration: 0.28)) { showingPlus = false }
-                            action.run()
-                        } label: {
-                            HStack(spacing: 16) {
-                                Image(systemName: action.systemImage)
-                                    .font(.system(size: 20, weight: .medium))
-                                    .foregroundStyle(action.destructive ? Color.red : Color.primary)
-                                    .frame(width: 44, height: 44)
-                                    .background(Circle().fill(Color.primary.opacity(0.10)))
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(action.title)
-                                        .font(.system(size: 19, weight: .medium))
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        ForEach(plusActions) { action in
+                            Button {
+                                withAnimation(.snappy(duration: 0.28)) { showingPlus = false }
+                                action.run()
+                            } label: {
+                                HStack(spacing: 16) {
+                                    Image(systemName: action.systemImage)
+                                        .font(.system(size: 20, weight: .medium))
                                         .foregroundStyle(action.destructive ? Color.red : Color.primary)
-                                    Text(action.subtitle)
-                                        .font(.system(size: 13))
-                                        .foregroundStyle(Color.secondary)
+                                        .frame(width: 44, height: 44)
+                                        .background(Circle().fill(Color.primary.opacity(0.10)))
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(action.title)
+                                            .font(.system(size: 19, weight: .medium))
+                                            .foregroundStyle(action.destructive ? Color.red : Color.primary)
+                                        Text(action.subtitle)
+                                            .font(.system(size: 13))
+                                            .foregroundStyle(Color.secondary)
+                                    }
+                                    Spacer(minLength: 0)
                                 }
-                                Spacer(minLength: 0)
+                                .padding(.horizontal, 18)
+                                .frame(minHeight: 64)
+                                .contentShape(Rectangle())
                             }
-                            .padding(.horizontal, 18)
-                            .frame(height: 64)
-                            .contentShape(Rectangle())
+                            .buttonStyle(.plain)
+                            .disabled(action.disabled)
+                            .opacity(action.disabled ? 0.45 : 1)
                         }
-                        .buttonStyle(.plain)
-                        .disabled(action.disabled)
-                        .opacity(action.disabled ? 0.45 : 1)
                     }
                 }
+                .frame(maxHeight: 480)
                 .padding(.vertical, 10)
                 .frame(maxWidth: CompanionLayout.chatWidth, alignment: .leading)
                 .glassSheet(cornerRadius: 30)
@@ -1171,6 +1176,10 @@ struct ChatView: View {
         let canAddAttachment = attachments.count < AttachmentPolicy.maximumItems
             && !preparingAttachments && !sendingMessage
         var out: [PlusAction] = [
+            PlusAction(
+                id: "glassesStatus", systemImage: "battery.75", title: "Estado de las gafas",
+                subtitle: "Conectar con Unelora y consultar la batería"
+            ) { showingGlasses = true },
             PlusAction(
                 id: "photos", systemImage: "photo.on.rectangle", title: "Photo Library",
                 subtitle: "Add a photo to this message", disabled: !canAddAttachment
@@ -1363,10 +1372,6 @@ struct ChatView: View {
                 id: "glassesMusic", systemImage: "music.note", title: "Música",
                 subtitle: "Poner o pausar música por voz"
             ) { Task { await sendSimplePrompt("Controla mi música: pregúntame qué quiero escuchar, pausar o saltar.") } },
-            PlusAction(
-                id: "glassesStatus", systemImage: "battery.75", title: "Estado de las gafas",
-                subtitle: "Batería y conexión de los lentes"
-            ) { Task { await sendSimplePrompt("Dime cómo están las gafas: batería y conexión.") } },
             PlusAction(
                 id: "glassesSavePerson", systemImage: "person.crop.circle.badge.plus", title: "Guardar persona",
                 subtitle: "Guardar la cara y el nombre de alguien con su permiso", disabled: !canAddAttachment
@@ -4142,4 +4147,55 @@ private struct MentionPicker: View {
 final class CLPlacemarkLocation {
     let location: CLLocation
     init(location: CLLocation) { self.location = location }
+}
+
+private struct GlassesStatusView: View {
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var glasses = UneloraGlasses.shared
+    @State private var busy = false
+    @State private var message: String?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("Gafas Unelora") {
+                    if busy {
+                        ProgressView("Buscando las gafas…")
+                    } else if glasses.isConnected {
+                        Label("Conectadas", systemImage: "checkmark.circle.fill")
+                        LabeledContent("Batería", value: glasses.batteryLevel.map { "\($0) %" } ?? "Sin lectura")
+                    } else {
+                        Text(message ?? "Sin conexión")
+                    }
+                    Button(glasses.isConnected ? "Actualizar batería" : "Conectar") {
+                        Task { await check() }
+                    }
+                    .disabled(busy)
+                }
+                Section("Prueba de cámara") {
+                    Text("Cierra esta pantalla y toca + y luego Gafas. Verás la foto en el borrador antes de enviarla.")
+                }
+                Section("Conversación continua") {
+                    Text("Abre la pantalla de voz y toca ∞ para empezar a hablar. Toca el botón de detener para terminar.")
+                }
+            }
+            .navigationTitle("Estado de las gafas")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Cerrar") { dismiss() } }
+            .task { await check() }
+        }
+    }
+
+    @MainActor private func check() async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
+        message = nil
+        do {
+            try await glasses.connectIfNeeded()
+            glasses.refreshBattery()
+        } catch {
+            message = error.localizedDescription
+        }
+    }
 }
