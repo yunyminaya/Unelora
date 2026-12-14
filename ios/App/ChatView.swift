@@ -1175,6 +1175,10 @@ struct ChatView: View {
                 subtitle: "Comparar precios del producto que ves", disabled: !canAddAttachment
             ) { Task { await askWithGlasses("Busca y compara precios de este producto en tiendas y marketplaces.") } },
             PlusAction(
+                id: "emergency", systemImage: "sos", title: "Emergencia",
+                subtitle: "Compartir tu ubicación y avisar a Cristina"
+            ) { Task { await sendEmergency() } },
+            PlusAction(
                 id: "location", systemImage: "location", title: "Mi ubicación",
                 subtitle: "Decirle a Unelora dónde estás"
             ) { Task { await sendMyLocation() } },
@@ -1452,6 +1456,21 @@ struct ChatView: View {
         } catch {
             if threadId == importingThread { attachmentError = error.localizedDescription }
             else { threadDrafts[importingThread]?.error = error.localizedDescription }
+        }
+    }
+
+    private func sendEmergency() async {
+        guard !preparingAttachments, !sendingMessage else { return }
+        do {
+            let location = try await LocationOnce().current()
+            let prompt = "EMERGENCIA: comparte mi ubicación (lat \(location.coordinate.latitude), lon \(location.coordinate.longitude)) y avisa a Cristina al +1 614 956 8339 ahora."
+            let sent = await session.send(text: prompt, attachments: [], to: current)
+            if !sent {
+                attachmentError = session.actionError ?? "No se pudo enviar."
+                session.actionError = nil
+            }
+        } catch {
+            attachmentError = error.localizedDescription
         }
     }
 
