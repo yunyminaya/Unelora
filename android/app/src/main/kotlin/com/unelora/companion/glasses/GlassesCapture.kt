@@ -72,7 +72,12 @@ object GlassesCapture {
                 .onSuccess { data ->
                     val bitmap: Bitmap? = when (data) {
                         is PhotoData.Bitmap -> data.bitmap
-                        is PhotoData.HEIC -> BitmapFactory.decodeByteArray(data.data, 0, data.data.size)
+                        is PhotoData.HEIC -> {
+                            val buffer = data.data.duplicate().apply { rewind() }
+                            val bytes = ByteArray(buffer.remaining())
+                            buffer.get(bytes)
+                            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                        }
                         else -> null
                     }
                     if (bitmap == null) {
