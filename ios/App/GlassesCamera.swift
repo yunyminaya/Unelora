@@ -6,6 +6,7 @@ enum GlassesCameraError: LocalizedError {
     case bluetoothOff, bluetoothDenied
     case commandFailed
     case noGlasses
+    case notRecognized(nearby: String)
     case registrationStarted
     case permissionDenied
     case timeout
@@ -20,6 +21,8 @@ enum GlassesCameraError: LocalizedError {
             return "Los lentes no confirmaron la orden. Comprueba su estado antes de repetirla."
         case .noGlasses:
             return "No encontré las gafas de Unelora. Enciéndelas y acerca el teléfono."
+        case let .notRecognized(nearby):
+            return "No reconocí las gafas. Aparatos Bluetooth cerca: \(nearby). Dime cuál es el de tus gafas."
         case .registrationStarted:
             return "Acerca el teléfono a las gafas de Unelora y confirma la conexión."
         case .permissionDenied:

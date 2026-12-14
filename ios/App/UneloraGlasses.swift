@@ -2,6 +2,7 @@
 // Photos and video recording use the glasses' Bluetooth control channel;
 // voice uses the iPhone's Walkie microphone/speaker and the glasses' Bluetooth
 // audio route.
+import CompanionCore
 import Foundation
 import Combine
 import UIKit
@@ -20,11 +21,13 @@ final class UneloraGlasses: NSObject, ObservableObject {
     @Published private(set) var batteryLevel: Int?
     @Published private(set) var isRecording = false
 
-    private static let vendorService = CBUUID(string: "DE5BF728-D711-4E47-AF26-65E3012A5DC7")
-    private static let redactedNamePrefixes = [
-        "HeyCyan", "Demabon", "X01", "AX0", "CY0", "CY 0", "M02", "M08", "W610", "W61", "A06", "A07", "A08",
-        "AG01", "AG1", "AIMB", "AITOPIA", "AR500", "GL01", "L01", "P02", "Q01", "S10", "V03"
-    ]
+    private static let knownServices: [CBUUID] = {
+        var ids = GlassesMatch.serviceIDs
+        ids.append(contentsOf: [QCSDKSERVERUUID1, QCSDKSERVERUUID2])
+        var seen = Set<String>()
+        return ids.filter { seen.insert($0.uppercased()).inserted }.map { CBUUID(string: $0) }
+    }()
+    private static let lastGlassesKey = "unelora.glasses.lastPeripheral"
 
     private var connection: Task<Void, Error>?
     private var attaching: UUID?
@@ -32,6 +35,7 @@ final class UneloraGlasses: NSObject, ObservableObject {
     private var peripheral: CBPeripheral?
     private var scanContinuation: CheckedContinuation<CBPeripheral, Error>?
     private var scanTimeout: Task<Void, Never>?
+    private var nearby: [String: Int] = [:]
     private var connectContinuation: CheckedContinuation<Void, Error>?
     private var connectTimeout: Task<Void, Never>?
     private var attachContinuation: CheckedContinuation<Void, Error>?
@@ -71,7 +75,9 @@ final class UneloraGlasses: NSObject, ObservableObject {
         }
         try await ensurePoweredOn()
         let candidate: CBPeripheral
-        if let existing = central?.retrieveConnectedPeripherals(withServices: [Self.vendorService]).first {
+        if let remembered = rememberedGlasses() {
+            candidate = remembered
+        } else if let existing = central?.retrieveConnectedPeripherals(withServices: Self.knownServices).first {
             candidate = existing
         } else {
             candidate = try await findGlasses()
@@ -148,9 +154,19 @@ final class UneloraGlasses: NSObject, ObservableObject {
         }
     }
 
+    /// The glasses this phone last attached to, when iOS still holds a connection to them.
+    private func rememberedGlasses() -> CBPeripheral? {
+        guard let raw = UserDefaults.standard.string(forKey: Self.lastGlassesKey),
+              let id = UUID(uuidString: raw),
+              let known = central?.retrievePeripherals(withIdentifiers: [id]).first else { return nil }
+        let connected = central?.retrieveConnectedPeripherals(withServices: Self.knownServices) ?? []
+        return connected.contains { $0.identifier == id } ? known : nil
+    }
+
     private func findGlasses() async throws -> CBPeripheral {
         try await withCheckedThrowingContinuation { continuation in
             self.scanContinuation = continuation
+            self.nearby = [:]
             self.central?.scanForPeripherals(withServices: nil, options: [CBCentralManagerScanOptionAllowDuplicatesKey: false])
             self.scanTimeout?.cancel()
             self.scanTimeout = Task { [weak self] in
@@ -169,8 +185,10 @@ final class UneloraGlasses: NSObject, ObservableObject {
         central?.stopScan()
         if let peripheral {
             continuation.resume(returning: peripheral)
-        } else {
+        } else if nearby.isEmpty {
             continuation.resume(throwing: GlassesCameraError.noGlasses)
+        } else {
+            continuation.resume(throwing: GlassesCameraError.notRecognized(nearby: GlassesMatch.nearbySummary(nearby)))
         }
     }
 
@@ -214,6 +232,7 @@ final class UneloraGlasses: NSObject, ObservableObject {
                     if success {
                         self.peripheral = peripheral
                         self.connectedName = peripheral.name
+                        UserDefaults.standard.set(peripheral.identifier.uuidString, forKey: Self.lastGlassesKey)
                         self.isConnected = true
                         cont?.resume()
                     } else {
@@ -283,12 +302,10 @@ final class UneloraGlasses: NSObject, ObservableObject {
     }
 
     private static func looksLikeGlasses(name: String?, advertisement: [String: Any]) -> Bool {
-        if let services = advertisement[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID],
-           services.contains(vendorService) { return true }
-        guard let name, !name.isEmpty else { return false }
-        let lower = name.lowercased()
-        if lower.contains("unelora") || lower.contains("heycyan") || lower.contains("demabon") || lower.contains("glasses") { return true }
-        return redactedNamePrefixes.contains { name.hasPrefix($0) }
+        let services = (advertisement[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] ?? []).map(\.uuidString)
+        let known = Set(knownServices.map { $0.uuidString.uppercased() })
+        if services.contains(where: { known.contains($0.uppercased()) }) { return true }
+        return GlassesMatch.isGlasses(name: name, services: services)
     }
 }
 
@@ -308,7 +325,9 @@ extension UneloraGlasses: @preconcurrency CBCentralManagerDelegate {
         rssi RSSI: NSNumber
     ) {
         let name = advertisementData[CBAdvertisementDataLocalNameKey] as? String ?? peripheral.name
-        guard scanContinuation != nil, Self.looksLikeGlasses(name: name, advertisement: advertisementData) else { return }
+        guard scanContinuation != nil else { return }
+        if let name, !name.isEmpty { nearby[name] = max(nearby[name] ?? Int.min, RSSI.intValue) }
+        guard Self.looksLikeGlasses(name: name, advertisement: advertisementData) else { return }
         finishScan(with: peripheral)
     }
 

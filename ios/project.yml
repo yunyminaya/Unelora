@@ -82,7 +82,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.unelora.mobile
         MARKETING_VERSION: "1.0.0"
-        CURRENT_PROJECT_VERSION: "13"
+        CURRENT_PROJECT_VERSION: "14"
         SWIFT_VERSION: "5.9"
         TARGETED_DEVICE_FAMILY: "1,2"
         # The catalog lives in App/, which is already a source path.
@@ -223,7 +223,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.unelora.mobile.share
         MARKETING_VERSION: "1.0.0"
-        CURRENT_PROJECT_VERSION: "13"
+        CURRENT_PROJECT_VERSION: "14"
         SWIFT_VERSION: "5.9"
         TARGETED_DEVICE_FAMILY: "1,2"
         APPLICATION_EXTENSION_API_ONLY: YES
@@ -295,7 +295,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.unelora.mobile.widgets
         MARKETING_VERSION: "1.0.0"
-        CURRENT_PROJECT_VERSION: "13"
+        CURRENT_PROJECT_VERSION: "14"
         SWIFT_VERSION: "5.9"
         TARGETED_DEVICE_FAMILY: "1,2"
         APPLICATION_EXTENSION_API_ONLY: YES
@@ -335,7 +335,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.unelora.mobile.watchkitapp
         PRODUCT_NAME: UneloraWatch
         MARKETING_VERSION: "1.0.0"
-        CURRENT_PROJECT_VERSION: "13"
+        CURRENT_PROJECT_VERSION: "14"
         SWIFT_VERSION: "5.9"
         TARGETED_DEVICE_FAMILY: "4"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
