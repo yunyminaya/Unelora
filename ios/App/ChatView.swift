@@ -51,6 +51,7 @@ struct ChatView: View {
     @State private var showingComputer = false
     @State private var showingPlus = false
     @State private var showingPersonPrompt = false
+    @State private var walkingRoute = false
     @State private var showingMap = false
     @State private var personNameDraft = ""
     @State private var pendingPersonPhoto: Data?
@@ -416,7 +417,7 @@ struct ChatView: View {
             }
         }
         .sheet(isPresented: $showingGlasses) { GlassesStatusView() }
-        .sheet(isPresented: $showingMap) { MapSheetView() }
+        .sheet(isPresented: $showingMap) { MapSheetView(walking: walkingRoute) }
         .fullScreenCover(isPresented: $showingPhoneCamera) {
             PhoneCameraPicker { image in
                 guard let prompt = pendingPhoneCameraPrompt else { return }
@@ -1267,7 +1268,7 @@ struct ChatView: View {
             PlusAction(
                 id: "openMap", systemImage: "map.fill", title: "Abrir mapa",
                 subtitle: "Ver tu ubicación en el mapa"
-            ) { showingMap = true },
+            ) { walkingRoute = false; showingMap = true },
             PlusAction(
                 id: "photoWithLocation", systemImage: "camera.metering.unknown", title: "Foto con ubicación",
                 subtitle: "Tomar una foto con las gafas y marcar dónde es", disabled: !canAddAttachment
@@ -1287,7 +1288,7 @@ struct ChatView: View {
             PlusAction(
                 id: "routeTo", systemImage: "arrow.triangle.turn.up.right.diamond", title: "Ruta",
                 subtitle: "Dame la ruta desde donde estoy"
-            ) { Task { await sendRoutePrompt() } },
+            ) { walkingRoute = false; showingMap = true },
             PlusAction(
                 id: "zoneAlert", systemImage: "bell.badge", title: "Aviso por zona",
                 subtitle: "Avisarme cuando pase cerca de un lugar"
@@ -1319,7 +1320,7 @@ struct ChatView: View {
             PlusAction(
                 id: "glassesWalkNav", systemImage: "figure.walk", title: "Navegar caminando",
                 subtitle: "Indicaciones paso a paso hacia un destino"
-            ) { Task { await sendSimplePrompt("Dame indicaciones paso a paso para caminar desde donde estoy hasta el destino que te diga.") } },
+            ) { walkingRoute = true; showingMap = true },
             PlusAction(
                 id: "glassesHomeCamera", systemImage: "video", title: "Cámara de la casa",
                 subtitle: "Ver la cámara privada y si hay alguien"
@@ -1736,21 +1737,6 @@ struct ChatView: View {
         do {
             let location = try await LocationOnce().current()
             let prompt = "EMERGENCIA: comparte mi ubicación (lat \(location.coordinate.latitude), lon \(location.coordinate.longitude)) y avisa a Cristina al +1 614 956 8339 ahora."
-            let sent = await session.send(text: prompt, attachments: [], to: current)
-            if !sent {
-                attachmentError = session.actionError ?? "No se pudo enviar."
-                session.actionError = nil
-            }
-        } catch {
-            attachmentError = error.localizedDescription
-        }
-    }
-
-    private func sendRoutePrompt() async {
-        guard !preparingAttachments, !sendingMessage else { return }
-        do {
-            let location = try await LocationOnce().current()
-            let prompt = "Dame la ruta más rápida desde lat \(location.coordinate.latitude), lon \(location.coordinate.longitude) hasta el destino que te diga; pregúntame el destino."
             let sent = await session.send(text: prompt, attachments: [], to: current)
             if !sent {
                 attachmentError = session.actionError ?? "No se pudo enviar."
@@ -4150,6 +4136,7 @@ final class CLPlacemarkLocation {
 }
 
 private struct GlassesStatusView: View {
+    @ObservedObject private var display = GlassesDisplay.shared
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var glasses = UneloraGlasses.shared
     @State private var busy = false
@@ -4160,11 +4147,16 @@ private struct GlassesStatusView: View {
     var body: some View {
         NavigationStack {
             List {
+                if display.connected {
+                    Section("Pantalla externa") {
+                        Toggle("Mostrar respuestas de voz y traducciones", isOn: $display.showReplies)
+                    }
+                }
                 Section("Lentes Unelora") {
                     if busy {
                         ProgressView("Buscando las gafas…")
                     } else if glasses.isConnected {
-                        Label("Conectadas", systemImage: "checkmark.circle.fill")
+                        Label(glasses.batteryLevel == nil ? "Conectadas" : "Puente listo", systemImage: "checkmark.circle.fill")
                         LabeledContent("Batería", value: glasses.batteryLevel.map { "\($0) %" } ?? "Sin lectura")
                     } else {
                         Text(message ?? "Sin conexión")

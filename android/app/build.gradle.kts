@@ -16,8 +16,6 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        manifestPlaceholders["mwdat_application_id"] = project.findProperty("mwdat_application_id") as String? ?: ""
-        manifestPlaceholders["mwdat_client_token"] = project.findProperty("mwdat_client_token") as String? ?: ""
     }
 
     buildTypes {
@@ -45,6 +43,8 @@ android {
 }
 
 dependencies {
+    implementation(files("libs/glasses_sdk_20250723_v01.aar"))
+    implementation("androidx.localbroadcastmanager:localbroadcastmanager:1.1.0")
     implementation(project(":core"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
@@ -60,9 +60,6 @@ dependencies {
     implementation(libs.play.services.code.scanner)
     implementation(libs.coroutines.play.services)
     implementation(libs.stream.webrtc)
-    implementation(libs.mwdat.core)
-    implementation(libs.mwdat.camera)
-    implementation(libs.mwdat.display)
 
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)

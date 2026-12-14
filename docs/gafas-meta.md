@@ -1,3 +1,5 @@
+> Esta guía describe la integración anterior. Para la versión actual consulta [Lentes Unelora](lentes-unelora.md).
+
 # Meta Ray-Ban glasses in Unelora
 
 The iOS and Android companion apps can take a photo with Meta Ray-Ban glasses and

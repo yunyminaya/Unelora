@@ -1,23 +1,16 @@
 package com.unelora.companion
 
-import android.Manifest
 import android.content.Intent
-import android.os.Build
+import com.unelora.companion.glasses.GlassesDisplay
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableStateOf
-import com.meta.wearable.dat.core.Wearables
 import com.unelora.companion.ui.UneloraRoot
 
 class MainActivity : ComponentActivity() {
     private val incomingLink = mutableStateOf<String?>(null)
-    private val mwdatPermissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-        if (result.values.all { it }) Wearables.initialize(this)
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -30,12 +23,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        val permissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            arrayOf(Manifest.permission.BLUETOOTH_CONNECT)
-        } else {
-            arrayOf(Manifest.permission.BLUETOOTH)
-        }
-        mwdatPermissions.launch(permissions)
+        GlassesDisplay.attach(this)
+    }
+
+    override fun onStop() {
+        GlassesDisplay.detach(this)
+        super.onStop()
     }
 
     override fun onNewIntent(intent: Intent) {

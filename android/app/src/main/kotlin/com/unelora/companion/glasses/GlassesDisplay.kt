@@ -1,69 +1,81 @@
 package com.unelora.companion.glasses
 
-import com.meta.wearable.dat.core.Wearables
-import com.meta.wearable.dat.core.selectors.AutoDeviceSelector
-import com.meta.wearable.dat.core.session.DeviceSession
-import com.meta.wearable.dat.core.session.DeviceSessionState
-import com.meta.wearable.dat.display.Display
-import com.meta.wearable.dat.display.addDisplay
-import com.meta.wearable.dat.display.removeDisplay
-import com.meta.wearable.dat.display.types.DisplayState
-import com.meta.wearable.dat.display.views.ContentScope
-import com.meta.wearable.dat.display.views.Direction
-import com.meta.wearable.dat.display.views.FlexBoxBackground
-import com.meta.wearable.dat.display.views.TextStyle
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeoutOrNull
+import android.app.Activity
+import android.app.Presentation
+import android.content.Context
+import android.graphics.Color
+import android.hardware.display.DisplayManager
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.widget.TextView
+import kotlinx.coroutines.flow.MutableStateFlow
 
-object GlassesDisplay {
-    private const val TIMEOUT_MS = 12_000L
+object GlassesDisplay : DisplayManager.DisplayListener {
+    private var host: Activity? = null
+    private var panel: Presentation? = null
+    private var label: TextView? = null
+    private val handler = Handler(Looper.getMainLooper())
+    private val menu = "UNELORA\n\nUne, foto   ·   Une, graba\nUne, mira esto   ·   Une, batería\nUne, modo traductor"
+    val enabled = MutableStateFlow(false)
+    val available = MutableStateFlow(false)
+    private val reset = Runnable { label?.text = menu }
 
-    suspend fun show(text: String): Boolean {
-        if (text.isBlank()) return false
-        val selector = AutoDeviceSelector(filter = { it.isDisplayCapable() })
-        val ready = CompletableDeferred<DeviceSession?>()
-        Wearables.createSession(selector)
-            .onSuccess { ready.complete(it) }
-            .onFailure { _, _ -> ready.complete(null) }
-        val session = ready.await() ?: return false
-        var display: Display? = null
-        return try {
-            session.start()
-            val started = withTimeoutOrNull(TIMEOUT_MS) {
-                session.state.first { it == DeviceSessionState.STARTED }
-            } ?: return false
-
-            val attached = CompletableDeferred<Display?>()
-            session.addDisplay()
-                .onSuccess { attached.complete(it) }
-                .onFailure { _, _ -> attached.complete(null) }
-            display = attached.await() ?: return false
-            val shown = withTimeoutOrNull(TIMEOUT_MS) {
-                display.state.first { it == DisplayState.STARTED }
-            } ?: return false
-
-            val sent = CompletableDeferred<Boolean>()
-            display.sendContent { showReply(text) }
-                .fold(
-                    onSuccess = { sent.complete(true) },
-                    onFailure = { _, _ -> sent.complete(false) },
-                )
-            val ok = sent.await()
-            if (ok) delay(5000)
-            ok
-        } catch (_: Exception) {
-            false
-        } finally {
-            runCatching { session.removeDisplay() }
-            runCatching { session.stop() }
-        }
+    fun attach(activity: Activity) {
+        host = activity
+        activity.getSystemService(DisplayManager::class.java).registerDisplayListener(this, handler)
+        update()
     }
 
-    private fun ContentScope.showReply(text: String) {
-        flexBox(direction = Direction.COLUMN, background = FlexBoxBackground.CARD) {
-            text(text, style = TextStyle.BODY)
-        }
+    fun detach(activity: Activity) {
+        if (host !== activity) return
+        activity.getSystemService(DisplayManager::class.java).unregisterDisplayListener(this)
+        host = null
+        update()
     }
+
+    fun toggle() {
+        enabled.value = !enabled.value
+        if (!enabled.value) reset.run()
+        update()
+    }
+
+    private fun update() {
+        val activity = host
+        val screen = activity?.getSystemService(DisplayManager::class.java)
+            ?.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)?.singleOrNull()
+        available.value = screen != null
+        if (panel != null && panel?.display?.displayId != screen?.displayId) enabled.value = false
+        if (screen != null && panel?.display?.displayId == screen.displayId && panel?.isShowing == true) return
+        handler.removeCallbacks(reset)
+        panel?.dismiss()
+        panel = null
+        label = null
+        if (screen == null) return
+        runCatching {
+            val view = Presentation(activity, screen)
+            label = TextView(view.context).apply {
+                text = menu
+                setTextColor(Color.WHITE)
+                setBackgroundColor(Color.BLACK)
+                gravity = Gravity.CENTER
+                setPadding(20, 16, 20, 16)
+                setAutoSizeTextTypeUniformWithConfiguration(10, 30, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+            }
+            view.setContentView(requireNotNull(label))
+            view.show()
+            panel = view
+        }.onFailure { enabled.value = false; label = null }
+    }
+
+    fun show(text: String) {
+        if (!enabled.value || label == null) return
+        label?.text = "UNELORA\n\n" + text.take(280)
+        handler.removeCallbacks(reset)
+        handler.postDelayed(reset, 10000)
+    }
+
+    override fun onDisplayAdded(id: Int) = update()
+    override fun onDisplayRemoved(id: Int) = update()
+    override fun onDisplayChanged(id: Int) = update()
 }

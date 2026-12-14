@@ -5,6 +5,25 @@ public enum GlassesCommand: Equatable {
 
     case media, version, clock, wakeStatus, wakeOn, wakeOff, wearStatus, wearOn, wearOff, volume, videoInfo, audioInfo
 
+    private static func matches(_ words: String, _ cues: [String]) -> Bool {
+        let key = words.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "es"))
+            .split { $0.isWhitespace || $0.isPunctuation }.joined(separator: " ")
+        return cues.contains { key == $0 || key.hasPrefix($0 + " ") }
+    }
+
+    public static func asksForRecognition(_ words: String) -> Bool {
+        matches(words, ["quien es esta persona", "quienes son estas personas", "reconoce a", "reconoce esta persona", "compara con mis personas guardadas"])
+    }
+
+    public static func needsImage(_ words: String) -> Bool {
+        asksForRecognition(words) || matches(words, [
+            "mira", "mirame", "que ves", "que estas viendo", "que hay delante", "fijate en", "vuelve a mirar", "que estoy viendo", "que veo", "que es esto",
+            "lee esto", "lee el", "lee la", "traduce esto", "traduce el letrero", "que dice", "esta foto",
+            "con las gafas", "con los lentes", "toma una foto", "saca una foto", "analiza lo que veo",
+            "que tengo delante", "identifica esto", "describe esto", "observa esto", "dime que ves"
+        ])
+    }
+
     public static func parse(_ input: String, armed: Bool = false) -> Self? {
         let separators = CharacterSet.whitespacesAndNewlines.union(.punctuationCharacters)
         var words = input.trimmingCharacters(in: separators)

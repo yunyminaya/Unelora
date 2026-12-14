@@ -12,6 +12,16 @@ final class GlassesCommandTests: XCTestCase {
         XCTAssertEqual(GlassesCommand.parse("Unelora, mira esto"), .message("mira esto"))
     }
 
+    func testVisualRequests() {
+        XCTAssertTrue(GlassesCommand.needsImage("¡Mira esto y dime cuánto cuesta!"))
+        XCTAssertTrue(GlassesCommand.needsImage("Vuelve a mirar"))
+        XCTAssertTrue(GlassesCommand.needsImage("¿Qué ves?"))
+        XCTAssertFalse(GlassesCommand.needsImage("No tomes una foto"))
+        XCTAssertFalse(GlassesCommand.needsImage("¿Cómo funciona un carro?"))
+        XCTAssertFalse(GlassesCommand.asksForRecognition("Mira esto"))
+        XCTAssertTrue(GlassesCommand.asksForRecognition("¿Quién es esta persona?"))
+    }
+
     func testActivation() {
         XCTAssertNil(GlassesCommand.parse("graba"))
         XCTAssertNil(GlassesCommand.parse("U graba"))

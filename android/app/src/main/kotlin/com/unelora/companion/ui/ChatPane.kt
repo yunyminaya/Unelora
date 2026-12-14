@@ -65,17 +65,12 @@ import android.content.pm.PackageManager
 import android.location.LocationManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
-import com.unelora.companion.glasses.GlassesStream
+import com.unelora.companion.glasses.GlassesDisplay
 import com.unelora.companion.glasses.PeopleStore
 import com.unelora.companion.glasses.SavedPlacesStore
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.asImageBitmap
-import com.meta.wearable.dat.core.Wearables
-import com.meta.wearable.dat.core.types.PermissionStatus
-import kotlin.coroutines.resume
-import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -87,7 +82,8 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
     val liveCalls = (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.unelora.companion.UneloraApp).liveCalls
     val walkie = (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.unelora.companion.UneloraApp).walkie
     val walkieContinuous by walkie.continuous.collectAsState()
-    val glassesPreview by GlassesStream.preview.collectAsState()
+    val displayEnabled by GlassesDisplay.enabled.collectAsState()
+    val displayAvailable by GlassesDisplay.available.collectAsState()
     val call by liveCalls.ui.collectAsState()
     val remote = liveCalls.remoteCall(ui.state.liveCall, chat.threadId)
     var draft by rememberSaveable(chat.threadId) { mutableStateOf("") }
@@ -121,7 +117,6 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
             glassesError = "Unelora necesita permiso de ubicación para eso."
         }
     }
-    var permissionContinuation by remember { mutableStateOf<CancellableContinuation<PermissionStatus>?>(null) }
     val sendPosition: () -> Unit = {
         val granted = ContextCompat.checkSelfPermission(glassesContext, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
             ContextCompat.checkSelfPermission(glassesContext, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -139,23 +134,71 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
             locationPermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
         }
     }
-    val glassesPermissionLauncher = rememberLauncherForActivityResult(Wearables.RequestPermissionContract()) { result ->
-        permissionContinuation?.resume(result.getOrDefault(PermissionStatus.Denied))
-        permissionContinuation = null
+    var routeMode by remember { mutableStateOf<String?>(null) }
+    var destination by remember { mutableStateOf("") }
+    var lensMenu by remember { mutableStateOf(false) }
+    var translateNext by remember { mutableStateOf(false) }
+    var onNearby by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val nearby = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        val pending = onNearby
+        onNearby = null
+        if (GlassesCapture.permissions.all { glassesContext.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) pending?.invoke()
+        else glassesError = "Se necesita Bluetooth para conectar los lentes."
     }
-    val captureWithGlasses: (String) -> Unit = { prompt ->
+    fun withLenses(action: () -> Unit) {
+        if (GlassesCapture.permissions.all { glassesContext.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) action()
+        else if (onNearby == null) {
+            onNearby = action
+            nearby.launch(GlassesCapture.permissions)
+        }
+    }
+    fun startVoice() {
+        walkie.startContinuous(chat, translateNext) { GlassesCapture.capture(glassesContext).getOrNull() }
+    }
+    val microphone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) startVoice() else glassesError = "Activa el micrófono para hablar."
+    }
+    fun listen(translate: Boolean) {
+        if (walkieContinuous) walkie.stopContinuous()
+        translateNext = translate
+        if (glassesContext.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) startVoice()
+        else microphone.launch(Manifest.permission.RECORD_AUDIO)
+    }
+    if (routeMode != null) {
+        AlertDialog(onDismissRequest = { routeMode = null }, title = { Text("Destino") },
+            text = { OutlinedTextField(value = destination, onValueChange = { destination = it }, singleLine = true) },
+            confirmButton = {
+                TextButton(enabled = destination.isNotBlank(), onClick = {
+                    val uri = Uri.parse("https://www.google.com/maps/dir/?api=1&destination=${Uri.encode(destination.trim())}&travelmode=$routeMode&dir_action=navigate")
+                    runCatching { glassesContext.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                        .onFailure { glassesError = "No se pudo abrir la ruta." }
+                    routeMode = null
+                }) { Text("Iniciar ruta") }
+            })
+    }
+    if (lensMenu) {
+        AlertDialog(onDismissRequest = { lensMenu = false }, title = { Text("Lentes Unelora") },
+            text = { LazyColumn {
+                items(GlassesCapture.buttons) { action ->
+                    TextButton(onClick = {
+                        lensMenu = false
+                        glassesBusy = true
+                        glassesScope.launch {
+                            glassesError = runCatching { GlassesCapture.command(glassesContext, action) }
+                                .getOrElse { it.message ?: "Los lentes no respondieron." }
+                            glassesBusy = false
+                        }
+                    }) { Text(action) }
+                }
+            } }, confirmButton = { TextButton(onClick = { lensMenu = false }) { Text("Cerrar") } })
+    }
+    val captureAfterPermission: (String) -> Unit = { prompt ->
         val activity = glassesActivity
         if (activity != null && !glassesBusy) {
             glassesBusy = true
             glassesError = null
             glassesScope.launch {
-                val result = GlassesCapture.capture(activity) { permission ->
-                    suspendCancellableCoroutine { continuation ->
-                        permissionContinuation = continuation
-                        continuation.invokeOnCancellation { permissionContinuation = null }
-                        glassesPermissionLauncher.launch(permission)
-                    }
-                }
+                val result = GlassesCapture.capture(activity)
                 result.onSuccess { bytes ->
                     val text = if (prompt.isNotBlank()) prompt else draft.trim()
                     session.sendWithImage(chat, text, bytes)
@@ -167,6 +210,8 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
             }
         }
     }
+    val captureWithGlasses: (String) -> Unit = { prompt -> withLenses { captureAfterPermission(prompt) } }
+
 
     LaunchedEffect(chat.threadId) { session.markRead(chat) }
 
@@ -208,16 +253,6 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
             }
             items(messages.asReversed(), key = { it.id }) { message ->
                 MessageRow(message) { choice -> message.card?.let { session.answer(chat.threadId, it, choice) } }
-            }
-        }
-        if (walkieContinuous) {
-            glassesPreview?.let { bitmap ->
-                Image(
-                    bitmap = bitmap.asImageBitmap(),
-                    contentDescription = "Cámara de las gafas",
-                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                    modifier = Modifier.padding(horizontal = 12.dp).height(90.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)),
-                )
             }
         }
         if (showingPlaceDialog) {
@@ -281,19 +316,20 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            TextButton(enabled = !glassesBusy, onClick = {
+                withLenses { lensMenu = true }
+            }) { Text("Lentes Unelora") }
+            if (displayAvailable) TextButton(onClick = { GlassesDisplay.toggle() }) {
+                Text(if (displayEnabled) "Ocultar respuestas" else "Mostrar respuestas en pantalla")
+            }
+            TextButton(onClick = { routeMode = "walking" }) { Text("Navegar a pie") }
             TextButton(onClick = {
                 val activity = glassesActivity
                 if (activity != null && !glassesBusy) {
                     glassesBusy = true
                     glassesError = null
                     glassesScope.launch {
-                        val result = GlassesCapture.capture(activity) { permission ->
-                            suspendCancellableCoroutine { continuation ->
-                                permissionContinuation = continuation
-                                continuation.invokeOnCancellation { permissionContinuation = null }
-                                glassesPermissionLauncher.launch(permission)
-                            }
-                        }
+                        val result = GlassesCapture.capture(activity)
                         result.onSuccess { bytes ->
                             pendingPersonPhoto = bytes
                             personName = ""
@@ -317,13 +353,7 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
                         glassesBusy = true
                         glassesError = null
                         glassesScope.launch {
-                            val result = GlassesCapture.capture(activity) { permission ->
-                                suspendCancellableCoroutine { continuation ->
-                                    permissionContinuation = continuation
-                                    continuation.invokeOnCancellation { permissionContinuation = null }
-                                    glassesPermissionLauncher.launch(permission)
-                                }
-                            }
+                            val result = GlassesCapture.capture(activity)
                             result.onSuccess { bytes ->
                                 val images = ArrayList<Pair<String, ByteArray>>()
                                 images.add("Glasses.jpg" to bytes)
@@ -349,13 +379,7 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
                     glassesBusy = true
                     glassesError = null
                     glassesScope.launch {
-                        val result = GlassesCapture.capture(activity) { permission ->
-                            suspendCancellableCoroutine { continuation ->
-                                permissionContinuation = continuation
-                                continuation.invokeOnCancellation { permissionContinuation = null }
-                                glassesPermissionLauncher.launch(permission)
-                            }
-                        }
+                        val result = GlassesCapture.capture(activity)
                         result.onSuccess { bytes ->
                             val lm = glassesContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
                             @Suppress("MissingPermission")
@@ -418,7 +442,7 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
             TextButton(onClick = { captureWithGlasses("Lee en voz alta todo el texto de la foto y después dame un resumen breve en español.") }, enabled = glassesActivity != null && !glassesBusy) {
                 Text("Leer en voz alta")
             }
-            TextButton(onClick = { captureWithGlasses("Traduce al español lo que dice la otra persona en esta conversación y prepárame la respuesta en su idioma; primero dime la traducción.") }, enabled = glassesActivity != null && !glassesBusy) {
+            TextButton(onClick = { listen(true) }) {
                 Text("Traducir conversación")
             }
             TextButton(onClick = { captureWithGlasses("Lee la placa del vehículo de la foto: dime el número y el estado o país. Si hay datos públicos del vehículo, dímelos; no inventes.") }, enabled = glassesActivity != null && !glassesBusy) {
@@ -472,9 +496,6 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
             TextButton(onClick = { session.send(chat, "Voy a dictarte una nota: pregúntame qué quiero guardar y guárdala en mis notas.") }) {
                 Text("Nota")
             }
-            TextButton(onClick = { session.send(chat, "Dame indicaciones paso a paso para caminar desde donde estoy hasta el destino que te diga.") }) {
-                Text("Navegar caminando")
-            }
             TextButton(onClick = { session.send(chat, "Muéstrame la cámara de la casa y dime si hay alguien; avísame solo a mí.") }) {
                 Text("Cámara de la casa")
             }
@@ -523,19 +544,7 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
             }) {
                 Text("Compartir ubicación")
             }
-            TextButton(onClick = {
-                val granted = ContextCompat.checkSelfPermission(glassesContext, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-                    ContextCompat.checkSelfPermission(glassesContext, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-                if (granted) {
-                    val lm = glassesContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-                    @Suppress("MissingPermission")
-                    val loc = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER) ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
-                    val prompt = if (loc != null) "Dame la ruta más rápida desde lat ${loc.latitude}, lon ${loc.longitude} hasta el destino que te diga; pregúntame el destino." else "Dame la ruta más rápida hasta el destino que te diga; pregúntame el destino y desde dónde salgo."
-                    session.send(chat, prompt)
-                } else {
-                    glassesError = "Primero toca Ubicación y da el permiso."
-                }
-            }) {
+            TextButton(onClick = { routeMode = "driving" }) {
                 Text("Ruta")
             }
             TextButton(onClick = {
@@ -601,10 +610,7 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
             TextButton(onClick = {
                 val activity = glassesActivity
                 if (activity != null) {
-                    val lm = glassesContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-                    @Suppress("MissingPermission")
-                    val loc = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER) ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
-                    val uri = if (loc != null) Uri.parse("geo:${loc.latitude},${loc.longitude}?q=${loc.latitude},${loc.longitude}") else Uri.parse("geo:0,0?q=mi ubicación")
+                    val uri = Uri.parse("geo:0,0?q=mi%20ubicaci%C3%B3n")
                     runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
                         .onFailure { glassesError = "No hay app de mapas en el teléfono." }
                 }
@@ -612,7 +618,7 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
                 Text("Mapa")
             }
             TextButton(onClick = {
-                session.send(chat, "Dime cómo están las gafas: batería y conexión.")
+                withLenses { lensMenu = true }
             }) {
                 Text("Estado gafas")
             }
@@ -630,27 +636,7 @@ fun ChatPane(session: Session, ui: SessionUi, chat: ChatRef, onBack: (() -> Unit
                 Text(if (glassesBusy) "Gafas…" else "Gafas")
             }
             TextButton(onClick = {
-                if (walkieContinuous) {
-                    walkie.stopContinuous()
-                    GlassesStream.stop()
-                } else {
-                    val activity = glassesActivity
-                    if (activity != null) {
-                        glassesScope.launch {
-                            val started = GlassesStream.ensureStarted(activity) { permission ->
-                                suspendCancellableCoroutine { continuation ->
-                                    permissionContinuation = continuation
-                                    continuation.invokeOnCancellation { permissionContinuation = null }
-                                    glassesPermissionLauncher.launch(permission)
-                                }
-                            }
-                            started.onFailure { error ->
-                                glassesError = error.message ?: "No se pudo encender la cámara de las gafas."
-                            }
-                            walkie.startContinuous(chat) { GlassesStream.currentJpeg() }
-                        }
-                    }
-                }
+                if (walkieContinuous) walkie.stopContinuous() else listen(false)
             }, enabled = walkieContinuous || glassesActivity != null) {
                 Text(if (walkieContinuous) "Parar" else "Continuo")
             }
