@@ -584,7 +584,8 @@ final class WalkieController: ObservableObject {
     func startHandsFree(session: Session, target: @escaping () -> Bot?) {
         log.info("free call: start, ready \(self.ready, privacy: .public) phase \(String(describing: self.phase), privacy: .public)")
         handsFreeTalk = (session, target)
-        voiceClient = session.liveRelayClient
+        // The phone's own voice: free, instant and offline, and it costs the server no memory.
+        voiceClient = nil
         handsFree = true
         let client = session.liveRelayClient
         let language = Locale.preferredLanguages.first?.hasPrefix("es") == true ? "es" : "en"
