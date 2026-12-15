@@ -42,6 +42,10 @@ final class UneloraGlasses: NSObject, ObservableObject {
     private var photoContinuation: CheckedContinuation<Data, Error>?
     private var photoTimeout: Task<Void, Never>?
     private var photoRequest: UUID?
+    /// A photo asked for too late to use; it must not pass for one taken with the button.
+    private var latePhotoUntil = Date.distantPast
+    /// Gets each photo the person takes with the glasses' own button.
+    var onButtonPhoto: ((Data) -> Void)?
 
     private override init() {
         super.init()
@@ -111,7 +115,11 @@ final class UneloraGlasses: NSObject, ObservableObject {
             self.photoTimeout = Task { [weak self] in
                 try? await Task.sleep(nanoseconds: UInt64(timeout * 1_000_000_000))
                 guard !Task.isCancelled else { return }
-                DispatchQueue.main.async { self?.finishPhoto(.failure(GlassesCameraError.timeout)) }
+                DispatchQueue.main.async {
+                    guard let self, self.photoRequest == id else { return }
+                    self.latePhotoUntil = Date().addingTimeInterval(30)
+                    self.finishPhoto(.failure(GlassesCameraError.timeout))
+                }
             }
             Task {
                 do {
@@ -386,7 +394,15 @@ extension UneloraGlasses: QCSDKManagerDelegate {
         } else {
             jpeg = imageData
         }
-        DispatchQueue.main.async { self.finishPhoto(.success(jpeg)) }
+        DispatchQueue.main.async {
+            if self.photoContinuation != nil {
+                self.finishPhoto(.success(jpeg))
+            } else if Date() < self.latePhotoUntil {
+                self.latePhotoUntil = .distantPast
+            } else {
+                self.onButtonPhoto?(jpeg)
+            }
+        }
     }
 
     nonisolated func didUpdateBatteryLevel(_ battery: Int, charging: Bool) {
@@ -407,6 +423,7 @@ final class UneloraGlasses: ObservableObject {
 
     func connectIfNeeded() async throws { throw GlassesCameraError.noGlasses }
     func capturePhoto(timeout: TimeInterval = 30) async throws -> Data { throw GlassesCameraError.noGlasses }
+    var onButtonPhoto: ((Data) -> Void)?
     func startVideoRecording() async throws { throw GlassesCameraError.noGlasses }
     func stopVideoRecording() async throws { throw GlassesCameraError.noGlasses }
     func refreshBattery() {}

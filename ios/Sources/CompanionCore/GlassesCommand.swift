@@ -4,6 +4,7 @@ public enum GlassesCommand: Equatable {
     case wake, photo, video, stopVideo, audio, stopAudio, battery, locate, message(String)
 
     case media, version, clock, wakeStatus, wakeOn, wakeOff, wearStatus, wearOn, wearOff, volume, videoInfo, audioInfo
+    case download, volumeUp, volumeDown, restart
 
     private static func plain(_ words: String) -> String {
         words.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "es"))
@@ -29,11 +30,12 @@ public enum GlassesCommand: Equatable {
     private static let pointingCues = [
         "que es esto", "esto que es", "tengo delante", "tengo enfrente", "cuanto cuesta esto", "cuanto vale esto",
         "lee esto", "leeme esto", "leer esto", "leerme esto", "traduce esto", "traduceme esto", "traducir esto",
-        "identifica esto", "describe esto", "observa esto",
+        "identifica esto", "describe esto", "observa esto", "escanea esto",
     ]
-    private static let readingCues = ["lee", "leeme", "traduce", "traduceme", "que dice", "mira"]
+    private static let readingCues = ["lee", "leeme", "traduce", "traduceme", "que dice", "mira", "escanea", "escaneame"]
     private static let visibleThings = [
         "letrero", "cartel", "etiqueta", "menu", "pantalla", "placa", "texto", "papel", "caja", "pagina", "libro",
+        "codigo", "qr",
     ]
 
     public static func asksForRecognition(_ words: String) -> Bool { starts(plain(words), recognitionCues) }
@@ -46,9 +48,18 @@ public enum GlassesCommand: Equatable {
         if starts(key, recognitionCues) || exactCues.contains(key) || starts(key, openingCues) { return true }
         if pointingCues.contains(where: { " \(key) ".contains(" \($0) ") }) { return true }
         return readingCues.contains { cue in
-            visibleThings.contains { starts(key, ["\(cue) el \($0)", "\(cue) la \($0)"]) }
+            visibleThings.contains { starts(key, ["\(cue) el \($0)", "\(cue) la \($0)", "\(cue) este \($0)", "\(cue) esta \($0)"]) }
         }
     }
+
+    private static let downloads: Set<String> = {
+        let verbs = ["baja", "bajame", "descarga", "descargame", "pasa", "pasame"]
+        let files = ["las fotos", "los videos", "los audios", "los archivos", "las fotos y videos", "las fotos y los videos"]
+        let places = ["", " al telefono", " al iphone", " de los lentes", " de las gafas", " de los lentes al telefono", " de las gafas al telefono"]
+        return Set(verbs.flatMap { verb in files.flatMap { file in places.map { "\(verb) \(file)\($0)" } } })
+    }()
+
+    private static func asksToDownload(_ key: String) -> Bool { downloads.contains(key) }
 
     public static func parse(_ input: String, armed: Bool = false) -> Self? {
         let separators = CharacterSet.whitespacesAndNewlines.union(.punctuationCharacters)
@@ -79,9 +90,13 @@ public enum GlassesCommand: Equatable {
         case "estado de deteccion de uso": return .wearStatus
         case "activa la deteccion de uso": return .wearOn
         case "desactiva la deteccion de uso": return .wearOff
-        case "volumen": return .volume
+        case "volumen", "cuanto volumen hay": return .volume
+        case "sube el volumen", "sube volumen", "mas alto", "habla mas alto": return .volumeUp
+        case "baja el volumen", "baja volumen", "mas bajo", "habla mas bajo": return .volumeDown
+        case "reinicia los lentes", "reinicia las gafas": return .restart
         case "ajustes de video": return .videoInfo
         case "ajustes de audio": return .audioInfo
+        case _ where asksToDownload(key): return .download
         default: return .message(words)
         }
     }

@@ -48,4 +48,22 @@ final class GlassesCommandTests: XCTestCase {
         XCTAssertEqual(GlassesCommand.parse("Une no grabes"), .message("no grabes"))
         XCTAssertEqual(GlassesCommand.parse("Une cómo se graba"), .message("cómo se graba"))
     }
+
+    func testFilesVolumeAndRestart() {
+        let expected: [(String, GlassesCommand)] = [
+            ("Une, baja las fotos", .download), ("Unelora, pasa los videos al teléfono", .download),
+            ("Une, descarga los archivos", .download), ("Une, sube el volumen", .volumeUp), ("Une, más alto", .volumeUp),
+            ("Une, baja el volumen", .volumeDown), ("Une, más bajo", .volumeDown), ("Une, reinicia los lentes", .restart),
+        ]
+        for (words, command) in expected { XCTAssertEqual(GlassesCommand.parse(words), command, words) }
+        XCTAssertEqual(GlassesCommand.parse("Une, baja las fotos de la boda a la Mac"), .message("baja las fotos de la boda a la Mac"))
+        XCTAssertEqual(GlassesCommand.parse("Une, reinicia"), .message("reinicia"))
+    }
+
+    func testCodesNeedAPicture() {
+        for words in ["escanea este código", "escanea el código de barras", "lee el código", "qué dice el QR", "lee este código QR"] {
+            XCTAssertTrue(GlassesCommand.needsImage(words), words)
+        }
+        XCTAssertFalse(GlassesCommand.needsImage("mándame el código por correo"))
+    }
 }

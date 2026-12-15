@@ -15,7 +15,11 @@ final class WalkieMic: @unchecked Sendable {
 
     private let queue = DispatchQueue(label: "com.unelora.mobile.walkie.mic")
     private let lock = NSLock()
-    private var engine: AVAudioEngine?
+    private var lockedEngine: AVAudioEngine?
+    private var engine: AVAudioEngine? {
+        get { lock.withLock { lockedEngine } }
+        set { lock.withLock { lockedEngine = newValue } }
+    }
     private var request: SFSpeechAudioBufferRecognitionRequest?
     /// The phone's voice in a free call plays through the same engine as the
     /// microphone, so echo cancellation knows to remove it and you can talk
@@ -23,7 +27,10 @@ final class WalkieMic: @unchecked Sendable {
     private let voice = AVAudioPlayerNode()
     private let voiceFormat = AVAudioFormat(standardFormatWithSampleRate: 24_000, channels: 1)!
     private var converters: [String: AVAudioConverter] = [:]
-    private var configObserver: NSObjectProtocol?
+    private var observers: [NSObjectProtocol] = []
+    /// Someone is using the microphone, so it is started again whenever iOS stops it.
+    private var wanted = false
+    private var interrupted = false
     /// Echo cancellation lets you talk over the voice in a free call, but it
     /// makes every sound the app plays quieter and phone-like, so the
     /// push-to-talk button runs without it.
@@ -38,77 +45,119 @@ final class WalkieMic: @unchecked Sendable {
         }
         try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, Error>) in
             queue.async {
+                self.wanted = true
+                self.interrupted = false
+                if self.engine?.isRunning == true, self.echoCancelling == echoCancelling { return done.resume() }
                 do {
-                    if let stale = self.engine, self.echoCancelling != echoCancelling {
-                        self.voice.stop()
-                        stale.inputNode.removeTap(onBus: 0)
-                        stale.stop()
-                        stale.detach(self.voice)
-                        self.engine = nil
-                    }
-                    if self.engine?.isRunning == true { return done.resume() }
-                    if let engine = self.engine {
-                        engine.prepare()
-                        if (try? engine.start()) != nil, engine.isRunning { return done.resume() }
-                    }
-                    if let stale = self.engine {
-                        // Something else deactivated the session and stopped
-                        // it; the voice node can belong to one engine only.
-                        self.voice.stop()
-                        stale.inputNode.removeTap(onBus: 0)
-                        stale.detach(self.voice)
-                        self.engine = nil
-                    }
-                    let session = AVAudioSession.sharedInstance()
-                    // Play-and-record once, so speaking a reply and listening
-                    // again never reconfigures the session between them.
-                    try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP, .allowBluetoothHFP, .mixWithOthers])
-                    try session.setActive(true)
-                    // Unelora glasses and other Bluetooth headsets: use their
-                    // microphone and speaker when they are connected.
-                    let bluetooth = session.availableInputs?.first {
-                        $0.portType == .bluetoothHFP || $0.portType == .bluetoothLE
-                    }
-                    if let bluetooth {
-                        try? session.setPreferredInput(bluetooth)
-                        try? session.overrideOutputAudioPort(.none)
-                    }
-                    let engine = AVAudioEngine()
-                    let input = engine.inputNode
-                    try? input.setVoiceProcessingEnabled(echoCancelling)
-                    self.echoCancelling = echoCancelling
-                    if echoCancelling, #available(iOS 17.0, *) {
-                        input.voiceProcessingOtherAudioDuckingConfiguration = .init(enableAdvancedDucking: false, duckingLevel: .min)
-                    }
-                    engine.attach(self.voice)
-                    engine.connect(self.voice, to: engine.mainMixerNode, format: self.voiceFormat)
-                    let format = input.outputFormat(forBus: 0)
-                    guard format.channelCount > 0 else { throw Failure.noInput }
-                    input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
-                        self?.feed(buffer)
-                    }
-                    engine.prepare()
-                    try engine.start()
-                    self.engine = engine
-                    // Turning on voice processing or a route change (speaker,
-                    // Bluetooth) stops the engine and posts this; without a
-                    // restart the microphone stays silent (iOS 17-26).
-                    if let old = self.configObserver { NotificationCenter.default.removeObserver(old) }
-                    self.configObserver = NotificationCenter.default.addObserver(
-                        forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil
-                    ) { [weak self] _ in
-                        self?.queue.async {
-                            guard let self, let engine = self.engine, !engine.isRunning else { return }
-                            engine.prepare()
-                            try? engine.start()
-                        }
-                    }
+                    try self.startEngine(echoCancelling: echoCancelling)
                     done.resume()
                 } catch {
+                    self.wanted = false
                     done.resume(throwing: error)
                 }
             }
         }
+    }
+
+    /// Runs on `queue`.
+    private func startEngine(echoCancelling: Bool) throws {
+        dropEngine()
+        let session = AVAudioSession.sharedInstance()
+        // Play-and-record once, so speaking a reply and listening
+        // again never reconfigures the session between them.
+        try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP, .allowBluetoothHFP, .mixWithOthers])
+        try session.setActive(true)
+        // Unelora glasses and other Bluetooth headsets: use their
+        // microphone and speaker when they are connected.
+        let bluetooth = session.availableInputs?.first {
+            $0.portType == .bluetoothHFP || $0.portType == .bluetoothLE
+        }
+        if let bluetooth, session.currentRoute.inputs.first?.uid != bluetooth.uid {
+            try? session.setPreferredInput(bluetooth)
+            try? session.overrideOutputAudioPort(.none)
+        }
+        let engine = AVAudioEngine()
+        let input = engine.inputNode
+        try? input.setVoiceProcessingEnabled(echoCancelling)
+        self.echoCancelling = echoCancelling
+        if echoCancelling, #available(iOS 17.0, *) {
+            input.voiceProcessingOtherAudioDuckingConfiguration = .init(enableAdvancedDucking: false, duckingLevel: .min)
+        }
+        engine.attach(voice)
+        engine.connect(voice, to: engine.mainMixerNode, format: voiceFormat)
+        self.engine = engine
+        do {
+            try tapAndStart(engine)
+        } catch {
+            dropEngine()
+            throw error
+        }
+        watchSession()
+    }
+
+    /// Runs on `queue`. After a route change a tap keeps its old sample rate and captures silence (iOS 17-26),
+    /// so it is always installed again.
+    private func tapAndStart(_ engine: AVAudioEngine) throws {
+        let input = engine.inputNode
+        input.removeTap(onBus: 0)
+        let format = input.outputFormat(forBus: 0)
+        guard format.channelCount > 0, format.sampleRate > 0 else { throw Failure.noInput }
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
+            self?.feed(buffer)
+        }
+        engine.prepare()
+        try engine.start()
+    }
+
+    /// Runs on `queue`. Stopping the voice node also releases whoever waits in `afterQueued`.
+    private func dropEngine() {
+        guard let engine else { return }
+        voice.stop()
+        engine.inputNode.removeTap(onBus: 0)
+        engine.stop()
+        engine.detach(voice)
+        self.engine = nil
+    }
+
+    /// Runs on `queue`. A phone call, Siri, or a Bluetooth change stops the engine and nothing in iOS starts it again.
+    private func watchSession() {
+        guard observers.isEmpty else { return }
+        let center = NotificationCenter.default
+        observers = [
+            center.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: nil) { [weak self] note in
+                let changed = (note.object as? AVAudioEngine).map(ObjectIdentifier.init)
+                self?.queue.async {
+                    guard let self, let engine = self.engine, changed == ObjectIdentifier(engine), !engine.isRunning else { return }
+                    self.voice.stop()
+                    if self.interrupted || (try? self.tapAndStart(engine)) != nil { return }
+                    self.recover(attempt: 0)
+                }
+            },
+            center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: nil) { [weak self] note in
+                let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+                let began = raw.flatMap(AVAudioSession.InterruptionType.init(rawValue:)) == .began
+                self?.queue.async {
+                    guard let self else { return }
+                    self.interrupted = began
+                    if began { self.voice.stop() } else { self.recover(attempt: 0) }
+                }
+            },
+            center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: nil) { [weak self] _ in
+                self?.queue.async {
+                    self?.interrupted = false
+                    self?.recover(attempt: 0)
+                }
+            },
+        ]
+    }
+
+    /// Runs on `queue`.
+    private func recover(attempt: Int) {
+        guard wanted, !interrupted else { return }
+        if attempt > 0, engine?.isRunning == true { return }
+        if (try? startEngine(echoCancelling: echoCancelling)) != nil { return }
+        guard attempt < 8 else { return }
+        queue.asyncAfter(deadline: .now() + 1) { self.recover(attempt: attempt + 1) }
     }
 
     var isRunning: Bool { engine?.isRunning == true }
@@ -117,13 +166,11 @@ final class WalkieMic: @unchecked Sendable {
     func cool() {
         route(nil)
         queue.async {
-            if let engine = self.engine {
-                self.voice.stop()
-                engine.inputNode.removeTap(onBus: 0)
-                engine.stop()
-                engine.detach(self.voice)
-            }
-            self.engine = nil
+            self.wanted = false
+            self.interrupted = false
+            self.observers.forEach(NotificationCenter.default.removeObserver)
+            self.observers = []
+            self.dropEngine()
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
             Task { @MainActor in
                 // Return the session only after it is deactivated, so a

@@ -14,12 +14,12 @@ public enum Walkie {
     /// `baseline` is every message id the thread already had when you spoke;
     /// anything the bot added since is the reply. Your own words and tool
     /// activity are never read out.
-    public static func settledReply(transcript: [Message], baseline: Set<String>, busy: Bool) -> String? {
+    public static func settledReply(transcript: [Message], baseline: Set<String>, busy: Bool, language: String = "en") -> String? {
         let fresh = transcript.filter { $0.role == .bot && !baseline.contains($0.id) }
         if busy {
-            return fresh.last(where: { $0.kind == .options }).flatMap(spoken(_:))
+            return fresh.last(where: { $0.kind == .options }).flatMap { spoken($0, language: language) }
         }
-        let parts = fresh.compactMap(spoken(_:))
+        let parts = fresh.compactMap { spoken($0, language: language) }
         return parts.isEmpty ? nil : parts.joined(separator: "\n\n")
     }
 
@@ -47,6 +47,13 @@ public enum Walkie {
         if "?!".contains(last) { return .milliseconds(1_500) }
         // People stop to think mid-request; sending at a shorter pause cut them off and split one request into several.
         return .milliseconds(2_000)
+    }
+
+    /// How long to wait before listening again when the recognizer keeps ending the moment it starts,
+    /// as it does without a network, so the call neither spins nor gives up.
+    public static func listenAgainDelay(quickFailures: Int) -> Duration {
+        guard quickFailures > 0 else { return .zero }
+        return .milliseconds(min(5_000, 300 << min(quickFailures - 1, 5)))
     }
 
     private static let trailing: Set<String> = [
@@ -87,7 +94,7 @@ public enum Walkie {
         return end
     }
 
-    private static func spoken(_ message: Message) -> String? {
+    private static func spoken(_ message: Message, language: String) -> String? {
         switch message.kind {
         case .text, .unknown:
             let text = message.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -99,7 +106,9 @@ public enum Walkie {
             let line = card.spokenLine
             return line.isEmpty ? nil : line
         case .secret:
-            return "It needs a credential from you. Open the chat to enter it."
+            return language == "es"
+                ? "Necesita una clave tuya. Abre el chat para escribirla."
+                : "It needs a credential from you. Open the chat to enter it."
         case .routineRun:
             // The same line the roster shows: which routine, how it ended,
             // and the first thing it said. The full report is on screen.
@@ -116,17 +125,19 @@ public enum Walkie {
     /// Markdown as it should sound: no symbols read aloud, links by their
     /// words, code blocks skipped, and a long answer cut at a sentence with a
     /// pointer to the chat rather than a minute of speech.
-    public static func speakable(_ markdown: String, limit: Int = 600) -> String {
-        var text = replace(#"(?s)```.*?```"#, in: markdown, with: "\nCode omitted.\n")
+    public static func speakable(_ markdown: String, limit: Int = 600, language: String = "en") -> String {
+        let spanish = language == "es"
+        let codeOmitted = spanish ? "Código omitido." : "Code omitted."
+        var text = replace(#"(?s)```.*?```"#, in: markdown, with: "\n\(codeOmitted)\n")
         text = replace(#"!?\[([^\]]*)\]\([^)]*\)"#, in: text, with: "$1")
-        text = replace(#"https?://\S+"#, in: text, with: "a link")
+        text = replace(#"https?://\S+"#, in: text, with: spanish ? "un enlace" : "a link")
 
-        let spoken = Markdown.blocks(text).compactMap(utterance)
+        let spoken = Markdown.blocks(text).compactMap { utterance($0, codeOmitted: codeOmitted) }
         let joined = replace(#"\s+"#, in: spoken.joined(separator: " "), with: " ")
-        return truncated(joined, limit: limit)
+        return truncated(joined, limit: limit, pointer: spanish ? "El resto está en el chat." : "The rest is in the chat.")
     }
 
-    private static func utterance(_ block: MarkdownBlock) -> String? {
+    private static func utterance(_ block: MarkdownBlock, codeOmitted: String) -> String? {
         switch block {
         case let .table(table):
             let lines = ([table.headers] + table.rows).compactMap { row -> String? in
@@ -142,7 +153,7 @@ public enum Walkie {
         case let .task(_, _, _, text):
             return sentence(piped(plain(text)))
         case .code:
-            return "Code omitted."
+            return codeOmitted
         case .rule:
             return nil
         }
@@ -232,7 +243,7 @@ public enum Walkie {
         return lines
     }
 
-    private static func truncated(_ text: String, limit: Int) -> String {
+    private static func truncated(_ text: String, limit: Int, pointer: String) -> String {
         guard text.count > limit else { return text }
         let head = String(text.prefix(limit))
         let sentenceEnd = head.lastIndex { ".!?".contains($0) }
@@ -244,7 +255,7 @@ public enum Walkie {
         } else {
             cut = head + "…"
         }
-        return cut + " The rest is in the chat."
+        return cut + " " + pointer
     }
 
     private static func replace(_ pattern: String, in text: String, with template: String) -> String {

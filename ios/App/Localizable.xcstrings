@@ -1,6 +1,12 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "I'm still working on it.": {
+      "localizations": { "es": { "stringUnit": { "state": "translated", "value": "Sigo trabajando en eso." } } }
+    },
+    "I lost the connection. I'm trying again.": {
+      "localizations": { "es": { "stringUnit": { "state": "translated", "value": "Perdí la conexión. Sigo intentando." } } }
+    },
     "Let me look.": {
       "localizations": {
         "es": {

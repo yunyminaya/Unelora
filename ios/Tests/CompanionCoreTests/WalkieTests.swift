@@ -198,4 +198,24 @@ final class WalkieTests: XCTestCase {
         XCTAssertFalse(Walkie.isEcho(heard: "qué hora es", said: []))
         XCTAssertFalse(Walkie.isEcho(heard: "", said: ["A ver, un momento."]))
     }
+
+    // MARK: - Listening again
+
+    func testListeningAgainWaitsLongerEachTimeTheRecognizerFailsAtOnce() {
+        XCTAssertEqual(Walkie.listenAgainDelay(quickFailures: 0), .zero)
+        XCTAssertEqual(Walkie.listenAgainDelay(quickFailures: 1), .milliseconds(300))
+        XCTAssertEqual(Walkie.listenAgainDelay(quickFailures: 3), .milliseconds(1_200))
+        XCTAssertEqual(Walkie.listenAgainDelay(quickFailures: 50), .milliseconds(5_000))
+    }
+
+    // MARK: - Spanish
+
+    func testSpanishRepliesAreReadWithoutEnglishPhrases() {
+        let words = Walkie.speakable("Mira [esto](https://a.co) y https://b.co\n\n```\nx\n```", language: "es")
+        XCTAssertTrue(words.contains("un enlace"), words)
+        XCTAssertTrue(words.contains("Código omitido."), words)
+        XCTAssertFalse(words.contains("link") || words.contains("omitted"), words)
+        let long = Walkie.speakable(String(repeating: "Hola a todos. ", count: 100), limit: 100, language: "es")
+        XCTAssertTrue(long.hasSuffix("El resto está en el chat."), long)
+    }
 }

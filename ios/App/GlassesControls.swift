@@ -19,6 +19,9 @@ enum LensAction: String, CaseIterable, Identifiable {
     case wearOn = "Activar detección de uso"
     case wearOff = "Desactivar detección de uso"
     case volume = "Consultar volumen"
+    case volumeUp = "Subir volumen"
+    case volumeDown = "Bajar volumen"
+    case restart = "Reiniciar lentes"
     case videoInfo = "Consultar ajustes de video"
     case audioInfo = "Consultar ajustes de audio"
 
@@ -45,7 +48,10 @@ enum LensAction: String, CaseIterable, Identifiable {
         case .volume: self = .volume
         case .videoInfo: self = .videoInfo
         case .audioInfo: self = .audioInfo
-        case .message, .wake: return nil
+        case .volumeUp: self = .volumeUp
+        case .volumeDown: self = .volumeDown
+        case .restart: self = .restart
+        case .message, .wake, .download: return nil
         }
     }
 }
@@ -119,6 +125,19 @@ private final class LensReply {
                 guard ok, let v = value as? QCVolumeInfoModel else { fail(); return }
                 self.finish("Música \(v.musicCurrent) · Llamadas \(v.callCurrent) · Sistema \(v.systemCurrent)")
             }
+        case .volumeUp, .volumeDown:
+            QCSDKCmdCreator.getVolumeWithFinished { ok, _, value in
+                guard ok, let v = value as? QCVolumeInfoModel else { fail(); return }
+                func moved(_ now: Int, _ low: Int, _ high: Int) -> Int {
+                    let step = max(1, (high - low) / 5)
+                    return min(high, max(low, now + (action == .volumeUp ? step : -step)))
+                }
+                v.musicCurrent = moved(v.musicCurrent, v.musicMin, v.musicMax)
+                v.callCurrent = moved(v.callCurrent, v.callMin, v.callMax)
+                let shown = "Volumen: música \(v.musicCurrent) de \(v.musicMax), llamadas \(v.callCurrent) de \(v.callMax)."
+                QCSDKCmdCreator.setVolume(v) { ok, _, _ in self.finish(ok ? shown : nil) }
+            }
+        case .restart: mode(.restart, "Los lentes se están reiniciando.")
         case .videoInfo:
             QCSDKCmdCreator.getVideoInfoSuccess({ angle, duration in self.finish("Ángulo \(angle) · Duración \(duration)") }, fail: fail)
         case .audioInfo:

@@ -4246,6 +4246,9 @@ private struct GlassesStatusView: View {
     @State private var message: String?
     @State private var feedback: String?
     @State private var active: LensAction?
+    @ObservedObject private var transfer = GlassesTransfer.shared
+    @AppStorage(LensMode.storageKey) private var lensMode = LensMode.general
+    @State private var confirmsDeletion = false
 
     var body: some View {
         NavigationStack {
@@ -4269,6 +4272,31 @@ private struct GlassesStatusView: View {
                     }
                     .disabled(busy)
                 }
+                Section("Modo de visión") {
+                    Picker("Responder como", selection: $lensMode) {
+                        ForEach(LensMode.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                }
+                if glasses.isConnected || transfer.running || transfer.status != nil || !transfer.keptFiles.isEmpty {
+                    Section("Archivos de los lentes") {
+                        Button { Task { await transfer.start() } } label: {
+                            HStack {
+                                Text("Bajar al iPhone")
+                                Spacer()
+                                if transfer.running { ProgressView() }
+                            }
+                        }
+                        .disabled(busy || active != nil || transfer.running || FreeCallHub.shared.isActive)
+                        if let status = transfer.status { Text(status).font(.footnote) }
+                        if transfer.everythingSaved {
+                            Button("Borrar de los lentes", role: .destructive) { confirmsDeletion = true }
+                                .disabled(transfer.running)
+                        }
+                        ForEach(transfer.keptFiles, id: \.self) { file in
+                            ShareLink(item: file) { Label(file.lastPathComponent, systemImage: "waveform") }
+                        }
+                    }
+                }
                 if glasses.isConnected {
                     Section("Controles de los lentes") {
                         ForEach(LensAction.allCases) { action in
@@ -4281,7 +4309,7 @@ private struct GlassesStatusView: View {
                                     if active == action { ProgressView() }
                                 }
                             }
-                            .disabled(busy || active != nil)
+                            .disabled(busy || active != nil || transfer.running)
                         }
                     }
                 }
@@ -4295,6 +4323,9 @@ private struct GlassesStatusView: View {
             .alert("Lentes Unelora", isPresented: Binding(get: { feedback != nil }, set: { if !$0 { feedback = nil } })) {
                 Button("Aceptar") { feedback = nil }
             } message: { Text(feedback ?? "") }
+            .confirmationDialog("¿Borrar todos los archivos de los lentes?", isPresented: $confirmsDeletion, titleVisibility: .visible) {
+                Button("Borrar todo", role: .destructive) { Task { await transfer.deleteFromGlasses() } }
+            } message: { Text("Las copias del iPhone se conservan.") }
             .navigationTitle("Estado de las gafas")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Cerrar") { dismiss() } }

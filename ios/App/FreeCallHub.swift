@@ -32,6 +32,7 @@ final class FreeCallHub: ObservableObject {
         let camera = self.camera
         UneloraGlasses.shared.connectIfKnown()
         let call = self.call
+        UneloraGlasses.shared.onButtonPhoto = { [weak call] photo in call?.took(photo) }
         call.turnImage = { [unowned call] words in
             if camera.running { return await camera.snapshot() }
             guard GlassesCommand.needsImage(words) else { return nil }
@@ -62,6 +63,7 @@ final class FreeCallHub: ObservableObject {
     func end() {
         guard botId != nil else { return }
         botId = nil
+        UneloraGlasses.shared.onButtonPhoto = nil
         watching.removeAll()
         call.shutdown()
         screen.stop()

@@ -82,7 +82,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.unelora.mobile
         MARKETING_VERSION: "1.0.0"
-        CURRENT_PROJECT_VERSION: "19"
+        CURRENT_PROJECT_VERSION: "20"
         SWIFT_VERSION: "5.9"
         TARGETED_DEVICE_FAMILY: "1,2"
         # The catalog lives in App/, which is already a source path.
@@ -97,6 +97,7 @@ targets:
       properties:
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.access: []
+        com.apple.developer.networking.HotspotConfiguration: true
         com.apple.security.application-groups:
           - group.com.unelora.mobile.shared
         keychain-access-groups:
@@ -181,6 +182,9 @@ targets:
           to a bot. Recognition runs on this phone when it can.
         NSLocationWhenInUseUsageDescription: >-
           Unelora usa tu ubicación solo para mostrarte el mapa, lugares cerca y rutas.
+        NSPhotoLibraryAddUsageDescription: >-
+          Unelora guarda en Fotos las fotos y los videos que bajas de tus
+          lentes.
         NSBluetoothAlwaysUsageDescription: >-
           Unelora usa Bluetooth para conectar tus gafas de Unelora y
           recibir sus fotos y videos.
@@ -240,7 +244,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.unelora.mobile.share
         MARKETING_VERSION: "1.0.0"
-        CURRENT_PROJECT_VERSION: "19"
+        CURRENT_PROJECT_VERSION: "20"
         SWIFT_VERSION: "5.9"
         TARGETED_DEVICE_FAMILY: "1,2"
         APPLICATION_EXTENSION_API_ONLY: YES
@@ -312,7 +316,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.unelora.mobile.widgets
         MARKETING_VERSION: "1.0.0"
-        CURRENT_PROJECT_VERSION: "19"
+        CURRENT_PROJECT_VERSION: "20"
         SWIFT_VERSION: "5.9"
         TARGETED_DEVICE_FAMILY: "1,2"
         APPLICATION_EXTENSION_API_ONLY: YES
@@ -352,7 +356,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.unelora.mobile.watchkitapp
         PRODUCT_NAME: UneloraWatch
         MARKETING_VERSION: "1.0.0"
-        CURRENT_PROJECT_VERSION: "19"
+        CURRENT_PROJECT_VERSION: "20"
         SWIFT_VERSION: "5.9"
         TARGETED_DEVICE_FAMILY: "4"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
