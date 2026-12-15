@@ -19,7 +19,13 @@ export interface ReplayRequest {
   /** The person picked this computer as the bot's place, so its screen calls never stop to ask them first. */
   placePicked: boolean;
 }
+/** Saved steps that only bring the turn to where the AI takes over, with what it needs to know. */
+export interface GuidedReplay {
+  run(turn: ReplayTurn, signal: AbortSignal): Promise<{ kind: "handover"; note: string } | { kind: "stopped" }>;
+}
 export interface DispatchDeps {
+  /** The browser steps saved for this request, when this turn may run them. Called for every turn. */
+  guided?(request: ReplayRequest | null, input: SendTurnInput): GuidedReplay | undefined;
   recipes: Pick<RecipeStore, "find" | "forget">;
   enabled(): boolean;
   publish(event: RuntimeEvent): void;
@@ -45,7 +51,6 @@ interface Run extends RetriedTurn {
   turnId: string;
   threadId: string;
   botId: string;
-  recipe: Recipe;
   engine: ProviderInstance;
   controller: AbortController;
   phase: "replay" | "fallback";
@@ -77,16 +82,19 @@ export class SavedStepsDispatch {
       this.replayable.set(input.threadId, { toolScope: input.toolScope });
       while (this.replayable.size > REMEMBERED_REPLIES) this.replayable.delete(this.replayable.keys().next().value!);
     }
+    const guided = this.deps.guided?.(request, input);
     if (request && request.turnText !== request.message.text) {
       if (!this.deps.taint(input.threadId)) this.unmarked.add(input.threadId);
       return start(input);
     }
     const computer = input.integrations?.localComputer;
     const recipe = request && computer ? this.recipeFor(request, input) : undefined;
-    if (!request || !computer || !recipe || !this.deps.taint(input.threadId)) return start(input);
+    const replay = computer && recipe ? (run: Run, approval: Approval) => this.replay(run, recipe, computer, input, start, approval)
+      : guided ? (run: Run) => this.guide(run, guided, input, start) : undefined;
+    if (!request || !replay || !this.deps.taint(input.threadId)) return start(input);
     const { threadId } = input;
     const run: Run = {
-      turnId: newId(), threadId, botId: request.botId, recipe, engine, controller: new AbortController(), phase: "replay", finished: Promise.resolve(),
+      turnId: newId(), threadId, botId: request.botId, engine, controller: new AbortController(), phase: "replay", finished: Promise.resolve(),
       handOn: this.deps.withholdHandoff(threadId),
     };
     const asked = new Set<string>();
@@ -110,7 +118,7 @@ export class SavedStepsDispatch {
     // After dispatch binds this turn id to the request, so no event of the replay comes before its turn is known.
     run.finished = new Promise((resolve) => {
       setImmediate(() => {
-        this.replay(run, computer, input, start, approval).then(resolve, (error: unknown) => {
+        replay(run, approval).then(resolve, (error: unknown) => {
           console.warn(`saved steps on ${threadId} ended early: ${errorText(error)}`);
           run.controller.abort();
           if (this.runs.get(threadId) === run && run.phase === "replay") this.end(run, { kind: "error", message: errorText(error) });
@@ -191,16 +199,22 @@ export class SavedStepsDispatch {
     return Object.create(run.engine, { adapter: { value: standIn } }) as ProviderInstance;
   }
 
-  private async replay(run: Run, computer: LocalComputerSpec, input: SendTurnInput, start: Start, approval: Approval): Promise<void> {
+  private async guide(run: Run, guided: GuidedReplay, input: SendTurnInput, start: Start): Promise<void> {
     this.emit(run, { type: "turn.started" });
-    const outcome = await this.runSteps(run, computer, approval);
-    approval.close();
-    if (outcome.kind === "failed") return this.fallBack(run, outcome, input, start);
-    if (outcome.kind === "error") this.forget(run);
-    this.end(run, outcome);
+    const outcome = await guided.run(this.turn(run), run.controller.signal);
+    return outcome.kind === "stopped" ? this.end(run, STOPPED) : this.handOver(run, outcome.note, input, start);
   }
 
-  private async runSteps(run: Run, computer: LocalComputerSpec, approval: Approval): Promise<RunOutcome> {
+  private async replay(run: Run, recipe: Recipe, computer: LocalComputerSpec, input: SendTurnInput, start: Start, approval: Approval): Promise<void> {
+    this.emit(run, { type: "turn.started" });
+    const outcome = await this.runSteps(run, recipe, computer, approval);
+    approval.close();
+    if (outcome.kind === "error" || (outcome.kind === "failed" && !outcome.gate)) this.forget(run, recipe);
+    if (outcome.kind === "failed") return this.handOver(run, fallbackNote(outcome), input, start);
+    this.end(run, outcome, recipe);
+  }
+
+  private async runSteps(run: Run, recipe: Recipe, computer: LocalComputerSpec, approval: Approval): Promise<RunOutcome> {
     const { signal } = run.controller;
     if (signal.aborted) return STOPPED;
     let caller: Awaited<ReturnType<DispatchDeps["openCaller"]>>;
@@ -208,11 +222,11 @@ export class SavedStepsDispatch {
       caller = await this.deps.openCaller(computer, signal);
     } catch (error) {
       if (signal.aborted) return STOPPED;
-      const [first] = run.recipe.steps;
-      return { kind: "failed", done: 0, total: run.recipe.steps.length, tool: first!.tool, label: stepLabel(first!), error: errorText(error) };
+      const [first] = recipe.steps;
+      return { kind: "failed", done: 0, total: recipe.steps.length, tool: first!.tool, label: stepLabel(first!), error: errorText(error) };
     }
     try {
-      return await runSteps(run.recipe, this.turn(run), { caller, approval, publish: this.deps.publish, signal });
+      return await runSteps(recipe, this.turn(run), { caller, approval, publish: this.deps.publish, signal });
     } catch (error) {
       return signal.aborted ? STOPPED : { kind: "error", message: errorText(error) };
     } finally {
@@ -220,11 +234,9 @@ export class SavedStepsDispatch {
     }
   }
 
-  private async fallBack(run: Run, failed: Failed, input: SendTurnInput, start: Start): Promise<void> {
-    if (!failed.gate) this.forget(run);
+  private async handOver(run: Run, note: string, input: SendTurnInput, start: Start): Promise<void> {
     if (run.controller.signal.aborted || this.deps.stopped(run.threadId)) return this.end(run, STOPPED);
     this.deps.engines.set(run.threadId, run.engine);
-    const note = fallbackNote(failed);
     const noted = (text: string) => `${text}\n\n${note}`;
     const handed = { ...input, text: noted(input.text), ...(input.recoveryText !== undefined ? { recoveryText: noted(input.recoveryText) } : {}) };
     run.phase = "fallback";
@@ -240,21 +252,23 @@ export class SavedStepsDispatch {
     if (this.deps.stopped(run.threadId)) void run.engine.adapter.interruptTurn(run.threadId).catch(() => {});
   }
 
-  private end(run: Run, outcome: Exclude<RunOutcome, Failed>): void {
+  private end(run: Run, outcome: Exclude<RunOutcome, Failed | { kind: "done" }>): void;
+  private end(run: Run, outcome: Exclude<RunOutcome, Failed>, recipe: Recipe): void;
+  private end(run: Run, outcome: Exclude<RunOutcome, Failed>, recipe?: Recipe): void {
     try {
       if (run.phase === "replay") this.markContextChanged(run);
-      if (outcome.kind === "done") {
+      if (outcome.kind === "done" && recipe) {
         this.answered.delete(run.threadId);
-        this.answered.set(run.threadId, { turnId: run.turnId, recipeId: run.recipe.id });
+        this.answered.set(run.threadId, { turnId: run.turnId, recipeId: recipe.id });
         while (this.answered.size > REMEMBERED_REPLIES) this.answered.delete(this.answered.keys().next().value!);
-        this.reply(run, replayedReply(run.recipe));
+        this.reply(run, replayedReply(recipe));
         this.emit(run, { type: "turn.completed", ok: true, stopReason: "end_turn" });
       } else if (outcome.kind === "declined") {
         this.reply(run, declinedReply(outcome));
         this.emit(run, { type: "turn.completed", ok: true, stopReason: "end_turn", denials: [`mcp__computer__${outcome.tool}`] });
       } else if (outcome.kind === "stopped") {
         this.emit(run, { type: "turn.completed", ok: false, stopReason: "interrupted" });
-      } else {
+      } else if (outcome.kind === "error") {
         this.emit(run, { type: "runtime.error", message: outcome.message });
         this.emit(run, { type: "turn.completed", ok: false, stopReason: outcome.message });
       }
@@ -271,11 +285,11 @@ export class SavedStepsDispatch {
     }
   }
 
-  private forget(run: Run): void {
+  private forget(run: Run, recipe: Recipe): void {
     try {
-      this.deps.recipes.forget(run.botId, run.recipe.id);
+      this.deps.recipes.forget(run.botId, recipe.id);
     } catch (error) {
-      console.warn(`saved steps ${run.recipe.id} for ${run.botId} not forgotten: ${errorText(error)}`);
+      console.warn(`saved steps ${recipe.id} for ${run.botId} not forgotten: ${errorText(error)}`);
     }
   }
 

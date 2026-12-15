@@ -37,20 +37,33 @@ const recipeSchema = z.object({
 }).refine((recipe) => recipe.key === requestKey(recipe.request)
   && (!holdsPersonWords(recipe.steps) || (recipe.request === exactRequest(recipe.request) && recipeFitsRequest(recipe, recipe.request))));
 
-export class RecipeStore {
+interface Stored { id: string; key: string; lastUsedAt: number }
+export interface StoreKind<R extends Stored> { file: string; parse(raw: unknown): R | null }
+
+const COMPUTER_RECIPES: StoreKind<Recipe> = {
+  file: FILE_NAME,
+  parse(raw) {
+    const result = recipeSchema.safeParse(raw);
+    return result.success ? result.data as Recipe : null;
+  },
+};
+
+export class SavedFile<R extends Stored> {
   private readonly folder: (botId: string) => string;
   private readonly now: () => number;
+  private readonly kind: StoreKind<R>;
 
-  constructor(options: { folder: (botId: string) => string; now?: () => number }) {
+  constructor(kind: StoreKind<R>, options: { folder: (botId: string) => string; now?: () => number }) {
+    this.kind = kind;
     this.folder = options.folder;
     this.now = options.now ?? Date.now;
   }
 
-  find(botId: string, key: string): Recipe | undefined {
+  find(botId: string, key: string): R | undefined {
     return this.read(botId).recipes.find((recipe) => recipe.key === key);
   }
 
-  save(botId: string, recipe: Recipe): void {
+  save(botId: string, recipe: R): void {
     const kept = this.read(botId).recipes.filter((existing) => existing.key !== recipe.key && existing.id !== recipe.id);
     kept.push(recipe);
     kept.sort((a, b) => b.lastUsedAt - a.lastUsedAt);
@@ -74,10 +87,10 @@ export class RecipeStore {
   }
 
   private path(botId: string): string {
-    return join(this.folder(botId), FILE_NAME);
+    return join(this.folder(botId), this.kind.file);
   }
 
-  private read(botId: string): { recipes: Recipe[] } {
+  private read(botId: string): { recipes: R[] } {
     if (!safeBotId(botId)) return { recipes: [] };
     let parsed: unknown;
     try {
@@ -89,18 +102,24 @@ export class RecipeStore {
     const { version, recipes } = parsed as { version?: unknown; recipes?: unknown };
     if (version !== VERSION || !Array.isArray(recipes)) return { recipes: [] };
     const cutoff = this.now() - UNUSED_MS;
-    const valid: Recipe[] = [];
+    const valid: R[] = [];
     for (const raw of recipes) {
-      const result = recipeSchema.safeParse(raw);
-      if (result.success && result.data.lastUsedAt >= cutoff) valid.push(result.data as Recipe);
+      const recipe = this.kind.parse(raw);
+      if (recipe && recipe.lastUsedAt >= cutoff) valid.push(recipe);
     }
     return { recipes: valid };
   }
 
-  private write(botId: string, recipes: Recipe[]): void {
+  private write(botId: string, recipes: R[]): void {
     if (!safeBotId(botId)) return;
     const folder = this.folder(botId);
     mkdirSync(folder, { recursive: true, mode: 0o700 });
     writeFileAtomic(this.path(botId), JSON.stringify({ version: VERSION, recipes }), { mode: 0o600 });
+  }
+}
+
+export class RecipeStore extends SavedFile<Recipe> {
+  constructor(options: { folder: (botId: string) => string; now?: () => number }) {
+    super(COMPUTER_RECIPES, options);
   }
 }

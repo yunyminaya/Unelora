@@ -16,6 +16,7 @@ import { resolveElement } from "./cdp/selectors.ts";
 import { MAX_VISIBLE_TEXT_LENGTH } from "./cdp/snapshot.ts";
 import { BROWSER_CONTROL_REFUSAL, type ProfileControl } from "./control.ts";
 import { BrowserControlInterrupted } from "./session-control.ts";
+import { describeTables, READ_TABLES, READ_TABLES_ARGS, tableCsv, type PageTable } from "./page-tables.ts";
 import { errorResult, pageLabel, snapshotText, textResult, withParts, type ToolResult } from "./shape.ts";
 import type { Tab, TabRegistry } from "./tabs.ts";
 import { targetOf, type ToolCall, type ToolInput } from "./tools.ts";
@@ -59,6 +60,7 @@ export interface ToolContext {
   health(tab: Tab): string | null;
   secretOnPage(tab: Tab): Promise<boolean>;
   saveScreenshot(data: Buffer, pageUrl: string): string;
+  saveTable(csv: string, pageUrl: string): string;
   downloads(): Download[];
   /** Whether the person holds a tab of this browser in the app: the bot's tabs then stay behind theirs. */
   personHolds?(): boolean;
@@ -323,6 +325,20 @@ export async function executeTool(context: ToolContext, call: ToolCall): Promise
         if (going) await tab.page.navigate(agentUrl(call.input.url!), { readiness: "load", timeoutMs: remaining(context) });
         return textResult(`${dismissed ? `${dismissed}\n` : ""}${pageLabel(describe(tab))}\n${await readText(tab, call.input)}`);
       }, { read });
+    }
+    case "agent_browser_table": {
+      const tab = tabOf(context, call.input.tab);
+      const { ref, selector, table, offset, maxRows, save } = call.input;
+      const target = ref !== undefined || selector !== undefined ? element(call.input, false) : undefined;
+      return act(context, tab, async () => {
+        const handle = target && !("x" in target) ? await resolveElement(tab.page.frames, tab.page.refs, target) : null;
+        const tables = handle
+          ? await callOnNode<PageTable[]>(tab.page.frames, handle, READ_TABLES, READ_TABLES_ARGS, { readOnly: true })
+          : await valueInWorld<PageTable[]>(tab.page.frames, tab.page.frames.mainFrameId, `(${READ_TABLES}).apply(document, ${JSON.stringify(READ_TABLES_ARGS)})`);
+        const found = describeTables(tables, { index: table, offset, limit: maxRows });
+        const path = save && found.table ? context.saveTable(tableCsv(found.table), tab.page.url()) : null;
+        return textResult(`${pageLabel(describe(tab))}\n${path ? `Every row read was saved as CSV at ${path}\n` : ""}${found.text}`);
+      });
     }
     case "agent_browser_screenshot": {
       const tab = tabOf(context, call.input.tab);

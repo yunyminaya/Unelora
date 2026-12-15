@@ -2029,6 +2029,47 @@
       }
     },
     {
+      "name": "agent_browser_table",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "table": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "selector": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "maxRows": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          },
+          "save": {
+            "type": "boolean"
+          },
+          "tab": {
+            "type": "string",
+            "pattern": "^t[1-9]\\d{0,8}$"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "agent_browser_screenshot",
       "inputSchema": {
         "type": "object",

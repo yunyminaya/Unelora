@@ -8373,6 +8373,8 @@
   "roomCard.restartFailed": "现在无法重启。它会在下次空闲时获得新容量。",
   "chat.savedSteps.learned": "已保存这些步骤 · 下次无需 AI",
   "chat.savedSteps.replayed": "重复使用了已保存的步骤 · 无需 AI",
+  "chat.savedSteps.browserLearned": "已保存浏览器步骤 · 下次少用 AI",
+  "chat.savedSteps.browserReplayed": "重复使用了已保存的浏览器步骤 · 少用 AI",
   "chat.savedSteps.forget": "忘记",
   "chat.savedSteps.forgotten": "已忘记",
   "chat.savedSteps.forgetFailed": "无法忘记这些步骤，请重试。",

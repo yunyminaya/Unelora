@@ -8406,6 +8406,8 @@
   "roomCard.restartFailed": "เริ่มใหม่ตอนนี้ไม่สำเร็จ Cloud จะปรับขนาดเมื่อไม่มีงาน",
   "chat.savedSteps.learned": "บันทึกขั้นตอนเหล่านี้แล้ว · ครั้งหน้าไม่ใช้ AI",
   "chat.savedSteps.replayed": "ทำขั้นตอนที่บันทึกไว้อีกครั้ง · ไม่ใช้ AI",
+  "chat.savedSteps.browserLearned": "บันทึกขั้นตอนในเบราว์เซอร์แล้ว · ครั้งหน้าใช้ AI น้อยลง",
+  "chat.savedSteps.browserReplayed": "ทำขั้นตอนในเบราว์เซอร์ที่บันทึกไว้อีกครั้ง · ใช้ AI น้อยลง",
   "chat.savedSteps.forget": "ลืม",
   "chat.savedSteps.forgotten": "ลืมแล้ว",
   "chat.savedSteps.forgetFailed": "ลืมขั้นตอนเหล่านี้ไม่สำเร็จ ลองอีกครั้ง",
