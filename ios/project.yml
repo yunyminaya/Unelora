@@ -90,7 +90,8 @@ targets:
         # The Unelora glasses SDK is a device-only arm64 framework. The
         # simulator builds the app without it and uses the stub.
         "FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]": "$(inherited) $(PROJECT_DIR)/Vendor"
-        "OTHER_LDFLAGS[sdk=iphoneos*]": "$(inherited) -framework QCSDK"
+        # QCSDK is a static archive whose NSData categories (crc16Checksum) only link when forced.
+        "OTHER_LDFLAGS[sdk=iphoneos*]": "$(inherited) -force_load $(PROJECT_DIR)/Vendor/QCSDK.framework/QCSDK"
     entitlements:
       path: App/UneloraCompanion.entitlements
       properties:

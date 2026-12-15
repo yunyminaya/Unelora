@@ -9,13 +9,13 @@ final class GlassesMatchTests: XCTestCase {
     }
 
     func testKnownNamesMatchInAnyCase() {
-        for name in ["Unelora 3F", "UNELORA", "o_glass", "M01_A1B2", "HeyCyan-12", "Mis lentes"] {
+        for name in ["DM-01_3DA1", "Unelora 3F", "UNELORA", "o_glass", "M01_A1B2", "HeyCyan-12", "Mis lentes"] {
             XCTAssertTrue(GlassesMatch.isGlasses(name: name, services: []), name)
         }
     }
 
     func testOtherDevicesAreLeftAlone() {
-        for name in ["AirPods Pro", "Apple Watch", "JBL Flip 5", ""] {
+        for name in ["NanoRec", "DMX Light", "AirPods Pro", "Apple Watch", "JBL Flip 5", ""] {
             XCTAssertFalse(GlassesMatch.isGlasses(name: name, services: ["180D"]), name)
         }
         XCTAssertFalse(GlassesMatch.isGlasses(name: nil, services: []))

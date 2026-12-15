@@ -10,7 +10,7 @@ public enum GlassesMatch {
     ]
 
     static let namePrefixes = [
-        "HeyCyan", "Demabon", "X01", "AX0", "CY0", "CY 0", "M01", "M02", "M08", "W610", "W61", "A06", "A07", "A08",
+        "HeyCyan", "Demabon", "DM-0", "DM0", "X01", "AX0", "CY0", "CY 0", "M01", "M02", "M08", "W610", "W61", "A06", "A07", "A08",
         "AG01", "AG1", "AIMB", "AITOPIA", "AR500", "GL01", "L01", "O_", "P02", "Q01", "S10", "V03",
     ]
 
