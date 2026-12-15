@@ -6393,6 +6393,8 @@
   "chat.helperSuggestion.about": "Một khóa trợ lý cho phép mô hình nhỏ lọc thư của bạn mà không dùng AI chính. Jev (typesafe.ai) và Cloudflare Workers AI đều cung cấp một khóa.",
   "chat.savedSteps.learned": "Đã lưu các bước này · lần sau không dùng AI",
   "chat.savedSteps.replayed": "Đã lặp lại các bước đã lưu · không dùng AI",
+  "chat.savedSteps.browserLearned": "Đã lưu các bước trên trình duyệt · lần sau dùng ít AI hơn",
+  "chat.savedSteps.browserReplayed": "Đã lặp lại các bước đã lưu trên trình duyệt · ít AI hơn",
   "chat.savedSteps.forget": "Quên",
   "chat.savedSteps.forgotten": "Đã quên",
   "chat.savedSteps.forgetFailed": "Không thể quên các bước này. Thử lại.",

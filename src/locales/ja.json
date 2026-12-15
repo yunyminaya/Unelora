@@ -7195,6 +7195,8 @@
   "roomCard.restartFailed": "今は再起動できませんでした。次にボットの作業がないときに、新しいサイズへ切り替わります。",
   "chat.savedSteps.learned": "この手順を保存しました · 次回は AI なし",
   "chat.savedSteps.replayed": "保存した手順を繰り返しました · AI なし",
+  "chat.savedSteps.browserLearned": "ブラウザの手順を保存しました · 次回は AI の使用を減らします",
+  "chat.savedSteps.browserReplayed": "保存したブラウザの手順を繰り返しました · AI の使用を削減",
   "chat.savedSteps.forget": "忘れる",
   "chat.savedSteps.forgotten": "忘れました",
   "chat.savedSteps.forgetFailed": "この手順を忘れられませんでした。もう一度お試しください。",

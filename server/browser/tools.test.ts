@@ -7,7 +7,7 @@ import { parseToolCall, targetOf, TOOL_LIST } from "./tools.ts";
 describe("the tool list", () => {
   it("is the 21 browser tools and restart_browser, every schema closed and free of JSON Schema features some engines reject", () => {
     expect(TOOL_LIST.map((tool) => tool.name)).toEqual([
-      "agent_browser_status", "agent_browser_open", "agent_browser_navigate", "agent_browser_snapshot", "agent_browser_read",
+      "agent_browser_status", "agent_browser_open", "agent_browser_navigate", "agent_browser_snapshot", "agent_browser_read", "agent_browser_table",
       "agent_browser_screenshot", "agent_browser_click", "agent_browser_fill", "agent_browser_type", "agent_browser_press",
       "agent_browser_select", "agent_browser_check", "agent_browser_hover", "agent_browser_drag", "agent_browser_scroll",
       "agent_browser_upload", "agent_browser_wait", "agent_browser_eval", "agent_browser_dialog", "agent_browser_tabs",

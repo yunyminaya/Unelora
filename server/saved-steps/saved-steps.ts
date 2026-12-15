@@ -6,6 +6,7 @@ import { createComputerJournalRoutes, type DeskJournalSink } from "../routes/com
 import { createSavedStepsRoutes } from "../routes/saved-steps.ts";
 import type { RouteHandler } from "../routes/table.ts";
 import type { Message } from "../store.ts";
+import { BrowserSteps } from "./browser-steps.ts";
 import { openComputerCaller } from "./computer-client.ts";
 import { SavedStepsDispatch, type DispatchDeps, type EngineSlots } from "./dispatch.ts";
 import { ComputerJournal, hostScope, type JournalCapability, type RequestJournal } from "./journal.ts";
@@ -62,7 +63,9 @@ export interface SavedSteps {
   journals(owner: RequestOwner | undefined): boolean;
   /** How a turn's computer bridge journals: for saved steps (which the Skill Burger also reads), for the Skill Burger only, or not. */
   journalMode(owner: RequestOwner | undefined): boolean | "desk";
-  /** Saved steps can run on this server (macOS only in v1), whatever the setting says; clients show the switch only then. */
+  /** One call of a turn's browser and its answer, as the browser door passed them on. */
+  browserCalled(capability: JournalCapability, params: unknown, result: unknown): void;
+  /** Saved steps can run on this server, whatever the setting says; clients show the switch only then. */
   here(): boolean;
   routes: RouteHandler;
   journalRoutes(internal: { capability: JournalCapability; readBody(): Promise<unknown> }): RouteHandler;
@@ -85,10 +88,12 @@ export function createSavedSteps(deps: SavedStepsDeps): SavedSteps {
   const journal = new ComputerJournal();
   const now = deps.now ?? Date.now;
   const recipes = new RecipeStore({ folder: deps.folder ?? botFolder, now: deps.now });
+  const browser = new BrowserSteps({ enabled: deps.enabled, publish: deps.publish, folder: deps.folder ?? botFolder, now: deps.now });
   const taint = (threadId: string): boolean => {
     const generation = deps.generation(threadId);
     if (generation === undefined) return false;
     journal.taint({ threadId, generation });
+    browser.taint({ threadId, generation });
     deps.desk?.taint({ threadId, generation });
     return true;
   };
@@ -99,12 +104,17 @@ export function createSavedSteps(deps: SavedStepsDeps): SavedSteps {
     engines: deps.engines,
     stopped: deps.stopped,
     openCaller: openComputerCaller,
+    guided: (request, input) => browser.plan(request, input),
     taint,
     withholdHandoff: deps.withholdHandoff,
     contextChanged: deps.contextChanged,
   });
 
   const journals = (owner: RequestOwner | undefined) => owner?.personLine === true && personRequest(owner) && enabled();
+  const markOrSaveBrowser = ({ botId, threadId, generations, request, reply, after, automated }: SettledRequest, unmarked: boolean): void => {
+    const mark = browser.settled({ botId, threadId, generations, request, reply, saves: !unmarked && !automated && !after.some((line) => line.role === "user") });
+    if (mark) deps.patchMessage(threadId, reply.id, { savedSteps: mark });
+  };
   const markOrSave = ({ botId, threadId, request, reply, after, automated }: SettledRequest, taken: RequestJournal | null): void => {
     const replayed = reply.turnId === undefined ? undefined : dispatch.replayed(threadId, reply.turnId);
     if (replayed !== undefined) {
@@ -124,7 +134,7 @@ export function createSavedSteps(deps: SavedStepsDeps): SavedSteps {
     journal,
     recipes,
     dispatch,
-    routes: createSavedStepsRoutes({ bot: deps.bot, forget: (botId, id) => recipes.forget(botId, id) }),
+    routes: createSavedStepsRoutes({ bot: deps.bot, forget: (botId, id) => recipes.forget(botId, id) || browser.recipes.forget(botId, id) }),
     gateChecked(capability) {
       // A replay's calls are the server's own, never the bot's: neither journal counts them.
       if (capability.replay) return;
@@ -133,15 +143,20 @@ export function createSavedSteps(deps: SavedStepsDeps): SavedSteps {
       if (scope) journal.gateChecked(scope);
       else if (capability.kind === "computer") journal.taint({ threadId: capability.threadId, generation: capability.generation });
     },
+    browserCalled(capability, params, result) {
+      const { botId, threadId, generation } = capability;
+      if (capability.kind === "browser") browser.record({ botId, threadId, generation }, params, result);
+    },
     journals,
     journalMode: (owner) => (journals(owner) ? true : deps.desk?.enabled() ? "desk" : false),
-    here: () => platform === "darwin",
+    here: () => true,
     journalRoutes: (internal) => createComputerJournalRoutes({ ...internal, enabled, record: (scope, entry) => journal.record(scope, entry), ...(deps.desk ? { desk: deps.desk } : {}) }),
     requestSettled(settled) {
       deps.desk?.settled(settled.threadId, settled.request.id, settled.generations);
       const taken = journal.take(settled.threadId, settled.generations);
       const unmarked = dispatch.takeUnmarked(settled.threadId);
       try {
+        markOrSaveBrowser(settled, unmarked);
         markOrSave(settled, unmarked ? null : taken);
       } catch (error) {
         console.warn(`saved steps for ${settled.botId} on ${settled.threadId} not saved: ${error instanceof Error ? error.message : String(error)}`);
@@ -150,6 +165,7 @@ export function createSavedSteps(deps: SavedStepsDeps): SavedSteps {
     requestEnded(threadId, generations) {
       deps.desk?.ended(threadId, generations);
       journal.take(threadId, generations);
+      browser.ended(threadId, generations);
       dispatch.takeUnmarked(threadId);
     },
     observe(event) {

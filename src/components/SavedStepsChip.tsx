@@ -12,6 +12,10 @@ export function SavedStepsChip({ botId, message }: { botId: string; message: Mes
   const saved = message.savedSteps;
   if (!saved) return null;
 
+  const words = saved.browser
+    ? saved.replayed ? "chat.savedSteps.browserReplayed" : "chat.savedSteps.browserLearned"
+    : saved.replayed ? "chat.savedSteps.replayed" : "chat.savedSteps.learned";
+
   const forget = () => {
     if (inFlight.current) return;
     inFlight.current = true;
@@ -25,7 +29,7 @@ export function SavedStepsChip({ botId, message }: { botId: string; message: Mes
     <div className="flex flex-col items-start gap-1" data-testid="saved-steps-chip">
       <span className="ui-chip max-w-[min(520px,100%)] border border-hairline/40 bg-panel text-ink-secondary">
         <Repeat size={12} />
-        <span className="truncate">{t(saved.replayed ? "chat.savedSteps.replayed" : "chat.savedSteps.learned")}</span>
+        <span className="truncate">{t(words)}</span>
         {status === "forgotten"
           ? <span className="shrink-0">{t("chat.savedSteps.forgotten")}</span>
           : canForget && <button type="button" onClick={forget} className="shrink-0 text-accent hover:underline" data-saved-steps-forget>{t("chat.savedSteps.forget")}</button>}

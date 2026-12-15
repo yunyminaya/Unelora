@@ -7430,6 +7430,8 @@
   "roomCard.restartFailed": "目前無法重新啟動。它會在下次閒置時套用新的大小。",
   "chat.savedSteps.learned": "已儲存這些步驟 · 下次不需要 AI",
   "chat.savedSteps.replayed": "已重複儲存的步驟 · 未使用 AI",
+  "chat.savedSteps.browserLearned": "已儲存瀏覽器步驟 · 下次少用 AI",
+  "chat.savedSteps.browserReplayed": "已重複儲存的瀏覽器步驟 · 少用 AI",
   "chat.savedSteps.forget": "忘記",
   "chat.savedSteps.forgotten": "已忘記",
   "chat.savedSteps.forgetFailed": "無法忘記這些步驟。請再試一次。",

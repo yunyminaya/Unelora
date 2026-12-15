@@ -8574,6 +8574,8 @@
   "roomCard.restartFailed": "Couldn't restart it now. It gets its new size the next time it's not busy.",
   "chat.savedSteps.learned": "Saved these steps · next time no AI",
   "chat.savedSteps.replayed": "Repeated saved steps · no AI",
+  "chat.savedSteps.browserLearned": "Saved these browser steps · next time less AI",
+  "chat.savedSteps.browserReplayed": "Repeated saved browser steps · less AI",
   "chat.savedSteps.forget": "Forget",
   "chat.savedSteps.forgotten": "Forgotten",
   "chat.savedSteps.forgetFailed": "Couldn't forget these steps. Try again.",
