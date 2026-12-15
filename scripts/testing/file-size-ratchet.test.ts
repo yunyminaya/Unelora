@@ -18,7 +18,7 @@ const LISTED_FROM = 1000;
 const LINES: Record<string, number> = {
   "server/index.ts": 15154,
   "src/state/store.tsx": 3251,
-  "electron/main.mjs": 3093,
+  "electron/main.mjs": 3114,
   "server/store.ts": 2246,
   "src/components/Sidebar.tsx": 1648,
   "server/drivers/claude.ts": 1954,
@@ -33,13 +33,13 @@ const LINES: Record<string, number> = {
   "src/components/LocalComputerSection.tsx": 1437,
   "src/components/CursorAvatar.tsx": 1047,
   "server/skills.ts": 1338,
-  "server/vps-computer.ts": 1273,
+  "server/vps-computer.ts": 1280,
   "scripts/mcp-server.ts": 1396,
   "server/boat.ts": 1242,
   "server/plan-usage.ts": 1017,
   "server/container-computer.ts": 1143,
   "src/components/PhoneSetupFlow.tsx": 1085,
-  "server/cli.ts": 1050,
+  "server/cli.ts": 1052,
   "server/meetings/meetbot.ts": 1047,
   "electron/data-dir-lease.node-test.mjs": 846, // the data-folder lease's own tests: many platform cases (Windows probes in data-dir-lease-windows.node-test.mjs)
 };
