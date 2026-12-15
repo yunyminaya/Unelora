@@ -100,6 +100,7 @@ final class WalkieController: ObservableObject {
     private let log = Logger(subsystem: "com.unelora.mobile", category: "free-call")
     /// The part of the reply already queued to be spoken.
     private var liveSpoken = ""
+    private var saidThisTurn: [String] = []
     /// The language the person spoke this turn; the answer is read in it, so a stray English word never switches a Spanish reply to the English voice.
     private var turnLanguage: String?
     private var liveQueued = 0
@@ -548,7 +549,9 @@ final class WalkieController: ObservableObject {
         if handsFree, phase == .waiting || phase == .speaking {
             // Talking over the agent while it speaks: it stops and listens,
             // like a person. While it is still thinking, nothing is cut.
-            let words = (text ?? "").split(whereSeparator: \.isWhitespace)
+            let ownVoice = Walkie.isEcho(heard: text ?? "", said: saidThisTurn)
+            let words = ownVoice ? [] : (text ?? "").split(whereSeparator: \.isWhitespace)
+            if ownVoice { log.info("free call: ignored its own voice") }
             if phase == .speaking, words.count >= 3 {
                 bargeIn(with: text ?? "")
             } else if phase == .waiting, words.count >= 3 {
@@ -631,10 +634,14 @@ final class WalkieController: ObservableObject {
             guard let self, !Task.isCancelled, self.handsFree, self.phase == .waiting, self.liveQueued == 0 else { return }
             guard self.computerVoice, language != "es" || self.spanishCallVoice == nil else {
                 // With ElevenLabs reading the answer, a filler in the device's voice would be a second voice.
-                if self.voiceClient == nil, let line = Self.fillerLines[language]?.randomElement() { await self.deviceSay(line, language: language) }
+                if self.voiceClient == nil, let line = Self.fillerLines[language]?.randomElement() {
+                    self.saidThisTurn.append(line)
+                    await self.deviceSay(line, language: language)
+                }
                 return
             }
             if let filler = self.fillers[language]?.randomElement() {
+                self.saidThisTurn += Self.fillerLines[language] ?? []
                 self.mic.play(filler)
             } else {
                 await self.loadFillers(language: language)
@@ -718,6 +725,7 @@ final class WalkieController: ObservableObject {
         let language = turnLanguage ?? NaturalVoiceLanguage.of(words)
         let parts = Walkie.utterances(words, firstSentenceAlone: liveQueued == 0)
         liveQueued += parts.count
+        saidThisTurn.append(words)
         sentences.append(contentsOf: parts.map { ($0, language) })
         prepareSentence()
         if liveChain == nil {
@@ -851,6 +859,7 @@ final class WalkieController: ObservableObject {
             if self.phase == .review {
                 self.silenceLive()
                 self.liveSpoken = ""
+                self.saidThisTurn = []
                 self.turnFinished = false
                 self.turnLanguage = NaturalVoiceLanguage.of(self.draft)
                 self.log.info("free call: sending \(self.draft.count, privacy: .public) chars")

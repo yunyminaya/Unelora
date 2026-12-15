@@ -56,6 +56,22 @@ public enum Walkie {
         "my", "your", "um", "uh", "like",
     ]
 
+    /// Whether words the recognizer heard while the phone was talking are the phone's own voice coming back
+    /// through its microphone, rather than the person cutting in.
+    public static func isEcho(heard: String, said: [String]) -> Bool {
+        let heardWords = plainWords(heard)
+        guard !heardWords.isEmpty else { return false }
+        let saidWords = Set(said.flatMap(plainWords))
+        let matched = heardWords.filter(saidWords.contains).count
+        return Double(matched) / Double(heardWords.count) >= 0.8
+    }
+
+    private static func plainWords(_ text: String) -> [String] {
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            .split(whereSeparator: { !$0.isLetter && !$0.isNumber })
+            .map(String.init)
+    }
+
     /// Where the last complete sentence of `text` ends, or nil.
     public static func sentenceEnd(in text: Substring) -> Substring.Index? {
         var end: Substring.Index?

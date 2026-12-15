@@ -185,4 +185,17 @@ final class WalkieTests: XCTestCase {
             "Canvas one passed."
         )
     }
+
+    func testOwnVoiceHeardBackIsAnEcho() {
+        XCTAssertTrue(Walkie.isEcho(heard: "A ver un momento", said: ["A ver, un momento."]))
+        XCTAssertTrue(Walkie.isEcho(heard: "a ver un", said: ["A ver, un momento."]))
+        XCTAssertTrue(Walkie.isEcho(heard: "Son las nueve de la", said: ["Mmm, déjame ver.", "Son las nueve de la noche."]))
+    }
+
+    func testThePersonTalkingOverTheVoiceIsNotAnEcho() {
+        XCTAssertFalse(Walkie.isEcho(heard: "para eso no es lo que pedí", said: ["A ver, un momento."]))
+        XCTAssertFalse(Walkie.isEcho(heard: "ver el correo de hoy", said: ["A ver, un momento."]))
+        XCTAssertFalse(Walkie.isEcho(heard: "qué hora es", said: []))
+        XCTAssertFalse(Walkie.isEcho(heard: "", said: ["A ver, un momento."]))
+    }
 }
