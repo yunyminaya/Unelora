@@ -108,7 +108,7 @@ final class WalkieController: ObservableObject {
     private var turnFinished = true
 
     /// What the call's camera sees, sent with each thing you say while it is on.
-    var turnImage: (() async -> PendingMessageAttachment?)?
+    var turnImage: ((String) async -> PendingMessageAttachment?)?
 
     var speaksReplies = true {
         didSet { if !speaksReplies { stopVoice() } }
@@ -963,7 +963,7 @@ final class WalkieController: ObservableObject {
         // provider; Fish, system, and Chatterbox IDs are not compatible.
         let voiceId = handsFree ? nil : await session.configStatus()?.walkieAgentVoice(target.voice)
         session.actionError = nil
-        if handsFree, let image = await turnImage?() {
+        if handsFree, let image = await turnImage?(words) {
             if !(await session.send(text: words, attachments: [image], to: .bot(target))), session.actionError == nil {
                 session.actionError = String(localized: "Not sent. Check that your iPhone and computer are connected.")
             }
