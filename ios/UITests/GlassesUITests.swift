@@ -45,6 +45,17 @@ final class GlassesUITests: XCTestCase {
         status.tap()
         XCTAssertTrue(app.buttons["Conectar"].waitForExistence(timeout: 8))
         XCTAssertFalse(app.buttons["Grabar video"].exists)
+        let mode = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Responder como")).firstMatch
+        XCTAssertTrue(mode.waitForExistence(timeout: 5))
+        mode.tap()
+        let mechanic = app.buttons["Mecánico"].firstMatch
+        XCTAssertTrue(mechanic.waitForExistence(timeout: 5))
+        mechanic.tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "Mecánico", "Mecánico")).firstMatch.waitForExistence(timeout: 5))
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "lentes"
+        shot.lifetime = .keepAlways
+        add(shot)
         app.buttons["Cerrar"].tap()
         XCTAssertTrue(more.waitForExistence(timeout: 5))
     }
