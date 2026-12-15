@@ -10,6 +10,7 @@ import { BrowserSteps } from "./browser-steps.ts";
 import { openComputerCaller } from "./computer-client.ts";
 import { SavedStepsDispatch, type DispatchDeps, type EngineSlots } from "./dispatch.ts";
 import { ComputerJournal, hostScope, type JournalCapability, type RequestJournal } from "./journal.ts";
+import { quickReplay } from "./quick-commands.ts";
 import { buildRecipe, otherToolsHarmless, personTextRequest } from "./rules.ts";
 import { RecipeStore } from "./store.ts";
 
@@ -99,7 +100,8 @@ export function createSavedSteps(deps: SavedStepsDeps): SavedSteps {
   };
   const dispatch = new SavedStepsDispatch({
     recipes,
-    enabled,
+    enabled: (what) => (what === "quick" ? deps.enabled() : enabled()),
+    quick: quickReplay,
     publish: deps.publish,
     engines: deps.engines,
     stopped: deps.stopped,
