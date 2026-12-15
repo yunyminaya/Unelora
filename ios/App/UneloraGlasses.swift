@@ -41,6 +41,7 @@ final class UneloraGlasses: NSObject, ObservableObject {
     private var attachContinuation: CheckedContinuation<Void, Error>?
     private var photoContinuation: CheckedContinuation<Data, Error>?
     private var photoTimeout: Task<Void, Never>?
+    private var photoRequest: UUID?
 
     private override init() {
         super.init()
@@ -56,6 +57,12 @@ final class UneloraGlasses: NSObject, ObservableObject {
         connection = attempt
         defer { connection = nil }
         try await attempt.value
+    }
+
+    /// Connects ahead of time, only for someone who already uses glasses with this phone.
+    func connectIfKnown() {
+        guard !isConnected, UserDefaults.standard.string(forKey: Self.lastGlassesKey) != nil else { return }
+        Task { try? await connectIfNeeded() }
     }
 
     func refreshBattery() {
@@ -93,19 +100,27 @@ final class UneloraGlasses: NSObject, ObservableObject {
         }
     }
 
-    /// Takes one photo with the glasses camera and returns JPEG bytes.
+    /// Takes one photo with the glasses camera and returns JPEG bytes. The timeout includes connecting.
     func capturePhoto(timeout: TimeInterval = 30) async throws -> Data {
-        try await connectIfNeeded()
-        return try await withCheckedThrowingContinuation { continuation in
+        try await withCheckedThrowingContinuation { continuation in
             self.finishPhotoIfPending(.failure(GlassesCameraError.timeout))
             self.photoContinuation = continuation
+            let id = UUID()
+            self.photoRequest = id
             self.photoTimeout?.cancel()
             self.photoTimeout = Task { [weak self] in
                 try? await Task.sleep(nanoseconds: UInt64(timeout * 1_000_000_000))
                 guard !Task.isCancelled else { return }
                 DispatchQueue.main.async { self?.finishPhoto(.failure(GlassesCameraError.timeout)) }
             }
-            self.requestAiPhoto(attempt: 0)
+            Task {
+                do {
+                    try await self.connectIfNeeded()
+                    self.requestAiPhoto(id, attempt: 0)
+                } catch {
+                    self.failPhoto(id, error)
+                }
+            }
         }
     }
 
@@ -262,24 +277,30 @@ final class UneloraGlasses: NSObject, ObservableObject {
 
     // MARK: - Photo capture
 
-    private func requestAiPhoto(attempt: Int) {
+    private func failPhoto(_ id: UUID, _ error: Error) {
+        guard photoRequest == id else { return }
+        finishPhoto(.failure(error))
+    }
+
+    private func requestAiPhoto(_ id: UUID, attempt: Int) {
+        guard photoRequest == id else { return }
         // QCOperatorDeviceMode.aiPhoto == 6; speechRecognitionStop == 11.
         guard let mode = QCOperatorDeviceMode(rawValue: 6) else {
-            finishPhoto(.failure(GlassesCameraError.noGlasses))
+            failPhoto(id, GlassesCameraError.noGlasses)
             return
         }
         QCSDKCmdCreator.setDeviceMode(mode, success: {
             // The photo arrives asynchronously through didReceiveAIChatImageData.
         }, fail: { _ in
             guard attempt == 0 else {
-                DispatchQueue.main.async { self.finishPhoto(.failure(GlassesCameraError.noGlasses)) }
+                DispatchQueue.main.async { self.failPhoto(id, GlassesCameraError.noGlasses) }
                 return
             }
             if let stop = QCOperatorDeviceMode(rawValue: 11) {
                 QCSDKCmdCreator.setDeviceMode(stop, success: {}, fail: { _ in })
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-                self.requestAiPhoto(attempt: 1)
+                self.requestAiPhoto(id, attempt: 1)
             }
         })
     }
@@ -291,6 +312,7 @@ final class UneloraGlasses: NSObject, ObservableObject {
     private func finishPhoto(_ result: Result<Data, Error>) {
         guard let continuation = photoContinuation else { return }
         photoContinuation = nil
+        photoRequest = nil
         photoTimeout?.cancel()
         photoTimeout = nil
         switch result {
@@ -388,6 +410,7 @@ final class UneloraGlasses: ObservableObject {
     func startVideoRecording() async throws { throw GlassesCameraError.noGlasses }
     func stopVideoRecording() async throws { throw GlassesCameraError.noGlasses }
     func refreshBattery() {}
+    func connectIfKnown() {}
     func disconnect() {}
 }
 

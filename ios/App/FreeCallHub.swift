@@ -30,10 +30,15 @@ final class FreeCallHub: ObservableObject {
         session.holdsForFreeCall = true
         screen.start(botName: bot.name, color: bot.color) { [weak self] mute in self?.setMuted(mute) }
         let camera = self.camera
-        call.turnImage = { words in
+        UneloraGlasses.shared.connectIfKnown()
+        let call = self.call
+        call.turnImage = { [unowned call] words in
             if camera.running { return await camera.snapshot() }
             guard GlassesCommand.needsImage(words) else { return nil }
-            return await Self.glassesPhoto()
+            let looking = Task { await call.announce(String(localized: "Let me look.")) }
+            let photo = await Self.glassesPhoto()
+            await looking.value
+            return photo
         }
         session.$state
             .sink { [weak self] state in if self?.botId != nil { self?.call.observe(state) } }
@@ -75,7 +80,7 @@ final class FreeCallHub: ObservableObject {
 
     /// What the glasses see when the person asks about it, so a call answers like it can see through them.
     private static func glassesPhoto() async -> PendingMessageAttachment? {
-        guard let data = try? await GlassesCamera().captureFrame(timeout: 10) else { return nil }
+        guard let data = try? await GlassesCamera().captureFrame(timeout: 20) else { return nil }
         let photo = PendingMessageAttachment(id: UUID(), data: data, name: "Glasses.jpg", mime: "image/jpeg", kind: .image)
         do { try AttachmentPolicy.validate([photo]) } catch { return nil }
         return photo

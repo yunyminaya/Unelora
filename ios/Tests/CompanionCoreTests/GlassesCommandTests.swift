@@ -22,6 +22,22 @@ final class GlassesCommandTests: XCTestCase {
         XCTAssertTrue(GlassesCommand.asksForRecognition("¿Quién es esta persona?"))
     }
 
+    func testNaturalVisualRequests() {
+        for words in [
+            "Dime qué es esto", "Oye, ¿qué es esto?", "¿Y esto qué es?", "Léeme esto", "¿Me puedes leer esto?",
+            "¿Puedes ver lo que tengo delante?", "¿Cuánto cuesta esto?", "¿Qué dice ahí?", "¿Qué dice?",
+            "Por favor, dime qué ves", "Mira", "Mira y dime qué es", "Lee el letrero", "¿Qué dice la etiqueta?",
+            "Traduce este menú", "Tómame una foto y dime qué es", "Con los lentes, dime el color",
+        ] { XCTAssertTrue(GlassesCommand.needsImage(words), words) }
+    }
+
+    func testOrdinaryTalkTakesNoPhoto() {
+        for words in [
+            "Mira, mañana tengo una cita", "¿Qué dice el correo de Juan?", "Lee el correo de Juan", "Lee la última factura que llegó",
+            "No mires esto", "No leas esto", "¿Cuánto cuesta el envío?", "Admira esto", "Oye, llama a Cristina",
+        ] { XCTAssertFalse(GlassesCommand.needsImage(words), words) }
+    }
+
     func testActivation() {
         XCTAssertNil(GlassesCommand.parse("graba"))
         XCTAssertNil(GlassesCommand.parse("U graba"))

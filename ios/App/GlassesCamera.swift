@@ -66,8 +66,8 @@ final class GlassesCamera: ObservableObject {
         try await UneloraGlasses.shared.stopVideoRecording()
     }
 
-    func captureFrame(timeout: TimeInterval = 25) async throws -> Data {
-        let data = try await UneloraGlasses.shared.capturePhoto(timeout: max(timeout, 30))
+    func captureFrame(timeout: TimeInterval = 30) async throws -> Data {
+        let data = try await UneloraGlasses.shared.capturePhoto(timeout: timeout)
         isRegistered = true
         registrationState = "registered"
         latestFrame = data

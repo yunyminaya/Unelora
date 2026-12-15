@@ -5,23 +5,49 @@ public enum GlassesCommand: Equatable {
 
     case media, version, clock, wakeStatus, wakeOn, wakeOff, wearStatus, wearOn, wearOff, volume, videoInfo, audioInfo
 
-    private static func matches(_ words: String, _ cues: [String]) -> Bool {
-        let key = words.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "es"))
-            .split { $0.isWhitespace || $0.isPunctuation }.joined(separator: " ")
-        return cues.contains { key == $0 || key.hasPrefix($0 + " ") }
+    private static func plain(_ words: String) -> String {
+        words.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "es"))
+            .split { !$0.isLetter && !$0.isNumber }.joined(separator: " ")
     }
 
-    public static func asksForRecognition(_ words: String) -> Bool {
-        matches(words, ["quien es esta persona", "quienes son estas personas", "reconoce a", "reconoce esta persona", "compara con mis personas guardadas"])
+    private static func starts(_ key: String, _ cues: [String]) -> Bool {
+        cues.contains { key == $0 || key.hasPrefix($0 + " ") }
     }
 
+    private static let openers = ["oye", "y", "a ver", "por favor", "dime", "une", "unelora"]
+    private static let recognitionCues = [
+        "quien es esta persona", "quienes son estas personas", "reconoce a", "reconoce esta persona", "compara con mis personas guardadas",
+    ]
+    private static let exactCues = ["mira", "mirame", "que dice"]
+    private static let openingCues = [
+        "mira esto", "mira eso", "mira aqui", "mira este", "mira esta", "mira ese", "mira esa", "mira lo que", "mira y",
+        "que ves", "que veo", "que estas viendo", "que estoy viendo", "que hay delante", "fijate en", "vuelve a mirar", "esta foto",
+        "con las gafas", "con los lentes", "toma una foto", "tomame una foto", "saca una foto", "analiza lo que veo",
+        "que dice ahi", "que dice aqui", "que dice este", "que dice esta", "que dice ese", "que dice esa", "que dice esto",
+        "lee este", "lee esta", "lee ese", "lee esa", "traduce este", "traduce esta", "traduce ese", "traduce esa",
+    ]
+    private static let pointingCues = [
+        "que es esto", "esto que es", "tengo delante", "tengo enfrente", "cuanto cuesta esto", "cuanto vale esto",
+        "lee esto", "leeme esto", "leer esto", "leerme esto", "traduce esto", "traduceme esto", "traducir esto",
+        "identifica esto", "describe esto", "observa esto",
+    ]
+    private static let readingCues = ["lee", "leeme", "traduce", "traduceme", "que dice", "mira"]
+    private static let visibleThings = [
+        "letrero", "cartel", "etiqueta", "menu", "pantalla", "placa", "texto", "papel", "caja", "pagina", "libro",
+    ]
+
+    public static func asksForRecognition(_ words: String) -> Bool { starts(plain(words), recognitionCues) }
+
+    /// Whether the words point at something in front of the person, so the answer needs a picture.
     public static func needsImage(_ words: String) -> Bool {
-        asksForRecognition(words) || matches(words, [
-            "mira", "mirame", "que ves", "que estas viendo", "que hay delante", "fijate en", "vuelve a mirar", "que estoy viendo", "que veo", "que es esto",
-            "lee esto", "lee el", "lee la", "traduce esto", "traduce el letrero", "que dice", "esta foto",
-            "con las gafas", "con los lentes", "toma una foto", "saca una foto", "analiza lo que veo",
-            "que tengo delante", "identifica esto", "describe esto", "observa esto", "dime que ves"
-        ])
+        var key = plain(words)
+        while let opener = openers.first(where: { key.hasPrefix($0 + " ") }) { key = String(key.dropFirst(opener.count + 1)) }
+        if key.hasPrefix("no ") { return false }
+        if starts(key, recognitionCues) || exactCues.contains(key) || starts(key, openingCues) { return true }
+        if pointingCues.contains(where: { " \(key) ".contains(" \($0) ") }) { return true }
+        return readingCues.contains { cue in
+            visibleThings.contains { starts(key, ["\(cue) el \($0)", "\(cue) la \($0)"]) }
+        }
     }
 
     public static func parse(_ input: String, armed: Bool = false) -> Self? {

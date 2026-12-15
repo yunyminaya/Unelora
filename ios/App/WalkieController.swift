@@ -516,11 +516,11 @@ final class WalkieController: ObservableObject {
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true
         request.addsPunctuation = true
-        if continuous { request.contextualStrings = ["Une", "Unelora", "Une foto", "Une graba", "Une para de grabar"] }
         request.taskHint = .dictation
         // Apple's server recognition hears far better than on-device; on-device is the fallback without a network.
         request.requiresOnDeviceRecognition = false
         request.contextualStrings = ["Unelora"] + [handsFreeTalk?.target()?.name].compactMap { $0 }
+            + (continuous ? ["Une", "Une foto", "Une graba", "Une para de grabar"] : [])
         let id = ObjectIdentifier(request)
         self.request = request
         finalArrived = false
@@ -632,7 +632,8 @@ final class WalkieController: ObservableObject {
         let language = Locale.preferredLanguages.first?.hasPrefix("es") == true ? "es" : "en"
         fillerTimer = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(1_200))
-            guard let self, !Task.isCancelled, self.handsFree, self.phase == .waiting, self.liveQueued == 0 else { return }
+            guard let self, !Task.isCancelled, self.handsFree, self.phase == .waiting, self.liveQueued == 0,
+                  self.saidThisTurn.isEmpty else { return }
             guard self.computerVoice, language != "es" || self.spanishCallVoice == nil else {
                 // With ElevenLabs reading the answer, a filler in the device's voice would be a second voice.
                 if self.voiceClient == nil, let line = Self.fillerLines[language]?.randomElement() {
@@ -820,6 +821,13 @@ final class WalkieController: ObservableObject {
         }
     }
 
+    /// Says a short line of the app's own during a call, in the same voice as the answers.
+    func announce(_ line: String) async {
+        guard handsFree else { return }
+        saidThisTurn.append(line)
+        await deviceSay(line, language: NaturalVoiceLanguage.of(line))
+    }
+
     private func liveSaid(_ generation: Int) {
         guard generation == liveGeneration else { return }
         liveQueued = max(0, liveQueued - 1)
@@ -952,8 +960,15 @@ final class WalkieController: ObservableObject {
         phase = .sending
         Haptics.impact(.light)
         if let command = GlassesCommand.parse(words, armed: !translatingConversation), let action = LensAction(command) {
-            do { note = try await UneloraGlasses.shared.execute(action) }
-            catch { note = error.localizedDescription }
+            let result: String
+            do { result = try await UneloraGlasses.shared.execute(action) }
+            catch { result = error.localizedDescription }
+            note = result
+            if handsFree {
+                phase = .speaking
+                await announce(result)
+                guard handsFree else { return }
+            }
             phase = .idle
             return
         }
@@ -963,7 +978,10 @@ final class WalkieController: ObservableObject {
         // provider; Fish, system, and Chatterbox IDs are not compatible.
         let voiceId = handsFree ? nil : await session.configStatus()?.walkieAgentVoice(target.voice)
         session.actionError = nil
-        if handsFree, let image = await turnImage?(words) {
+        let inCall = handsFree
+        let callImage = inCall ? await turnImage?(words) : nil
+        guard handsFree == inCall else { phase = .idle; return }
+        if handsFree, let image = callImage {
             if !(await session.send(text: words, attachments: [image], to: .bot(target))), session.actionError == nil {
                 session.actionError = String(localized: "Not sent. Check that your iPhone and computer are connected.")
             }
@@ -980,14 +998,17 @@ final class WalkieController: ObservableObject {
                 outgoingWords = "Traduce al español lo que dice la persona. No respondas al contenido, solo traduce: \(words)"
             }
             if !translatingConversation, !asksToStopTranslation(words), GlassesCommand.needsImage(words) {
-                let camera = GlassesCamera()
-                do {
-                    let data = try await camera.captureFrame()
-                    try appendLensImage(data, words: words, attachments: &attachments, outgoing: &outgoingWords)
-                } catch {
-                    phase = .review
-                    note = error.localizedDescription
-                    return
+                if handsFree {
+                    outgoingWords += "\n\n(No llegó ninguna foto de los lentes ni del teléfono. Dime que no pudiste ver y ayúdame con lo que sepas.)"
+                } else {
+                    do {
+                        let data = try await GlassesCamera().captureFrame()
+                        try appendLensImage(data, words: words, attachments: &attachments, outgoing: &outgoingWords)
+                    } catch {
+                        phase = .review
+                        note = error.localizedDescription
+                        return
+                    }
                 }
             }
             let sent = await session.send(text: outgoingWords, attachments: attachments, to: .bot(target))
@@ -1101,8 +1122,8 @@ final class WalkieController: ObservableObject {
     /// chosen here. Without a key, or on any failure, the phone's own voice
     /// reads the rest.
     private func play(_ parts: [String], agentVoice: String?) async {
-        // Hands-free is the free call: always the phone's own voice.
-        if handsFree { return await deviceSpeak(parts) }
+        // The free call and the glasses' continuous mode always use the phone's own voice.
+        if handsFree || continuous { return await deviceSpeak(parts) }
         let server = voiceClient
         let key = WalkieVoiceKey.read()
         let speech: @Sendable (String, String) async throws -> Data
