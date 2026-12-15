@@ -123,6 +123,16 @@ describe("what the app may do", () => {
     ["GET", "/api/live/call"],
     ["PATCH", "/api/live/settings"],
     ["POST", "/api/live/relay"],
+    ["GET", "/api/inbox"],
+    ["GET", "/api/inbox/count"],
+    ["POST", "/api/inbox/read-all"],
+    ["POST", "/api/inbox/line_1/read"],
+    ["POST", "/api/inbox/line_1/unread"],
+    ["POST", "/api/inbox/line_1/done"],
+    ["GET", "/api/notifications"],
+    ["POST", "/api/notifications/read-all"],
+    ["POST", "/api/notifications/clear"],
+    ["POST", "/api/notifications/n_1/read"],
     ["GET", "/api/routines"],
     ["POST", "/api/routines"],
     ["PATCH", "/api/routines/routine_1"],
@@ -144,6 +154,10 @@ describe("what the app may do", () => {
     ["POST", "/api/bots/bot_123/connector-cards/msg_2/authorize"],
     ["POST", "/api/bots/bot_123/connector-cards/msg_2/resume"],
     ["POST", "/api/bots/bot_123/connector-cards/msg_2/dismiss"],
+    ["GET", "/api/bursts/burst_1"],
+    ["POST", "/api/bursts/burst_1/run"],
+    ["POST", "/api/bursts/burst_1/cancel"],
+    ["POST", "/api/bursts/burst_1/retry"],
     ["POST", "/api/bots/bot_123/secret-cards/msg_2/resume"],
     ["POST", "/api/bots/bot_123/secret-cards/msg_2/dismiss"],
     ["POST", "/api/bots/bot_123/secret-cards/msg_2/save"],
@@ -464,6 +478,16 @@ describe("what it may not", () => {
     expect(allowed("DELETE", "/api/bots/../config")).toBe(false);
     expect(allowed("GET", "/api/bots/bot_123")).toBe(false);
     expect(ask("DELETE", "/api/bots/bot_123", false)?.status).toBe(401);
+  });
+
+  it("reads and marks the person's own inbox and notifications, and nothing wider", () => {
+    expect(allowed("POST", "/api/inbox")).toBe(false);
+    expect(allowed("DELETE", "/api/inbox/line_1")).toBe(false);
+    expect(allowed("POST", "/api/inbox/line_1/answer")).toBe(false);
+    expect(allowed("GET", "/api/inbox/../config")).toBe(false);
+    expect(allowed("DELETE", "/api/notifications")).toBe(false);
+    expect(allowed("GET", "/api/notifications/n_1")).toBe(false);
+    expect(allowed("POST", "/api/notifications/n_1/delete")).toBe(false);
   });
 
   it("is not fooled by a prefix", () => {

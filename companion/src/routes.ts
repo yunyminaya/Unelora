@@ -197,6 +197,15 @@ const ALLOWED: ReadonlyArray<{ method: string; path: RegExp }> = [
   { method: "GET", path: /^\/api\/threads\/[\w-]+\/export$/ },
   { method: "POST", path: /^\/api\/threads\/[\w-]+\/respond$/ },
   { method: "GET", path: /^\/api\/search$/ },
+  // The viewer's own inbox and notification feed: the harness scopes both to the person signed in.
+  { method: "GET", path: /^\/api\/inbox$/ },
+  { method: "GET", path: /^\/api\/inbox\/count$/ },
+  { method: "POST", path: /^\/api\/inbox\/read-all$/ },
+  { method: "POST", path: /^\/api\/inbox\/[\w-]+\/(?:read|unread|done)$/ },
+  { method: "GET", path: /^\/api\/notifications$/ },
+  { method: "POST", path: /^\/api\/notifications\/read-all$/ },
+  { method: "POST", path: /^\/api\/notifications\/clear$/ },
+  { method: "POST", path: /^\/api\/notifications\/[\w-]+\/read$/ },
 
   // Upload is image-only and capped by the harness; GET is a single generated
   // filename, never a path.
@@ -270,6 +279,9 @@ const ALLOWED: ReadonlyArray<{ method: string; path: RegExp }> = [
   { method: "POST", path: /^\/api\/bots\/[\w-]+\/secret-cards\/[\w-]+\/(?:resume|dismiss)$/ },
   // Nothing secret crosses this route, only "done" or "cancel".
   { method: "POST", path: /^\/api\/bots\/[\w-]+\/sign-in-cards\/[\w-]+\/(?:done|cancel)$/ },
+  // A burst card's task list and its Run, Cancel and Retry; the server checks who may press them.
+  { method: "GET", path: /^\/api\/bursts\/[\w-]+$/ },
+  { method: "POST", path: /^\/api\/bursts\/[\w-]+\/(?:run|cancel|retry)$/ },
 ];
 
 /** Sent by the companion itself, never a device: not in ALLOWED, so a phone is
