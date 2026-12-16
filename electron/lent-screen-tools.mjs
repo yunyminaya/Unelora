@@ -37,7 +37,7 @@ export const LENT_SCREEN_ARGUMENTS = Object.freeze({
   launch_app: { bundle_id: ID, name: ID, creates_new_application_instance: BOOLEAN, urls: WEB_URLS },
   list_apps: {},
   list_windows: { on_screen_only: BOOLEAN, pid: INTEGER },
-  get_window_state: { ...target, capture_mode: oneOf("ax", "vision"), include_screenshot: BOOLEAN, max_depth: INTEGER, max_elements: INTEGER, query: LABEL },
+  get_window_state: { ...target, tree_format: oneOf("markdown", "elements", "both"), capture_mode: oneOf("ax", "vision"), include_screenshot: BOOLEAN, max_depth: INTEGER, max_elements: INTEGER, query: LABEL },
   get_accessibility_tree: {},
   get_desktop_state: { session: ID },
   get_screen_size: { session: ID },

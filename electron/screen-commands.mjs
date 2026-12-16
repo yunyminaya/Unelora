@@ -60,6 +60,14 @@ async function frontWindow(screen) {
   return { app: front.app_name, at: { pid: front.pid, window_id: front.window_id, delivery_mode: "foreground" } };
 }
 
+/** The window itself as a target, so the wheel turns over its middle: paging by key moves nothing while a text field has the focus. */
+async function wholeWindow(screen, { pid, window_id }) {
+  const { elements } = await screen("get_window_state", { pid, window_id, tree_format: "elements", include_screenshot: false, max_elements: 1 });
+  const token = elements?.[0]?.element_token;
+  if (typeof token !== "string") throw new Error("the window in front cannot be read");
+  return { element_token: token };
+}
+
 /** Carries out one screen command on the window in front and returns the words that answer it.
  * `screen(tool, arguments)` is one computer-control call. */
 export async function runScreenCommand(command, screen, platform) {
@@ -68,7 +76,7 @@ export async function runScreenCommand(command, screen, platform) {
   switch (command.kind) {
     case "scroll": {
       const little = command.pages === "little";
-      await screen("scroll", { ...at, direction: command.direction, by: little ? "line" : "page", amount: little ? 5 : command.pages });
+      await screen("scroll", { ...at, ...await wholeWindow(screen, at), direction: command.direction, by: little ? "line" : "page", amount: little ? 3 : command.pages });
       const down = command.direction === "down";
       return es ? `Listo: ${down ? "bajé" : "subí"}${little ? " un poco" : ""} en ${app}.` : `Done: scrolled ${command.direction}${little ? " a little" : ""} in ${app}.`;
     }

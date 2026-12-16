@@ -13,6 +13,7 @@ function desktop(...apps) {
   const screen = async (tool, args) => {
     assert.ok(lentScreenArguments(tool, args).arguments, `a lent screen takes ${tool} ${JSON.stringify(args)}`);
     if (tool === "list_windows") return { windows: [...windows].reverse() };
+    if (tool === "get_window_state") return { elements: [{ element_token: `s0000000${args.window_id - 899}:0` }] };
     calls.push([tool, args]);
     return {};
   };
@@ -25,7 +26,7 @@ test("acts on the window in front, never on Unelora itself", async () => {
   assert.equal(await run({ kind: "scroll", direction: "down", pages: 2 }), "Listo: bajé en Safari.");
   assert.equal(await run({ kind: "type", text: "¡Hola, Añá!" }), "Listo: escribí «¡Hola, Añá!» en Safari. No lo envié.");
   assert.deepEqual(calls, [
-    ["scroll", { pid: 101, window_id: 901, delivery_mode: "foreground", direction: "down", by: "page", amount: 2 }],
+    ["scroll", { pid: 101, window_id: 901, delivery_mode: "foreground", element_token: "s00000002:0", direction: "down", by: "page", amount: 2 }],
     ["type_text", { pid: 101, window_id: 901, delivery_mode: "foreground", text: "¡Hola, Añá!" }],
   ]);
   await assert.rejects(desktop("Unelora").run({ kind: "scroll", direction: "up", pages: 1 }), /no app window/);
