@@ -3,7 +3,7 @@ import { MASKED_VALUE } from "../browser/cdp/snapshot.ts";
 import { parseRef } from "../browser/cdp/refs.ts";
 import { parseToolCall, type ToolCall } from "../browser/tools.ts";
 import { inRequest, requestKey } from "./key.ts";
-import { namesFinalAction, namesSecret } from "./screen-words.ts";
+import { namesFinalAction, namesSecret, namesSiteAction } from "./screen-words.ts";
 
 export const MAX_BROWSER_STEPS = 40;
 
@@ -92,10 +92,14 @@ export function repeatableUrl(raw: string): boolean {
   if ((url.protocol !== "https:" && url.protocol !== "http:") || url.username || url.password) return false;
   if ([...url.searchParams.keys()].some((name) => SECRET_PARAMETER.test(name))) return false;
   const rest = decoded(`${url.pathname} ${url.search} ${url.hash}`);
-  return rest !== null && !opaque(rest) && !namesFinalAction(rest.replace(/[^\p{L}\p{N}']+/gu, " "));
+  const words = rest?.replace(/[^\p{L}\p{N}']+/gu, " ");
+  return rest !== null && !opaque(rest) && !namesFinalAction(words) && !namesSiteAction(words);
 }
 
 const HARMLESS_KEYS = new Set(["Escape", "Tab", "PageDown", "PageUp", "Home", "End", "ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"]);
+
+/** A long link name is a headline or a product, not an action. */
+const committing = ({ role, name }: PageTarget): boolean => (role !== "link" || name.length <= 40) && namesSiteAction(name);
 
 /** Security invariant: a saved browser step never presses a final action, touches a secret field, submits anything but a
  * search, or types words the person did not say. */
@@ -106,6 +110,7 @@ export function safeBrowserStep(step: BrowserStep, request: string): boolean {
     case "key": return HARMLESS_KEYS.has(step.key);
     case "hover": return !namesSecret(step.target.name);
     case "click": return !FLIPPING_ROLES.has(step.target.role) && !namesFinalAction(step.target.name) && !namesSecret(step.target.name)
+      && !committing(step.target)
       && !(step.target.role === "link" && hasWord(request, PICKED_WORDS) && !wordsFromRequest(step.target.name, request));
     case "fill":
       if (!TYPED_ROLES.has(step.target.role) || namesSecret(step.target.name) || /\p{Cc}/u.test(step.text)) return false;
