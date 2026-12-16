@@ -8524,6 +8524,8 @@
   "roomCard.restartFailed": "No se pudo reiniciar ahora. Adoptará su nuevo tamaño la próxima vez que no esté ocupada.",
   "chat.savedSteps.learned": "Pasos guardados · la próxima vez sin IA",
   "chat.savedSteps.replayed": "Se repitieron los pasos guardados · sin IA",
+  "chat.savedSteps.browserLearned": "Pasos del navegador guardados · la próxima vez menos IA",
+  "chat.savedSteps.browserReplayed": "Se repitieron los pasos guardados del navegador · menos IA",
   "chat.savedSteps.forget": "Olvidar",
   "chat.savedSteps.forgotten": "Olvidados",
   "chat.savedSteps.forgetFailed": "No se pudieron olvidar estos pasos. Inténtalo de nuevo.",

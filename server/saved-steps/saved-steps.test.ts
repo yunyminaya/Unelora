@@ -251,12 +251,12 @@ describe("SavedSteps.requestSettled", () => {
     expect(facade({ platform: "linux" }).journals(person)).toBe(false);
   });
 
-  it("says saved steps can run only on a Mac, setting or not, so clients hide the switch elsewhere", () => {
+  it("says saved steps can run on every system, setting or not, so clients show the switch", () => {
     expect(facade({ platform: "darwin" }).here()).toBe(true);
     enabled = false;
     expect(facade({ platform: "darwin" }).here()).toBe(true);
-    expect(facade({ platform: "linux" }).here()).toBe(false);
-    expect(facade({ platform: "win32" }).here()).toBe(false);
+    expect(facade({ platform: "linux" }).here()).toBe(true);
+    expect(facade({ platform: "win32" }).here()).toBe(true);
   });
 
   it("never records a turn a peer handed on, though it carries the person's origin", () => {

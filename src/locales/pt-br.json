@@ -8454,6 +8454,8 @@
   "roomCard.restartFailed": "Não foi possível reiniciar agora. Ele passa a ter a nova capacidade assim que ficar livre.",
   "chat.savedSteps.learned": "Passos salvos · na próxima vez, sem IA",
   "chat.savedSteps.replayed": "Repetiu os passos salvos · sem IA",
+  "chat.savedSteps.browserLearned": "Passos do navegador salvos · menos IA na próxima vez",
+  "chat.savedSteps.browserReplayed": "Repetiu os passos salvos do navegador · menos IA",
   "chat.savedSteps.forget": "Esquecer",
   "chat.savedSteps.forgotten": "Esquecidos",
   "chat.savedSteps.forgetFailed": "Não foi possível esquecer estes passos. Tente novamente.",

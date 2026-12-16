@@ -623,7 +623,8 @@ export class BrowserService {
       paused: (tab, work) => profile.hub.paused(tab, work),
       health: (tab) => this.#health(profile, tab),
       secretOnPage: (tab) => this.#holds.refuses(profile.session, async () => tab.page.url(), tab.page.targetId),
-      saveScreenshot: (data, pageUrl) => this.#saveScreenshot(profile, data, pageUrl),
+      saveScreenshot: (data, pageUrl) => this.#saveFile(profile, "screenshot", "png", data, pageUrl),
+      saveTable: (csv, pageUrl) => this.#saveFile(profile, "table", "csv", csv, pageUrl),
       downloads: () => run.browser.downloads?.list() ?? [],
       personHolds: () => run.opened.personControl?.holding() ?? false,
     };
@@ -637,20 +638,20 @@ export class BrowserService {
     return [line, gate].filter(Boolean).join(" ") || null;
   }
 
-  #saveScreenshot(profile: ProfileState, data: Buffer, pageUrl: string): string {
+  #saveFile(profile: ProfileState, kind: "screenshot" | "table", extension: "png" | "csv", data: Buffer | string, pageUrl: string): string {
     const folder = join(browserRoot(this.#options.dataDir), "screenshots", profileHash(workspaceId(this.#options.dataDir), profile.key));
     mkdirSync(folder, { recursive: true, mode: 0o700 });
     let host = "page";
     try { host = new URL(pageUrl).hostname.replace(/[^a-z0-9]+/giu, "-").slice(0, 40) || "page"; } catch {}
-    const path = join(folder, `browser-screenshot-${host}-${Date.now().toString(36)}-${randomUUID().slice(0, 8)}.png`);
+    const path = join(folder, `browser-${kind}-${host}-${Date.now().toString(36)}-${randomUUID().slice(0, 8)}.${extension}`);
     writeFileSync(path, data, { mode: 0o600 });
-    this.#pruneScreenshots(folder);
+    this.#pruneSaved(folder, `browser-${kind}-`);
     return path;
   }
 
-  #pruneScreenshots(folder: string): void {
+  #pruneSaved(folder: string, prefix: string): void {
     try {
-      const names = readdirSync(folder).filter((name) => name.startsWith("browser-screenshot-") && name.endsWith(".png"));
+      const names = readdirSync(folder).filter((name) => name.startsWith(prefix));
       if (names.length <= MAX_PROFILE_SCREENSHOTS) return;
       const entries = names.map((name) => {
         const file = join(folder, name);

@@ -1,7 +1,7 @@
 // The bots' browser service on real Chrome, item by item: the tools and their refs, sign-ins kept when the browser
 // starts again, erase and temporary profiles, uploads, downloads, dialogs, popups, HTTP sign-in, a person's hold,
 // restart, idle close, and what the egress gate refused.
-import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -82,6 +82,26 @@ suite("the bots' browser service on real Chrome", () => {
     expect(real.text(await real.call(target, "agent_browser_click", { selector: "#same" }))).toContain(`The page is now ${url}`);
     expect(Date.now() - started).toBeLessThan(5_000);
   }, hostTimeout(120_000));
+
+  it("reads a page's tables and repeated lists as rows, and saves them all as CSV", async () => {
+    const target = bot();
+    const items = [["Lámpara", "19 €"], ["Mesa, roble", "120 €"], ["Silla", "45 €"]];
+    const url = page("/shop", `<nav><a href="/a">Uno</a><a href="/b">Dos</a><a href="/c">Tres</a></nav><h2>Horario</h2>
+      <table><tr><th>Día</th><th>Abre</th></tr><tr><td rowspan="2">Lunes</td><td>9</td></tr><tr><td>16</td></tr><tr style="display:none"><td>Oculto</td><td>0</td></tr></table>
+      <h2>Muebles</h2><div>${items.map(([name, price], i) => `<article class="card"><a href="/p/${i}"><h3>${name}</h3></a><p class="price">${price}</p><input value="secreto"></article>`).join("")}</div>`);
+    await real.call(target, "agent_browser_open", { url });
+    const first = real.text(await real.call(target, "agent_browser_table"));
+    expect(first).toContain('table 1 "Horario": 2 rows');
+    expect(first).toContain("Día,Abre\nLunes,9\nLunes,16");
+    expect(first).toContain('table 2 "Muebles": 3 rows');
+    expect(first).not.toContain("Oculto");
+    const second = real.text(await real.call(target, "agent_browser_table", { table: 2, save: true }));
+    expect(second).toContain('"Mesa, roble",120 €,');
+    expect(second).toContain("/p/1");
+    expect(second).not.toContain("secreto");
+    const path = /saved as CSV at (.+)/.exec(second)![1]!;
+    expect(readFileSync(path, "utf8").trim().split("\n")).toHaveLength(4);
+  }, hostTimeout(90_000));
 
   it("keeps a bot's sign-in when its browser closes and starts again", async () => {
     const target = bot();
