@@ -48,7 +48,7 @@ describe("what counts as a quick command", () => {
     ["haz un click en la pestaña Detalles.", "Detalles"], ["Click on the Next button", "Next"], ["press the Search button", "Search"],
   ])("the button in: %s", (text, name) => { expect(quickCommand(text)).toMatchObject({ kind: "click", name }); });
 
-  it.each(["Haz clic aquí", "Haz clic en Guardar y luego cierra la ventana", "toca la guitarra", "Presiona al cliente para que pague", "Click here", "copia esto", "guarda esto en mis notas", "otra vez", "un poco más"])(
+  it.each(["Haz clic en Guardar y luego cierra la ventana", "toca la guitarra", "Presiona al cliente para que pague", "copia esto", "guarda esto en mis notas", "otra vez", "un poco más"])(
     "more than one press, or none, is for the AI: %s", (text) => { expect(quickCommand(text)).toBeUndefined(); });
 
   it.each(["¿Qué hora es en Madrid?", "Sube el volumen y abre Safari y busca zapatos en oferta para mañana", "Pon el volumen al 400", "No subas el volumen", "Sube el volumen\nde ventas", "Analiza el volumen de ventas", "Sí", "¿Cómo está mi mamá?", "Libera espacio en el calendario", "Cierra el trato con el cliente", "No liberes espacio"])(
@@ -74,7 +74,7 @@ describe("websites and short words", () => {
     const say = (text: string) => quickReplay(asked(text), { ...AWAY, threadId: "short-words" }, { lent: () => lent, clock: { now: () => now, timeZone: () => "UTC" } });
     expect(say("recarga")).toBeUndefined();
     await say("abre amazon.com")!.run(signal);
-    for (const [text, command] of [["recarga", { name: "reload" }], ["baja un poco", { direction: "down", pages: "little" }], ["otra vez", { direction: "down", pages: "little" }], ["acércate", { name: "zoom_in" }], ["vuelve atrás", { name: "back" }]] as const) {
+    for (const [text, command] of [["recarga", { name: "reload" }], ["baja un poco", { direction: "down", pages: "little" }], ["otra vez", { direction: "down", pages: "little" }], ["acércate", { name: "zoom_in" }], ["vuelve atrás", { name: "back" }], ["ve adelante", { name: "forward" }], ["deshaz eso", { name: "undo" }], ["cópialo", { name: "copy" }], ["escribe hola Añá", { kind: "type", text: "hola Añá" }], ["baja", { direction: "down", pages: 1 }], ["otra página", { direction: "down", pages: 1 }]] as const) {
       await say(text)!.run(signal);
       expect(lent.mock.calls.at(-1), text).toMatchObject([command, signal]);
     }

@@ -27,6 +27,9 @@ const VOLUME_STEP = 10;
 const HERE_ES = String.raw`(?: (?:en|de) (?:la |mi |el )?(?:pantalla|navegador|mac|computadora))?`;
 const HERE_EN = String.raw`(?: (?:on|in) (?:the |my )?(?:screen|browser|mac|computer))?`;
 const PAGES: Record<string, number> = { una: 1, otra: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, one: 1, another: 1, two: 2, three: 3, four: 4, five: 5 };
+const FAR = 3;
+/** A wheel turned this many notches, in pages of about six. */
+const notches = (count: number) => (count <= 2 ? "little" as const : count <= 4 ? "half" as const : Math.round(count / 6));
 const pages = (said: string | undefined) => (said === undefined ? 1 : PAGES[said] ?? Number(said));
 
 const STARTING_ES = String.raw`(?:al|cuando) (?:encender|prender|iniciar|arrancar|encienda|prenda|inicie|arranque)(?: (?:la |mi |el )?(?:mac|computadora|ordenador|equipo))?`;
@@ -50,6 +53,13 @@ const scroll = (direction: "up" | "down", es: string, en: string): Rule[] => [
   rule(`(?:${es}) (?:(?:la|esta) )?(?:pagina|pantalla)(?: (un poco|un poquito))?|desliza(?:te)? hacia ${direction === "down" ? "abajo" : "arriba"}(?: (un poco|un poquito))?`,
     (found) => ({ kind: "scroll", language: "es", direction, pages: found[1] ?? found[2] ? "little" : 1 })),
   rule(`(?:${es}) (?:un poco|un poquito|poquito a poco) (?:la|esta) (?:pagina|pantalla)`, () => ({ kind: "scroll", language: "es", direction, pages: "little" })),
+  rule(`(?:${es}) media (?:pagina|pantalla)`, () => ({ kind: "scroll", language: "es", direction, pages: "half" })),
+  rule(`(?:${es}) (?:mucho|bastante)(?: (?:la|esta) (?:pagina|pantalla))?`, () => ({ kind: "scroll", language: "es", direction, pages: FAR })),
+  rule(`(?:${es}) (?:una |la )?(?:pagina|pantalla) (?:entera|completa)`, () => ({ kind: "scroll", language: "es", direction, pages: 1 })),
+  rule(`(?:scroll|go) ${en} (?:half (?:a |of a )?(?:page|screen)|a half page)`, () => ({ kind: "scroll", language: "en", direction, pages: "half" })),
+  rule(`scroll ${en} a lot`, () => ({ kind: "scroll", language: "en", direction, pages: FAR })),
+  rule(`(?:scroll|go) ${en} (?:by )?(?:a|one) (?:(?:full|whole|entire) )?(?:page|screen)`, () => ({ kind: "scroll", language: "en", direction, pages: 1 })),
+  rule(`scroll ${en} (?:by )?([1-9]|[1-3]\\d)(?: (?:times|notches|steps|lines))?`, (found) => ({ kind: "scroll", language: "en", direction, pages: notches(Number(found[1])) })),
   rule(`(?:${es}) (una|otra|dos|tres|cuatro|cinco|\\d{1,2}) (?:paginas?|pantallas?)`, (found) => ({ kind: "scroll", language: "es", direction, pages: pages(found[1]) })),
   rule(`(?:scroll|page) ${en}(?: the page)?(?: (a little|a bit|a little bit))?`, (found) => ({ kind: "scroll", language: "en", direction, pages: found[1] ? "little" : 1 })),
   rule(`scroll (?:the page )?(?:a little|a bit|a little bit) ${en}`, () => ({ kind: "scroll", language: "en", direction, pages: "little" })),
@@ -61,13 +71,13 @@ const RULES: Rule[] = [
   ...scroll("up", "sube|subeme|subir|subas", "up"),
   ...shortcut("next_tab", "(?:(?:pasa|cambia|ve) a )?la siguiente pestana|siguiente pestana", "(?:(?:go|switch) to )?(?:the )?next tab"),
   ...shortcut("previous_tab", "(?:(?:pasa|cambia|ve|vuelve) a )?la pestana anterior|pestana anterior", "(?:(?:go|switch) to )?(?:the )?previous tab"),
-  ...shortcut("new_tab", "abre(?:me)? (?:una )?(?:nueva pestana|pestana nueva)", "open (?:a )?new tab"),
+  ...shortcut("new_tab", "(?:abre(?:me)? )?(?:una )?(?:nueva pestana|pestana nueva)", "(?:open )?(?:a )?new tab"),
   ...shortcut("zoom_in", "(?:acerca|agranda|amplia) la (?:pantalla|pagina|vista)|haz zoom", "zoom in"),
   ...shortcut("zoom_out", "(?:aleja|achica|reduce) la (?:pantalla|pagina|vista)|quita el zoom", "zoom out"),
   ...shortcut("back", "(?:vuelve|regresa|ve) a la pagina anterior|pagina anterior", "go back (?:a|one) page"),
   ...shortcut("forward", "(?:pasa|ve|avanza) a la pagina siguiente", "go forward (?:a|one) page"),
   ...shortcut("reload", "(?:recarga|refresca|actualiza) (?:la|esta) pagina", "(?:reload|refresh) (?:the|this) page"),
-  ...shortcut("find", "(?:abre la busqueda|busca) en (?:la|esta) pagina", "(?:open the )?find (?:bar|on (?:the|this) page)"),
+  ...shortcut("find", "(?:abre la busqueda|busca|buscar) en (?:la|esta) pagina|abre la barra de busqueda", "(?:(?:open|show) (?:the )?)?find (?:bar|(?:on|in) (?:the|this) page)|search (?:on )?(?:the|this) page"),
   ...shortcut("close_tab", "cierra (?:la|esta) pestana", "close (?:the|this) tab"),
   ...shortcut("reopen_tab", "(?:vuelve a abrir|reabre|recupera) la (?:ultima )?pestana(?: cerrada)?", "reopen (?:the )?(?:last |closed )?tab"),
   ...shortcut("top", "(?:ve|sube|vuelve) (?:al principio|al inicio|arriba del todo)(?: de la pagina)?", "(?:go|scroll) to the top(?: of the page)?"),
@@ -76,6 +86,9 @@ const RULES: Rule[] = [
   ...shortcut("paste", "pega (?:lo copiado|lo que copiaste|aqui|ahi)", "paste (?:it )?here"),
   ...shortcut("select_all", "selecciona(?:lo)? todo", "select (?:all|everything)"),
   ...shortcut("save", "guarda (?:el|este) (?:documento|archivo)|guarda los cambios", "save (?:the|this) (?:document|file)|save the changes"),
+  ...shortcut("cut", "corta (?:lo seleccionado|la seleccion|lo que esta seleccionado)", "cut the selection"),
+  ...shortcut("full_screen", "(?:pon(?:lo|la)?(?: en)? |sal de (?:la )?|quita (?:la )?)?pantalla completa", "(?:go |enter |exit |leave )?(?:to )?full ?screen"),
+  ...shortcut("minimize", "minimiza (?:la|esta) ventana|minimizala", "minimize (?:the|this) window"),
   ...key("enter", "enter|intro", "enter|return"),
   ...key("escape", "escape|esc", "escape|esc"),
   ...key("tab", "tabulador|tab", "tab"),
@@ -146,6 +159,33 @@ const RULES: Rule[] = [
   rule(`(?:open|launch) (?:the )?(.+?)(?: app)?${MAC}`, (found) => ({ kind: "open", language: "en", app: found[1]! })),
 ];
 
+const MODIFIER_SAID: Record<string, "cmd" | "ctrl" | "alt" | "shift"> = { comando: "cmd", command: "cmd", cmd: "cmd", control: "ctrl", ctrl: "ctrl", opcion: "alt", option: "alt", alt: "alt", mayuscula: "shift", mayusculas: "shift", shift: "shift" };
+const COMBINATION = new RegExp(`^(presiona|pulsa|aprieta|oprime|press|hit) ((?:(?:${Object.keys(MODIFIER_SAID).join("|")})(?: mas | plus | y | \\+ |\\+| )){1,3})(?:la |the )?([a-z0-9])(?: key)?$`, "u");
+function combination(said: string): QuickCommand | undefined {
+  const found = COMBINATION.exec(said);
+  if (!found) return undefined;
+  const modifiers = found[2]!.split(/[ +]+/u).flatMap((one) => (Object.hasOwn(MODIFIER_SAID, one) ? [MODIFIER_SAID[one]!] : []));
+  return { kind: "keys", language: /^(?:press|hit)$/u.test(found[1]!) ? "en" : "es", modifiers: [...new Set(modifiers)], key: found[3]! };
+}
+
+const POINTED: Rule[] = [
+  rule("(?:haz |da |dale )?(?:un )?(?:doble click?|click? doble)(?: (?:aqui|ahi|alli))?", () => ({ kind: "pointer", language: "es", button: "double" })),
+  rule("(?:haz |da |dale )?(?:un )?click? derecho(?: (?:aqui|ahi|alli))?", () => ({ kind: "pointer", language: "es", button: "right" })),
+  rule("(?:haz |da |dale )(?:un )?click?(?: (?:aqui|ahi|alli))?|clic", () => ({ kind: "pointer", language: "es", button: "left" })),
+  rule("double click(?: (?:here|there|it|that))?", () => ({ kind: "pointer", language: "en", button: "double" })),
+  rule("right click(?: (?:here|there|it|that))?", () => ({ kind: "pointer", language: "en", button: "right" })),
+  rule("click(?: (?:here|there|it|that))?", () => ({ kind: "pointer", language: "en", button: "left" })),
+];
+
+/** An address keeps its slashes, capitals and at sign, so it is read from the request itself. */
+function addressed(text: string): QuickCommand | undefined {
+  const site = /^\s*(abre(?:me)?|abrir|ve a|entra a|open|go to)\s+(?:https:\/\/)?(\S+\/\S*?)[.!]?\s*$/iu.exec(text);
+  if (site && websiteAddress(site[2]!)) return { kind: "open", language: /^(?:open|go)/iu.test(site[1]!) ? "en" : "es", app: site[2]! };
+  const mail = /^\s*(?:(abre|empieza|prep[aá]ra(?:me)?|crea)\s+(?:un\s+)?(?:correo|email|borrador)(?:\s+nuevo)?\s+(?:para|a)|(?:open|start|draft)\s+(?:an?\s+)?(?:new\s+)?(?:email|mail|draft)\s+(?:to|for)|open\s+mailto:)\s*(.+?)[.!]?\s*$/iu.exec(text);
+  const to = mail?.[2]!.toLowerCase().replace(/\s+(?:arroba|at)\s+/u, "@").replace(/\s+(?:punto|dot)\s+/gu, ".");
+  return to ? { kind: "draft", language: mail![1] ? "es" : "en", to } : undefined;
+}
+
 const LEADING = /^\s*(?:(?:oye|ok|okay|bueno|ahora|por\s+favor|porfa|please|now)[,\s]+)+/iu;
 const POLITE = /^(?:(?:oye|oiga|eh|em|este|a ver|vale|pues|um|uh|well|so|ok|okay|bueno|ahora|hola|hey|elora|unelora|por favor|porfa|please|me puedes|puedes|podrias|quiero que|necesito que|can you|could you|now) )+|(?: (?:por favor|porfa|please|ahora|gracias|thanks|now|elora|unelora))+$/gu;
 
@@ -156,9 +196,10 @@ function plain(text: string): string {
 
 /** Words to type keep their accents and capitals, so they are read from the request itself. A place to type them has
  * to be named: "escribe un resumen" asks the agent to write one. */
-function typed(text: string): QuickCommand | undefined {
+function typed(text: string, placed = true): QuickCommand | undefined {
   const place = String.raw`(?:ah[ií]|aqu[ií]|(?:en|on|in) (?:la |mi |el |the |my )?(?:pantalla|mac|computadora|screen|computer))`;
-  const found = new RegExp(String.raw`^\s*(escribe|teclea|type)\s+(.+?)\s+(?:${place}|here|there)[.!]?\s*$`, "iu").exec(text);
+  const found = new RegExp(String.raw`^\s*(escribe|teclea|type)\s+(.+?)\s+(?:${place}|here|there)[.!]?\s*$`, "iu").exec(text)
+    ?? (placed ? /^\s*(escribe|teclea|type)\s+(["“«'].+["”»'])[.!]?\s*$/iu : /^\s*(escribe|teclea|type)\s+(.+?)[.!]?\s*$/iu).exec(text);
   if (!found) return undefined;
   const said = found[2]!;
   const quoted = /^["“«'](.+)["”»']$/u.exec(said)?.[1];
@@ -214,11 +255,19 @@ export function quickCommand(text: string, clock: QuickClock = SERVER_CLOCK): Qu
   const personal = personalOrder(text.replace(LEADING, ""), clock);
   if (personal) return validQuickCommand(personal) ? personal : undefined;
   if (text.length > 120) return undefined;
-  const typing = typed(text);
+  const address = addressed(text.replace(LEADING, ""));
+  if (address && validQuickCommand(address)) return address;
+  const typing = typed(text.replace(LEADING, ""));
   if (typing) return typing;
   const pressed = clicked(text.replace(LEADING, ""));
   if (pressed && validQuickCommand(pressed)) return pressed;
   const said = plain(text);
+  const keys = combination(said);
+  if (keys) return validQuickCommand(keys) ? keys : undefined;
+  for (const [pattern, make] of POINTED) {
+    const found = said.match(pattern);
+    if (found) return make(found);
+  }
   const outside = outsideOrder(said);
   if (outside) return outside;
   for (const [pattern, make] of RULES) {
@@ -265,7 +314,7 @@ const alsoOrdinary = (command: QuickCommand) => command.kind === "note_add" || c
 
 /** How long after an order on the screen a few words alone still speak of it. */
 const AGAIN_MS = 60_000;
-type ScreenOrder = Extract<QuickCommand, { kind: "scroll" | "shortcut" | "click" | "type" | "open" }>;
+type ScreenOrder = Extract<QuickCommand, { kind: "scroll" | "shortcut" | "click" | "pointer" | "keys" | "type" | "open" }>;
 const isScreenOrder = (command: QuickCommand): command is ScreenOrder => command.kind === "open" || isScreenCommand(command as ComputerCommand);
 const latest = new Map<string, { at: number; command: ScreenOrder }>();
 
@@ -274,6 +323,16 @@ const SHORT: Rule[] = [
   ...shortcut("zoom_out", "aleja|alejate|alejalo|mas pequeno", "smaller"),
   ...shortcut("back", "(?:(?:vuelve|ve|regresa) (?:para |hacia )?)?atras|vuelve|regresa", "(?:go )?back"),
   ...shortcut("reload", "recarga|refresca|actualiza", "reload|refresh"),
+  ...shortcut("forward", "(?:ve|avanza|pasa) (?:hacia |para )?adelante", "go forward"),
+  ...shortcut("undo", "deshaz(?:lo)?(?: (?:eso|lo ultimo))?|deshacer", "undo(?: (?:that|it|this))?"),
+  ...shortcut("redo", "rehaz(?:lo)?(?: (?:eso|lo ultimo))?|rehacer", "redo(?: (?:that|it|this))?"),
+  ...shortcut("copy", "copia(?:lo)?|copiar", "copy(?: (?:that|it|this))?"),
+  ...shortcut("cut", "corta(?:lo)?|cortar", "cut(?: (?:that|it|this))?"),
+  ...shortcut("paste", "pega(?:lo)?|pegar", "paste(?: (?:that|it))?"),
+  ...shortcut("save", "guarda(?:lo)?|guardar", "save(?: (?:that|it|this))?"),
+  ...shortcut("find", "buscar", "find"),
+  rule("otra pagina|una pagina mas", () => ({ kind: "scroll", language: "es", direction: "down", pages: 1 })),
+  rule("(?:another|one more|next) (?:full )?(?:page|screen)", () => ({ kind: "scroll", language: "en", direction: "down", pages: 1 })),
   rule("(?:baja|bajale|bajar) (?:un poco|un poquito)(?: mas)?", () => ({ kind: "scroll", language: "es", direction: "down", pages: "little" })),
   rule("(?:sube|subele|subir) (?:un poco|un poquito)(?: mas)?", () => ({ kind: "scroll", language: "es", direction: "up", pages: "little" })),
   rule("baja|abajo|mas abajo", () => ({ kind: "scroll", language: "es", direction: "down", pages: 1 })),
@@ -288,9 +347,11 @@ function following(text: string, threadId: string, now: number): QuickCommand | 
   if (!last || now - last.at > AGAIN_MS) return undefined;
   const said = plain(text);
   if (last.command.kind === "scroll") {
-    if (/^(?:otra vez|de nuevo|una vez mas|mas|sigue|sigue (?:bajando|subiendo)|again|once more|more|keep going|keep scrolling)$/u.test(said)) return last.command;
+    if (/^(?:otra vez|de nuevo|una vez mas|mas|otra pagina|una pagina mas|another page|one more page|another(?: one)?|sigue|sigue (?:bajando|subiendo)|again|once more|more|keep going|keep scrolling)$/u.test(said)) return last.command;
     if (/^(?:un poco mas|un poquito mas|a little more|a bit more)$/u.test(said)) return { ...last.command, pages: "little" };
   }
+  const words = typed(text, false);
+  if (words) return words;
   for (const [pattern, make] of SHORT) {
     const found = said.match(pattern);
     if (found) return make(found);

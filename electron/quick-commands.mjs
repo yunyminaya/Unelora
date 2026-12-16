@@ -79,13 +79,18 @@ export function installedApp(name, apps) {
 }
 
 const SITE = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.){1,4}(?:com|org|net|edu|gov|es|mx|us|uk|ar|co|cl|pe|ve|cu|do|pr|ec|uy|br|eu|fr|de|it|io|ai|app|dev|tv|info|shop|store|online|me)$/u;
-/** The https address of a site said by its domain alone, so no other scheme, path or file can be opened. */
+const SITE_PATH = /^(?:\/[A-Za-z0-9_-]{1,60}){0,5}\/?$/u;
+/** The https address of a site said by its domain and a plain path, so no other scheme, query or file can be opened. */
 export function websiteAddress(name) {
-  const host = String(name).toLowerCase();
-  return host.length <= 100 && SITE.test(host) ? `https://${host}/` : undefined;
+  const said = String(name);
+  const slash = said.includes("/") ? said.indexOf("/") : said.length;
+  const host = said.slice(0, slash).toLowerCase();
+  const path = said.slice(slash);
+  return said.length <= 100 && SITE.test(host) && SITE_PATH.test(path) ? `https://${host}${path || "/"}` : undefined;
 }
+const EMAIL = /^[a-z0-9](?:[a-z0-9._+-]{0,62}[a-z0-9])?@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.){1,4}[a-z]{2,24}$/u;
 
-const KINDS = new Set(["battery", "health", "space", "volume", "mute", "open", "close", "scroll", "shortcut", "type", "click", "only_app", "all_apps", "note_add", "notes_clear", "notes_list", "rehearse",
+const KINDS = new Set(["battery", "health", "space", "volume", "mute", "open", "close", "scroll", "shortcut", "type", "click", "pointer", "keys", "draft", "only_app", "all_apps", "note_add", "notes_clear", "notes_list", "rehearse",
   "agenda", "event_add", "reminders_list", "reminder_add", "contact_find", "mac_note_add", "mac_notes_find", "startup_add", "startup_remove", "startup_list", "usage", "usage_count", "usage_clear"]);
 const NOTE_CHARS = 200;
 const percent = (value, low) => value === undefined || (Number.isInteger(value) && value >= low && value <= 100);
@@ -112,11 +117,14 @@ export function validQuickCommand(command) {
     case "notes_clear":
     case "open":
     case "close": return only("app") && appName(command.app);
+    case "draft": return only("to") && typeof command.to === "string" && command.to.length <= 120 && EMAIL.test(command.to);
     case "note_add": return only("app", "text") && appName(command.app) && typeof command.text === "string" && command.text.length > 0 && command.text.length <= NOTE_CHARS && !/\p{Cc}/u.test(command.text);
     case "rehearse": return only("on") && typeof command.on === "boolean";
     case "scroll":
     case "shortcut":
     case "click":
+    case "pointer":
+    case "keys":
     case "type": {
       const fields = screenCommandFields(command);
       return fields !== null && only(...fields);
@@ -212,7 +220,15 @@ export async function runQuickCommand(command, signal, host = thisComputer, scre
   const mac = host.platform === "darwin";
   const [la, the, del] = mac ? ["la Mac", "the Mac", "de la Mac"] : ["la computadora", "the computer", "de la computadora"];
   const size = (bytes) => `${new Intl.NumberFormat(es ? "es-US" : "en-US", { maximumFractionDigits: 1 }).format(bytes / 1e9)} GB`;
+  const openAddress = async (address) => {
+    if (mac) await host.run("/usr/bin/open", [address], signal);
+    else if (windows) await openWindowsSite(address, host.run, signal);
+    else await host.run("xdg-open", [address], signal);
+  };
   switch (command.kind) {
+    case "draft":
+      await openAddress(`mailto:${command.to}`);
+      return say(`Listo: abrí un correo nuevo para ${command.to}. No lo envié.`, `Done: I started an email to ${command.to}. I did not send it.`);
     case "battery": {
       const { level, plugged } = await battery(host, signal);
       const La = la[0].toUpperCase() + la.slice(1);
@@ -231,9 +247,7 @@ export async function runQuickCommand(command, signal, host = thisComputer, scre
       const app = installedApp(command.app, await apps());
       const site = app ? undefined : websiteAddress(command.app);
       if (site) {
-        if (mac) await host.run("/usr/bin/open", [site], signal);
-        else if (windows) await openWindowsSite(site, host.run, signal);
-        else await host.run("xdg-open", [site], signal);
+        await openAddress(site);
         return say(`Listo: abrí ${command.app}.`, `Done: I opened ${command.app}.`);
       }
       if (!app) throw new Error(`no installed app is named "${command.app}"`);

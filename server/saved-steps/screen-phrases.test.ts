@@ -24,6 +24,23 @@ describe("screen commands in ordinary words", () => {
     ["Escribe «Hola, Añá» ahí.", { kind: "type", text: "Hola, Añá" }],
     ["escribe hola en la pantalla", { kind: "type", text: "hola" }],
     ["type hello there", { kind: "type", text: "hello" }],
+    ["baja media página", { kind: "scroll", direction: "down", pages: "half" }],
+    ["sube mucho", { kind: "scroll", direction: "up", pages: 3 }],
+    ["scroll down a full page", { kind: "scroll", direction: "down", pages: 1 }],
+    ["scroll up 12", { kind: "scroll", direction: "up", pages: 2 }],
+    ["nueva pestaña", { kind: "shortcut", name: "new_tab" }],
+    ["buscar en esta página", { kind: "shortcut", name: "find" }],
+    ["pon pantalla completa", { kind: "shortcut", name: "full_screen" }],
+    ["minimiza la ventana", { kind: "shortcut", name: "minimize" }],
+    ["haz clic aquí", { kind: "pointer", button: "left" }],
+    ["doble clic", { kind: "pointer", button: "double" }],
+    ["haz clic derecho", { kind: "pointer", button: "right" }],
+    ["Presiona comando T", { kind: "keys", modifiers: ["cmd"], key: "t" }],
+    ["press cmd+shift+n", { kind: "keys", modifiers: ["cmd", "shift"], key: "n" }],
+    ["escribe «Nos vemos a las 5, ¿sí?»", { kind: "type", text: "Nos vemos a las 5, ¿sí?" }],
+    ["open github.com/trending", { kind: "open", app: "github.com/trending" }],
+    ["abre un correo para ana arroba ejemplo punto com", { kind: "draft", to: "ana@ejemplo.com" }],
+    ["open mailto:ana@example.com", { kind: "draft", to: "ana@example.com" }],
   ])("%s", (said, command) => {
     if (command) expect(quickCommand(said)).toMatchObject(command);
     else expect(quickCommand(said)).toBeUndefined();
@@ -33,6 +50,7 @@ describe("screen commands in ordinary words", () => {
     "adelante", "vuelve", "atrás", "otra vez", "deshaz eso", "deshazlo", "más", "baja un poco", "recarga", "siguiente",
     "escribe hola", "escribe un resumen aquí", "escribe algo ahí", "escribe el correo en la computadora", "escribe hola y envíalo ahí", "type a reply here",
     "baja la página y dime qué dice", "baja el archivo", "baja 50 páginas", "busca en la página el precio", "recarga la página de ventas cada hora",
-    "sube la página a producción", "cierra la pestaña y abre Safari",
-  ])("leaves to the AI: %s", (said) => expect(["scroll", "shortcut", "type"]).not.toContain(quickCommand(said)?.kind));
+    "copia", "guarda", "deshacer", "presiona comando Q", "presiona control mayúscula D", "presiona mayúscula t", "escribe un correo a ana@example.com",
+    "abre un correo para Ana", "haz clic en todos los enlaces", "sube la página a producción", "cierra la pestaña y abre Safari",
+  ])("leaves to the AI: %s", (said) => expect(["scroll", "shortcut", "type", "keys", "pointer", "draft"]).not.toContain(quickCommand(said)?.kind));
 });

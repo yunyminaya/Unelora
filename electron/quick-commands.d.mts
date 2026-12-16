@@ -32,6 +32,7 @@ export type ComputerCommand =
   | { kind: "space"; language: Language; confirm: boolean }
   | { kind: "volume"; language: Language; to?: number; by?: number }
   | { kind: "mute"; language: Language; on: boolean }
+  | { kind: "draft"; language: Language; to: string }
   | { kind: "open" | "close"; language: Language; app: string }
   | PersonalCommand
   | StartupCommand

@@ -132,3 +132,52 @@ test("Enter is not pressed blindly where it sends a message or runs a command", 
   await enter("Zapatos - Google Search");
   assert.deepEqual(pressed, ["return"]);
 });
+
+test("clicks what is under the pointer, unless it may send, pay or delete or has no name", async () => {
+  const at = (x, w, label, id) => ({ label, element_token: `s00000001:${id}`, role: "AXButton", actions: ["AXPress"], frame: { x, y: 0, w, h: 20 } });
+  const elements = [{ label: "Página", element_token: "s00000001:0", role: "AXGroup", frame: { x: 0, y: 0, w: 500, h: 500 } }, at(0, 40, "Siguiente", 1), at(50, 40, "Pagar", 2), at(100, 40, "", 3)];
+  const acted = [];
+  let x = 10;
+  const screen = async (tool, args) => {
+    assert.ok(lentScreenArguments(tool, args).arguments, `a lent screen takes ${tool} ${JSON.stringify(args)}`);
+    if (tool === "list_windows") return { windows: [{ app_name: "Safari", pid: 1, window_id: 2, z_index: 1 }] };
+    if (tool === "get_window_state") return { elements };
+    if (tool === "get_cursor_position") return { x, y: 10 };
+    acted.push([tool, args.element_token]);
+    return {};
+  };
+  const point = (button) => runQuickCommand({ ...es, kind: "pointer", button }, signal, { ...thisComputer, platform: "darwin" }, screen);
+  assert.equal(await point("left"), "Listo: hice clic en «Siguiente» en Safari.");
+  assert.equal(await point("double"), "Listo: hice doble clic en «Siguiente» en Safari.");
+  for (x of [60, 110]) await assert.rejects(point("left"), /was not pressed/);
+  x = 60;
+  assert.equal(await point("right"), "Listo: hice clic derecho en «Pagar» en Safari.");
+  x = 300;
+  await assert.rejects(point("left"), /nothing to click/);
+  assert.deepEqual(acted, [["click", "s00000001:1"], ["double_click", "s00000001:1"], ["right_click", "s00000001:2"]]);
+});
+
+test("presses a spoken combination with each system's keys, never one that quits, signs out or sends", async () => {
+  const { calls, run } = desktop("Notes");
+  assert.equal(await run({ kind: "keys", modifiers: ["shift", "cmd"], key: "n" }), "Listo: presioné cmd+shift+n en Notes.");
+  await run({ kind: "keys", modifiers: ["cmd"], key: "t" }, "win32");
+  await run({ kind: "shortcut", name: "full_screen" }, "linux");
+  await run({ kind: "shortcut", name: "full_screen" });
+  await run({ kind: "scroll", direction: "down", pages: "half" });
+  assert.deepEqual(calls.map(([, args]) => args.keys ?? args.key ?? args.amount), [["cmd", "shift", "n"], ["ctrl", "t"], "f11", ["ctrl", "cmd", "f"], 15]);
+  await assert.rejects(run({ kind: "shortcut", name: "minimize" }, "win32"), /no key for that/);
+  await assert.rejects(desktop("Mail").run({ kind: "keys", modifiers: ["cmd"], key: "n" }), /were not pressed/);
+  for (const [modifiers, key] of [[["cmd"], "q"], [["cmd", "shift"], "d"], [["shift"], "t"], [[], "t"], [["cmd"], "return"], [["win"], "l"], [["cmd", "cmd"], "t"]]) {
+    assert.equal(validQuickCommand({ ...es, kind: "keys", modifiers, key }), false, `${modifiers}+${key}`);
+  }
+});
+
+test("starts an email to one plain address, with nothing else in it", async () => {
+  const ran = [];
+  const host = { ...thisComputer, platform: "darwin", apps: () => [], run: async (...call) => { ran.push(call.slice(0, 2)); return ""; } };
+  assert.equal(await runQuickCommand({ ...es, kind: "draft", to: "ana@example.com" }, signal, host), "Listo: abrí un correo nuevo para ana@example.com. No lo envié.");
+  await runQuickCommand({ ...es, kind: "open", app: "github.com/trending" }, signal, host);
+  assert.deepEqual(ran, [["/usr/bin/open", ["mailto:ana@example.com"]], ["/usr/bin/open", ["https://github.com/trending"]]]);
+  for (const to of ["ana@example.com?bcc=b@example.com", "ana", "a@b", "ana@example.com,b@example.com", "'; rm@example.com"]) assert.equal(validQuickCommand({ ...es, kind: "draft", to }), false, to);
+  for (const app of ["github.com/../etc", "github.com/a?b=c", "github.com//evil", "file:///etc"]) await assert.rejects(runQuickCommand({ ...es, kind: "open", app }, signal, host), /no installed app/, app);
+});
