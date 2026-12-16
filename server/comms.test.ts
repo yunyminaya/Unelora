@@ -12,6 +12,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { mentionedBots, normalizeGroupDefaultResponder, roomResponders } from "./store.ts";
 import { removeTempDir, waitForExit } from "./testing/cleanup.ts";
 import { noHostContainerEnv } from "./testing/container-env.ts";
+import { hostTimeout } from "./testing/host-timeout.ts";
 import { readHandoffs } from "./testing/handoff-rows.ts";
 import { workerPort } from "./testing/worker-port.ts";
 
@@ -401,7 +402,7 @@ describe("routine comms e2e on the job runtime (fake ACP fleet)", () => {
     });
     child.stderr!.on("data", (c) => (stderr += c));
 
-    const deadline = Date.now() + 20_000;
+    const deadline = Date.now() + hostTimeout(40_000);
     for (;;) {
       try {
         const res = await request("/api/health");
@@ -416,7 +417,7 @@ describe("routine comms e2e on the job runtime (fake ACP fleet)", () => {
     const starter = (await api("GET", "/api/bots")).body.bots[0];
     expect(starter).toBeDefined();
     expect((await api("PATCH", `/api/bots/${starter.id}`, { name: "Comms fixture starter" })).status).toBe(200);
-  }, 30_000);
+  }, hostTimeout(60_000));
 
   afterEach(() => rmSync(holdFile, { force: true }));
 
