@@ -66,8 +66,11 @@ export function installedApp(name, apps) {
   return known(said) ?? known(said.replace(/^(?:la|el|las|los|mi|mis) /u, ""));
 }
 
-const KINDS = new Set(["battery", "health", "space", "volume", "mute", "open", "close", "scroll", "shortcut", "type", "only_app", "all_apps"]);
+const KINDS = new Set(["battery", "health", "space", "volume", "mute", "open", "close", "scroll", "shortcut", "type", "only_app", "all_apps", "note_add", "notes_clear", "notes_list", "rehearse"]);
+const NOTE_CHARS = 200;
 const percent = (value, low) => value === undefined || (Number.isInteger(value) && value >= low && value <= 100);
+
+const appName = (value) => typeof value === "string" && value.length > 0 && value.length <= 120;
 
 /** Security: a lent computer runs only what passes here, so each kind names its own few fields and nothing else. */
 export function validQuickCommand(command) {
@@ -78,8 +81,11 @@ export function validQuickCommand(command) {
     case "mute": return only("on") && typeof command.on === "boolean";
     case "space": return only("confirm") && typeof command.confirm === "boolean";
     case "only_app":
+    case "notes_clear":
     case "open":
-    case "close": return only("app") && typeof command.app === "string" && command.app.length > 0 && command.app.length <= 120;
+    case "close": return only("app") && appName(command.app);
+    case "note_add": return only("app", "text") && appName(command.app) && typeof command.text === "string" && command.text.length > 0 && command.text.length <= NOTE_CHARS && !/\p{Cc}/u.test(command.text);
+    case "rehearse": return only("on") && typeof command.on === "boolean";
     case "scroll":
     case "shortcut":
     case "type": {

@@ -59,6 +59,28 @@ describe("keeping agents to one app", () => {
   });
 });
 
+describe("notes for one app and rehearsing", () => {
+  it.each([
+    ["Anota para Mail: firma con Saludos, Yuny", "es", "Mail", "firma con Saludos, Yuny"], ["Cuando uses Safari, recuerda abrir pestañas nuevas", "es", "Safari", "abrir pestañas nuevas"],
+    ["cuando uses Mail acuérdate de firmar con mi nombre", "es", "Mail", "firmar con mi nombre"], ["Note for Mail: sign as Yuny", "en", "Mail", "sign as Yuny"],
+    ["When you use Safari, remember to open new tabs", "en", "Safari", "open new tabs"],
+  ])("%s", (text, language, app, note) => { expect(quickCommand(text)).toEqual({ kind: "note_add", language, app, text: note }); });
+
+  it.each([
+    ["modo ensayo", true], ["Pon el modo ensayo", true], ["dime qué harías sin tocar nada", true], ["rehearsal mode", true],
+    ["termina el ensayo", false], ["quita el modo ensayo", false], ["hazlo de verdad", false], ["end the rehearsal", false],
+  ])("%s", (text, on) => { expect(quickCommand(text)).toMatchObject({ kind: "rehearse", on }); });
+
+  it.each([["borra las notas de Mail", "notes_clear"], ["qué notas tienes para las aplicaciones", "notes_list"]])("%s", (text, kind) => { expect(quickCommand(text)).toMatchObject({ kind }); });
+  it.each(["prepara el ensayo de mañana", "anota que mañana hay reunión", "cuando uses el coche recuerda la gasolina\ny las llaves", `Anota para Mail: ${"x".repeat(201)}`])("leaves to the AI: %s", (text) => { expect(quickCommand(text)).toBeUndefined(); });
+
+  it("leaves everyday words to the AI when no computer is lent, and never claims a rehearsal that is not on", async () => {
+    const ask = (text: string) => quickReplay(asked(text), { ...AWAY, approvalMode: "ask" }, { lent: () => undefined });
+    for (const text of ["anota para mañana: comprar pan", "borra las notas de la reunión", "hazlo de verdad"]) expect(ask(text)).toBeUndefined();
+    await expect(ask("modo ensayo")!.run(signal)).rejects.toThrow("NOT changed");
+  });
+});
+
 describe("running one", () => {
   it("takes what the person says in a call, and still nothing another program sent", () => {
     expect(quickReplay(asked("baja la página", { via: "call" }), INPUT, mac())).toBeDefined();

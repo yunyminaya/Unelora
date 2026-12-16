@@ -60,6 +60,14 @@ const RULES: Rule[] = [
   rule("(?:only look at|look only at|look at only|only use|use only|private mode (?:in|for|with)|turn on private mode (?:in|for|with)) (.+)", (found) => ({ kind: "only_app", language: "en", app: found[1]! })),
   rule("(?:quita|apaga|desactiva|termina|sal del?|salte del?)(?: el)? modo privado|(?:ya puedes )?(?:ver|verlo|mirar|mira) todo (?:otra vez|de nuevo)|ya puedes ver(?:lo)? todo", () => ({ kind: "all_apps", language: "es" })),
   rule("(?:turn off|end|leave|stop) private mode|(?:you can )?(?:see|look at) everything again", () => ({ kind: "all_apps", language: "en" })),
+  rule("(?:(?:pon|activa|empieza|inicia|entra en)(?: el| en)? )?modo ensayo|(?:haz|empieza) (?:un|el) ensayo|(?:solo )?dime (?:solo )?(?:lo )?que harias sin tocar nada|ensaya sin tocar nada", () => ({ kind: "rehearse", language: "es", on: true })),
+  rule("(?:quita|apaga|desactiva|termina|acaba|sal del?)(?: el)? (?:modo )?ensayo|(?:ya puedes )?hacerlo de verdad|ahora hazlo de verdad|hazlo de verdad", () => ({ kind: "rehearse", language: "es", on: false })),
+  rule("(?:(?:turn on|start|enter) )?rehearsal mode|start (?:a|the) rehearsal|(?:only|just) tell me what you would do", () => ({ kind: "rehearse", language: "en", on: true })),
+  rule("(?:turn off|end|stop|leave)(?: the)? rehearsal(?: mode)?|do it for real", () => ({ kind: "rehearse", language: "en", on: false })),
+  rule("(?:que notas (?:hay|tienes) (?:de|para) las aplicaciones|(?:lee|dime|lista) las notas (?:de|para) las aplicaciones)", () => ({ kind: "notes_list", language: "es" })),
+  rule("(?:what notes do you have for (?:the )?apps|(?:read|list) (?:the )?app notes)", () => ({ kind: "notes_list", language: "en" })),
+  rule("(?:borra|quita|olvida) las notas (?:de|para) (.+)", (found) => ({ kind: "notes_clear", language: "es", app: found[1]! })),
+  rule("(?:delete|clear|forget) the (?:agent )?notes for (.+)", (found) => ({ kind: "notes_clear", language: "en", app: found[1]! })),
   rule("que hora es|dime la hora|que hora tienes", () => ({ kind: "time", language: "es" })),
   rule("what time is it|what s the time|tell me the time", () => ({ kind: "time", language: "en" })),
   rule("que dia es(?: hoy)?|que fecha es(?: hoy)?|a que estamos(?: hoy)?|dime la fecha", () => ({ kind: "date", language: "es" })),
@@ -108,9 +116,29 @@ function typed(text: string): QuickCommand | undefined {
   return { kind: "type", language: /^type$/iu.test(found[1]!) ? "en" : "es", text: quoted ?? said };
 }
 
+const NOTES: ReadonlyArray<[RegExp, Language]> = [
+  [/^\s*(?:(?:anota|apunta)\s+para|nota\s+para)\s+([^:]{1,60}?)(?:\s*:\s*|\s+que\s+)(.+?)\s*$/iu, "es"],
+  [/^\s*(?:cuando|siempre\s+que)\s+(?:uses|usen|est[eé]s\s+en|est[eé]n\s+en)\s+(.{1,60}?),?\s+(?:recuerda|recuerden|acu[eé]rdate\s+de)\s+(.+?)\s*$/iu, "es"],
+  [/^\s*note\s+for\s+([^:]{1,60}?)\s*:\s*(.+?)\s*$/iu, "en"],
+  [/^\s*(?:when|whenever)\s+(?:you\s+use|you\s+are\s+in|you['’]re\s+in|using)\s+(.{1,60}?),?\s+remember\s+(?:to\s+)?(.+?)\s*$/iu, "en"],
+];
+
+/** A note keeps the person's own accents and capitals, so it is read from the request itself. */
+function noted(text: string): QuickCommand | undefined {
+  for (const [pattern, language] of NOTES) {
+    const found = pattern.exec(text);
+    const command: QuickCommand | undefined = found ? { kind: "note_add", language, app: found[1]!, text: found[2]! } : undefined;
+    if (command && validQuickCommand(command)) return command;
+  }
+  return undefined;
+}
+
 /** The whole request must be one of these commands: anything more is for the AI. */
 export function quickCommand(text: string): QuickCommand | undefined {
-  if (text.length > 120 || text.trim().includes("\n")) return undefined;
+  if (text.length > 300 || text.trim().includes("\n")) return undefined;
+  const note = noted(text);
+  if (note) return note;
+  if (text.length > 120) return undefined;
   const typing = typed(text);
   if (typing) return typing;
   const said = plain(text);
@@ -151,6 +179,11 @@ async function onScreen(computer: LocalComputerSpec, signal: AbortSignal, act: (
 /** Words spoken in a call are the person's own, as typed ones are. */
 const saidAloud = (message: Message): Message => (message.via === "call" ? { ...message, via: undefined } : message);
 
+/** Orders that hold agents back or guide them, so they need no approval to act. */
+const SETS_LIMITS = new Set<QuickCommand["kind"]>(["only_app", "all_apps", "note_add", "notes_clear", "notes_list", "rehearse"]);
+/** With no lent computer these words ask the agent for something else: "anota para mañana: comprar pan". */
+const alsoOrdinary = (command: QuickCommand) => command.kind === "note_add" || command.kind === "notes_clear" || (command.kind === "rehearse" && !command.on);
+
 export interface QuickDeps { /** Asked only once the words are a command for a computer. */ lent?(): LentComputer | undefined; host?: CommandHost; clock?: QuickClock }
 
 /** A request this server can carry out by itself, when the turn may act on the computer as the AI would. */
@@ -159,10 +192,11 @@ export function quickReplay(request: ReplayRequest | null, input: SendTurnInput,
   const command = quickCommand(request.turnText);
   if (!command) return undefined;
   if (command.kind === "time" || command.kind === "date") return { run: async () => tell(command, clock) };
-  if (command.kind === "only_app" || command.kind === "all_apps") {
+  if (SETS_LIMITS.has(command.kind)) {
     const theirs = lent?.();
+    if (!theirs && alsoOrdinary(command)) return undefined;
     return { run: async (signal) => {
-      if (!theirs) throw new Error("private mode was NOT changed: it works only on one computer lent to this server and online now. Tell the person so");
+      if (!theirs) throw new Error("it was NOT changed: this works only on one computer lent to this server and online now. Tell the person so");
       return theirs(command, signal);
     } };
   }

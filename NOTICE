@@ -143,5 +143,6 @@ enterprise/ directory is not included.
 The instant screen commands (electron/screen-commands.mjs) adapt Freefall's
 shortcut list and browser-only rule, the stop key (electron/stop-key.mjs)
 its kill switch, show_on_screen (electron/screen-guide.mjs) its Guide mode,
-and electron/private-screen.mjs its Private mode, Copyright (c) 2026 Freefall contributors,
+electron/private-screen.mjs its Private mode and
+electron/agent-rules.mjs its app notes, Copyright (c) 2026 Freefall contributors,
 used under the MIT License (third_party/freefall/LICENSE).
