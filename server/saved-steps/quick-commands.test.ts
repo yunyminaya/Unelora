@@ -37,6 +37,20 @@ describe("what counts as a quick command", () => {
     ["Cierra Safari", { kind: "close", language: "es", app: "safari" }],
   ])("%s", (text, command) => { expect(quickCommand(text)).toEqual(command); });
 
+  it.each([
+    ["Presiona Enter", "enter"], ["Pulsa la tecla escape", "escape"], ["press the down arrow", "arrow_down"], ["dale a la barra espaciadora", "space"],
+    ["Cierra la pestaña", "close_tab"], ["Baja hasta abajo", "bottom"], ["ve al principio de la página", "top"], ["Selecciona todo", "select_all"],
+    ["Copia lo seleccionado", "copy"], ["pega aquí", "paste"], ["Guarda el documento", "save"], ["rehaz en la pantalla", "redo"],
+  ])("the key or shortcut in: %s", (text, name) => { expect(quickCommand(text)).toMatchObject({ kind: "shortcut", name }); });
+
+  it.each([
+    ["Haz clic en Iniciar sesión", "Iniciar sesión"], ["Oye, dale clic al botón de «Buscar»", "Buscar"], ["Toca el botón Siguiente en la pantalla", "Siguiente"],
+    ["haz un click en la pestaña Detalles.", "Detalles"], ["Click on the Next button", "Next"], ["press the Search button", "Search"],
+  ])("the button in: %s", (text, name) => { expect(quickCommand(text)).toMatchObject({ kind: "click", name }); });
+
+  it.each(["Haz clic aquí", "Haz clic en Guardar y luego cierra la ventana", "toca la guitarra", "Presiona al cliente para que pague", "Click here", "copia esto", "guarda esto en mis notas", "otra vez", "un poco más"])(
+    "more than one press, or none, is for the AI: %s", (text) => { expect(quickCommand(text)).toBeUndefined(); });
+
   it.each(["¿Qué hora es en Madrid?", "Sube el volumen y abre Safari y busca zapatos en oferta para mañana", "Pon el volumen al 400", "No subas el volumen", "Sube el volumen\nde ventas", "Analiza el volumen de ventas", "Sí", "¿Cómo está mi mamá?", "Libera espacio en el calendario", "Cierra el trato con el cliente", "No liberes espacio"])(
     "leaves to the AI: %s", (text) => { expect(quickReplay(asked(text), INPUT, { host: mac().host })).toBeUndefined(); });
 });
@@ -113,6 +127,32 @@ describe("running one", () => {
     for (const [input, platform] of refused) expect(quickReplay(asked("sube el volumen"), input, mac(platform))).toBeUndefined();
     for (const platform of ["darwin", "linux", "win32"] as const) expect(quickReplay(asked("sube el volumen"), INPUT, mac(platform))).toBeDefined();
     expect(quickReplay(asked("abre la puerta"), INPUT, mac())).toBeUndefined();
+  });
+
+  it("turns the page again only right after turning it, in the same chat", async () => {
+    const lent = vi.fn(async () => "Listo.");
+    let now = 1_000_000;
+    const ask = (text: string, threadId = "again") => quickReplay(asked(text, { via: "call" }), { ...AWAY, threadId }, { lent: () => lent, host: mac().host, clock: { ...clock, now: () => now } });
+    expect(ask("otra vez")).toBeUndefined();
+    await ask("baja dos páginas")!.run(signal);
+    expect(ask("otra vez", "other")).toBeUndefined();
+    await ask("otra vez")!.run(signal);
+    await ask("un poco más")!.run(signal);
+    expect(lent.mock.calls.map(([command]: unknown[]) => command)).toEqual([2, 2, "little"].map((pages) => ({ kind: "scroll", language: "es", direction: "down", pages })));
+    now += 61_000;
+    expect(ask("otra vez")).toBeUndefined();
+    lent.mockRejectedValueOnce(new Error("no window"));
+    await expect(ask("sube la página")!.run(signal)).rejects.toThrow();
+    expect(ask("más")).toBeUndefined();
+  });
+
+  it("leaves two requests in one to the AI where the apps cannot be checked first", () => {
+    const lent = vi.fn(async () => "Listo.");
+    for (const text of ["Abre Word y escribe hola", "open notepad and type hello"]) {
+      expect(quickReplay(asked(text), INPUT, mac("win32")), text).toBeUndefined();
+      expect(quickReplay(asked(text), AWAY, { lent: () => lent, host: mac().host }), text).toBeUndefined();
+    }
+    expect(quickReplay(asked("Abre Word"), INPUT, mac("win32"))).toBeDefined();
   });
 
   it("sends the command to the computer the person lends when the bot lives elsewhere", async () => {

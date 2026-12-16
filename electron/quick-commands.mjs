@@ -44,7 +44,7 @@ export const thisComputer = {
   files: (path) => readFileSync(path, "utf8"),
   batteries: () => listed("/sys/class/power_supply").filter((path) => /\/BAT\d+$/u.test(path)),
   run: (command, args, signal) => new Promise((resolve, reject) => {
-    execFile(command, args, { signal, timeout: 8_000 }, (error, stdout) => (error ? reject(error) : resolve(stdout)));
+    execFile(command, args, { signal, timeout: 8_000, windowsHide: true }, (error, stdout) => (error ? reject(error) : resolve(stdout)));
   }),
   health: (run, signal) => readHealth(process.platform, run, signal),
   cleanups: (signal) => findCleanups(process.platform, signal),
@@ -69,7 +69,7 @@ export function installedApp(name, apps) {
   return known(said) ?? known(said.replace(/^(?:la|el|las|los|mi|mis) /u, ""));
 }
 
-const KINDS = new Set(["battery", "health", "space", "volume", "mute", "open", "close", "scroll", "shortcut", "type", "only_app", "all_apps", "note_add", "notes_clear", "notes_list", "rehearse"]);
+const KINDS = new Set(["battery", "health", "space", "volume", "mute", "open", "close", "scroll", "shortcut", "type", "click", "only_app", "all_apps", "note_add", "notes_clear", "notes_list", "rehearse"]);
 const NOTE_CHARS = 200;
 const percent = (value, low) => value === undefined || (Number.isInteger(value) && value >= low && value <= 100);
 
@@ -91,6 +91,7 @@ export function validQuickCommand(command) {
     case "rehearse": return only("on") && typeof command.on === "boolean";
     case "scroll":
     case "shortcut":
+    case "click":
     case "type": {
       const fields = screenCommandFields(command);
       return fields !== null && only(...fields);

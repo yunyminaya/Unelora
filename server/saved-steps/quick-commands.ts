@@ -34,6 +34,7 @@ const shortcut = (name: ShortcutName, es: string, en: string): Rule[] => [
   rule(`(?:${es})${HERE_ES}`, () => ({ kind: "shortcut", language: "es", name })),
   rule(`(?:${en})${HERE_EN}`, () => ({ kind: "shortcut", language: "en", name })),
 ];
+const key = (name: ShortcutName, es: string, en: string) => shortcut(name, `(?:presiona|pulsa|aprieta|oprime|dale a|toca) (?:la tecla |la |el )?(?:de )?(?:${es})`, `(?:press|hit) (?:the )?(?:${en})(?: key)?`);
 const scroll = (direction: "up" | "down", es: string, en: string): Rule[] => [
   rule(`(?:${es}) (?:(?:la|esta) )?(?:pagina|pantalla)(?: (un poco|un poquito))?|desliza(?:te)? hacia ${direction === "down" ? "abajo" : "arriba"}(?: (un poco|un poquito))?`,
     (found) => ({ kind: "scroll", language: "es", direction, pages: found[1] ?? found[2] ? "little" : 1 })),
@@ -56,6 +57,23 @@ const RULES: Rule[] = [
   ...shortcut("forward", "(?:pasa|ve|avanza) a la pagina siguiente", "go forward (?:a|one) page"),
   ...shortcut("reload", "(?:recarga|refresca|actualiza) (?:la|esta) pagina", "(?:reload|refresh) (?:the|this) page"),
   ...shortcut("find", "(?:abre la busqueda|busca) en (?:la|esta) pagina", "(?:open the )?find (?:bar|on (?:the|this) page)"),
+  ...shortcut("close_tab", "cierra (?:la|esta) pestana", "close (?:the|this) tab"),
+  ...shortcut("top", "(?:ve|sube|vuelve) (?:al principio|al inicio|arriba del todo)(?: de la pagina)?", "(?:go|scroll) to the top(?: of the page)?"),
+  ...shortcut("bottom", "(?:ve|baja) (?:al final|hasta abajo|abajo del todo)(?: de la pagina)?", "(?:go|scroll) to the bottom(?: of the page)?"),
+  ...shortcut("copy", "copia (?:lo seleccionado|la seleccion|lo que esta seleccionado)", "copy the selection"),
+  ...shortcut("paste", "pega (?:lo copiado|lo que copiaste|aqui|ahi)", "paste (?:it )?here"),
+  ...shortcut("select_all", "selecciona(?:lo)? todo", "select (?:all|everything)"),
+  ...shortcut("save", "guarda (?:el|este) (?:documento|archivo)|guarda los cambios", "save (?:the|this) (?:document|file)|save the changes"),
+  ...key("enter", "enter|intro", "enter|return"),
+  ...key("escape", "escape|esc", "escape|esc"),
+  ...key("tab", "tabulador|tab", "tab"),
+  ...key("space", "espacio|barra espaciadora", "space|space bar"),
+  ...key("arrow_up", "flecha (?:de |hacia )?arriba", "up arrow"),
+  ...key("arrow_down", "flecha (?:de |hacia )?abajo", "down arrow"),
+  ...key("arrow_left", "flecha (?:de |a |hacia )?(?:la )?izquierda", "left arrow"),
+  ...key("arrow_right", "flecha (?:de |a |hacia )?(?:la )?derecha", "right arrow"),
+  rule("(?:rehaz|rehacer)(?: lo ultimo)? en (?:la |mi )?(?:pantalla|mac|computadora)", () => ({ kind: "shortcut", language: "es", name: "redo" })),
+  rule("redo(?: that)? (?:on|in) (?:the |my )?(?:screen|mac|computer)", () => ({ kind: "shortcut", language: "en", name: "redo" })),
   rule("(?:deshaz|deshacer)(?: lo ultimo)? en (?:la |mi )?(?:pantalla|mac|computadora)", () => ({ kind: "shortcut", language: "es", name: "undo" })),
   rule("undo(?: that)? (?:on|in) (?:the |my )?(?:screen|mac|computer)", () => ({ kind: "shortcut", language: "en", name: "undo" })),
   rule("(?:solo (?:mira|usa|ve|mires|uses|veas)|(?:mira|usa|ve|mires|uses|veas) (?:solo|solamente|unicamente)|trabaja (?:solo|solamente|unicamente) (?:en|con)|modo privado (?:en|con|solo)|(?:pon|activa) el modo privado (?:en|con|para)|(?:puedes )?ver (?:solo|solamente|unicamente)|no mires nada mas que) (.+)",
@@ -100,6 +118,7 @@ const RULES: Rule[] = [
   rule(`(?:open|launch) (?:the )?(.+?)(?: app)?${MAC}`, (found) => ({ kind: "open", language: "en", app: found[1]! })),
 ];
 
+const LEADING = /^\s*(?:(?:oye|ok|okay|bueno|ahora|por\s+favor|porfa|please|now)[,\s]+)+/iu;
 const POLITE = /^(?:(?:oye|oiga|eh|em|este|a ver|vale|pues|um|uh|well|so|ok|okay|bueno|ahora|hola|hey|elora|unelora|por favor|porfa|please|me puedes|puedes|podrias|quiero que|necesito que|can you|could you|now) )+|(?: (?:por favor|porfa|please|ahora|gracias|thanks|now|elora|unelora))+$/gu;
 
 function plain(text: string): string {
@@ -117,6 +136,27 @@ function typed(text: string): QuickCommand | undefined {
   const quoted = /^["“«'](.+)["”»']$/u.exec(said)?.[1];
   if (!quoted && /^(?:una?|el|la|los|las|mi|lo|algo|an?|the|my|some|something)\s|[,;:]|\s(?:y|luego|and|then)\s/iu.test(`${said} `)) return undefined;
   return { kind: "type", language: /^type$/iu.test(found[1]!) ? "en" : "es", text: quoted ?? said };
+}
+
+const CLICKS: ReadonlyArray<[RegExp, Language]> = [
+  [/^\s*(?:haz(?:le)?|dale|da)\s+(?:un\s+)?clic?k?\s+(?:en|a|al|sobre)\s+(?:(?:el|la|los|las)\s+)?(?:(?:bot[oó]n|enlace|pesta[ñn]a|opci[oó]n)\s+(?:de\s+|que\s+dice\s+)?)?(.+?)[.!]?\s*$/iu, "es"],
+  [/^\s*(?:toca|presiona|pulsa|aprieta|oprime)\s+(?:el\s+bot[oó]n|el\s+enlace|la\s+opci[oó]n)\s+(?:de\s+|que\s+dice\s+)?(.+?)[.!]?\s*$/iu, "es"],
+  [/^\s*click\s+(?:on\s+)?(?:the\s+)?(.+?)(?:\s+(?:button|link|tab))?[.!]?\s*$/iu, "en"],
+  [/^\s*(?:press|tap)\s+the\s+(.+?)\s+(?:button|link)[.!]?\s*$/iu, "en"],
+];
+const IN_PLACE = /\s+(?:en|de|on|in)\s+(?:la\s+|mi\s+|el\s+|the\s+|my\s+)?(?:pantalla|mac|computadora|screen|computer)$/iu;
+/** Words that join a second request to the first, which is then work for the AI. */
+const MORE_TO_DO = /[,;:]|\s(?:y|e|luego|despu[eé]s|and|then)\s/iu;
+
+/** A button keeps the accents it is written with; "aquí" names none. */
+function clicked(text: string): QuickCommand | undefined {
+  for (const [pattern, language] of CLICKS) {
+    const name = pattern.exec(text)?.[1]?.replace(IN_PLACE, "").replace(/^["“«'](.+)["”»']$/u, "$1");
+    if (!name) continue;
+    if (MORE_TO_DO.test(name) || /^(?:aqu[ií]|ah[ií]|all[ií]|eso|esto|[eé]l|here|there|it|this|that)$/iu.test(name) || name.split(/\s+/u).length > 6) return undefined;
+    return { kind: "click", language, name };
+  }
+  return undefined;
 }
 
 const NOTES: ReadonlyArray<[RegExp, Language]> = [
@@ -144,6 +184,8 @@ export function quickCommand(text: string): QuickCommand | undefined {
   if (text.length > 120) return undefined;
   const typing = typed(text);
   if (typing) return typing;
+  const pressed = clicked(text.replace(LEADING, ""));
+  if (pressed && validQuickCommand(pressed)) return pressed;
   const said = plain(text);
   for (const [pattern, make] of RULES) {
     const found = said.match(pattern);
@@ -187,13 +229,32 @@ const SETS_LIMITS = new Set<QuickCommand["kind"]>(["only_app", "all_apps", "note
 /** With no lent computer these words ask the agent for something else: "anota para mañana: comprar pan". */
 const alsoOrdinary = (command: QuickCommand) => command.kind === "note_add" || command.kind === "notes_clear" || (command.kind === "rehearse" && !command.on);
 
+/** How long "otra vez" still means the last turn of the page. */
+const AGAIN_MS = 60_000;
+const turned = new Map<string, { at: number; command: Extract<QuickCommand, { kind: "scroll" }> }>();
+
+/** "Otra vez" and "un poco más" right after a turn of the page; at any other time the words are for the AI. */
+function again(text: string, threadId: string, now: number): QuickCommand | undefined {
+  const last = turned.get(threadId);
+  if (!last || now - last.at > AGAIN_MS) return undefined;
+  const said = plain(text);
+  if (/^(?:otra vez|de nuevo|una vez mas|mas|sigue|sigue (?:bajando|subiendo)|again|once more|more|keep going|keep scrolling)$/u.test(said)) return last.command;
+  return /^(?:un poco mas|un poquito mas|a little more|a bit more)$/u.test(said) ? { ...last.command, pages: "little" } : undefined;
+}
+
 export interface QuickDeps { /** What the person calls this bot. */ name?: string; /** Asked only once the words are a command for a computer. */ lent?(): LentComputer | undefined; host?: CommandHost; clock?: QuickClock }
 
 /** A request this server can carry out by itself, when the turn may act on the computer as the AI would. */
 export function quickReplay(request: ReplayRequest | null, input: SendTurnInput, { name, lent, host = thisComputer, clock = { now: Date.now, timeZone: hostTimeZone } }: QuickDeps = {}): QuickReplay | undefined {
   if (!request || request.turnText !== request.message.text || !personTextRequest(saidAloud(request.message))) return undefined;
-  const command = quickCommand(withoutOwnName(request.turnText, name));
+  const words = withoutOwnName(request.turnText, name);
+  const command = quickCommand(words) ?? again(words, input.threadId, clock.now());
   if (!command) return undefined;
+  const remembering = async (answer: Promise<string>) => {
+    const said = await answer;
+    if (command.kind === "scroll") turned.set(input.threadId, { at: clock.now(), command });
+    return said;
+  };
   if (command.kind === "time" || command.kind === "date") return { run: async () => tell(command, clock) };
   if (SETS_LIMITS.has(command.kind)) {
     const theirs = lent?.();
@@ -204,14 +265,16 @@ export function quickReplay(request: ReplayRequest | null, input: SendTurnInput,
     } };
   }
   if (input.approvalMode !== "full") return undefined;
+  const asksForMore = (command.kind === "open" || command.kind === "close") && MORE_TO_DO.test(command.app);
   if (input.integrations?.localComputer) {
     const mayAct = input.integrations.localComputer.scope === "local-computer" && allowsTool(input.toolScope, { kind: "mcp", server: "computer", name: "launch_app" });
     if (!mayAct || !["darwin", "linux", "win32"].includes(host.platform)) return undefined;
     // Windows lists its apps only by asking it, so there the order itself finds out.
     if (host.platform !== "win32" && (command.kind === "open" || command.kind === "close") && !installedApp(command.app, host.apps())) return undefined;
+    if (host.platform === "win32" && asksForMore) return undefined;
     const computer = input.integrations.localComputer;
-    return { run: (signal) => (isScreenCommand(command) ? onScreen(computer, signal, (screen) => runQuickCommand(command, signal, host, screen)) : runQuickCommand(command, signal, host)) };
+    return { run: (signal) => remembering(isScreenCommand(command) ? onScreen(computer, signal, (screen) => runQuickCommand(command, signal, host, screen)) : runQuickCommand(command, signal, host)) };
   }
-  const theirs = allowsTool(input.toolScope, { kind: "mcp", server: "agents", name: "shared_computer" }) ? lent?.() : undefined;
-  return theirs && { run: (signal) => theirs(command, signal) };
+  const theirs = !asksForMore && allowsTool(input.toolScope, { kind: "mcp", server: "agents", name: "shared_computer" }) ? lent?.() : undefined;
+  return theirs && { run: (signal) => remembering(theirs(command, signal)) };
 }

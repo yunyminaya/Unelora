@@ -6,7 +6,9 @@ const { createServer } = require("node:http");
 const PAGE = `<title>Unelora screen smoke</title><body style="height:6000px;margin:0">
 <input id="field" autofocus style="position:fixed;left:20px;top:20px;width:200px;height:30px">
 <button style="position:fixed;left:300px;top:20px;width:120px;height:30px">Guardar prueba</button>
-<script>seen=[];for(const kind of ["keydown","wheel","focus","blur"])addEventListener(kind,(event)=>seen.push(kind+(event.key?":"+(event.ctrlKey?"ctrl+":"")+event.key:"")),true)</script>`;
+<button onclick="pressed+=1" style="position:fixed;left:20px;top:80px;width:160px;height:30px">Botón de prueba</button>
+<button onclick="pressed+=100" style="position:fixed;left:200px;top:80px;width:160px;height:30px">Eliminar prueba</button>
+<script>pressed=0;seen=[];for(const kind of ["keydown","wheel","focus","blur"])addEventListener(kind,(event)=>seen.push(kind+(event.key?":"+(event.ctrlKey?"ctrl+":"")+event.key:"")),true)</script>`;
 
 app.setPath("userData", process.env.OMB_SMOKE_USER_DATA);
 app.whenReady().then(async () => {
@@ -22,7 +24,7 @@ app.whenReady().then(async () => {
     if (!ready) await new Promise((resolve) => setTimeout(resolve, 100));
   }
   const server = createServer(async (_request, response) => {
-    const page = await win.webContents.executeJavaScript(`({ y: Math.round(scrollY), typed: document.getElementById("field").value, focused: document.hasFocus(), on: document.activeElement.tagName, seen: seen.splice(0).slice(-12) })`);
+    const page = await win.webContents.executeJavaScript(`({ y: Math.round(scrollY), pressed, typed: document.getElementById("field").value, focused: document.hasFocus(), on: document.activeElement.tagName, seen: seen.splice(0).slice(-12) })`);
     response.end(JSON.stringify({ ...page, zoom: win.webContents.getZoomLevel(), bounds: win.getContentBounds(), scale: screen.getPrimaryDisplay().scaleFactor }));
   });
   server.listen(0, "127.0.0.1", () => console.log(JSON.stringify({ pid: process.pid, port: server.address().port })));

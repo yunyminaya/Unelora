@@ -79,6 +79,16 @@ try {
   now = await state();
   check("zooms out", now.zoom === 0, { said, ...now });
 
+  said = await order({ kind: "click", name: "Botón de prueba" });
+  now = await state();
+  check("clicks the button named", now.pressed === 1, { said, ...now });
+  said = await order({ kind: "click", name: "Eliminar prueba" });
+  now = await state();
+  check("leaves a delicate button alone", now.pressed === 1 && /may send/u.test(said), { said, ...now });
+  said = await order({ kind: "shortcut", name: "escape" });
+  now = await state();
+  check("presses a single key", now.seen.includes("keydown:Escape"), { said, ...now });
+
   const at = { pid, window_id: mine?.window_id };
   try {
     await call("show_on_screen", { ...at, name: "guardar", text: "Toca aquí" });

@@ -70,12 +70,43 @@ test("browser keys are pressed only in a browser", async () => {
   assert.deepEqual(["Google Chrome Canary", "Firefox Developer Edition", "firefox", "Safariland", "Xcode"].map(isBrowser), [true, true, true, false, false]);
 });
 
+test("presses single keys, and each system's own combination", async () => {
+  const { calls, run } = desktop("Notes");
+  assert.equal(await run({ kind: "shortcut", name: "enter" }), "Listo: presioné Enter en Notes.");
+  await run({ kind: "shortcut", name: "redo" }, "win32");
+  await run({ kind: "shortcut", name: "redo" }, "linux");
+  assert.deepEqual(calls.map(([tool, args]) => [tool, args.key ?? args.keys]), [["press_key", "return"], ["hotkey", ["ctrl", "y"]], ["hotkey", ["ctrl", "shift", "z"]]]);
+});
+
+test("clicks the one button the person named, and leaves the delicate ones to the AI", async () => {
+  const frame = { x: 0, y: 0, w: 40, h: 20 };
+  const button = (label, id, more = {}) => ({ label, element_token: `s00000001:${id}`, role: "AXButton", actions: ["AXPress"], frame, ...more });
+  const elements = [button("Siguiente página", 1), button("Búsqueda", 2), button("Enviar", 3), button("Detalles", 4), button("Detalles", 5), button("Título", 6, { role: "AXStaticText", actions: [] }), button("Oculto", 7, { frame: { x: 0, y: 0, w: 0, h: 0 } }), button("Enviar a todos", 8)];
+  const clicked = [];
+  const screen = async (tool, args) => {
+    assert.ok(lentScreenArguments(tool, args).arguments, `a lent screen takes ${tool} ${JSON.stringify(args)}`);
+    if (tool === "list_windows") return { windows: [{ app_name: "Safari", pid: 1, window_id: 2, z_index: 1 }] };
+    if (tool === "get_window_state") return { elements };
+    clicked.push([tool, args.element_token]);
+    return {};
+  };
+  const click = (name) => runQuickCommand({ ...es, kind: "click", name }, signal, { ...thisComputer, platform: "darwin" }, screen);
+  assert.equal(await click("busqueda"), "Listo: hice clic en «Búsqueda» en Safari.");
+  assert.equal(await click("Siguiente"), "Listo: hice clic en «Siguiente página» en Safari.");
+  assert.deepEqual(clicked, [["click", "s00000001:2"], ["click", "s00000001:1"]]);
+  await assert.rejects(click("enviar"), /may send, pay, delete/);
+  await assert.rejects(click("Detalles"), /2 buttons named/);
+  for (const name of ["Título", "Oculto", "Pagar"]) await assert.rejects(click(name), /no button named/);
+  assert.equal(clicked.length, 2);
+});
+
 test("refuses anything outside the fixed list", () => {
   const valid = (command) => validQuickCommand({ ...es, ...command });
   assert.ok(valid({ kind: "scroll", direction: "up", pages: "little" }));
   for (const wrong of [
     { kind: "scroll", direction: "up", pages: 11 }, { kind: "scroll", direction: "left", pages: 1 }, { kind: "scroll", direction: "up", pages: 1, pid: 4 },
     { kind: "shortcut", name: "constructor" }, { kind: "shortcut", name: "quit" }, { kind: "shortcut", name: "find", keys: ["cmd", "q"] },
+    { kind: "click", name: "  " }, { kind: "click", name: "a".repeat(81) }, { kind: "click", name: "OK", element_token: "s1:2" },
     { kind: "type", text: "rm -rf\n" }, { kind: "type", text: "a\tb" }, { kind: "type", text: " " }, { kind: "type", text: "a".repeat(201) },
   ]) assert.equal(valid(wrong), false, JSON.stringify(wrong));
 });

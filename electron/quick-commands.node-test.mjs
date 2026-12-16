@@ -99,7 +99,7 @@ test("reads a Linux launcher entry", () => {
 
 test("cleans old tool downloads, and leaves new ones, links, documents and changed files alone", async () => {
   const now = Date.now();
-  const home = realpathSync(mkdtempSync(join(tmpdir(), "care-")));
+  const home = realpathSync.native(mkdtempSync(join(tmpdir(), "care-")));
   const put = (path, days) => {
     const file = join(home, path);
     mkdirSync(dirname(file), { recursive: true });

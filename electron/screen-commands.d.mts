@@ -1,8 +1,11 @@
 type Language = "es" | "en";
-export type ShortcutName = "next_tab" | "previous_tab" | "zoom_in" | "zoom_out" | "undo" | "find" | "back" | "forward" | "reload" | "new_tab";
+export type ShortcutName = "next_tab" | "previous_tab" | "zoom_in" | "zoom_out" | "undo" | "find" | "back" | "forward" | "reload" | "new_tab"
+  | "close_tab" | "top" | "bottom" | "copy" | "paste" | "select_all" | "save" | "redo"
+  | "enter" | "escape" | "tab" | "space" | "arrow_up" | "arrow_down" | "arrow_left" | "arrow_right";
 export type ScreenCommand =
   | { kind: "scroll"; language: Language; direction: "up" | "down"; pages: number | "little" }
   | { kind: "shortcut"; language: Language; name: ShortcutName }
+  | { kind: "click"; language: Language; name: string }
   | { kind: "type"; language: Language; text: string };
 /** One computer-control call: its structured answer, or a rejection when it did not act. */
 export type Screen = (tool: string, args: Record<string, unknown>) => Promise<Record<string, unknown>>;

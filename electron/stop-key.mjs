@@ -27,7 +27,7 @@ export function createStopKey({ binary, onStop, now = Date.now, start = spawn, l
     let path;
     try { path = binary(); } catch (error) { return log(`stop key: ${error?.message ?? error}`); }
     if (!path) return;
-    const started = start(path, ["--stop-key"], { stdio: ["pipe", "pipe", "ignore"] });
+    const started = start(path, ["--stop-key"], { stdio: ["pipe", "pipe", "ignore"], windowsHide: true });
     child = started;
     const gone = () => { if (child === started) child = null; };
     started.on("error", (error) => { log(`stop key: ${error.message}`); gone(); });
