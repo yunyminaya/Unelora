@@ -1,8 +1,10 @@
-import { installedApp, runQuickCommand, thisComputer, type CommandHost, type ComputerCommand } from "../../electron/quick-commands.mjs";
+import { installedApp, runQuickCommand, thisComputer, validQuickCommand, type CommandHost, type ComputerCommand } from "../../electron/quick-commands.mjs";
+import { isScreenCommand, type Screen, type ShortcutName } from "../../electron/screen-commands.mjs";
 import { allowsTool } from "../../shared/tool-scope.ts";
 import type { SendTurnInput } from "../contracts.ts";
 import { hostTimeZone } from "../turn-clock.ts";
 import type { QuickReplay, ReplayRequest } from "./dispatch.ts";
+import { openComputerCaller, type LocalComputerSpec } from "./computer-client.ts";
 import { personTextRequest } from "./rules.ts";
 
 type Language = "es" | "en";
@@ -18,10 +20,40 @@ const YOUR_ES = String.raw`(?:la |mi |el )?(?:mac|computadora|ordenador|equipo)`
 const YOUR_EN = String.raw`(?:the |my )?(?:mac|computer)`;
 const NUMBER = String.raw`(\d{1,3})(?: ?%| por ciento| percent)?`;
 const VOLUME_STEP = 10;
+const HERE_ES = String.raw`(?: (?:en|de) (?:la |mi |el )?(?:pantalla|navegador|mac|computadora))?`;
+const HERE_EN = String.raw`(?: (?:on|in) (?:the |my )?(?:screen|browser|mac|computer))?`;
+const PAGES: Record<string, number> = { una: 1, otra: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, one: 1, another: 1, two: 2, three: 3, four: 4, five: 5 };
+const pages = (said: string | undefined) => (said === undefined ? 1 : PAGES[said] ?? Number(said));
 
 type Rule = [RegExp, (found: RegExpMatchArray) => QuickCommand];
 const rule = (pattern: string, make: Rule[1]): Rule => [new RegExp(`^(?:${pattern})$`, "u"), make];
+
+const shortcut = (name: ShortcutName, es: string, en: string): Rule[] => [
+  rule(`(?:${es})${HERE_ES}`, () => ({ kind: "shortcut", language: "es", name })),
+  rule(`(?:${en})${HERE_EN}`, () => ({ kind: "shortcut", language: "en", name })),
+];
+const scroll = (direction: "up" | "down", es: string, en: string): Rule[] => [
+  rule(`(?:${es}) (?:(?:la|esta) )?(?:pagina|pantalla)(?: (un poco|un poquito))?|desliza(?:te)? hacia ${direction === "down" ? "abajo" : "arriba"}(?: (un poco|un poquito))?`,
+    (found) => ({ kind: "scroll", language: "es", direction, pages: found[1] ?? found[2] ? "little" : 1 })),
+  rule(`(?:${es}) (una|otra|dos|tres|cuatro|cinco|\\d{1,2}) (?:paginas?|pantallas?)`, (found) => ({ kind: "scroll", language: "es", direction, pages: pages(found[1]) })),
+  rule(`(?:scroll|page) ${en}(?: the page)?(?: (a little|a bit|a little bit))?`, (found) => ({ kind: "scroll", language: "en", direction, pages: found[1] ? "little" : 1 })),
+  rule(`(?:scroll|go) ${en} (one|another|two|three|four|five|\\d{1,2}) (?:pages?|screens?)`, (found) => ({ kind: "scroll", language: "en", direction, pages: pages(found[1]) })),
+];
+
 const RULES: Rule[] = [
+  ...scroll("down", "baja|bajame|bajar", "down"),
+  ...scroll("up", "sube|subeme|subir", "up"),
+  ...shortcut("next_tab", "(?:(?:pasa|cambia|ve) a )?la siguiente pestana|siguiente pestana", "(?:(?:go|switch) to )?(?:the )?next tab"),
+  ...shortcut("previous_tab", "(?:(?:pasa|cambia|ve|vuelve) a )?la pestana anterior|pestana anterior", "(?:(?:go|switch) to )?(?:the )?previous tab"),
+  ...shortcut("new_tab", "abre(?:me)? (?:una )?(?:nueva pestana|pestana nueva)", "open (?:a )?new tab"),
+  ...shortcut("zoom_in", "(?:acerca|agranda|amplia) la (?:pantalla|pagina|vista)|haz zoom", "zoom in"),
+  ...shortcut("zoom_out", "(?:aleja|achica|reduce) la (?:pantalla|pagina|vista)|quita el zoom", "zoom out"),
+  ...shortcut("back", "(?:vuelve|regresa|ve) a la pagina anterior|pagina anterior", "go back (?:a|one) page"),
+  ...shortcut("forward", "(?:pasa|ve|avanza) a la pagina siguiente", "go forward (?:a|one) page"),
+  ...shortcut("reload", "(?:recarga|refresca|actualiza) (?:la|esta) pagina", "(?:reload|refresh) (?:the|this) page"),
+  ...shortcut("find", "(?:abre la busqueda|busca) en (?:la|esta) pagina", "(?:open the )?find (?:bar|on (?:the|this) page)"),
+  rule("(?:deshaz|deshacer)(?: lo ultimo)? en (?:la |mi )?(?:pantalla|mac|computadora)", () => ({ kind: "shortcut", language: "es", name: "undo" })),
+  rule("undo(?: that)? (?:on|in) (?:the |my )?(?:screen|mac|computer)", () => ({ kind: "shortcut", language: "en", name: "undo" })),
   rule("que hora es|dime la hora|que hora tienes", () => ({ kind: "time", language: "es" })),
   rule("what time is it|what s the time|tell me the time", () => ({ kind: "time", language: "en" })),
   rule("que dia es(?: hoy)?|que fecha es(?: hoy)?|a que estamos(?: hoy)?|dime la fecha", () => ({ kind: "date", language: "es" })),
@@ -58,15 +90,29 @@ function plain(text: string): string {
   return words.replace(/\s+/g, " ").trim().replace(POLITE, "").trim();
 }
 
+/** Words to type keep their accents and capitals, so they are read from the request itself. A place to type them has
+ * to be named: "escribe un resumen" asks the agent to write one. */
+function typed(text: string): QuickCommand | undefined {
+  const place = String.raw`(?:ah[ií]|aqu[ií]|(?:en|on|in) (?:la |mi |el |the |my )?(?:pantalla|mac|computadora|screen|computer))`;
+  const found = new RegExp(String.raw`^\s*(escribe|teclea|type)\s+(.+?)\s+(?:${place}|here|there)[.!]?\s*$`, "iu").exec(text);
+  if (!found) return undefined;
+  const said = found[2]!;
+  const quoted = /^["“«'](.+)["”»']$/u.exec(said)?.[1];
+  if (!quoted && /^(?:una?|el|la|los|las|mi|lo|algo|an?|the|my|some|something)\s|[,;:]|\s(?:y|luego|and|then)\s/iu.test(`${said} `)) return undefined;
+  return { kind: "type", language: /^type$/iu.test(found[1]!) ? "en" : "es", text: quoted ?? said };
+}
+
 /** The whole request must be one of these commands: anything more is for the AI. */
 export function quickCommand(text: string): QuickCommand | undefined {
   if (text.length > 120 || text.trim().includes("\n")) return undefined;
+  const typing = typed(text);
+  if (typing) return typing;
   const said = plain(text);
   for (const [pattern, make] of RULES) {
     const found = said.match(pattern);
     if (!found) continue;
     const command = make(found);
-    return command.kind === "volume" && command.to !== undefined && command.to > 100 ? undefined : command;
+    return command.kind === "time" || command.kind === "date" || validQuickCommand(command) ? command : undefined;
   }
   return undefined;
 }
@@ -83,6 +129,19 @@ function tell(command: ClockCommand, clock: QuickClock): string {
   return es ? `${time.startsWith("1:") ? "Es la" : "Son las"} ${time.replace(/\.$/u, "")}.` : `It's ${time}.`;
 }
 
+async function onScreen(computer: LocalComputerSpec, signal: AbortSignal, act: (screen: Screen) => Promise<string>): Promise<string> {
+  const caller = await openComputerCaller(computer, signal);
+  try {
+    return await act(async (tool, args) => {
+      const outcome = await caller.call(tool, args, signal);
+      if (!outcome.ok) throw new Error(outcome.error);
+      return outcome.structured;
+    });
+  } finally {
+    await caller.close();
+  }
+}
+
 export interface QuickDeps { /** Asked only once the words are a command for a computer. */ lent?(): LentComputer | undefined; host?: CommandHost; clock?: QuickClock }
 
 /** A request this server can carry out by itself, when the turn may act on the computer as the AI would. */
@@ -96,7 +155,8 @@ export function quickReplay(request: ReplayRequest | null, input: SendTurnInput,
     const mayAct = input.integrations.localComputer.scope === "local-computer" && allowsTool(input.toolScope, { kind: "mcp", server: "computer", name: "launch_app" });
     if (!mayAct || (host.platform !== "darwin" && host.platform !== "linux")) return undefined;
     if ((command.kind === "open" || command.kind === "close") && !installedApp(command.app, host.apps())) return undefined;
-    return { run: (signal) => runQuickCommand(command, signal, host) };
+    const computer = input.integrations.localComputer;
+    return { run: (signal) => (isScreenCommand(command) ? onScreen(computer, signal, (screen) => runQuickCommand(command, signal, host, screen)) : runQuickCommand(command, signal, host)) };
   }
   const theirs = allowsTool(input.toolScope, { kind: "mcp", server: "agents", name: "shared_computer" }) ? lent?.() : undefined;
   return theirs && { run: (signal) => theirs(command, signal) };

@@ -139,3 +139,7 @@ Scholz, used under the MIT License
 Unelora is a modified, independently branded distribution of OpenMausBot.
 Its name, icons, package identifiers and update feed were changed, and the
 enterprise/ directory is not included.
+
+The instant screen commands (electron/screen-commands.mjs) adapt Freefall's
+shortcut list and browser-only rule, Copyright (c) 2026 Freefall contributors,
+used under the MIT License (third_party/freefall/LICENSE).

@@ -20,6 +20,7 @@ import { isSystemDrive, shareableDrive } from "./shared-drives.mjs";
 import nativeText from "./native-text.cjs";
 import { actingBot } from "./lending-indicator.mjs";
 import { validQuickCommand } from "./quick-commands.mjs";
+import { isScreenCommand } from "./screen-commands.mjs";
 
 const uuid = value => typeof value === "string" && /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(value);
 const DATA_VOLUME = "/System/Volumes/Data";
@@ -586,9 +587,11 @@ export function createComputerSharing({ file, fetch: fetchImpl, environments, lo
             try {
               await lease(); jobSignal.throwIfAborted();
               // Listing the tools never touches the screen, so only a call takes this computer's screen lock.
-              if (grant.computer && job.operation.action === "computer_call") {
+              const ordered = job.operation.action === "quick_command" && isScreenCommand(job.operation.arguments);
+              if (grant.computer && (job.operation.action === "computer_call" || ordered)) {
                 if (screenLocked()) throw new Error(SCREEN_LOCKED);
-                const waits = presence.refusal(job.operation.tool_name, job.operation.arguments);
+                // The person's own order is for the window in front now, so it never waits for them to step away.
+                const waits = ordered ? null : presence.refusal(job.operation.tool_name, job.operation.arguments);
                 if (waits) throw new Error(waits);
                 if (!hostControl) throw new Error("The local computer control gate is unavailable");
                 control = await hostControl(job.id, jobSignal);
@@ -607,7 +610,7 @@ export function createComputerSharing({ file, fetch: fetchImpl, environments, lo
             } catch (error) { result = sharedComputerError(error); live.cua?.close(); live.cua = null; }
             finally {
               clearInterval(heartbeat); ended = true;
-              if (control) presence.acted(job.operation.tool_name, job.operation.arguments);
+              if (control) presence.acted(job.operation.tool_name ?? job.operation.action, job.operation.arguments);
               await renewal?.catch(() => {});
               await control?.release().catch(() => {});
               // A stopped or replaced run must not name its bot again after stop() cleared it.

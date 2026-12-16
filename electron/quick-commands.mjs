@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import { clean, findCleanups, lowDisk, readHealth } from "./computer-care.mjs";
+import { isScreenCommand, runScreenCommand, screenCommandFields } from "./screen-commands.mjs";
 
 const MAC_APPS = ["/Applications", "/Applications/Utilities", "/System/Applications", "/System/Applications/Utilities", join(homedir(), "Applications")];
 /** macOS keeps Safari and Finder outside the folders that list as applications. */
@@ -65,7 +66,7 @@ export function installedApp(name, apps) {
   return known(said) ?? known(said.replace(/^(?:la|el|las|los|mi|mis) /u, ""));
 }
 
-const KINDS = new Set(["battery", "health", "space", "volume", "mute", "open", "close"]);
+const KINDS = new Set(["battery", "health", "space", "volume", "mute", "open", "close", "scroll", "shortcut", "type"]);
 const percent = (value, low) => value === undefined || (Number.isInteger(value) && value >= low && value <= 100);
 
 /** Security: a lent computer runs only what passes here, so each kind names its own few fields and nothing else. */
@@ -78,6 +79,12 @@ export function validQuickCommand(command) {
     case "space": return only("confirm") && typeof command.confirm === "boolean";
     case "open":
     case "close": return only("app") && typeof command.app === "string" && command.app.length > 0 && command.app.length <= 120;
+    case "scroll":
+    case "shortcut":
+    case "type": {
+      const fields = screenCommandFields(command);
+      return fields !== null && only(...fields);
+    }
     default: return only();
   }
 }
@@ -118,10 +125,15 @@ async function battery(host, signal) {
 
 const CLOSE_APP = ["-e", "on run argv", "-e", "if application (item 1 of argv) is running then", "-e", "tell application (item 1 of argv) to quit", "-e", "return \"closed\"", "-e", "end if", "-e", "end run"];
 
-/** Carries out one command on this computer and returns the words that answer it. A rejection means nothing was said. */
-export async function runQuickCommand(command, signal, host = thisComputer) {
+/** Carries out one command on this computer and returns the words that answer it. A rejection means nothing was said.
+ * `screen` is asked for only by a screen command. */
+export async function runQuickCommand(command, signal, host = thisComputer, screen) {
   if (!validQuickCommand(command)) throw new Error("unknown quick command");
   if (host.platform !== "darwin" && host.platform !== "linux") throw new Error("quick commands do not run on this system yet");
+  if (isScreenCommand(command)) {
+    if (!screen) throw new Error("the screen cannot be controlled here");
+    return runScreenCommand(command, screen, host.platform);
+  }
   const es = command.language === "es";
   const say = (spanish, english) => (es ? spanish : english);
   const mac = host.platform === "darwin";

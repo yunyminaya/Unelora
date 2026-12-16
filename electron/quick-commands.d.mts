@@ -1,4 +1,5 @@
 import type { Cleanup, Health, Run } from "./computer-care.mjs";
+import type { Screen, ScreenCommand } from "./screen-commands.mjs";
 
 type Language = "es" | "en";
 /** What a person may ask of a computer by voice and have done with no AI. */
@@ -7,7 +8,8 @@ export type ComputerCommand =
   | { kind: "space"; language: Language; confirm: boolean }
   | { kind: "volume"; language: Language; to?: number; by?: number }
   | { kind: "mute"; language: Language; on: boolean }
-  | { kind: "open" | "close"; language: Language; app: string };
+  | { kind: "open" | "close"; language: Language; app: string }
+  | ScreenCommand;
 export interface InstalledApp { name: string; id: string }
 export interface CommandHost {
   platform: NodeJS.Platform;
@@ -25,4 +27,4 @@ export const thisComputer: CommandHost;
 export function desktopEntry(path: string, text: string): InstalledApp[];
 export function installedApp(name: string, apps: readonly InstalledApp[]): InstalledApp | undefined;
 export function validQuickCommand(command: unknown): command is ComputerCommand;
-export function runQuickCommand(command: ComputerCommand, signal: AbortSignal, host?: CommandHost): Promise<string>;
+export function runQuickCommand(command: ComputerCommand, signal: AbortSignal, host?: CommandHost, screen?: Screen): Promise<string>;
