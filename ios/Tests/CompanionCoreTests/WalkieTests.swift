@@ -35,6 +35,20 @@ final class WalkieTests: XCTestCase {
         XCTAssertNil(Walkie.settledReply(transcript: transcript, baseline: ["a"], busy: true))
     }
 
+    func testTellsTheWorkOnceWhileYouWait() {
+        func step(_ id: String, _ words: String?) -> Message {
+            var message = Message(id: id, role: .bot, kind: .activity, at: 0)
+            message.tool = ToolActivity(name: "x")
+            message.tool?.spoken = words
+            return message
+        }
+        let transcript = [step("a", "searching"), step("b", "reading a file"), text("c", "Step by step")]
+        XCTAssertEqual(Walkie.progress(transcript: transcript, baseline: ["a"], lastSaid: nil), "reading a file")
+        XCTAssertNil(Walkie.progress(transcript: transcript, baseline: ["a"], lastSaid: "reading a file"))
+        XCTAssertNil(Walkie.progress(transcript: [step("a", "searching")], baseline: ["a"], lastSaid: nil))
+        XCTAssertNil(Walkie.progress(transcript: transcript + [step("d", nil)], baseline: ["a"], lastSaid: nil))
+    }
+
     func testReturnsEveryNewBotTextOnceTheTurnSettles() {
         let transcript = [
             text("a", "Old"),

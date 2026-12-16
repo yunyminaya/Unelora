@@ -23,6 +23,15 @@ public enum Walkie {
         return parts.isEmpty ? nil : parts.joined(separator: "\n\n")
     }
 
+    /// What the bot is doing right now, worth saying while you wait: its newest
+    /// step that has words, unless those are the ones you just heard.
+    public static func progress(transcript: [Message], baseline: Set<String>, lastSaid: String?) -> String? {
+        let step = transcript.last { $0.role == .bot && !baseline.contains($0.id) && $0.kind == .activity }
+        guard let words = step?.tool?.spoken?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !words.isEmpty, words != lastSaid else { return nil }
+        return words
+    }
+
     private static func spoken(_ message: Message) -> String? {
         switch message.kind {
         case .text, .unknown:

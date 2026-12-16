@@ -21,6 +21,15 @@ class WalkieTest {
         assertEquals("¿Publico? Opciones: Publicar, Esperar.", Walkie.settledReply(transcript, emptySet(), busy = true))
     }
 
+    @Test fun theWorkIsToldOnceWhileThePersonWaits() {
+        fun step(id: String, words: String?) = Message(id = id, role = "bot", kind = "activity", tool = ToolActivity(name = "x", spoken = words))
+        val transcript = listOf(step("old", "buscando"), step("n1", "leyendo un archivo"), bot("n2", "Voy por partes"))
+        assertEquals("leyendo un archivo", Walkie.progress(transcript, setOf("old"), null))
+        assertNull(Walkie.progress(transcript, setOf("old"), "leyendo un archivo"))
+        assertNull(Walkie.progress(transcript.take(1), setOf("old"), null))
+        assertNull(Walkie.progress(transcript + step("n3", null), setOf("old"), null))
+    }
+
     @Test fun markdownBecomesSpeech() {
         val spoken = Walkie.speakable("# Hecho\n\n- **Uno** con [enlace](https://x.y)\n- Dos\n\n```js\nx()\n```\nVer https://a.b/c")
         assertEquals("Hecho. Uno con enlace. Dos. Código omitido. Ver un enlace.", spoken)

@@ -557,7 +557,7 @@ export function createComputerSharing({ file, fetch: fetchImpl, environments, lo
             ...(supportsTimeouts.has(env.id) ? { commandTimeouts: true } : {}),
             ...(supportsLong.has(env.id) ? { longCommands: true } : {}),
             ...(supportsEdits.has(env.id) ? { fileEdits: true } : {}),
-            ...(supportsQuick.has(env.id) && process.platform !== "win32" ? { quickCommands: true } : {}),
+            ...(supportsQuick.has(env.id) ? { quickCommands: true } : {}),
             ...((grant.cloud || grant.own) && supportsMcp.has(env.id) ? lendsMcp(localEnvironments(), supportsMcpCaller.has(env.id)) : {}),
           }, signal, grant.secret);
           if (signal.aborted) break;

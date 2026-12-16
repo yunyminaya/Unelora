@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
@@ -106,14 +107,26 @@ class WalkieController(private val context: Context, private val scope: Coroutin
         _ui.value = WalkieUi(WalkieStage.Waiting, target.threadId, heard = text)
         waitJob = scope.launch {
             // The bot's reply has settled once it stopped working and wrote something new, or asked a question.
+            val progress = launch { sayProgress(target, baseline) }
             val reply = withTimeoutOrNull(WAIT_MS) {
                 session.ui.map { reply(it.state, target, baseline) }.first { it != null }
             }
+            progress.cancel()
             if (reply == null) {
                 _ui.value = WalkieUi(problem = "La respuesta tarda; queda en el chat.", threadId = target.threadId)
                 return@launch
             }
             speak(Walkie.speakable(reply))
+        }
+    }
+
+    private suspend fun sayProgress(target: ChatRef, baseline: Set<String>) {
+        var said: String? = null
+        while (true) {
+            delay(Walkie.PROGRESS_GAP_MS)
+            val words = Walkie.progress(session.ui.value.state.messages(target.threadId), baseline, said) ?: continue
+            said = words
+            withVoice { it.speak(words, TextToSpeech.QUEUE_FLUSH, null, PROGRESS) }
         }
     }
 
@@ -132,22 +145,28 @@ class WalkieController(private val context: Context, private val scope: Coroutin
         val threadId = _ui.value.threadId
         _ui.value = WalkieUi(WalkieStage.Speaking, threadId)
         val parts = Walkie.utterances(text)
-        fun go(engine: TextToSpeech) {
-            engine.language = Locale.getDefault()
+        withVoice({ _ui.value = WalkieUi(problem = "Este teléfono no tiene voz para leer la respuesta.", threadId = threadId) }) { engine ->
             parts.forEachIndexed { index, part ->
                 engine.speak(part, if (index == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, if (index == parts.lastIndex) LAST else "w$index")
             }
+        }
+    }
+
+    private fun withVoice(missing: () -> Unit = {}, speak: (TextToSpeech) -> Unit) {
+        fun go(engine: TextToSpeech) {
+            engine.language = Locale.getDefault()
+            speak(engine)
         }
         val engine = tts
         if (engine != null && ttsReady) return go(engine)
         tts = TextToSpeech(context) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
             val ready = tts ?: return@TextToSpeech
-            if (!ttsReady) { _ui.value = WalkieUi(problem = "Este teléfono no tiene voz para leer la respuesta.", threadId = threadId); return@TextToSpeech }
+            if (!ttsReady) { missing(); return@TextToSpeech }
             ready.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
                 override fun onStart(utteranceId: String?) {}
                 override fun onDone(utteranceId: String?) { if (utteranceId == LAST) _ui.value = WalkieUi() }
-                @Deprecated("Deprecated in Java") override fun onError(utteranceId: String?) { _ui.value = WalkieUi() }
+                @Deprecated("Deprecated in Java") override fun onError(utteranceId: String?) { if (utteranceId != PROGRESS) _ui.value = WalkieUi() }
             })
             go(ready)
         }
@@ -160,5 +179,6 @@ class WalkieController(private val context: Context, private val scope: Coroutin
     private companion object {
         const val WAIT_MS = 5 * 60_000L
         const val LAST = "walkie-last"
+        const val PROGRESS = "walkie-progress"
     }
 }

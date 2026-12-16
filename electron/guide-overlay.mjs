@@ -30,7 +30,7 @@ function render({ring,card,text}){
 </script></body></html>`;
 
 /** The ring that shows the person where to click. It never takes a click or the keyboard: the app under it does. */
-export function createGuideOverlay({ BrowserWindow, screen }) {
+export function createGuideOverlay({ BrowserWindow, screen, platform = process.platform }) {
   let win = null, timer = null;
   const clear = () => {
     clearTimeout(timer);
@@ -40,11 +40,13 @@ export function createGuideOverlay({ BrowserWindow, screen }) {
   };
   return {
     clear,
-    async show({ box, text }) {
+    async show({ box: found, text }) {
       clear();
+      // Windows reports controls in physical pixels; Electron places windows in scaled ones.
+      const box = platform === "win32" ? screen.screenToDipRect(null, Object.fromEntries(Object.entries(found).map(([side, at]) => [side, Math.round(at)]))) : found;
       const { bounds } = screen.getDisplayNearestPoint({ x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) });
       const target = new BrowserWindow({
-        type: "panel", ...bounds, frame: false, transparent: true, backgroundColor: "#00000000", focusable: false, skipTaskbar: true, hasShadow: false,
+        ...(platform === "darwin" ? { type: "panel" } : {}), ...bounds, frame: false, transparent: true, backgroundColor: "#00000000", focusable: false, skipTaskbar: true, hasShadow: false,
         resizable: false, movable: false, minimizable: false, maximizable: false, fullscreenable: false, enableLargerThanScreen: true, show: false, hiddenInMissionControl: true,
         webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
       });

@@ -130,11 +130,11 @@ const CLOSE_APP = ["-e", "on run argv", "-e", "if application (item 1 of argv) i
  * `screen` is asked for only by a screen command. */
 export async function runQuickCommand(command, signal, host = thisComputer, screen) {
   if (!validQuickCommand(command)) throw new Error("unknown quick command");
-  if (host.platform !== "darwin" && host.platform !== "linux") throw new Error("quick commands do not run on this system yet");
   if (isScreenCommand(command)) {
     if (!screen) throw new Error("the screen cannot be controlled here");
     return runScreenCommand(command, screen, host.platform);
   }
+  if (host.platform !== "darwin" && host.platform !== "linux") throw new Error("this quick command does not run on this system yet");
   const es = command.language === "es";
   const say = (spanish, english) => (es ? spanish : english);
   const mac = host.platform === "darwin";

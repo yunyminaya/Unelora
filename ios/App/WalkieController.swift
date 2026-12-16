@@ -87,6 +87,8 @@ final class WalkieController: ObservableObject {
     private let player = WalkiePlayer()
     private let synthesizer = AVSpeechSynthesizer()
     private let voiceDelegate = VoiceDelegate()
+    /// Apart from the one that reads answers, whose finish callback moves the phase.
+    private let progressVoice = AVSpeechSynthesizer()
 
     private var recognizer: SFSpeechRecognizer?
     private var request: SFSpeechAudioBufferRecognitionRequest?
@@ -108,7 +110,12 @@ final class WalkieController: ObservableObject {
         let voiceId: String?
         let baseline: Set<String>
         let sentAt: Date
+        var lastSaid: String?
+        var saidAt = Date()
     }
+
+    /// Quiet between two lines about the work, so it never becomes chatter.
+    private static let progressGap: TimeInterval = 8
 
     /// Stop waiting for an answer after this long; the chat still gets it.
     private static let patience: TimeInterval = 10 * 60
@@ -324,7 +331,21 @@ final class WalkieController: ObservableObject {
             self.pending = nil
             phase = .idle
             note = String(localized: "\(pending.name) is still working. The answer will be in the chat.")
+        } else if busy {
+            sayProgress(state, pending)
         }
+    }
+
+    private func sayProgress(_ state: CompanionState, _ waiting: Pending) {
+        guard speaksReplies, !progressVoice.isSpeaking, Date().timeIntervalSince(waiting.saidAt) >= Self.progressGap,
+              let words = Walkie.progress(
+                  transcript: state.transcript(forThread: waiting.threadId), baseline: waiting.baseline, lastSaid: waiting.lastSaid
+              ) else { return }
+        pending?.lastSaid = words
+        pending?.saidAt = Date()
+        let utterance = AVSpeechUtterance(string: words)
+        utterance.voice = Self.bestDeviceVoice()
+        progressVoice.speak(utterance)
     }
 
     func replay() {
@@ -463,6 +484,7 @@ final class WalkieController: ObservableObject {
         speaking = nil
         player.stop()
         if synthesizer.isSpeaking { synthesizer.stopSpeaking(at: .immediate) }
+        if progressVoice.isSpeaking { progressVoice.stopSpeaking(at: .immediate) }
         deviceWaiter?.resume()
         deviceWaiter = nil
         if phase == .speaking { phase = .idle }
