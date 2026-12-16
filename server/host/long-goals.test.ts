@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { createLongGoals, insideDay, LONG_GOAL_BUSY_MS, LONG_GOALS_FILE, wireGoal, type LongGoalRecord } from "./long-goals.ts";
+import { createLongGoals, insideDay, LONG_GOAL_BUSY_MS, LONG_GOALS_FILE, wireGoal, type LongGoalRecord, LONG_GOAL_RETRY_HOURS } from "./long-goals.ts";
 
 const HOUR = 60 * 60_000;
 const dirs: string[] = [];
@@ -212,21 +212,25 @@ describe("long goals", () => {
     expect(wireGoal(s.goals.list("b")[0]!).watch).toEqual({ url: "https://shop.example/" });
   });
 
-  it("asks with options, sleeps until the person writes, then goes on", async () => {
+  it("asks with options, works on the rest while it waits, and goes on when the person writes", async () => {
     const s = setup();
     const goal = s.made();
     s.goals.update("b", goal.id, { ask: "Which product?", options: ["A", "B", "", "C", "D", "E"] });
     expect(s.goals.get(goal.id)).toMatchObject({ status: "asking", question: { text: "Which product?", options: ["A", "B", "C", "D"] } });
-    s.state.now += 72 * HOUR;
+    s.state.now += 24 * HOUR;
     await s.goals.tick();
-    expect(s.started).toEqual([]);
+    expect(s.started).toHaveLength(1);
+    expect(s.started[0]!.prompt).toContain("has not answered this yet: Which product?");
+    expect(s.goals.get(goal.id)).toMatchObject({ status: "asking", question: { text: "Which product?" } });
+    for (let i = 0; i < 9; i += 1) { s.state.now += 24 * HOUR; await s.goals.tick(); }
+    expect(s.started).toHaveLength(3);
     s.state.wrote = s.state.now;
     await s.goals.tick();
     expect(s.goals.get(goal.id)).toMatchObject({ status: "active" });
     expect(s.goals.get(goal.id)!.question).toBeUndefined();
   });
 
-  it("stops by itself after three wakes that moved nothing, and an update starts the count again", async () => {
+  it("rests after three wakes that moved nothing, then tries once more in another way, and never gives up", async () => {
     const s = setup();
     const goal = s.made({ everyHours: 24 });
     const day = async () => { s.state.now = s.goals.get(goal.id)!.nextAt!; await s.goals.tick(); };
@@ -235,7 +239,15 @@ describe("long goals", () => {
     await day(); await day(); await day(); await day();
     expect(s.started).toHaveLength(5);
     expect(s.goals.get(goal.id)).toMatchObject({ status: "stalled", progress: 20 });
-    expect(s.goals.nextDueAt()).toBeNull();
+    expect(s.goals.nextDueAt()).toBe(s.state.now + LONG_GOAL_RETRY_HOURS * HOUR);
+    await day();
+    expect(s.started).toHaveLength(6);
+    expect(s.started[5]!.prompt).toContain("change the way you work");
+    await day();
+    expect(s.goals.get(goal.id)!.status).toBe("stalled");
+    await day();
+    s.goals.update("b", goal.id, { progress: 30, note: "Sold the first one" });
+    expect(s.goals.get(goal.id)).toMatchObject({ status: "active", idleWakes: 0, progress: 30 });
   });
 
   it("waits for a busy chat and tries a refused start again without using up a wake", async () => {

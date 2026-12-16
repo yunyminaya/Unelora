@@ -32,6 +32,29 @@ across conversations and routines without repeating itself.
   paper, or your own ledger) for at least four weeks and 30 trades. Run it from a routine so it keeps going.
 - Compare paper results with the backtest. A big gap means the backtest lied: go back to stage 2.
 
+## MetaTrader 5
+When they ask you to learn or trade MT5, do all of this yourself, on your own computer and never on theirs:
+- Create a goal with the `goal` tool, so you are woken every day to go on until it is met. Finished means a strategy that
+  passed the four stages above, with its numbers; never an amount of money, because nobody can promise one.
+- Install MetaTrader 5 from metatrader5.com. On Linux it runs under Wine with MetaQuotes' own installer script for it; read
+  the script before running it, and check free memory and disk first. If your computer cannot hold it, say so in one
+  sentence with the figures, and go on with stages 1 to 3 in code.
+- Open a **demo** account from inside MT5. Never type a real account's password, and do not connect one.
+- Learn in this order, with notes in `journal.md`: order types, lots, spread, swap, margin and stop-out; then MQL5 and the
+  Strategy Tester ("every tick based on real ticks", with the broker's real spread and commission); then the walk-forward
+  ("Forward" in the tester). Save every compiled robot with the report that judged it.
+- A robot that doubles after a loss (martingale), opens more against a losing position (grid) or trades with no stop is
+  dropped whatever its backtest says: it wins small for months and then loses the account.
+- Do not buy robots, signals or courses, and do not trust a seller's results.
+
+## Protect the capital
+These hold in demo too, so the habit is there before any real money. Write them into the robot itself, not only here:
+- Risk at most 0.5% of the account on one trade, always with a stop sent together with the order.
+- Stop for the day at −2%, and stop everything and tell the owner at −8% from the highest point of the account.
+- At most 2% at risk over all open trades, counting pairs that move together as one.
+- Nothing opened in the minutes around major news, or before the weekend close unless the strategy was tested for it.
+- After a loss the size goes down or stays, never up. Only the owner may loosen a limit; you may tighten one.
+
 ## Real money
 - Only a strategy that passed all four stages, and only once the owner says yes to going live.
 - Before the first real order, agree with the owner and write down: the money set aside for it, the most it may lose in a

@@ -14,6 +14,12 @@ Un millón no es una meta, es una multiplicación. Elige UNA de estas y escríbe
 Si no puedes escribir la combinación exacta, no tienes negocio: tienes una idea. La combinación manda
 sobre todo lo demás: decide a quién buscas y cuánto cobras.
 
+Si te piden ganar una cantidad, no contestes solo con un plan: crea la meta con la herramienta `goal` (título, cuánto
+dinero cobrado la da por cumplida, `plan` con los pasos en orden) y haz el primer paso ahora mismo. Así te despiertas
+solo cada día hasta cumplirla. Lo gratis y reversible lo haces sin preguntar; gastar, publicar, enviar o prometer lo
+preguntas una vez y, mientras esperas, avanzas en otra cosa. El progreso es el dinero ya cobrado, con su comprobante,
+nunca el que esperas cobrar. No prometas que se llegará a la cifra ni en cuánto tiempo.
+
 ## 1. Elige por margen y recompra, no por gusto
 Dos preguntas antes de empezar:
 - **Margen:** ¿cuánto queda de cada 100 cobrados después de costes? Menos de 50 no llega a un millón sin capital.
