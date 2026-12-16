@@ -114,8 +114,6 @@ final class WalkieController: ObservableObject {
         var saidAt = Date()
     }
 
-    /// Quiet between two lines about the work, so it never becomes chatter.
-    private static let progressGap: TimeInterval = 8
 
     /// Stop waiting for an answer after this long; the chat still gets it.
     private static let patience: TimeInterval = 10 * 60
@@ -337,7 +335,7 @@ final class WalkieController: ObservableObject {
     }
 
     private func sayProgress(_ state: CompanionState, _ waiting: Pending) {
-        guard speaksReplies, !progressVoice.isSpeaking, Date().timeIntervalSince(waiting.saidAt) >= Self.progressGap,
+        guard speaksReplies, !progressVoice.isSpeaking, Date().timeIntervalSince(waiting.saidAt) >= Walkie.progressGap,
               let words = Walkie.progress(
                   transcript: state.transcript(forThread: waiting.threadId), baseline: waiting.baseline, lastSaid: waiting.lastSaid
               ) else { return }

@@ -30,6 +30,12 @@ struct HomeView: View {
             if !link.snapshot.paired {
                 Text("Open Unelora on your iPhone and connect your computer.")
             }
+            if let heard = link.heard {
+                VStack(alignment: .leading) {
+                    Text(heard.agent).font(.headline)
+                    Text(heard.text).font(.caption)
+                }
+            }
             if (link.snapshot.computers ?? []).count > 1 {
                 Section("Servers") {
                     ForEach(link.snapshot.computers ?? []) { computer in
