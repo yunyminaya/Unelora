@@ -223,6 +223,38 @@ describe("OpenAICompatDriver", () => {
     await inst.dispose();
   });
 
+  it("asks for the model list again when the first request went unanswered, until it is disposed", async () => {
+    vi.useFakeTimers();
+    let asked = 0;
+    vi.stubGlobal("fetch", vi.fn(async () => {
+      asked += 1;
+      if (asked === 1) throw new DOMException("timed out", "TimeoutError");
+      if (asked === 2) return new Response("busy", { status: 503 });
+      return Response.json({ data: [{ id: "deepseek-flash" }] });
+    }));
+    const create = (instanceId: string) => OpenAICompatDriver.create({
+      instanceId, displayName: "DeepSeek", enabled: true,
+      config: OpenAICompatDriver.decodeConfig({ url: "https://api.deepseek.com", key: "sk-fixture" }), environment: {},
+    });
+    try {
+      const inst = await create("deepseek-retry");
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(inst.models.options.map((option) => option.id)).not.toContain("deepseek-flash");
+      await vi.advanceTimersByTimeAsync(120_000);
+      expect(inst.models.options.map((option) => option.id)).toEqual(["deepseek-flash"]);
+      await vi.advanceTimersByTimeAsync(7_200_000);
+      expect(asked).toBe(3);
+      await inst.dispose();
+
+      asked = 0;
+      const gone = await create("deepseek-gone");
+      await vi.advanceTimersByTimeAsync(0);
+      await gone.dispose();
+      await vi.advanceTimersByTimeAsync(7_200_000);
+      expect(asked).toBe(1);
+    } finally { vi.useRealTimers(); }
+  });
+
   it("sends an attached video to Gemini as the clip itself, and to no other server", async () => {
     const dir = mkdtempSync(join(tmpdir(), "omb-gemini-video-"));
     const clip = join(dir, "clip.mp4");
