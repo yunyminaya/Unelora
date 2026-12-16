@@ -15,6 +15,12 @@ app.whenReady().then(async () => {
   await win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(PAGE)}`);
   win.webContents.setZoomLevel(0);
   win.focus();
+  // On Linux the window manager may give the window its focus late, and autofocus is then dropped.
+  for (let ready = false, left = 100; !ready && left > 0; left -= 1) {
+    win.webContents.focus();
+    ready = await win.webContents.executeJavaScript(`document.getElementById("field").focus(), document.hasFocus() && document.activeElement.id === "field"`);
+    if (!ready) await new Promise((resolve) => setTimeout(resolve, 100));
+  }
   const server = createServer(async (_request, response) => {
     const page = await win.webContents.executeJavaScript(`({ y: Math.round(scrollY), typed: document.getElementById("field").value, focused: document.hasFocus(), on: document.activeElement.tagName, seen: seen.splice(0).slice(-12) })`);
     response.end(JSON.stringify({ ...page, zoom: win.webContents.getZoomLevel(), bounds: win.getContentBounds(), scale: screen.getPrimaryDisplay().scaleFactor }));
