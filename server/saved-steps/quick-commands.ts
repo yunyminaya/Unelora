@@ -1,4 +1,4 @@
-import { installedApp, runQuickCommand, thisComputer, validQuickCommand, type CommandHost, type ComputerCommand } from "../../electron/quick-commands.mjs";
+import { installedApp, runQuickCommand, thisComputer, validQuickCommand, websiteAddress, type CommandHost, type ComputerCommand } from "../../electron/quick-commands.mjs";
 import { isScreenCommand, type Screen, type ShortcutName } from "../../electron/screen-commands.mjs";
 import { allowsTool } from "../../shared/tool-scope.ts";
 import type { SendTurnInput } from "../contracts.ts";
@@ -34,6 +34,10 @@ const STARTING_EN = String.raw`(?:when (?:the |my )?(?:mac|computer) (?:starts|t
 const EACH_APP_ES = String.raw`(?:(?:cuanto(?: tiempo)? uso |el uso de |el tiempo de )?(?:cada aplicacion|cada app|cada programa|las aplicaciones|las apps|los programas))`;
 const spanOf = (said: string | undefined) => (said === "ayer" || said === "yesterday" ? "yesterday" : said?.endsWith("semana") || said?.endsWith("week") ? "week" : "today");
 
+/** Dictation writes "amazon.com" or "amazon punto com". */
+const SITE_SAID = String.raw`([a-z0-9]+(?:(?:\.| punto | dot )[a-z0-9]+){1,4})`;
+const site = (said: string) => said.replace(/ (?:punto|dot) /gu, ".");
+
 type Rule = [RegExp, (found: RegExpMatchArray) => QuickCommand];
 const rule = (pattern: string, make: Rule[1]): Rule => [new RegExp(`^(?:${pattern})$`, "u"), make];
 
@@ -65,6 +69,7 @@ const RULES: Rule[] = [
   ...shortcut("reload", "(?:recarga|refresca|actualiza) (?:la|esta) pagina", "(?:reload|refresh) (?:the|this) page"),
   ...shortcut("find", "(?:abre la busqueda|busca) en (?:la|esta) pagina", "(?:open the )?find (?:bar|on (?:the|this) page)"),
   ...shortcut("close_tab", "cierra (?:la|esta) pestana", "close (?:the|this) tab"),
+  ...shortcut("reopen_tab", "(?:vuelve a abrir|reabre|recupera) la (?:ultima )?pestana(?: cerrada)?", "reopen (?:the )?(?:last |closed )?tab"),
   ...shortcut("top", "(?:ve|sube|vuelve) (?:al principio|al inicio|arriba del todo)(?: de la pagina)?", "(?:go|scroll) to the top(?: of the page)?"),
   ...shortcut("bottom", "(?:ve|baja) (?:al final|hasta abajo|abajo del todo)(?: de la pagina)?", "(?:go|scroll) to the bottom(?: of the page)?"),
   ...shortcut("copy", "copia (?:lo seleccionado|la seleccion|lo que esta seleccionado)", "copy the selection"),
@@ -133,6 +138,8 @@ const RULES: Rule[] = [
   rule(`si libera (?:el )?espacio${MAC}`, () => ({ kind: "space", language: "es", confirm: true })),
   rule(`(?:free up|make) (?:some )?space${MAC}|clean up ${YOUR_EN}`, () => ({ kind: "space", language: "en", confirm: false })),
   rule(`yes free up (?:the )?space${MAC}`, () => ({ kind: "space", language: "en", confirm: true })),
+  rule(`(?:abre(?:me)?|abrir|ve|vete|entra|metete) (?:(?:a|en) )?(?:(?:la|el) )?(?:(?:pagina|sitio)(?: web)? (?:de )?)?${SITE_SAID}${MAC}`, (found) => ({ kind: "open", language: "es", app: site(found[1]!) })),
+  rule(`(?:open|go to) (?:the )?(?:(?:site|website|page) )?${SITE_SAID}${MAC}`, (found) => ({ kind: "open", language: "en", app: site(found[1]!) })),
   rule(`(?:cierra|cierrame|cerrar) (?:la aplicacion (?:de )?|la app (?:de )?)?(.+?)${MAC}`, (found) => ({ kind: "close", language: "es", app: found[1]! })),
   rule(`(?:close|quit) (?:the )?(.+?)(?: app)?${MAC}`, (found) => ({ kind: "close", language: "en", app: found[1]! })),
   rule(`(?:abre|abreme|abrir) (?:la aplicacion (?:de )?|la app (?:de )?)?(.+?)${MAC}`, (found) => ({ kind: "open", language: "es", app: found[1]! })),
@@ -256,17 +263,39 @@ const SETS_LIMITS = new Set<QuickCommand["kind"]>(["only_app", "all_apps", "note
 /** With no lent computer these words ask the agent for something else: "anota para mañana: comprar pan". */
 const alsoOrdinary = (command: QuickCommand) => command.kind === "note_add" || command.kind === "notes_clear" || (command.kind === "rehearse" && !command.on);
 
-/** How long "otra vez" still means the last turn of the page. */
+/** How long after an order on the screen a few words alone still speak of it. */
 const AGAIN_MS = 60_000;
-const turned = new Map<string, { at: number; command: Extract<QuickCommand, { kind: "scroll" }> }>();
+type ScreenOrder = Extract<QuickCommand, { kind: "scroll" | "shortcut" | "click" | "type" | "open" }>;
+const isScreenOrder = (command: QuickCommand): command is ScreenOrder => command.kind === "open" || isScreenCommand(command as ComputerCommand);
+const latest = new Map<string, { at: number; command: ScreenOrder }>();
 
-/** "Otra vez" and "un poco más" right after a turn of the page; at any other time the words are for the AI. */
-function again(text: string, threadId: string, now: number): QuickCommand | undefined {
-  const last = turned.get(threadId);
+const SHORT: Rule[] = [
+  ...shortcut("zoom_in", "acerca|acercate|acercalo|mas grande", "closer|bigger"),
+  ...shortcut("zoom_out", "aleja|alejate|alejalo|mas pequeno", "smaller"),
+  ...shortcut("back", "(?:(?:vuelve|ve|regresa) (?:para |hacia )?)?atras|vuelve|regresa", "(?:go )?back"),
+  ...shortcut("reload", "recarga|refresca|actualiza", "reload|refresh"),
+  rule("(?:baja|bajale|bajar) (?:un poco|un poquito)(?: mas)?", () => ({ kind: "scroll", language: "es", direction: "down", pages: "little" })),
+  rule("(?:sube|subele|subir) (?:un poco|un poquito)(?: mas)?", () => ({ kind: "scroll", language: "es", direction: "up", pages: "little" })),
+  rule("baja|abajo|mas abajo", () => ({ kind: "scroll", language: "es", direction: "down", pages: 1 })),
+  rule("sube|arriba|mas arriba", () => ({ kind: "scroll", language: "es", direction: "up", pages: 1 })),
+  rule("down|scroll", () => ({ kind: "scroll", language: "en", direction: "down", pages: 1 })),
+  rule("up", () => ({ kind: "scroll", language: "en", direction: "up", pages: 1 })),
+];
+
+/** "Otra vez", "recarga" or "baja un poco" right after an order on the screen; at any other time the words are for the AI. */
+function following(text: string, threadId: string, now: number): QuickCommand | undefined {
+  const last = latest.get(threadId);
   if (!last || now - last.at > AGAIN_MS) return undefined;
   const said = plain(text);
-  if (/^(?:otra vez|de nuevo|una vez mas|mas|sigue|sigue (?:bajando|subiendo)|again|once more|more|keep going|keep scrolling)$/u.test(said)) return last.command;
-  return /^(?:un poco mas|un poquito mas|a little more|a bit more)$/u.test(said) ? { ...last.command, pages: "little" } : undefined;
+  if (last.command.kind === "scroll") {
+    if (/^(?:otra vez|de nuevo|una vez mas|mas|sigue|sigue (?:bajando|subiendo)|again|once more|more|keep going|keep scrolling)$/u.test(said)) return last.command;
+    if (/^(?:un poco mas|un poquito mas|a little more|a bit more)$/u.test(said)) return { ...last.command, pages: "little" };
+  }
+  for (const [pattern, make] of SHORT) {
+    const found = said.match(pattern);
+    if (found) return make(found);
+  }
+  return undefined;
 }
 
 export interface QuickDeps { /** What the person calls this bot. */ name?: string; /** Asked only once the words are a command for a computer. */ lent?(): LentComputer | undefined; host?: CommandHost; clock?: QuickClock; places?: WeatherPlaces }
@@ -275,11 +304,11 @@ export interface QuickDeps { /** What the person calls this bot. */ name?: strin
 export function quickReplay(request: ReplayRequest | null, input: SendTurnInput, { name, lent, host = thisComputer, clock = SERVER_CLOCK, places }: QuickDeps = {}): QuickReplay | undefined {
   if (!request || request.turnText !== request.message.text || !personTextRequest(saidAloud(request.message))) return undefined;
   const words = withoutOwnName(request.turnText, name);
-  const command = quickCommand(words, clock) ?? again(words, input.threadId, clock.now());
+  const command = quickCommand(words, clock) ?? following(words, input.threadId, clock.now());
   if (!command) return undefined;
   const remembering = async (answer: Promise<string>) => {
     const said = await answer;
-    if (command.kind === "scroll") turned.set(input.threadId, { at: clock.now(), command });
+    if (isScreenOrder(command)) latest.set(input.threadId, { at: clock.now(), command });
     return said;
   };
   if (command.kind === "time" || command.kind === "date") return { run: async () => tell(command, clock) };
@@ -301,7 +330,7 @@ export function quickReplay(request: ReplayRequest | null, input: SendTurnInput,
     const mayAct = input.integrations.localComputer.scope === "local-computer" && allowsTool(input.toolScope, { kind: "mcp", server: "computer", name: "launch_app" });
     if (!mayAct || !["darwin", "linux", "win32"].includes(host.platform)) return undefined;
     // Windows lists its apps only by asking it, so there the order itself finds out.
-    if (host.platform !== "win32" && (command.kind === "open" || command.kind === "close") && !installedApp(command.app, host.apps())) return undefined;
+    if (host.platform !== "win32" && (command.kind === "open" || command.kind === "close") && !installedApp(command.app, host.apps()) && !(command.kind === "open" && websiteAddress(command.app))) return undefined;
     if (host.platform === "win32" && asksForMore) return undefined;
     const computer = input.integrations.localComputer;
     return { run: (signal) => remembering(isScreenCommand(command) ? onScreen(computer, signal, (screen) => runQuickCommand(command, signal, host, screen)) : runQuickCommand(command, signal, host)) };

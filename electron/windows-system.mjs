@@ -38,6 +38,8 @@ export const windowsApps = async (run, signal) =>
 
 export const openWindowsApp = (app, run, signal) => powershell(run, `Start-Process ${literal(`shell:AppsFolder\\${app.id}`)}`, signal);
 
+export const openWindowsSite = (site, run, signal) => powershell(run, `Start-Process ${literal(site)}`, signal);
+
 export async function windowsPrograms(run, signal) {
   const names = JSON.parse(await powershell(run, "ConvertTo-Json -Compress @(Get-Process | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -ExpandProperty ProcessName -Unique)", signal) || "[]");
   return openApps([names].flat().map((name) => ({ app_name: `${name}.exe` })));

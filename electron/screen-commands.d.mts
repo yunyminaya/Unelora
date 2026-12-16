@@ -1,6 +1,6 @@
 type Language = "es" | "en";
 export type ShortcutName = "next_tab" | "previous_tab" | "zoom_in" | "zoom_out" | "undo" | "find" | "back" | "forward" | "reload" | "new_tab"
-  | "close_tab" | "top" | "bottom" | "copy" | "paste" | "select_all" | "save" | "redo"
+  | "close_tab" | "reopen_tab" | "top" | "bottom" | "copy" | "paste" | "select_all" | "save" | "redo"
   | "enter" | "escape" | "tab" | "space" | "arrow_up" | "arrow_down" | "arrow_left" | "arrow_right";
 export type ScreenCommand =
   | { kind: "scroll"; language: Language; direction: "up" | "down"; pages: number | "little" }

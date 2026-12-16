@@ -63,6 +63,7 @@ try {
   check("the window is listed", Boolean(mine), mine ?? null);
   const front = [...windows].sort((one, other) => other.z_index - one.z_index)[0];
   check("the highest z_index is the window in front", front?.pid === pid, front ?? null);
+  check("the window in front gives its title", typeof front?.title === "string" && front.title.length > 0, front?.title ?? null);
 
   console.log("before", JSON.stringify(await state()));
   let said = await order({ kind: "type", text: "¡Hola, Añá!" });

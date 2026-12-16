@@ -59,6 +59,7 @@ export interface CommandHost {
 }
 export const thisComputer: CommandHost;
 export function desktopEntry(path: string, text: string): InstalledApp[];
+export function websiteAddress(name: string): string | undefined;
 export function installedApp(name: string, apps: readonly InstalledApp[]): InstalledApp | undefined;
 export function validQuickCommand(command: unknown): command is ComputerCommand;
 export function runQuickCommand(command: ComputerCommand, signal: AbortSignal, host?: CommandHost, screen?: Screen): Promise<string>;

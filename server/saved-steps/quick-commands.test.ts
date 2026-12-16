@@ -55,6 +55,35 @@ describe("what counts as a quick command", () => {
     "leaves to the AI: %s", (text) => { expect(quickReplay(asked(text), INPUT, { host: mac().host })).toBeUndefined(); });
 });
 
+describe("websites and short words", () => {
+  it.each([
+    ["Abre amazon.com", "es", "amazon.com"], ["Ve a amazon punto com", "es", "amazon.com"], ["entra en la página de Google.com.mx", "es", "google.com.mx"],
+    ["Abre Amazon.com en la Mac.", "es", "amazon.com"], ["go to news dot example dot org", "en", "news.example.org"], ["open the website unelora.com", "en", "unelora.com"],
+  ])("the site in: %s", (text, language, app) => { expect(quickCommand(text)).toEqual({ kind: "open", language, app }); });
+
+  it("opens a site on this computer, and leaves a file or an unknown ending to the AI", async () => {
+    const { host, run } = mac();
+    expect(await quickReplay(asked("abre amazon.com"), INPUT, { host })!.run(signal)).toBe("Listo: abrí amazon.com.");
+    expect(run).toHaveBeenCalledWith("/usr/bin/open", ["https://amazon.com/"], signal);
+    for (const text of ["abre informe.pdf", "abre javascript.alert", "ve a la tienda", "abre amazon.com y busca zapatos"]) expect(quickReplay(asked(text), INPUT, { host }), text).toBeUndefined();
+  });
+
+  it("takes a few words alone only for a minute after an order on the screen", async () => {
+    let now = 1_000_000;
+    const lent = vi.fn(async () => "Listo");
+    const say = (text: string) => quickReplay(asked(text), { ...AWAY, threadId: "short-words" }, { lent: () => lent, clock: { now: () => now, timeZone: () => "UTC" } });
+    expect(say("recarga")).toBeUndefined();
+    await say("abre amazon.com")!.run(signal);
+    for (const [text, command] of [["recarga", { name: "reload" }], ["baja un poco", { direction: "down", pages: "little" }], ["otra vez", { direction: "down", pages: "little" }], ["acércate", { name: "zoom_in" }], ["vuelve atrás", { name: "back" }]] as const) {
+      await say(text)!.run(signal);
+      expect(lent.mock.calls.at(-1), text).toMatchObject([command, signal]);
+    }
+    expect(say("adelante")).toBeUndefined();
+    now += 61_000;
+    expect(say("recarga")).toBeUndefined();
+  });
+});
+
 describe("keeping agents to one app", () => {
   it.each([
     ["Mira solo Safari", "es", "safari"], ["oye, por favor solo mira el correo", "es", "el correo"], ["Trabaja solo en Notas", "es", "notas"], ["Pon el modo privado en Chrome", "es", "chrome"],

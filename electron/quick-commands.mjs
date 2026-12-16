@@ -9,7 +9,7 @@ import { isPersonalCommand, personalFields, runPersonalCommand } from "./persona
 import { isUsageCommand, USAGE_WHEN } from "./app-usage.mjs";
 import { isStartupCommand, runStartupCommand } from "./startup-apps.mjs";
 import { isScreenCommand, runScreenCommand, screenCommandFields } from "./screen-commands.mjs";
-import { closeWindowsProgram, openWindowsApp, windowsApps, windowsBattery, windowsMute, windowsPrograms, windowsVolume } from "./windows-system.mjs";
+import { closeWindowsProgram, openWindowsApp, openWindowsSite, windowsApps, windowsBattery, windowsMute, windowsPrograms, windowsVolume } from "./windows-system.mjs";
 
 const MAC_APPS = ["/Applications", "/Applications/Utilities", "/System/Applications", "/System/Applications/Utilities", join(homedir(), "Applications")];
 /** macOS keeps Safari and Finder outside the folders that list as applications. */
@@ -76,6 +76,13 @@ export function installedApp(name, apps) {
   const known = (wanted) => named(wanted) ?? (Object.hasOwn(SPANISH_APPS, wanted) ? named(SPANISH_APPS[wanted]) : undefined);
   const said = plain(name);
   return known(said) ?? known(said.replace(/^(?:la|el|las|los|mi|mis) /u, ""));
+}
+
+const SITE = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.){1,4}(?:com|org|net|edu|gov|es|mx|us|uk|ar|co|cl|pe|ve|cu|do|pr|ec|uy|br|eu|fr|de|it|io|ai|app|dev|tv|info|shop|store|online|me)$/u;
+/** The https address of a site said by its domain alone, so no other scheme, path or file can be opened. */
+export function websiteAddress(name) {
+  const host = String(name).toLowerCase();
+  return host.length <= 100 && SITE.test(host) ? `https://${host}/` : undefined;
 }
 
 const KINDS = new Set(["battery", "health", "space", "volume", "mute", "open", "close", "scroll", "shortcut", "type", "click", "only_app", "all_apps", "note_add", "notes_clear", "notes_list", "rehearse",
@@ -222,6 +229,13 @@ export async function runQuickCommand(command, signal, host = thisComputer, scre
       return command.on ? say(`Listo: ${la} está en silencio.`, `Done: ${the} is muted.`) : say(`Listo: ${la} ya tiene sonido.`, `Done: ${the}'s sound is back on.`);
     case "open": {
       const app = installedApp(command.app, await apps());
+      const site = app ? undefined : websiteAddress(command.app);
+      if (site) {
+        if (mac) await host.run("/usr/bin/open", [site], signal);
+        else if (windows) await openWindowsSite(site, host.run, signal);
+        else await host.run("xdg-open", [site], signal);
+        return say(`Listo: abrí ${command.app}.`, `Done: I opened ${command.app}.`);
+      }
       if (!app) throw new Error(`no installed app is named "${command.app}"`);
       if (mac) await host.run("/usr/bin/open", ["-a", app.id], signal);
       else if (windows) await openWindowsApp(app, host.run, signal);
