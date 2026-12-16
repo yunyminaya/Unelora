@@ -64,7 +64,7 @@ describe("browser steps", () => {
   it("saves a finished request's steps privately and names no page refs", () => {
     expect(learn()).toMatchObject({ learned: true, browser: true });
     const file = join(dir, "b1", "saved-browser-steps.json");
-    expect(statSync(file).mode & 0o777).toBe(0o600);
+    if (process.platform !== "win32") expect(statSync(file).mode & 0o777).toBe(0o600);
     expect(readFileSync(file, "utf8")).not.toContain('"e1"');
   });
 
