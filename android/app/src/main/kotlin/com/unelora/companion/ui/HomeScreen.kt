@@ -105,6 +105,8 @@ private fun Roster(
     val working = remember(ui.state) { ui.state.updates().working.mapTo(HashSet()) { it.threadId } }
     var menu by remember { mutableStateOf(false) }
     var confirmForget by remember { mutableStateOf(false) }
+    var explainVoice by remember { mutableStateOf(false) }
+    if (explainVoice) PhoneControlDialog(onClose = { explainVoice = false })
 
     Column(modifier) {
         TopAppBar(
@@ -121,6 +123,7 @@ private fun Roster(
             actions = {
                 TextButton(onClick = { menu = true }) { Text("Más") }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(text = { Text("Manejar con la voz") }, onClick = { menu = false; explainVoice = true })
                     DropdownMenuItem(text = { Text("Olvidar esta computadora") }, onClick = { menu = false; confirmForget = true })
                 }
             },

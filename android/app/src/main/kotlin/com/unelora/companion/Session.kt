@@ -116,7 +116,7 @@ class Session(
 
     fun send(chat: ChatRef, text: String) = act {
         when (chat) {
-            is ChatRef.BotChat -> it.sendToBot(chat.bot.id, text, chat.threadId)
+            is ChatRef.BotChat -> { lastTalked = chat.bot.id; it.sendToBot(chat.bot.id, text, chat.threadId) }
             is ChatRef.RoomChat -> it.sendToRoom(chat.room.id, text)
         }
     }
@@ -140,6 +140,14 @@ class Session(
         _ui.update { it.copy(state = it.state.withPage(threadId, page, older = true)) }
     }
 
+    /** The agent the person last talked to on this phone, or the first one. */
+    suspend fun agentForVoice(): com.unelora.companion.core.Bot? {
+        val client = client ?: return null
+        val state = _ui.value.state.takeIf { it.hydrated } ?: runCatching { refreshFrom(client) }.getOrNull() ?: return null
+        return lastTalked?.let(state::bot) ?: state.bots.firstOrNull { it.hidden != true }
+    }
+    private var lastTalked: String? = null
+
     suspend fun runWatchCommand(command: WatchCommand): WatchResult {
         val client = client ?: return WatchResult(command.id, WatchResult.FAILED)
         var state = _ui.value.state
@@ -154,7 +162,11 @@ class Session(
      * After the watch spoke to a bot: wait for its settled reply (the same rule as hold to talk on the phone) and
      * return it made speakable, or null after [timeoutMs]. Polls while the phone app is closed and has no stream.
      */
-    suspend fun awaitSpokenReply(botId: String, baseline: Set<String>, timeoutMs: Long = 5 * 60_000L, onProgress: suspend (String) -> Unit = {}): String? =
+    suspend fun awaitSpokenReply(botId: String, baseline: Set<String>, onProgress: suspend (String) -> Unit = {}): String? =
+        awaitReply(botId, baseline, onProgress = onProgress)?.let { Walkie.speakable(it, limit = 400) }
+
+    /** The bot's settled reply as it wrote it. */
+    suspend fun awaitReply(botId: String, baseline: Set<String>, timeoutMs: Long = 5 * 60_000L, onProgress: suspend (String) -> Unit = {}): String? =
         kotlinx.coroutines.withTimeoutOrNull(timeoutMs) {
             var said: String? = null
             var saidAt = android.os.SystemClock.elapsedRealtime()
@@ -165,7 +177,7 @@ class Session(
                 if (bot != null) {
                     val busy = bot.tasks?.firstOrNull { it.threadId == bot.threadId }?.isWorking ?: bot.working
                     val streaming = !state.streaming[bot.threadId].isNullOrEmpty()
-                    if (!streaming) Walkie.settledReply(state.messages(bot.threadId), baseline, busy)?.let { return@withTimeoutOrNull Walkie.speakable(it, limit = 400) }
+                    if (!streaming) Walkie.settledReply(state.messages(bot.threadId), baseline, busy)?.let { return@withTimeoutOrNull it }
                     val now = android.os.SystemClock.elapsedRealtime()
                     if (busy && now - saidAt >= Walkie.PROGRESS_GAP_MS) Walkie.progress(state.messages(bot.threadId), baseline, said)?.let {
                         said = it

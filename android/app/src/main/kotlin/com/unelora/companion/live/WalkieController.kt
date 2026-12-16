@@ -10,7 +10,9 @@ import android.speech.tts.TextToSpeech
 import com.unelora.companion.Session
 import com.unelora.companion.core.ChatRef
 import com.unelora.companion.core.CompanionState
+import com.unelora.companion.core.PhoneOrders
 import com.unelora.companion.core.Walkie
+import com.unelora.companion.phone.PhoneHands
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,7 +35,7 @@ data class WalkieUi(val stage: WalkieStage = WalkieStage.Idle, val threadId: Str
  * bot's settled reply is read aloud. Recognition and speech are the phone's own (on-device where the phone offers
  * it); only the typed text reaches the computer, the same as typing it. No OpenAI key and no call needed.
  */
-class WalkieController(private val context: Context, private val scope: CoroutineScope, private val session: Session) {
+class WalkieController(private val context: Context, private val scope: CoroutineScope, private val session: Session, private val phone: PhoneHands) {
     private val _ui = MutableStateFlow(WalkieUi())
     val ui: StateFlow<WalkieUi> = _ui.asStateFlow()
 
@@ -95,7 +97,9 @@ class WalkieController(private val context: Context, private val scope: Coroutin
                 _ui.value = WalkieUi(problem = "No te oí. Mantén el botón y habla.", threadId = target?.threadId)
                 return
             }
-            send(target, text)
+            val order = PhoneOrders.named(text) ?: return send(target, text)
+            _ui.value = WalkieUi(WalkieStage.Waiting, target.threadId, heard = text)
+            waitJob = scope.launch { speak(phone.obey(order).said) }
         }
     }
 
