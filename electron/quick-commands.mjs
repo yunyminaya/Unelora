@@ -38,13 +38,16 @@ function installedApps(platform) {
   });
 }
 
+/** Get-StartApps took over 8 s on a Windows Server 2025 runner that had just started. */
+const WINDOWS_MS = 25_000;
+
 export const thisComputer = {
   platform: process.platform,
   apps: () => installedApps(process.platform),
   files: (path) => readFileSync(path, "utf8"),
   batteries: () => listed("/sys/class/power_supply").filter((path) => /\/BAT\d+$/u.test(path)),
   run: (command, args, signal) => new Promise((resolve, reject) => {
-    execFile(command, args, { signal, timeout: 8_000, windowsHide: true }, (error, stdout) => (error ? reject(error) : resolve(stdout)));
+    execFile(command, args, { signal, timeout: command === "powershell.exe" ? WINDOWS_MS : 8_000, windowsHide: true }, (error, stdout) => (error ? reject(error) : resolve(stdout)));
   }),
   health: (run, signal) => readHealth(process.platform, run, signal),
   cleanups: (signal) => findCleanups(process.platform, signal),
