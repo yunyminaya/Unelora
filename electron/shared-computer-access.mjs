@@ -8,6 +8,7 @@ import { spawn } from "node:child_process";
 import readline from "node:readline";
 import { runQuickCommand } from "./quick-commands.mjs";
 import { screenAnswer } from "./screen-commands.mjs";
+import { GUIDE_LISTING, GUIDE_TOOL, showOnScreen } from "./screen-guide.mjs";
 import { lentScreenArguments, lentScreenToolListing } from "./lent-screen-tools.mjs";
 import { typeOneCharacterAtATime, typesInOneBurst } from "./paced-typing.mjs";
 import { helperMissing } from "./lent-screen-failures.mjs";
@@ -246,7 +247,7 @@ export async function sharedCommand(command, cwd, signal, seconds = COMMAND_SECO
 }
 
 /** Persistent transport: Cua observation references survive to the next call. Ending sharing closes this, not the app's daemon. */
-export function createSharedCua(connection, { platform = process.platform, t } = {}) {
+export function createSharedCua(connection, { platform = process.platform, t, guide } = {}) {
   const child = spawn(connection.mcpCommand, connection.mcpArgs, {
     stdio: ["pipe", "pipe", "ignore"], windowsHide: true,
     env: { ...driverEnvironment(), ...connection.mcpEnv },
@@ -292,9 +293,10 @@ export function createSharedCua(connection, { platform = process.platform, t } =
       await ready; signal.throwIfAborted();
       if (operation.action === "computer_tools") {
         const listed = await request("tools/list", {}, signal);
-        return text({ ...listed, tools: lentScreenToolListing(listed?.tools) });
+        return text({ ...listed, tools: [...lentScreenToolListing(listed?.tools), ...(guide ? [GUIDE_LISTING] : [])] });
       }
       if (typeof operation.tool_name !== "string" || !operation.tool_name) throw new Error("Choose a tool from computer_tools first");
+      if (guide && operation.tool_name === GUIDE_TOOL) return showOnScreen(operation.arguments, (name, args) => request("tools/call", { name, arguments: args }, signal), guide);
       // Every tool and argument is checked here: nothing the server sends reaches the driver unless a lent screen accepts it.
       const lent = lentScreenArguments(operation.tool_name, operation.arguments);
       if (lent.error) throw new Error(lent.error);

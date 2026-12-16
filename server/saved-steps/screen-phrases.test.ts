@@ -6,6 +6,8 @@ describe("screen commands in ordinary words", () => {
     ["Baja la página", { kind: "scroll", direction: "down", pages: 1 }],
     ["Elora, sube la página un poco por favor", { kind: "scroll", direction: "up", pages: "little" }],
     ["baja dos páginas", { kind: "scroll", direction: "down", pages: 2 }],
+    ["Oye, ¿me puedes bajar la página un poco?", { kind: "scroll", direction: "down", pages: "little" }],
+    ["ok ahora quiero que subas la página porfa", { kind: "scroll", direction: "up", pages: 1 }],
     ["desliza hacia abajo", { kind: "scroll", direction: "down", pages: 1 }],
     ["scroll down", { kind: "scroll", direction: "down", pages: 1 }],
     ["scroll up three pages", { kind: "scroll", direction: "up", pages: 3 }],

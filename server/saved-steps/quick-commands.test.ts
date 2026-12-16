@@ -42,6 +42,12 @@ describe("what counts as a quick command", () => {
 });
 
 describe("running one", () => {
+  it("takes what the person says in a call, and still nothing another program sent", () => {
+    expect(quickReplay(asked("baja la página", { via: "call" }), INPUT, mac())).toBeDefined();
+    expect(quickReplay(asked("baja la página", { via: "api" }), INPUT, mac())).toBeUndefined();
+    expect(quickReplay(asked("baja la página", { via: "call", peerAsk: true } as unknown as Partial<Message>), INPUT, mac())).toBeUndefined();
+  });
+
   it("tells the time and the date where the server is, at any access level", async () => {
     const say = (text: string) => quickReplay(asked(text), { ...AWAY, approvalMode: "ask" }, { clock, host: mac("win32").host })?.run(signal);
     expect(await say("qué hora es")).toMatch(/^Es la 1:05\s[ap]\.?\s?m\.$/i);

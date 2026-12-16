@@ -5,6 +5,7 @@ import type { SendTurnInput } from "../contracts.ts";
 import { hostTimeZone } from "../turn-clock.ts";
 import type { QuickReplay, ReplayRequest } from "./dispatch.ts";
 import { openComputerCaller, type LocalComputerSpec } from "./computer-client.ts";
+import type { Message } from "../store.ts";
 import { personTextRequest } from "./rules.ts";
 
 type Language = "es" | "en";
@@ -41,8 +42,8 @@ const scroll = (direction: "up" | "down", es: string, en: string): Rule[] => [
 ];
 
 const RULES: Rule[] = [
-  ...scroll("down", "baja|bajame|bajar", "down"),
-  ...scroll("up", "sube|subeme|subir", "up"),
+  ...scroll("down", "baja|bajame|bajar|bajes", "down"),
+  ...scroll("up", "sube|subeme|subir|subas", "up"),
   ...shortcut("next_tab", "(?:(?:pasa|cambia|ve) a )?la siguiente pestana|siguiente pestana", "(?:(?:go|switch) to )?(?:the )?next tab"),
   ...shortcut("previous_tab", "(?:(?:pasa|cambia|ve|vuelve) a )?la pestana anterior|pestana anterior", "(?:(?:go|switch) to )?(?:the )?previous tab"),
   ...shortcut("new_tab", "abre(?:me)? (?:una )?(?:nueva pestana|pestana nueva)", "open (?:a )?new tab"),
@@ -83,7 +84,7 @@ const RULES: Rule[] = [
   rule(`(?:open|launch) (?:the )?(.+?)(?: app)?${MAC}`, (found) => ({ kind: "open", language: "en", app: found[1]! })),
 ];
 
-const POLITE = /^(?:(?:oye|hola|hey|elora|unelora|por favor|please|puedes|can you|could you) )+|(?: (?:por favor|please|gracias|thanks|elora|unelora))+$/gu;
+const POLITE = /^(?:(?:oye|ok|okay|bueno|ahora|hola|hey|elora|unelora|por favor|porfa|please|me puedes|puedes|podrias|quiero que|necesito que|can you|could you|now) )+|(?: (?:por favor|porfa|please|ahora|gracias|thanks|now|elora|unelora))+$/gu;
 
 function plain(text: string): string {
   const words = text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}%+.]+/gu, " ").replace(/\.(?=\s|$)/gu, " ");
@@ -142,11 +143,14 @@ async function onScreen(computer: LocalComputerSpec, signal: AbortSignal, act: (
   }
 }
 
+/** Words spoken in a call are the person's own, as typed ones are. */
+const saidAloud = (message: Message): Message => (message.via === "call" ? { ...message, via: undefined } : message);
+
 export interface QuickDeps { /** Asked only once the words are a command for a computer. */ lent?(): LentComputer | undefined; host?: CommandHost; clock?: QuickClock }
 
 /** A request this server can carry out by itself, when the turn may act on the computer as the AI would. */
 export function quickReplay(request: ReplayRequest | null, input: SendTurnInput, { lent, host = thisComputer, clock = { now: Date.now, timeZone: hostTimeZone } }: QuickDeps = {}): QuickReplay | undefined {
-  if (!request || request.turnText !== request.message.text || !personTextRequest(request.message)) return undefined;
+  if (!request || request.turnText !== request.message.text || !personTextRequest(saidAloud(request.message))) return undefined;
   const command = quickCommand(request.turnText);
   if (!command) return undefined;
   if (command.kind === "time" || command.kind === "date") return { run: async () => tell(command, clock) };

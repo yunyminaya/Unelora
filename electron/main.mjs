@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { buildErrorPage, desktopViewerErrorPage, showBootFailure } from "./error-pages.mjs";
 import { startCua, stopCua, registerCuaIpc, requestComputerUse, setCuaStateListener, grantLocalComputer } from "./cua.mjs";
 import { createAndroidDeviceController } from "./android-device.mjs";
-import { finishSpeech, speechBusy, startSpeech, stopKeyBinary, stopSpeech } from "./speech.mjs"; import { createStopKey } from "./stop-key.mjs";
+import { finishSpeech, speechBusy, startSpeech, stopKeyBinary, stopSpeech } from "./speech.mjs"; import { createStopKey } from "./stop-key.mjs"; import { createGuideOverlay, isGuideOverlay } from "./guide-overlay.mjs";
 import { installTalk, isTalkPanel } from "./talk-main.mjs";
 import { openBlankTerminal } from "./terminal-launch.mjs";
 import { disableWaylandColorManager, linuxDisablesGpu, SOFTWARE_RENDERING_ARG } from "./linux-gpu.mjs";
@@ -144,7 +144,7 @@ let desktopWorkspaceManager = null;
 let desktopWorkspaceOwner = null;
 let pendingOrganizationEntry = takeOrganizationDeepLink(process.argv);
 function appWindows() {
-  return BrowserWindow.getAllWindows().filter((win) => !isTalkPanel(win) && !isLocalAppWindow(win));
+  return BrowserWindow.getAllWindows().filter((win) => !isTalkPanel(win) && !isGuideOverlay(win) && !isLocalAppWindow(win));
 }
 const cloudEntry = createCloudEntry({
   reveal: () => { if (!desktopTray?.show()) activateExistingWindow(appWindows()); },
@@ -1419,7 +1419,7 @@ const cloudAwakeNow = async () => { const account = cloudAccount; if (!account) 
     prompt: createAskPrompt({ t: nativeT, dialog, window: () => mainWindow, idleSeconds: () => powerMonitor.getSystemIdleState(1) === "unknown" ? null : powerMonitor.getSystemIdleTime() }), startScreen: screenControl.start, confirmTerminal: () => lendingDialogs.lendTerminal(true, () => sharingController().lendTerminal(true)), log: slog,
     linkHeaders: async env => ({ cookie: (await session.defaultSession.cookies.get({ url: env.origin })).map(cookie => `${cookie.name}=${cookie.value}`).join("; ") }),
     onChange: summary => { lendingIndicator().update(summary); loginItem.follow(summary.lending.length > 0); linkCommandsFact.observe(summary); try { placesTogether.commandsChanged(summary.terminal === true); } catch {} },
-    onScreenUse: () => stopKey.acting(), cuaConnection: () => cuaReady, screenLocked: () => powerMonitor.getSystemIdleState(1) === "locked", idleSeconds: () => powerMonitor.getSystemIdleState(1) === "unknown" ? null : powerMonitor.getSystemIdleTime(),
+    onScreenUse: () => stopKey.acting(), guide: process.platform === "darwin" ? guideOverlay : undefined, cuaConnection: () => cuaReady, screenLocked: () => powerMonitor.getSystemIdleState(1) === "locked", idleSeconds: () => powerMonitor.getSystemIdleState(1) === "unknown" ? null : powerMonitor.getSystemIdleTime(),
     hostControl: createHostScreenLease({ url: () => `http://127.0.0.1:${SERVER_PORT}/api/desktop/shared-computer-control`, headers: () => desktopServerHeaders({}, { packaged: app.isPackaged, token: desktopMutationToken }) }),
   });
   return computerSharing;
@@ -1461,7 +1461,8 @@ async function openCloudSettings() {
 const lendingActivity = createActivityWindow({ BrowserWindow, icon: APP_ICON, background: () => windowBackground(nativeTheme.shouldUseDarkColors),
   entries: () => sharingController().activity(undefined, 200),
   locale: nativeText.intlTag });
-const stopKey = createStopKey({ binary: stopKeyBinary, log: slog, onStop: () => { slog("stop key: the person stopped the bots on this screen"); void sharingController().stopActing(); } });
+const guideOverlay = createGuideOverlay({ BrowserWindow, screen });
+const stopKey = createStopKey({ binary: stopKeyBinary, log: slog, onStop: () => { slog("stop key: the person stopped the bots on this screen"); guideOverlay.clear(); void sharingController().stopActing(); } });
 let lendingTray = null;
 function lendingIndicator() {
   lendingTray ??= createLendingIndicator({
@@ -3047,7 +3048,7 @@ app.on("before-quit", (e) => {
   companyBackupController?.abort();
   computerSharing?.close();
   cloudSync.close();
-  stopKey.close(); lendingTray?.destroy();
+  stopKey.close(); guideOverlay.clear(); lendingTray?.destroy();
   if (cuaCleanedUp) return;
   e.preventDefault();
   // Cancel a scheduled recovery before yielding.

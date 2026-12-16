@@ -13,6 +13,11 @@ describe("a lent screen's answers carry the fix", () => {
     expect(texts(lentScreenResult({ action: "computer_tools" }, listing))).toEqual(["{\"tools\":[]}", LENT_SCREEN_BROWSING, LENT_SCREEN_BACKGROUND]);
   });
 
+  it("says how to show instead of do, only to a desktop that can draw on its screen", () => {
+    const listing = { content: [{ type: "text", text: "{\"tools\":[{\"name\":\"show_on_screen\"}]}" }] };
+    expect(texts(lentScreenResult({ action: "computer_tools" }, listing)).at(-1)).toContain("show_on_screen");
+  });
+
   it("an older desktop's \"in use\" no longer sends the bot waiting for a person", () => {
     const old = texts(lentScreenResult(call("get_window_state"), failed("This computer is in use locally or held by a person. Wait, then observe it again before acting.")));
     expect(old).toHaveLength(1);
