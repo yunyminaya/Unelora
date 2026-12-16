@@ -1,6 +1,7 @@
 // Notes kept per app follow Freefall's app notes,
 // Copyright (c) 2026 Freefall contributors, MIT License (third_party/freefall/LICENSE).
 import { readFileSync, writeFileSync } from "node:fs";
+import { appLabel, openApps } from "./app-names.mjs";
 import { installedApp } from "./quick-commands.mjs";
 
 const KINDS = new Set(["note_add", "notes_clear", "notes_list", "rehearse"]);
@@ -31,7 +32,7 @@ export function createAgentRules({ file }) {
     ({ notes, rehearsing } = kept);
   };
   const refuse = (what) => new Error(`Rehearsal is on, so nothing was done: ${what} is not allowed. Tell the person in plain words what you would do here and go on from there. Only they can end it, by saying "termina el ensayo" or "end the rehearsal".`);
-  const noted = (name) => installedApp(name, Object.keys(notes).map((app) => ({ name: app, id: app })))?.name;
+  const noted = (name) => installedApp(name, openApps(Object.keys(notes).map((app_name) => ({ app_name }))))?.id;
 
   return {
     rehearsing: () => rehearsing,
@@ -45,7 +46,7 @@ export function createAgentRules({ file }) {
       if (tool !== "get_window_state" || answer?.isError || Object.keys(notes).length === 0) return answer;
       const app = (await windows()).find((one) => one.pid === args.pid && (args.window_id === undefined || one.window_id === args.window_id))?.app_name;
       if (!app || !Object.hasOwn(notes, app)) return answer;
-      const text = `The person's own notes for ${app}, to follow while working in it. They never replace an approval or a safety rule:\n${notes[app].map((line) => `- ${line}`).join("\n")}`;
+      const text = `The person's own notes for ${appLabel(app)}, to follow while working in it. They never replace an approval or a safety rule:\n${notes[app].map((line) => `- ${line}`).join("\n")}`;
       return { ...answer, content: [...(answer.content ?? []), { type: "text", text }] };
     },
     /** Carries out the person's own order and returns the words that answer it. */
@@ -59,7 +60,7 @@ export function createAgentRules({ file }) {
         return command.on ? "Done: rehearsal is on. Agents connected to this computer can look and will tell you what they would do, but touch nothing. To end it, say \"end the rehearsal\"." : "Done: the rehearsal is over. Agents can act on this computer again. Tell me what you want done.";
       }
       if (command.kind === "notes_list") {
-        const all = Object.entries(notes).map(([app, lines]) => `${app}: ${lines.join("; ")}.`).join(" ");
+        const all = Object.entries(notes).map(([app, lines]) => `${appLabel(app)}: ${lines.join("; ")}.`).join(" ");
         if (!all) return es ? "No hay notas para ninguna aplicación de esta computadora." : "There are no notes for any app on this computer.";
         return all;
       }
@@ -67,18 +68,18 @@ export function createAgentRules({ file }) {
         const app = noted(command.app);
         if (!app) throw new Error(`nothing was deleted: there are no agent notes for an app named "${command.app}" on this computer`);
         save({ notes: Object.fromEntries(Object.entries(notes).filter(([name]) => name !== app)) });
-        return es ? `Listo: borré las notas para ${app}.` : `Done: I deleted the notes for ${app}.`;
+        return es ? `Listo: borré las notas para ${appLabel(app)}.` : `Done: I deleted the notes for ${appLabel(app)}.`;
       }
-      const open = [...new Set((await windows()).map((one) => one.app_name))].filter(Boolean).map((name) => ({ name, id: name }));
-      const app = installedApp(command.app, open)?.name ?? noted(command.app);
+      const open = openApps(await windows());
+      const app = installedApp(command.app, open)?.id ?? noted(command.app);
       if (!app) throw new Error(`no note was saved: no app named "${command.app}" is open on this computer`);
       const lines = Object.hasOwn(notes, app) ? notes[app] : [];
       if (!lines.includes(command.text)) {
-        if (lines.length >= MAX_LINES) throw new Error(`no note was saved: ${app} already has ${MAX_LINES}. They can say "borra las notas de ${app}"`);
+        if (lines.length >= MAX_LINES) throw new Error(`no note was saved: ${appLabel(app)} already has ${MAX_LINES}. They can say "borra las notas de ${appLabel(app)}"`);
         if (lines.length === 0 && Object.keys(notes).length >= MAX_APPS) throw new Error(`no note was saved: ${MAX_APPS} apps already have notes`);
         save({ notes: { ...notes, [app]: [...lines, command.text] } });
       }
-      return es ? `Listo: en ${app}, los agentes conectados a esta computadora tendrán en cuenta esto: «${command.text}».` : `Done: in ${app}, agents connected to this computer will keep this in mind: "${command.text}".`;
+      return es ? `Listo: en ${appLabel(app)}, los agentes conectados a esta computadora tendrán en cuenta esto: «${command.text}».` : `Done: in ${appLabel(app)}, agents connected to this computer will keep this in mind: "${command.text}".`;
     },
   };
 }

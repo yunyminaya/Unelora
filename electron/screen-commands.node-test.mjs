@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { runQuickCommand, thisComputer, validQuickCommand } from "./quick-commands.mjs";
+import { openApps } from "./app-names.mjs";
+import { installedApp, runQuickCommand, thisComputer, validQuickCommand } from "./quick-commands.mjs";
 import { isBrowser, screenAnswer } from "./screen-commands.mjs";
 import { lentScreenArguments } from "./lent-screen-tools.mjs";
 
@@ -38,6 +39,27 @@ test("uses each system's own keys", async () => {
     await run({ kind: "shortcut", name: "reload" }, platform);
     assert.deepEqual(calls[0][1].keys, keys);
   }
+});
+
+test("Windows programs go by the names people say, and Unelora never acts on itself there", async () => {
+  const { calls, run } = desktop("Unelora.exe", "chrome.exe");
+  assert.equal(await run({ kind: "scroll", direction: "down", pages: 2 }, "win32"), "Listo: bajé en Google Chrome.");
+  await run({ kind: "shortcut", name: "reload" }, "win32");
+  assert.deepEqual(calls.map(([tool, args]) => [tool, args.pid, args.amount ?? args.keys]), [["scroll", 101, 12], ["hotkey", 101, ["ctrl", "r"]]]);
+  const open = openApps([{ app_name: "chrome.exe" }, { app_name: "WINWORD.EXE" }, { app_name: "raro.exe" }, { app_name: "Notas" }]);
+  assert.deepEqual(["chrome", "Google Chrome", "word", "raro", "chrome.exe", "las notas", "edge"].map((said) => installedApp(said, open)?.id), ["chrome.exe", "chrome.exe", "WINWORD.EXE", "raro.exe", "chrome.exe", "Notas", undefined]);
+});
+
+test("the wheel turns over the window's largest part", async () => {
+  const used = [];
+  const screen = async (tool, args) => {
+    if (tool === "list_windows") return { windows: [{ app_name: "notepad.exe", pid: 1, window_id: 2, z_index: 1 }] };
+    if (tool === "get_window_state") return { elements: [{ element_token: "button", frame: { w: 20, h: 20 } }, { element_token: "page", frame: { w: 500, h: 400 } }, { element_token: "none" }] };
+    used.push(args.element_token);
+    return {};
+  };
+  await runQuickCommand({ ...es, kind: "scroll", direction: "up", pages: 1 }, signal, { ...thisComputer, platform: "win32" }, screen);
+  assert.deepEqual(used, ["page"]);
 });
 
 test("browser keys are pressed only in a browser", async () => {

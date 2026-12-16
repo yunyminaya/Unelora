@@ -1,6 +1,7 @@
 // Keeping the agents to one app follows Freefall's Private mode,
 // Copyright (c) 2026 Freefall contributors, MIT License (third_party/freefall/LICENSE).
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appLabel, openApps } from "./app-names.mjs";
 import { installedApp } from "./quick-commands.mjs";
 import { screenAnswer } from "./screen-commands.mjs";
 
@@ -29,7 +30,7 @@ export function createPrivateScreen({ file }) {
     app = typeof saved?.app === "string" ? saved.app : "";
   } catch (error) { if (error?.code !== "ENOENT") app = ""; }
 
-  const refuse = (what) => new Error(`Private mode is on: the person lets you see and use only ${app || "no app"} on this computer. ${what} Only they can end it, by saying "puedes ver todo otra vez" or "turn off private mode".`);
+  const refuse = (what) => new Error(`Private mode is on: the person lets you see and use only ${app ? appLabel(app) : "no app"} on this computer. ${what} Only they can end it, by saying "puedes ver todo otra vez" or "turn off private mode".`);
 
   return {
     app: () => app,
@@ -63,14 +64,14 @@ export function createPrivateScreen({ file }) {
         app = null; changes += 1;
         return es ? "Listo: quité el modo privado. Los agentes conectados a esta computadora ya pueden ver todas las aplicaciones." : "Done: private mode is off. Agents connected to this computer can see every app again.";
       }
-      const open = [...new Set((await windows()).map((one) => one.app_name))].filter(Boolean).map((name) => ({ name, id: name }));
+      const open = openApps(await windows());
       const found = installedApp(command.app, open);
       if (!found) throw new Error(`private mode was NOT changed, because no app named "${command.app}" is open on this computer. Do not tell the person it is on`);
-      writeFileSync(file, JSON.stringify({ app: found.name }), { mode: 0o600 });
-      app = found.name; changes += 1;
+      writeFileSync(file, JSON.stringify({ app: found.id }), { mode: 0o600 });
+      app = found.id; changes += 1;
       limited();
-      return es ? `Listo: los agentes conectados a esta computadora solo pueden ver y usar ${app}. Para quitarlo, di «puedes ver todo otra vez».`
-        : `Done: agents connected to this computer can see and use only ${app}. To end it, say "turn off private mode".`;
+      return es ? `Listo: los agentes conectados a esta computadora solo pueden ver y usar ${appLabel(app)}. Para quitarlo, di «puedes ver todo otra vez».`
+        : `Done: agents connected to this computer can see and use only ${appLabel(app)}. To end it, say "turn off private mode".`;
     },
   };
 }
