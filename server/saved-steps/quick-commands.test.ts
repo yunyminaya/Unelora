@@ -92,6 +92,13 @@ describe("running one", () => {
     expect(quickReplay(asked("baja la página", { via: "call", peerAsk: true } as unknown as Partial<Message>), INPUT, mac())).toBeUndefined();
   });
 
+  it("is called by its own name, as people do when they talk", () => {
+    const heard = (text: string, name = "Pixel") => quickReplay(asked(text, { via: "call" }), INPUT, { ...mac(), name });
+    for (const text of ["Pixel, baja la página", "Oye Pixel, baja la página por favor", "pixel baja la página", "Baja la página, Pixel.", "Eh, a ver, baja la página"]) expect(heard(text), text).toBeDefined();
+    expect(heard("José baja la página", "Jose")).toBeDefined();
+    for (const text of ["Píxeles, baja la página", "Ada, baja la página"]) expect(heard(text), text).toBeUndefined();
+  });
+
   it("tells the time and the date where the server is, at any access level", async () => {
     const say = (text: string) => quickReplay(asked(text), { ...AWAY, approvalMode: "ask" }, { clock, host: mac("win32").host })?.run(signal);
     expect(await say("qué hora es")).toMatch(/^Es la 1:05\s[ap]\.?\s?m\.$/i);
@@ -100,11 +107,11 @@ describe("running one", () => {
 
   it("acts on this computer only with Full access, its screen and its tools", () => {
     const refused: [SendTurnInput, NodeJS.Platform][] = [
-      [{ ...INPUT, approvalMode: "ask" }, "darwin"], [{ ...INPUT, approvalMode: "auto" }, "darwin"], [AWAY, "darwin"], [INPUT, "win32"],
+      [{ ...INPUT, approvalMode: "ask" }, "darwin"], [{ ...INPUT, approvalMode: "auto" }, "darwin"], [AWAY, "darwin"], [INPUT, "freebsd"],
       [{ ...INPUT, integrations: { localComputer: { ...COMPUTER, scope: undefined } } } as SendTurnInput, "darwin"],
     ];
     for (const [input, platform] of refused) expect(quickReplay(asked("sube el volumen"), input, mac(platform))).toBeUndefined();
-    for (const platform of ["darwin", "linux"] as const) expect(quickReplay(asked("sube el volumen"), INPUT, mac(platform))).toBeDefined();
+    for (const platform of ["darwin", "linux", "win32"] as const) expect(quickReplay(asked("sube el volumen"), INPUT, mac(platform))).toBeDefined();
     expect(quickReplay(asked("abre la puerta"), INPUT, mac())).toBeUndefined();
   });
 

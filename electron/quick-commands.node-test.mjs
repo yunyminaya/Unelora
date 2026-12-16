@@ -146,7 +146,7 @@ function pc(answers) {
   const scripts = [];
   const { host } = computer("win32", { run: async (program, args) => {
     assert.equal(program, "powershell.exe");
-    const script = Buffer.from(args.at(-1), "base64").toString("utf16le");
+    const script = Buffer.from(args.at(-1), "base64").toString("utf16le").split("\n}catch{")[0];
     scripts.push(script);
     return answers.find(([part]) => script.includes(part))?.[1] ?? "";
   } });
@@ -171,5 +171,6 @@ test("on Windows the volume and battery are read back, and nothing is claimed wi
   assert.match(sound.scripts.at(-1), /\[Sound\]::Mute\(\$true\)$/);
   assert.match(await pc([["PowerStatus", '{"none":false,"known":true,"level":71,"plugged":true}']]).run({ kind: "battery" }), /71 % de batería y está enchufada/);
   await assert.rejects(pc([["PowerStatus", '{"none":true,"known":true,"level":100,"plugged":true}']]).run({ kind: "battery" }), /no battery/);
+  await assert.rejects(pc([["[Sound]::Level=", "unelora-failed:Element not found."]]).run({ kind: "volume", to: 40 }), /^Error: Windows said: Element not found\.$/);
   await assert.rejects(pc([]).run({ kind: "space", confirm: true }), /not run on Windows/);
 });

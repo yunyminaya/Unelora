@@ -7,6 +7,7 @@ import type { QuickReplay, ReplayRequest } from "./dispatch.ts";
 import { openComputerCaller, type LocalComputerSpec } from "./computer-client.ts";
 import type { Message } from "../store.ts";
 import { personTextRequest } from "./rules.ts";
+import { withoutOwnName } from "../own-name.ts";
 
 type Language = "es" | "en";
 type ClockCommand = { kind: "time"; language: Language } | { kind: "date"; language: Language };
@@ -99,7 +100,7 @@ const RULES: Rule[] = [
   rule(`(?:open|launch) (?:the )?(.+?)(?: app)?${MAC}`, (found) => ({ kind: "open", language: "en", app: found[1]! })),
 ];
 
-const POLITE = /^(?:(?:oye|ok|okay|bueno|ahora|hola|hey|elora|unelora|por favor|porfa|please|me puedes|puedes|podrias|quiero que|necesito que|can you|could you|now) )+|(?: (?:por favor|porfa|please|ahora|gracias|thanks|now|elora|unelora))+$/gu;
+const POLITE = /^(?:(?:oye|oiga|eh|em|este|a ver|vale|pues|um|uh|well|so|ok|okay|bueno|ahora|hola|hey|elora|unelora|por favor|porfa|please|me puedes|puedes|podrias|quiero que|necesito que|can you|could you|now) )+|(?: (?:por favor|porfa|please|ahora|gracias|thanks|now|elora|unelora))+$/gu;
 
 function plain(text: string): string {
   const words = text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}%+.]+/gu, " ").replace(/\.(?=\s|$)/gu, " ");
@@ -186,12 +187,12 @@ const SETS_LIMITS = new Set<QuickCommand["kind"]>(["only_app", "all_apps", "note
 /** With no lent computer these words ask the agent for something else: "anota para mañana: comprar pan". */
 const alsoOrdinary = (command: QuickCommand) => command.kind === "note_add" || command.kind === "notes_clear" || (command.kind === "rehearse" && !command.on);
 
-export interface QuickDeps { /** Asked only once the words are a command for a computer. */ lent?(): LentComputer | undefined; host?: CommandHost; clock?: QuickClock }
+export interface QuickDeps { /** What the person calls this bot. */ name?: string; /** Asked only once the words are a command for a computer. */ lent?(): LentComputer | undefined; host?: CommandHost; clock?: QuickClock }
 
 /** A request this server can carry out by itself, when the turn may act on the computer as the AI would. */
-export function quickReplay(request: ReplayRequest | null, input: SendTurnInput, { lent, host = thisComputer, clock = { now: Date.now, timeZone: hostTimeZone } }: QuickDeps = {}): QuickReplay | undefined {
+export function quickReplay(request: ReplayRequest | null, input: SendTurnInput, { name, lent, host = thisComputer, clock = { now: Date.now, timeZone: hostTimeZone } }: QuickDeps = {}): QuickReplay | undefined {
   if (!request || request.turnText !== request.message.text || !personTextRequest(saidAloud(request.message))) return undefined;
-  const command = quickCommand(request.turnText);
+  const command = quickCommand(withoutOwnName(request.turnText, name));
   if (!command) return undefined;
   if (command.kind === "time" || command.kind === "date") return { run: async () => tell(command, clock) };
   if (SETS_LIMITS.has(command.kind)) {
@@ -205,8 +206,9 @@ export function quickReplay(request: ReplayRequest | null, input: SendTurnInput,
   if (input.approvalMode !== "full") return undefined;
   if (input.integrations?.localComputer) {
     const mayAct = input.integrations.localComputer.scope === "local-computer" && allowsTool(input.toolScope, { kind: "mcp", server: "computer", name: "launch_app" });
-    if (!mayAct || (host.platform !== "darwin" && host.platform !== "linux")) return undefined;
-    if ((command.kind === "open" || command.kind === "close") && !installedApp(command.app, host.apps())) return undefined;
+    if (!mayAct || !["darwin", "linux", "win32"].includes(host.platform)) return undefined;
+    // Windows lists its apps only by asking it, so there the order itself finds out.
+    if (host.platform !== "win32" && (command.kind === "open" || command.kind === "close") && !installedApp(command.app, host.apps())) return undefined;
     const computer = input.integrations.localComputer;
     return { run: (signal) => (isScreenCommand(command) ? onScreen(computer, signal, (screen) => runQuickCommand(command, signal, host, screen)) : runQuickCommand(command, signal, host)) };
   }

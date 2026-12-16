@@ -17,10 +17,17 @@ public static class Sound {
 '@
 `;
 
+const FAILED = "unelora-failed:";
+
 /** Runs a script of ours; a value from outside goes in through literal(). Encoded, so no shell reads it on the way. */
 async function powershell(run, script, signal) {
-  const whole = `$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';[Console]::OutputEncoding=[Text.Encoding]::UTF8;${script}`;
-  return (await run("powershell.exe", ["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(whole, "utf16le").toString("base64")], signal)).trim();
+  const whole = `$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';[Console]::OutputEncoding=[Text.Encoding]::UTF8;try{${script}
+}catch{"${FAILED}"+$_.Exception.Message}`;
+  const said = (await run("powershell.exe", ["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(whole, "utf16le").toString("base64")], signal)).trim();
+  // Node names a failed program by its whole command, which here hides the cause behind an unreadable block.
+  const failed = said.lastIndexOf(FAILED);
+  if (failed !== -1) throw new Error(`Windows said: ${said.slice(failed + FAILED.length).trim()}`);
+  return said;
 }
 
 /** PowerShell also ends a literal at the typographic single quotes. */

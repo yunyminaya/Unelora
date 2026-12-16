@@ -103,6 +103,7 @@ export function createSavedSteps(deps: SavedStepsDeps): SavedSteps {
     recipes,
     enabled: (what) => (what === "quick" ? deps.enabled() : enabled()),
     quick: (request, input) => quickReplay(request, input, {
+      name: request ? (deps.bot(request.botId) as { name?: string } | null)?.name : undefined,
       lent: () => {
         const generation = deps.generation(input.threadId);
         return request && generation !== undefined ? deps.lentComputer?.({ botId: request.botId, threadId: input.threadId, generation }) : undefined;
