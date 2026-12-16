@@ -207,32 +207,39 @@ function unspacedCut(text: string, maxChars: number): number {
   return cut;
 }
 
-export function narrateTool(toolName: string): string | null {
+type Phrase = { en: string; es: string };
+const TOOL_PHRASES: ReadonlyArray<[RegExp, Phrase]> = [
+  [/^(bash|shell|terminal|run_command|execute|computer_exec)$/, { en: "running a command", es: "ejecutando un comando" }],
+  [/^(read|read_file|view)$/, { en: "reading a file", es: "leyendo un archivo" }],
+  [/^(write|create_file|write_file)$/, { en: "writing a file", es: "escribiendo un archivo" }],
+  [/^(edit|apply_patch|str_replace|multiedit|edit_file)$/, { en: "editing a file", es: "editando un archivo" }],
+  [/^(grep|search|glob|find)$/, { en: "searching", es: "buscando" }],
+  [/^(web_?search|websearch)$/, { en: "searching the web", es: "buscando en internet" }],
+  [/^(web_?fetch|fetch)$/, { en: "reading a page", es: "leyendo una página" }],
+  [/^(screenshot|get_window_state|get_desktop_state)$/, { en: "looking at the screen", es: "mirando la pantalla" }],
+  [/^(click|type_text|press_key|scroll|hotkey|launch_app|computer_batch|computer_call|shared_computer)$/, { en: "using the computer", es: "usando la computadora" }],
+  [/^show_on_screen$/, { en: "showing you where", es: "señalándote dónde" }],
+  [/^browser_/, { en: "using the browser", es: "usando el navegador" }],
+  [/^open_url$/, { en: "opening a page", es: "abriendo una página" }],
+  [/^list_bots$/, { en: "checking who's around", es: "mirando quién está disponible" }],
+  [/^trigger$/, { en: "working on an automation", es: "preparando una automatización" }],
+  [/^trigger_info$/, { en: "checking automations", es: "revisando las automatizaciones" }],
+  [/^delete_trigger$/, { en: "deleting an automation", es: "borrando una automatización" }],
+  [/^ask_bot$/, { en: "asking a teammate", es: "preguntándole a un compañero" }],
+];
+
+/** What a voice says while the bot uses a tool, in the language of the conversation where it has the words. */
+export function narrateTool(toolName: string, language?: string): string | null {
   const name = toolName.replace(/^mcp__[^_]+__/, "").trim();
   if (!name) return null;
   if (/^(auto-approved|error):/i.test(name)) return null;
 
+  const es = language?.toLowerCase().startsWith("es") === true;
   const bare = name.toLowerCase();
-  const verbs: Array<[RegExp, string]> = [
-    [/^(bash|shell|terminal|run_command|execute|computer_exec)$/, "running a command"],
-    [/^(read|read_file|view)$/, "reading a file"],
-    [/^(write|create_file)$/, "writing a file"],
-    [/^(edit|apply_patch|str_replace|multiedit)$/, "editing a file"],
-    [/^(grep|search|glob|find)$/, "searching"],
-    [/^(web_?search|websearch)$/, "searching the web"],
-    [/^(web_?fetch|fetch)$/, "reading a page"],
-    [/^screenshot$/, "looking at the screen"],
-    [/^(click|type_text|press_key|scroll|computer_batch)$/, "using the computer"],
-    [/^open_url$/, "opening a page"],
-    [/^list_bots$/, "checking who's around"],
-    [/^trigger$/, "working on an automation"],
-    [/^trigger_info$/, "checking automations"],
-    [/^delete_trigger$/, "deleting an automation"],
-    [/^ask_bot$/, "asking a teammate"],
-  ];
-  for (const [pattern, phrase] of verbs) {
-    if (pattern.test(bare)) return phrase;
+  for (const [pattern, phrase] of TOOL_PHRASES) {
+    if (pattern.test(bare)) return es ? phrase.es : phrase.en;
   }
   const short = shortenPaths(name).slice(0, 40);
-  return /^[\w .:/-]+$/.test(short) ? `running ${short}` : null;
+  if (!/^[\w .:/-]+$/.test(short)) return null;
+  return es ? `usando ${short}` : `running ${short}`;
 }

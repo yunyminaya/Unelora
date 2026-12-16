@@ -10,6 +10,7 @@ import { BrowserSteps } from "./browser-steps.ts";
 import { openComputerCaller } from "./computer-client.ts";
 import { SavedStepsDispatch, type DispatchDeps, type EngineSlots } from "./dispatch.ts";
 import { ComputerJournal, hostScope, type JournalCapability, type RequestJournal } from "./journal.ts";
+import { quickReplay, type LentComputer } from "./quick-commands.ts";
 import { buildRecipe, otherToolsHarmless, personTextRequest } from "./rules.ts";
 import { RecipeStore } from "./store.ts";
 
@@ -25,6 +26,7 @@ export interface SavedStepsDeps {
   patchMessage(threadId: string, messageId: string, patch: Partial<Message>): void;
   withholdHandoff: DispatchDeps["withholdHandoff"];
   contextChanged: DispatchDeps["contextChanged"];
+  lentComputer?(turn: { botId: string; threadId: string; generation: string }): LentComputer | undefined;
   folder?: (botId: string) => string;
   now?: () => number;
   platform?: NodeJS.Platform;
@@ -99,7 +101,14 @@ export function createSavedSteps(deps: SavedStepsDeps): SavedSteps {
   };
   const dispatch = new SavedStepsDispatch({
     recipes,
-    enabled,
+    enabled: (what) => (what === "quick" ? deps.enabled() : enabled()),
+    quick: (request, input) => quickReplay(request, input, {
+      name: request ? (deps.bot(request.botId) as { name?: string } | null)?.name : undefined,
+      lent: () => {
+        const generation = deps.generation(input.threadId);
+        return request && generation !== undefined ? deps.lentComputer?.({ botId: request.botId, threadId: input.threadId, generation }) : undefined;
+      },
+    }),
     publish: deps.publish,
     engines: deps.engines,
     stopped: deps.stopped,

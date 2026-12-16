@@ -79,7 +79,7 @@ export function createSharedComputerRoutes(deps: {
       if (power?.sleeping()) return answerAsleep(res, json);
       return json(res, 200, news);
     }
-    const route = /^\/api\/shared-computers\/([\w-]+)\/(poll|lease|result|disconnect)$/.exec(path);
+    const route = /^\/api\/shared-computers\/([\w-]+)\/(poll|lease|result|stop|disconnect)$/.exec(path);
     if (!route) return json(res, 404, { error: "not found" });
     const [, id, action] = route;
     if (action === "poll") {
@@ -92,6 +92,7 @@ export function createSharedComputerRoutes(deps: {
     }
     if (action === "lease") return json(res, 200, { active: deps.computers.liveJob(id, auth.session.id, secret, String(body?.jobId)) });
     if (action === "result") deps.computers.complete(id, auth.session.id, secret, String(body?.jobId), body?.result);
+    if (action === "stop") deps.computers.stopActing(id, auth.session.id, secret);
     if (action === "disconnect") deps.computers.disconnect(id, auth.session.id, secret, body?.paused === true);
     return json(res, 200, { ok: true });
   };

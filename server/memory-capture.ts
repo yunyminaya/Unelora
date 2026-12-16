@@ -216,7 +216,7 @@ export function parseCandidates(text: string, today: string, max = MAX_CANDIDATE
 
 const SENTENCE_END = /[.!?\n\u3002\uff01\uff1f\u061f]/u;
 const QUESTION = /[?\uff1f\u061f]/u;
-const HYPOTHETICAL = /\b(?:suppose|supposing|imagine|pretend|hypothetical(?:ly)?|let'?s say|let us say|what if)\b/i;
+const HYPOTHETICAL = /\b(?:suppose|supposing|imagine|pretend|hypothetical(?:ly)?|let'?s say|let us say|what if|sup[oó]n(?:gamos|te)?|imag[ií]nate|imaginemos|finge|hipot[eé]tic\w*|pongamos que|digamos que|qu[eé] pasar[ií]a si)(?![\p{L}\p{N}])/iu;
 
 /** Whether `evidence` sits in `said` as a statement: not inside a question, not in a "suppose…" sentence. */
 function statedIn(said: string, evidence: string): boolean {

@@ -1,0 +1,280 @@
+import { installedApp, runQuickCommand, thisComputer, validQuickCommand, type CommandHost, type ComputerCommand } from "../../electron/quick-commands.mjs";
+import { isScreenCommand, type Screen, type ShortcutName } from "../../electron/screen-commands.mjs";
+import { allowsTool } from "../../shared/tool-scope.ts";
+import type { SendTurnInput } from "../contracts.ts";
+import { hostTimeZone } from "../turn-clock.ts";
+import type { QuickReplay, ReplayRequest } from "./dispatch.ts";
+import { openComputerCaller, type LocalComputerSpec } from "./computer-client.ts";
+import type { Message } from "../store.ts";
+import { personTextRequest } from "./rules.ts";
+import { withoutOwnName } from "../own-name.ts";
+
+type Language = "es" | "en";
+type ClockCommand = { kind: "time"; language: Language } | { kind: "date"; language: Language };
+export type QuickCommand = ClockCommand | ComputerCommand;
+
+export interface QuickClock { now(): number; timeZone(): string }
+/** The one computer the person of this turn lends to this server, when it takes quick commands. */
+export type LentComputer = (command: ComputerCommand, signal: AbortSignal) => Promise<string>;
+
+const MAC = String.raw`(?: (?:de|en) (?:la |mi |el )?(?:mac|computadora|ordenador|equipo)| (?:on|of) (?:the |my )?(?:mac|computer))?`;
+const YOUR_ES = String.raw`(?:la |mi |el )?(?:mac|computadora|ordenador|equipo)`;
+const YOUR_EN = String.raw`(?:the |my )?(?:mac|computer)`;
+const NUMBER = String.raw`(\d{1,3})(?: ?%| por ciento| percent)?`;
+const VOLUME_STEP = 10;
+const HERE_ES = String.raw`(?: (?:en|de) (?:la |mi |el )?(?:pantalla|navegador|mac|computadora))?`;
+const HERE_EN = String.raw`(?: (?:on|in) (?:the |my )?(?:screen|browser|mac|computer))?`;
+const PAGES: Record<string, number> = { una: 1, otra: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, one: 1, another: 1, two: 2, three: 3, four: 4, five: 5 };
+const pages = (said: string | undefined) => (said === undefined ? 1 : PAGES[said] ?? Number(said));
+
+type Rule = [RegExp, (found: RegExpMatchArray) => QuickCommand];
+const rule = (pattern: string, make: Rule[1]): Rule => [new RegExp(`^(?:${pattern})$`, "u"), make];
+
+const shortcut = (name: ShortcutName, es: string, en: string): Rule[] => [
+  rule(`(?:${es})${HERE_ES}`, () => ({ kind: "shortcut", language: "es", name })),
+  rule(`(?:${en})${HERE_EN}`, () => ({ kind: "shortcut", language: "en", name })),
+];
+const key = (name: ShortcutName, es: string, en: string) => shortcut(name, `(?:presiona|pulsa|aprieta|oprime|dale a|toca) (?:la tecla |la |el )?(?:de )?(?:${es})`, `(?:press|hit) (?:the )?(?:${en})(?: key)?`);
+const scroll = (direction: "up" | "down", es: string, en: string): Rule[] => [
+  rule(`(?:${es}) (?:(?:la|esta) )?(?:pagina|pantalla)(?: (un poco|un poquito))?|desliza(?:te)? hacia ${direction === "down" ? "abajo" : "arriba"}(?: (un poco|un poquito))?`,
+    (found) => ({ kind: "scroll", language: "es", direction, pages: found[1] ?? found[2] ? "little" : 1 })),
+  rule(`(?:${es}) (?:un poco|un poquito|poquito a poco) (?:la|esta) (?:pagina|pantalla)`, () => ({ kind: "scroll", language: "es", direction, pages: "little" })),
+  rule(`(?:${es}) (una|otra|dos|tres|cuatro|cinco|\\d{1,2}) (?:paginas?|pantallas?)`, (found) => ({ kind: "scroll", language: "es", direction, pages: pages(found[1]) })),
+  rule(`(?:scroll|page) ${en}(?: the page)?(?: (a little|a bit|a little bit))?`, (found) => ({ kind: "scroll", language: "en", direction, pages: found[1] ? "little" : 1 })),
+  rule(`scroll (?:the page )?(?:a little|a bit|a little bit) ${en}`, () => ({ kind: "scroll", language: "en", direction, pages: "little" })),
+  rule(`(?:scroll|go) ${en} (one|another|two|three|four|five|\\d{1,2}) (?:pages?|screens?)`, (found) => ({ kind: "scroll", language: "en", direction, pages: pages(found[1]) })),
+];
+
+const RULES: Rule[] = [
+  ...scroll("down", "baja|bajame|bajar|bajes", "down"),
+  ...scroll("up", "sube|subeme|subir|subas", "up"),
+  ...shortcut("next_tab", "(?:(?:pasa|cambia|ve) a )?la siguiente pestana|siguiente pestana", "(?:(?:go|switch) to )?(?:the )?next tab"),
+  ...shortcut("previous_tab", "(?:(?:pasa|cambia|ve|vuelve) a )?la pestana anterior|pestana anterior", "(?:(?:go|switch) to )?(?:the )?previous tab"),
+  ...shortcut("new_tab", "abre(?:me)? (?:una )?(?:nueva pestana|pestana nueva)", "open (?:a )?new tab"),
+  ...shortcut("zoom_in", "(?:acerca|agranda|amplia) la (?:pantalla|pagina|vista)|haz zoom", "zoom in"),
+  ...shortcut("zoom_out", "(?:aleja|achica|reduce) la (?:pantalla|pagina|vista)|quita el zoom", "zoom out"),
+  ...shortcut("back", "(?:vuelve|regresa|ve) a la pagina anterior|pagina anterior", "go back (?:a|one) page"),
+  ...shortcut("forward", "(?:pasa|ve|avanza) a la pagina siguiente", "go forward (?:a|one) page"),
+  ...shortcut("reload", "(?:recarga|refresca|actualiza) (?:la|esta) pagina", "(?:reload|refresh) (?:the|this) page"),
+  ...shortcut("find", "(?:abre la busqueda|busca) en (?:la|esta) pagina", "(?:open the )?find (?:bar|on (?:the|this) page)"),
+  ...shortcut("close_tab", "cierra (?:la|esta) pestana", "close (?:the|this) tab"),
+  ...shortcut("top", "(?:ve|sube|vuelve) (?:al principio|al inicio|arriba del todo)(?: de la pagina)?", "(?:go|scroll) to the top(?: of the page)?"),
+  ...shortcut("bottom", "(?:ve|baja) (?:al final|hasta abajo|abajo del todo)(?: de la pagina)?", "(?:go|scroll) to the bottom(?: of the page)?"),
+  ...shortcut("copy", "copia (?:lo seleccionado|la seleccion|lo que esta seleccionado)", "copy the selection"),
+  ...shortcut("paste", "pega (?:lo copiado|lo que copiaste|aqui|ahi)", "paste (?:it )?here"),
+  ...shortcut("select_all", "selecciona(?:lo)? todo", "select (?:all|everything)"),
+  ...shortcut("save", "guarda (?:el|este) (?:documento|archivo)|guarda los cambios", "save (?:the|this) (?:document|file)|save the changes"),
+  ...key("enter", "enter|intro", "enter|return"),
+  ...key("escape", "escape|esc", "escape|esc"),
+  ...key("tab", "tabulador|tab", "tab"),
+  ...key("space", "espacio|barra espaciadora", "space|space bar"),
+  ...key("arrow_up", "flecha (?:de |hacia )?arriba", "up arrow"),
+  ...key("arrow_down", "flecha (?:de |hacia )?abajo", "down arrow"),
+  ...key("arrow_left", "flecha (?:de |a |hacia )?(?:la )?izquierda", "left arrow"),
+  ...key("arrow_right", "flecha (?:de |a |hacia )?(?:la )?derecha", "right arrow"),
+  rule("(?:rehaz|rehacer)(?: lo ultimo)? en (?:la |mi )?(?:pantalla|mac|computadora)", () => ({ kind: "shortcut", language: "es", name: "redo" })),
+  rule("redo(?: that)? (?:on|in) (?:the |my )?(?:screen|mac|computer)", () => ({ kind: "shortcut", language: "en", name: "redo" })),
+  rule("(?:deshaz|deshacer)(?: lo ultimo)? en (?:la |mi )?(?:pantalla|mac|computadora)", () => ({ kind: "shortcut", language: "es", name: "undo" })),
+  rule("undo(?: that)? (?:on|in) (?:the |my )?(?:screen|mac|computer)", () => ({ kind: "shortcut", language: "en", name: "undo" })),
+  rule("(?:solo (?:mira|usa|ve|mires|uses|veas)|(?:mira|usa|ve|mires|uses|veas) (?:solo|solamente|unicamente)|trabaja (?:solo|solamente|unicamente) (?:en|con)|modo privado (?:en|con|solo)|(?:pon|activa) el modo privado (?:en|con|para)|(?:puedes )?ver (?:solo|solamente|unicamente)|no mires nada mas que) (.+)",
+    (found) => ({ kind: "only_app", language: "es", app: found[1]! })),
+  rule("(?:only look at|look only at|look at only|only use|use only|private mode (?:in|for|with)|turn on private mode (?:in|for|with)) (.+)", (found) => ({ kind: "only_app", language: "en", app: found[1]! })),
+  rule("(?:quita|apaga|desactiva|termina|sal del?|salte del?)(?: el)? modo privado|(?:ya puedes )?(?:ver|verlo|mirar|mira) todo (?:otra vez|de nuevo)|ya puedes ver(?:lo)? todo", () => ({ kind: "all_apps", language: "es" })),
+  rule("(?:turn off|end|leave|stop) private mode|(?:you can )?(?:see|look at) everything again", () => ({ kind: "all_apps", language: "en" })),
+  rule("(?:(?:pon|activa|empieza|inicia|entra en)(?: el| en)? )?modo ensayo|(?:haz|empieza) (?:un|el) ensayo|(?:solo )?dime (?:solo )?(?:lo )?que harias sin tocar nada|ensaya sin tocar nada", () => ({ kind: "rehearse", language: "es", on: true })),
+  rule("(?:quita|apaga|desactiva|termina|acaba|sal del?)(?: el)? (?:modo )?ensayo|(?:ya puedes )?hacerlo de verdad|ahora hazlo de verdad|hazlo de verdad", () => ({ kind: "rehearse", language: "es", on: false })),
+  rule("(?:(?:turn on|start|enter) )?rehearsal mode|start (?:a|the) rehearsal|(?:only|just) tell me what you would do", () => ({ kind: "rehearse", language: "en", on: true })),
+  rule("(?:turn off|end|stop|leave)(?: the)? rehearsal(?: mode)?|do it for real", () => ({ kind: "rehearse", language: "en", on: false })),
+  rule("(?:que notas (?:hay|tienes) (?:de|para) las aplicaciones|(?:lee|dime|lista) las notas (?:de|para) las aplicaciones)", () => ({ kind: "notes_list", language: "es" })),
+  rule("(?:what notes do you have for (?:the )?apps|(?:read|list) (?:the )?app notes)", () => ({ kind: "notes_list", language: "en" })),
+  rule("(?:borra|quita|olvida) las notas (?:de|para) (.+)", (found) => ({ kind: "notes_clear", language: "es", app: found[1]! })),
+  rule("(?:delete|clear|forget) the (?:agent )?notes for (.+)", (found) => ({ kind: "notes_clear", language: "en", app: found[1]! })),
+  rule("que hora es|dime la hora|que hora tienes", () => ({ kind: "time", language: "es" })),
+  rule("what time is it|what s the time|tell me the time", () => ({ kind: "time", language: "en" })),
+  rule("que dia es(?: hoy)?|que fecha es(?: hoy)?|a que estamos(?: hoy)?|dime la fecha", () => ({ kind: "date", language: "es" })),
+  rule("what day is it(?: today)?|what s the date(?: today)?|what s today s date", () => ({ kind: "date", language: "en" })),
+  rule("(?:cuanta bateria (?:le queda a|tiene|queda en) |bateria de |como esta la bateria de )(?:la |mi |el )?(?:mac|computadora|ordenador|equipo)", () => ({ kind: "battery", language: "es" })),
+  rule("(?:how much battery does (?:the|my) (?:mac|computer) have|(?:mac|computer) battery)", () => ({ kind: "battery", language: "en" })),
+  rule(`(?:pon|ponme|deja|sube|baja|ajusta) el volumen${MAC} (?:a|al|en) ${NUMBER}|volumen(?: al?)? ${NUMBER}`, (found) => ({ kind: "volume", language: "es", to: Number(found[1] ?? found[2]) })),
+  rule(`(?:set|turn|put)(?: up| down)? the volume${MAC} (?:to|at) ${NUMBER}|volume(?: to| at)? ${NUMBER}`, (found) => ({ kind: "volume", language: "en", to: Number(found[1] ?? found[2]) })),
+  rule(`(?:sube|subele|subir)(?: el| al)? volumen${MAC}`, () => ({ kind: "volume", language: "es", by: VOLUME_STEP })),
+  rule(`(?:baja|bajale|bajar)(?: el| al)? volumen${MAC}`, () => ({ kind: "volume", language: "es", by: -VOLUME_STEP })),
+  rule(`turn up the volume${MAC}|turn the volume up${MAC}|volume up`, () => ({ kind: "volume", language: "en", by: VOLUME_STEP })),
+  rule(`turn down the volume${MAC}|turn the volume down${MAC}|volume down`, () => ({ kind: "volume", language: "en", by: -VOLUME_STEP })),
+  rule("(?:silencia|quitale el sonido a|quita el sonido de) (?:la |mi |el )?(?:mac|computadora|ordenador|equipo)", () => ({ kind: "mute", language: "es", on: true })),
+  rule("(?:activa|pon|devuelve) el sonido (?:de|en|a) (?:la |mi |el )?(?:mac|computadora|ordenador|equipo)", () => ({ kind: "mute", language: "es", on: false })),
+  rule("mute (?:the |my )?(?:mac|computer)", () => ({ kind: "mute", language: "en", on: true })),
+  rule("unmute (?:the |my )?(?:mac|computer)", () => ({ kind: "mute", language: "en", on: false })),
+  rule(`(?:como esta|que tal esta|como anda|revisa) ${YOUR_ES}`, () => ({ kind: "health", language: "es" })),
+  rule(`cuanto (?:espacio|disco)(?: libre)? (?:le queda a|queda en|tiene|hay en) ${YOUR_ES}`, () => ({ kind: "health", language: "es" })),
+  rule(`how is ${YOUR_EN}(?: doing)?|how much (?:disk )?space (?:does ${YOUR_EN} have|is left on ${YOUR_EN})`, () => ({ kind: "health", language: "en" })),
+  rule(`(?:libera|liberar|haz) espacio${MAC}|limpia ${YOUR_ES}`, () => ({ kind: "space", language: "es", confirm: false })),
+  rule(`si libera (?:el )?espacio${MAC}`, () => ({ kind: "space", language: "es", confirm: true })),
+  rule(`(?:free up|make) (?:some )?space${MAC}|clean up ${YOUR_EN}`, () => ({ kind: "space", language: "en", confirm: false })),
+  rule(`yes free up (?:the )?space${MAC}`, () => ({ kind: "space", language: "en", confirm: true })),
+  rule(`(?:cierra|cierrame|cerrar) (?:la aplicacion (?:de )?|la app (?:de )?)?(.+?)${MAC}`, (found) => ({ kind: "close", language: "es", app: found[1]! })),
+  rule(`(?:close|quit) (?:the )?(.+?)(?: app)?${MAC}`, (found) => ({ kind: "close", language: "en", app: found[1]! })),
+  rule(`(?:abre|abreme|abrir) (?:la aplicacion (?:de )?|la app (?:de )?)?(.+?)${MAC}`, (found) => ({ kind: "open", language: "es", app: found[1]! })),
+  rule(`(?:open|launch) (?:the )?(.+?)(?: app)?${MAC}`, (found) => ({ kind: "open", language: "en", app: found[1]! })),
+];
+
+const LEADING = /^\s*(?:(?:oye|ok|okay|bueno|ahora|por\s+favor|porfa|please|now)[,\s]+)+/iu;
+const POLITE = /^(?:(?:oye|oiga|eh|em|este|a ver|vale|pues|um|uh|well|so|ok|okay|bueno|ahora|hola|hey|elora|unelora|por favor|porfa|please|me puedes|puedes|podrias|quiero que|necesito que|can you|could you|now) )+|(?: (?:por favor|porfa|please|ahora|gracias|thanks|now|elora|unelora))+$/gu;
+
+function plain(text: string): string {
+  const words = text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}%+.]+/gu, " ").replace(/\.(?=\s|$)/gu, " ");
+  return words.replace(/\s+/g, " ").trim().replace(POLITE, "").trim();
+}
+
+/** Words to type keep their accents and capitals, so they are read from the request itself. A place to type them has
+ * to be named: "escribe un resumen" asks the agent to write one. */
+function typed(text: string): QuickCommand | undefined {
+  const place = String.raw`(?:ah[ií]|aqu[ií]|(?:en|on|in) (?:la |mi |el |the |my )?(?:pantalla|mac|computadora|screen|computer))`;
+  const found = new RegExp(String.raw`^\s*(escribe|teclea|type)\s+(.+?)\s+(?:${place}|here|there)[.!]?\s*$`, "iu").exec(text);
+  if (!found) return undefined;
+  const said = found[2]!;
+  const quoted = /^["“«'](.+)["”»']$/u.exec(said)?.[1];
+  if (!quoted && /^(?:una?|el|la|los|las|mi|lo|algo|an?|the|my|some|something)\s|[,;:]|\s(?:y|luego|and|then)\s/iu.test(`${said} `)) return undefined;
+  return { kind: "type", language: /^type$/iu.test(found[1]!) ? "en" : "es", text: quoted ?? said };
+}
+
+const CLICKS: ReadonlyArray<[RegExp, Language]> = [
+  [/^\s*(?:haz(?:le)?|dale|da)\s+(?:un\s+)?clic?k?\s+(?:en|a|al|sobre)\s+(?:(?:el|la|los|las)\s+)?(?:(?:bot[oó]n|enlace|pesta[ñn]a|opci[oó]n)\s+(?:de\s+|que\s+dice\s+)?)?(.+?)[.!]?\s*$/iu, "es"],
+  [/^\s*(?:toca|presiona|pulsa|aprieta|oprime)\s+(?:el\s+bot[oó]n|el\s+enlace|la\s+opci[oó]n)\s+(?:de\s+|que\s+dice\s+)?(.+?)[.!]?\s*$/iu, "es"],
+  [/^\s*click\s+(?:on\s+)?(?:the\s+)?(.+?)(?:\s+(?:button|link|tab))?[.!]?\s*$/iu, "en"],
+  [/^\s*(?:press|tap)\s+the\s+(.+?)\s+(?:button|link)[.!]?\s*$/iu, "en"],
+];
+const IN_PLACE = /\s+(?:en|de|on|in)\s+(?:la\s+|mi\s+|el\s+|the\s+|my\s+)?(?:pantalla|mac|computadora|screen|computer)$/iu;
+/** Words that join a second request to the first, which is then work for the AI. */
+const MORE_TO_DO = /[,;:]|\s(?:y|e|luego|despu[eé]s|and|then)\s/iu;
+
+/** A button keeps the accents it is written with; "aquí" names none. */
+function clicked(text: string): QuickCommand | undefined {
+  for (const [pattern, language] of CLICKS) {
+    const name = pattern.exec(text)?.[1]?.replace(IN_PLACE, "").replace(/^["“«'](.+)["”»']$/u, "$1");
+    if (!name) continue;
+    if (MORE_TO_DO.test(name) || /^(?:aqu[ií]|ah[ií]|all[ií]|eso|esto|[eé]l|here|there|it|this|that)$/iu.test(name) || name.split(/\s+/u).length > 6) return undefined;
+    return { kind: "click", language, name };
+  }
+  return undefined;
+}
+
+const NOTES: ReadonlyArray<[RegExp, Language]> = [
+  [/^\s*(?:(?:anota|apunta)\s+para|nota\s+para)\s+([^:]{1,60}?)(?:\s*:\s*|\s+que\s+)(.+?)\s*$/iu, "es"],
+  [/^\s*(?:cuando|siempre\s+que)\s+(?:uses|usen|est[eé]s\s+en|est[eé]n\s+en)\s+(.{1,60}?),?\s+(?:recuerda|recuerden|acu[eé]rdate\s+de)\s+(.+?)\s*$/iu, "es"],
+  [/^\s*note\s+for\s+([^:]{1,60}?)\s*:\s*(.+?)\s*$/iu, "en"],
+  [/^\s*(?:when|whenever)\s+(?:you\s+use|you\s+are\s+in|you['’]re\s+in|using)\s+(.{1,60}?),?\s+remember\s+(?:to\s+)?(.+?)\s*$/iu, "en"],
+];
+
+/** A note keeps the person's own accents and capitals, so it is read from the request itself. */
+function noted(text: string): QuickCommand | undefined {
+  for (const [pattern, language] of NOTES) {
+    const found = pattern.exec(text);
+    const command: QuickCommand | undefined = found ? { kind: "note_add", language, app: found[1]!, text: found[2]! } : undefined;
+    if (command && validQuickCommand(command)) return command;
+  }
+  return undefined;
+}
+
+/** The whole request must be one of these commands: anything more is for the AI. */
+export function quickCommand(text: string): QuickCommand | undefined {
+  if (text.length > 300 || text.trim().includes("\n")) return undefined;
+  const note = noted(text);
+  if (note) return note;
+  if (text.length > 120) return undefined;
+  const typing = typed(text);
+  if (typing) return typing;
+  const pressed = clicked(text.replace(LEADING, ""));
+  if (pressed && validQuickCommand(pressed)) return pressed;
+  const said = plain(text);
+  for (const [pattern, make] of RULES) {
+    const found = said.match(pattern);
+    if (!found) continue;
+    const command = make(found);
+    return command.kind === "time" || command.kind === "date" || validQuickCommand(command) ? command : undefined;
+  }
+  return undefined;
+}
+
+function tell(command: ClockCommand, clock: QuickClock): string {
+  const es = command.language === "es";
+  const said = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(es ? "es-US" : "en-US", { ...options, timeZone: clock.timeZone() }).format(clock.now());
+  if (command.kind === "date") {
+    const date = said({ weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    return es ? `Hoy es ${date}.` : `Today is ${date}.`;
+  }
+  const time = said({ hour: "numeric", minute: "2-digit" });
+  return es ? `${time.startsWith("1:") ? "Es la" : "Son las"} ${time.replace(/\.$/u, "")}.` : `It's ${time}.`;
+}
+
+async function onScreen(computer: LocalComputerSpec, signal: AbortSignal, act: (screen: Screen) => Promise<string>): Promise<string> {
+  const caller = await openComputerCaller(computer, signal);
+  try {
+    return await act(async (tool, args) => {
+      const outcome = await caller.call(tool, args, signal);
+      if (!outcome.ok) throw new Error(outcome.error);
+      return outcome.structured;
+    });
+  } finally {
+    await caller.close();
+  }
+}
+
+/** Words spoken in a call are the person's own, as typed ones are. */
+const saidAloud = (message: Message): Message => (message.via === "call" ? { ...message, via: undefined } : message);
+
+/** Orders that hold agents back or guide them, so they need no approval to act. */
+const SETS_LIMITS = new Set<QuickCommand["kind"]>(["only_app", "all_apps", "note_add", "notes_clear", "notes_list", "rehearse"]);
+/** With no lent computer these words ask the agent for something else: "anota para mañana: comprar pan". */
+const alsoOrdinary = (command: QuickCommand) => command.kind === "note_add" || command.kind === "notes_clear" || (command.kind === "rehearse" && !command.on);
+
+/** How long "otra vez" still means the last turn of the page. */
+const AGAIN_MS = 60_000;
+const turned = new Map<string, { at: number; command: Extract<QuickCommand, { kind: "scroll" }> }>();
+
+/** "Otra vez" and "un poco más" right after a turn of the page; at any other time the words are for the AI. */
+function again(text: string, threadId: string, now: number): QuickCommand | undefined {
+  const last = turned.get(threadId);
+  if (!last || now - last.at > AGAIN_MS) return undefined;
+  const said = plain(text);
+  if (/^(?:otra vez|de nuevo|una vez mas|mas|sigue|sigue (?:bajando|subiendo)|again|once more|more|keep going|keep scrolling)$/u.test(said)) return last.command;
+  return /^(?:un poco mas|un poquito mas|a little more|a bit more)$/u.test(said) ? { ...last.command, pages: "little" } : undefined;
+}
+
+export interface QuickDeps { /** What the person calls this bot. */ name?: string; /** Asked only once the words are a command for a computer. */ lent?(): LentComputer | undefined; host?: CommandHost; clock?: QuickClock }
+
+/** A request this server can carry out by itself, when the turn may act on the computer as the AI would. */
+export function quickReplay(request: ReplayRequest | null, input: SendTurnInput, { name, lent, host = thisComputer, clock = { now: Date.now, timeZone: hostTimeZone } }: QuickDeps = {}): QuickReplay | undefined {
+  if (!request || request.turnText !== request.message.text || !personTextRequest(saidAloud(request.message))) return undefined;
+  const words = withoutOwnName(request.turnText, name);
+  const command = quickCommand(words) ?? again(words, input.threadId, clock.now());
+  if (!command) return undefined;
+  const remembering = async (answer: Promise<string>) => {
+    const said = await answer;
+    if (command.kind === "scroll") turned.set(input.threadId, { at: clock.now(), command });
+    return said;
+  };
+  if (command.kind === "time" || command.kind === "date") return { run: async () => tell(command, clock) };
+  if (SETS_LIMITS.has(command.kind)) {
+    const theirs = lent?.();
+    if (!theirs && alsoOrdinary(command)) return undefined;
+    return { run: async (signal) => {
+      if (!theirs) throw new Error("it was NOT changed: this works only on one computer lent to this server and online now. Tell the person so");
+      return theirs(command, signal);
+    } };
+  }
+  if (input.approvalMode !== "full") return undefined;
+  const asksForMore = (command.kind === "open" || command.kind === "close") && MORE_TO_DO.test(command.app);
+  if (input.integrations?.localComputer) {
+    const mayAct = input.integrations.localComputer.scope === "local-computer" && allowsTool(input.toolScope, { kind: "mcp", server: "computer", name: "launch_app" });
+    if (!mayAct || !["darwin", "linux", "win32"].includes(host.platform)) return undefined;
+    // Windows lists its apps only by asking it, so there the order itself finds out.
+    if (host.platform !== "win32" && (command.kind === "open" || command.kind === "close") && !installedApp(command.app, host.apps())) return undefined;
+    if (host.platform === "win32" && asksForMore) return undefined;
+    const computer = input.integrations.localComputer;
+    return { run: (signal) => remembering(isScreenCommand(command) ? onScreen(computer, signal, (screen) => runQuickCommand(command, signal, host, screen)) : runQuickCommand(command, signal, host)) };
+  }
+  const theirs = !asksForMore && allowsTool(input.toolScope, { kind: "mcp", server: "agents", name: "shared_computer" }) ? lent?.() : undefined;
+  return theirs && { run: (signal) => remembering(theirs(command, signal)) };
+}

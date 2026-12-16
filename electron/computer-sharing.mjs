@@ -1,5 +1,4 @@
 import fs from "node:fs";
-import fsp from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -16,102 +15,15 @@ import { BACKGROUND_HEADERS, CloudAsleepError, asleepAnswer, createCloudPowerGat
 import { linkUrl, runDeviceLink } from "./device-link.mjs";
 import { createComputerAsks } from "./computer-asks.mjs";
 import { LINK_ASLEEP, linkPath } from "./device-link-protocol.mjs";
-import { isSystemDrive, shareableDrive } from "./shared-drives.mjs";
 import nativeText from "./native-text.cjs";
 import { actingBot } from "./lending-indicator.mjs";
-
-const uuid = value => typeof value === "string" && /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(value);
-const DATA_VOLUME = "/System/Volumes/Data";
-const identify = async candidate => { const info = await fsp.stat(candidate, { bigint: true }); return `${info.dev}:${info.ino}`; };
-
-/** macOS reaches one home through a firmlink and again under the data volume, with different ancestors: walk both. */
-function homeCandidates() {
-  const home = path.resolve(os.homedir());
-  const seeds = [home];
-  if (process.platform === "darwin" && !home.startsWith(`${DATA_VOLUME}${path.sep}`)) seeds.push(path.join(DATA_VOLUME, home));
-  return seeds;
-}
-
-/** {dev, ino}, not text: text misses firmlinks, bind mounts, case-insensitive spellings, Unicode normalization and 8.3/UNC names. */
-async function enclosingHomeIdentities() {
-  const identities = new Set();
-  const [home, ...aliases] = homeCandidates();
-  const canonicalHome = await fsp.realpath(home);
-  const homeIdentity = await identify(canonicalHome);
-  const roots = [canonicalHome];
-  for (const alias of aliases) {
-    try {
-      const canonical = await fsp.realpath(alias);
-      if ((await identify(canonical)) === homeIdentity) roots.push(canonical);
-    } catch (error) {
-      // Only the optional macOS data-volume spelling may be absent; any other failure must not shrink the home boundary.
-      if (error.code !== "ENOENT" && error.code !== "ENOTDIR") throw error;
-    }
-  }
-  for (let current of roots) {
-    for (;;) {
-      identities.add(await identify(current));
-      const parent = path.dirname(current);
-      if (parent === current) break;
-      current = parent;
-    }
-  }
-  return identities;
-}
-
-/** Sharing a drive letter, root or mount point shares a whole volume; unreadable parents fail closed. */
-async function volumeRoot(canonical) {
-  const parent = path.dirname(canonical);
-  if (parent === canonical) return true;
-  try { return (await fsp.stat(parent, { bigint: true })).dev !== (await fsp.stat(canonical, { bigint: true })).dev; } catch { return true; }
-}
-
-/** Whether `target` is exactly the person's home folder. Only the home folder itself may be lent on request (see
- * `home` in validateSharedFolders); the folders above it never can, and the system disk only as isSystemDrive says. */
-export async function isHomeFolder(target) {
-  try {
-    const [home] = homeCandidates();
-    return (await identify(await fsp.realpath(target))) === (await identify(await fsp.realpath(home)));
-  } catch { return false; }
-}
-
-const GONE = new Set(["ENOENT", "ENOTDIR"]);
-
-/** The folders that still exist and pass the checks a folder chosen by hand passes. One moved or deleted since is left
- * out; any other refusal (the whole home folder, a file) still fails. */
-export async function existingFolders(folders, validate) {
-  const found = await Promise.all(folders.map((folder) => validate([folder]).then((list) => list[0] ?? null, (error) => {
-    if (GONE.has(error?.code)) return null;
-    throw error;
-  })));
-  return found.filter(Boolean);
-}
-
-/** `homeEdits`: the home folder and system drive keep the editing they ask for, which the person's own Clouds get
- * (lendAutomatically) and a server only after its edit warning (confirmServerAccess); else they are lent read only. */
-export async function validateSharedFolders(folders, { homeEdits = false, platform = process.platform } = {}) {
-  if (!Array.isArray(folders) || folders.length > 20) throw Object.assign(new Error("Choose at most 20 shared folders"), { code: "TOO_MANY" });
-  const result = [];
-  const enclosing = await enclosingHomeIdentities();
-  for (const folder of folders) {
-    if (!uuid(folder?.id) || typeof folder.path !== "string" || !path.isAbsolute(folder.path) || typeof folder.write !== "boolean") throw Object.assign(new Error("Choose folders using the desktop folder picker"), { code: "NOT_PICKED" });
-    const canonical = await fsp.realpath(folder.path);
-    if (!(await fsp.stat(canonical)).isDirectory()) throw Object.assign(new Error("Choose a folder, not a file"), { code: "NOT_FOLDER" });
-    // Nothing above the home folder is shared. A separate drive (an external disk, a data disk on a server, a drive
-    // letter) may be shared whole; any other mount point is refused. The home folder is lent only by name (`home: true`)
-    // and the Windows system drive by `system: true`, both set by main's picker after a warning. Security: with editing,
-    // a write through either never reaches home's hidden files, Library or AppData (insideHomeSettings) or ~/.ssh.
-    const home = folder.home === true && await isHomeFolder(canonical);
-    const system = !home && folder.system === true && await isSystemDrive(canonical, platform);
-    if (!home && !system && (enclosing.has(await identify(canonical)) || ((await volumeRoot(canonical)) && !(await shareableDrive(canonical))))) throw Object.assign(new Error("Choose specific folders or a separate drive, not the entire computer or home folder"), { code: "HOME_OR_ROOT" });
-    if (result.some(entry => entry.id === folder.id || entry.path === canonical)) continue;
-    result.push({ id: folder.id, path: canonical, name: path.basename(canonical).slice(0, 120), write: (home || system) && !homeEdits ? false : folder.write, ...(home ? { home: true } : {}), ...(system ? { system: true } : {}) });
-  }
-  return result;
-}
+import { validQuickCommand } from "./quick-commands.mjs";
+import { isScreenCommand } from "./screen-commands.mjs";
+import { existingFolders, uuid, validateSharedFolders } from "./shared-folders.mjs";
+export { existingFolders, isHomeFolder, validateSharedFolders } from "./shared-folders.mjs";
 
 const JOB_KEYS = new Set(["computer_id", "action", "folder_id", "path", "content", "encoding", "expected_sha256", "old_text", "new_text", "command", "timeout_seconds", "tool_name", "arguments", "server", "caller"]);
-const JOB_ACTIONS = new Set(["list_files", "read_file", "write_file", "edit_file", "append_file", "delete_file", "run_command", "computer_tools", "computer_call", ...LENT_MCP_ACTIONS]);
+const JOB_ACTIONS = new Set(["list_files", "read_file", "write_file", "edit_file", "append_file", "delete_file", "run_command", "computer_tools", "computer_call", "quick_command", ...LENT_MCP_ACTIONS]);
 const optionalText = (value, max) => value === undefined || (typeof value === "string" && value.length <= max);
 /** Refuses malformed input only; the grant still decides whether the operation is allowed. */
 export function validSharedOperation(operation, computerId) {
@@ -125,6 +37,7 @@ export function validSharedOperation(operation, computerId) {
     (operation.expected_sha256 === undefined || (typeof operation.expected_sha256 === "string" && /^[a-f0-9]{64}$/.test(operation.expected_sha256))) &&
     optionalText(operation.command, 8000) && validCommandSeconds(operation.timeout_seconds) && optionalText(operation.tool_name, 256) &&
     (operation.arguments === undefined || (Boolean(operation.arguments) && typeof operation.arguments === "object" && !Array.isArray(operation.arguments))) &&
+    (operation.action !== "quick_command" || validQuickCommand(operation.arguments)) &&
     validLentMcpJob(operation);
 }
 
@@ -228,7 +141,7 @@ const BROWSE_NOTE_MS = 10 * 60_000;
  * this computer is and asks for it when a bot there needs it: `prompt(env, ask, signal)` shows the ask in this app's
  * own prompt, `startScreen()` starts computer control again (its state after), and `confirmTerminal()` turns on
  * running commands once the person confirms it here. */
-export function createComputerSharing({ file, fetch: fetchImpl, environments, localEnvironments = () => [], cuaConnection, hostControl, screenLocked = () => false, idleSeconds = () => null, protectedPaths = [], enabled = async () => false, home = os.homedir(), activityFile, cloud = () => null, onChange = () => {}, reconnect = null, now = Date.now, power = createCloudPowerGate(),
+export function createComputerSharing({ file, fetch: fetchImpl, environments, localEnvironments = () => [], cuaConnection, hostControl, screenLocked = () => false, onScreenUse = () => {}, guide, privacy, rules, idleSeconds = () => null, protectedPaths = [], enabled = async () => false, home = os.homedir(), activityFile, cloud = () => null, onChange = () => {}, reconnect = null, now = Date.now, power = createCloudPowerGate(),
   linkHeaders = () => ({}), WebSocket: linkSocket = globalThis.WebSocket, egress = {}, chrome = {}, serverPorts = () => [], myCloud = () => null, ownClouds = () => [], screen = () => false, askForScreen = () => {}, cloudPower = () => null,
   prompt = async () => null, startScreen = async () => null, confirmTerminal = async () => false, log = () => {}, t = nativeText.englishText.t }) {
   const protectedRoots = [path.dirname(file), ...protectedPaths.filter(entry => typeof entry === "string" && entry), ...personalSecretPaths(home)];
@@ -272,6 +185,9 @@ export function createComputerSharing({ file, fetch: fetchImpl, environments, lo
   let closed = false;
   let maintainerOff = false;
   let executing = null;
+  /** The screen action under way, and the servers whose bots acted on this screen, until the person stops them. */
+  let screenJob = null;
+  const actedOn = new Map();
   const changed = () => { if (!closed) try { onChange(summary()); } catch {} };
   const summary = () => {
     const browsing = [...inUse.keys()].find(id => linked.has(id));
@@ -417,21 +333,22 @@ export function createComputerSharing({ file, fetch: fetchImpl, environments, lo
     // A server of the person's own says what it takes from them in their own sign-in's answer (`lending`), never before pairing.
     const offered = { ...descriptor.capabilities, ...(ownServerSession(auth) && auth.lending && typeof auth.lending === "object" ? auth.lending : {}) };
     if (required && offered.sharedComputers !== true) throw new Error(UPDATE_SERVER);
-    return { supported: offered.sharedComputers === true, auth, info: { sessionId: auth.id, environmentId: descriptor.environmentId }, details: offered.lendingDetails === true, link: offered.deviceLink === true, chrome: offered.myChromeLink === true, timeouts: offered.commandTimeouts === true, long: offered.longCommands === true, edits: offered.fileEdits === true, asks: offered.computerAsks === true, mcp: offered.lentMcp === true, caller: offered.mcpCaller === true };
+    return { supported: offered.sharedComputers === true, auth, info: { sessionId: auth.id, environmentId: descriptor.environmentId }, details: offered.lendingDetails === true, link: offered.deviceLink === true, chrome: offered.myChromeLink === true, timeouts: offered.commandTimeouts === true, long: offered.longCommands === true, edits: offered.fileEdits === true, asks: offered.computerAsks === true, mcp: offered.lentMcp === true, caller: offered.mcpCaller === true, quick: offered.quickCommands === true };
   };
   const identity = async env => {
     await requireEnabled();
-    const { info, edits } = await describe(env);
+    const { info, edits, quick } = await describe(env);
     await requireEnabled();
     if (edits) supportsEdits.add(env.id); else supportsEdits.delete(env.id);
+    if (quick) supportsQuick.add(env.id); else supportsQuick.delete(env.id);
     return info;
   };
   /** A server of the person's own their bots moved to: lent as their Clouds are, to its one owner's sign-in alone, at the
    * server the move chose (lending-target.mjs `own:<environment id>`). */
   const ownHomeId = env => { const current = cloud(env); return current?.origin === env.origin && current.accountId?.startsWith("own:") ? current.accountId.slice(4) : null; };
   /** What the server says it takes, remembered for its connect; a server of the person's own never gets the device link. */
-  const takes = (env, { details, link, chrome: takesChrome, timeouts, long, edits, mcp, caller }) => {
-    for (const [set, on] of [[supportsDetails, details], [supportsLink, link], [supportsChrome, takesChrome], [supportsTimeouts, timeouts], [supportsLong, long], [supportsEdits, edits], [supportsMcp, mcp], [supportsMcpCaller, caller]]) {
+  const takes = (env, { details, link, chrome: takesChrome, timeouts, long, edits, mcp, caller, quick }) => {
+    for (const [set, on] of [[supportsDetails, details], [supportsLink, link], [supportsChrome, takesChrome], [supportsTimeouts, timeouts], [supportsLong, long], [supportsEdits, edits], [supportsMcp, mcp], [supportsMcpCaller, caller], [supportsQuick, quick]]) {
       if (on) set.add(env.id); else set.delete(env.id);
     }
   };
@@ -460,8 +377,19 @@ export function createComputerSharing({ file, fetch: fetchImpl, environments, lo
   const supportsTimeouts = new Set();
   const supportsLong = new Set();
   const supportsEdits = new Set();
+  const supportsQuick = new Set();
   /** My Cloud's browsers reach the web through this computer while lending runs; never while My Cloud sleeps, so a
    * sleeping Cloud is never dialled. */
+  const chromeStreams = new Set();
+  const watched = env => {
+    const record = browsed(env);
+    return (target, result) => {
+      const stream = target.chrome === true ? result.socket : undefined;
+      if (stream) { chromeStreams.add(stream); stream.once("close", () => chromeStreams.delete(stream)); }
+      record(target, result);
+    };
+  };
+  for (const limit of [privacy?.onLimited, rules?.onRehearse]) limit?.(() => { for (const stream of chromeStreams) stream.destroy(); });
   const keepLink = async (env, grant, signal) => {
     for (let failures = 0; !signal.aborted;) {
       if (sleepsHere(env) && sleepGate(env).asleep()) {
@@ -471,8 +399,8 @@ export function createComputerSharing({ file, fetch: fetchImpl, environments, lo
       let opened = false;
       const signIn = await Promise.resolve().then(() => linkHeaders(env)).catch(() => ({}));
       const ended = await runDeviceLink({
-        url: linkUrl(env.origin, linkPath(grant.id)), signal, WebSocket: linkSocket, egress, traffic: traffic(env.id), onStream: browsed(env), chrome,
-        lends: () => ({ internet: lendsInternet(grant), chrome: grant.chrome === true && supportsChrome.has(env.id) }),
+        url: linkUrl(env.origin, linkPath(grant.id)), signal, WebSocket: linkSocket, egress, traffic: traffic(env.id), onStream: watched(env), chrome,
+        lends: () => ({ internet: lendsInternet(grant), chrome: grant.chrome === true && supportsChrome.has(env.id) && (privacy?.app() ?? null) === null && !rules?.rehearsing() }),
         headers: { ...signIn, origin: env.origin, ...BACKGROUND_HEADERS, "x-omb-computer-secret": grant.secret },
         onOpen: () => { opened = true; failures = 0; linked.add(env.id); changed(); },
       });
@@ -539,6 +467,7 @@ export function createComputerSharing({ file, fetch: fetchImpl, environments, lo
             ...(supportsTimeouts.has(env.id) ? { commandTimeouts: true } : {}),
             ...(supportsLong.has(env.id) ? { longCommands: true } : {}),
             ...(supportsEdits.has(env.id) ? { fileEdits: true } : {}),
+            ...(supportsQuick.has(env.id) ? { quickCommands: true } : {}),
             ...((grant.cloud || grant.own) && supportsMcp.has(env.id) ? lendsMcp(localEnvironments(), supportsMcpCaller.has(env.id)) : {}),
           }, signal, grant.secret);
           if (signal.aborted) break;
@@ -581,12 +510,15 @@ export function createComputerSharing({ file, fetch: fetchImpl, environments, lo
             try {
               await lease(); jobSignal.throwIfAborted();
               // Listing the tools never touches the screen, so only a call takes this computer's screen lock.
-              if (grant.computer && job.operation.action === "computer_call") {
+              const ordered = job.operation.action === "quick_command" && isScreenCommand(job.operation.arguments);
+              if (grant.computer && (job.operation.action === "computer_call" || ordered)) {
                 if (screenLocked()) throw new Error(SCREEN_LOCKED);
-                const waits = presence.refusal(job.operation.tool_name, job.operation.arguments);
+                // The person's own order is for the window in front now, so it never waits for them to step away.
+                const waits = ordered ? null : presence.refusal(job.operation.tool_name, job.operation.arguments);
                 if (waits) throw new Error(waits);
                 if (!hostControl) throw new Error("The local computer control gate is unavailable");
                 control = await hostControl(job.id, jobSignal);
+                if (!ordered) { screenJob = jobAbort; actedOn.set(env.id, grant.id); onScreenUse(); }
                 jobSignal.throwIfAborted();
               }
               result = await executeSharedOperation(effectiveGrant, job.operation, jobSignal, async () => {
@@ -595,14 +527,14 @@ export function createComputerSharing({ file, fetch: fetchImpl, environments, lo
                   jobSignal.throwIfAborted();
                   const mcp = sharedCuaConnection(connection);
                   if (!mcp) { if (grant.cloud || grant.own) try { askForScreen(connection); } catch {} throw new Error(cuaUnavailable(connection?.reason, process.platform, t)); }
-                  live.cua = createSharedCua(mcp, { t });
+                  live.cua = createSharedCua(mcp, { t, guide, privacy, rules });
                 }
                 return live.cua;
-              }, () => (live.mcp ??= createLentMcp({ ports: () => ownPorts({ serverPorts: serverPorts() }) })));
+              }, () => (live.mcp ??= createLentMcp({ ports: () => ownPorts({ serverPorts: serverPorts() }) })), privacy, rules);
             } catch (error) { result = sharedComputerError(error); live.cua?.close(); live.cua = null; }
             finally {
-              clearInterval(heartbeat); ended = true;
-              if (control) presence.acted(job.operation.tool_name, job.operation.arguments);
+              clearInterval(heartbeat); ended = true; if (screenJob === jobAbort) screenJob = null;
+              if (control) presence.acted(job.operation.tool_name ?? job.operation.action, job.operation.arguments);
               await renewal?.catch(() => {});
               await control?.release().catch(() => {});
               // A stopped or replaced run must not name its bot again after stop() cleared it.
@@ -932,6 +864,16 @@ export function createComputerSharing({ file, fetch: fetchImpl, environments, lo
       wakeAsking();
     },
     resume: () => resumeLending(),
+    /** The person wants every bot off this screen now: the action under way ends, and each server ends the turns behind it. */
+    stopActing() {
+      const servers = [...actedOn];
+      actedOn.clear();
+      screenJob?.abort(new Error("The person pressed Esc twice to stop this"));
+      return Promise.allSettled(servers.map(([id, lent]) => {
+        const env = environments().find(one => one.id === id), grant = records[id];
+        return env && grant?.id === lent ? request(env, `/api/shared-computers/${grant.id}/stop`, {}, undefined, grant.secret) : undefined;
+      }));
+    },
     terminalOn: () => terminalAccount !== null && terminalAccount === signedInAccount(), // lendTerminal(on): whether every Cloud of the signed-in account's own may run commands here as this user, across restarts too.
     lendTerminal(on) {
       const account = on === true ? signedInAccount() : null;

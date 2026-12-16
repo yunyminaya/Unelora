@@ -10,7 +10,7 @@ const ACTIONS: Record<string, LocaleKey> = {
   delete_file: "lending.action.deleteFile",
   run_command: "lending.action.runCommand",
   computer_tools: "lending.action.screenTools",
-  computer_call: "lending.action.screen",
+  computer_call: "lending.action.screen", quick_command: "lending.action.screen",
   invalid: "lending.action.invalid",
   internet: "lending.action.website",
   chrome: "lending.action.chrome",

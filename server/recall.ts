@@ -120,13 +120,27 @@ export interface RecallInput {
   message: string;
   /** Empty when conversations must not be searched (rooms, peer or webhook turns). */
   threadIds: readonly string[];
+  /** The chat the message is in, up to a time its engine may have summarized away. */
+  sameChat?: { threadId: string; until: number };
   label: (threadId: string) => string;
   author: (hit: RecallHit) => string;
 }
 
 const TOPIC_PASSAGE_CHARS = 600;
+const SAME_CHAT_HITS = 2;
+/** The newest messages of a chat are still in its engine's context; older ones may have been compacted out of it. */
+const IN_CONTEXT = 30;
 
-function sameWord(term: string, word: string): boolean {
+export function olderInChat(threadId: string, path: readonly { at: number; kind: string }[]): { threadId: string; until: number } | undefined {
+  const last = path.filter((message) => message.kind === "text").at(-1 - IN_CONTEXT);
+  return last && { threadId, until: last.at };
+}
+
+const withoutAccents = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").normalize("NFC");
+
+function sameWord(asked: string, held: string): boolean {
+  const term = withoutAccents(asked);
+  const word = withoutAccents(held);
   if (term === word) return true;
   if (hasCjk(term)) return word.includes(term);
   if (!/^\p{L}{4,}$/u.test(term) || word.length < 4) return false;
@@ -168,19 +182,20 @@ export function memoryPassages(botId: string, query: string): RecallPassage[] {
 }
 
 export function conversationPassages(input: RecallInput, query: string): RecallPassage[] {
-  if (!input.threadIds.length) return [];
-  let hits: RecallHit[] = [];
-  try {
-    hits = recallMessages(query, input.threadIds, CONVERSATION_HITS * 3, undefined, "any");
-  } catch {
-    return [];
-  }
-  return hits
-    .filter((hit) => enoughMatches(query, hit.snippet))
-    .slice(0, CONVERSATION_HITS)
+  const find = (threadIds: readonly string[], limit: number, until?: number): RecallHit[] => {
+    if (!threadIds.length) return [];
+    try {
+      return recallMessages(query, threadIds, limit * 3, until === undefined ? undefined : { until }, "any")
+        .filter((hit) => enoughMatches(query, hit.snippet)).slice(0, limit);
+    } catch {
+      return [];
+    }
+  };
+  const { sameChat } = input;
+  return [...(sameChat ? find([sameChat.threadId], SAME_CHAT_HITS, sameChat.until) : []), ...find(input.threadIds, CONVERSATION_HITS)]
     .map((hit) => ({
       source: "conversation" as const,
-      label: input.label(hit.threadId),
+      label: hit.threadId === sameChat?.threadId ? "earlier in this chat" : input.label(hit.threadId),
       at: hit.at,
       snippet: hit.kind === "digest" ? `[what you did] ${plain(hit.snippet)}` : `${input.author(hit)}: ${plain(hit.snippet)}`,
     }));

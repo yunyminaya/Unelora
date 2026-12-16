@@ -154,8 +154,10 @@ class Session(
      * After the watch spoke to a bot: wait for its settled reply (the same rule as hold to talk on the phone) and
      * return it made speakable, or null after [timeoutMs]. Polls while the phone app is closed and has no stream.
      */
-    suspend fun awaitSpokenReply(botId: String, baseline: Set<String>, timeoutMs: Long = 5 * 60_000L): String? =
+    suspend fun awaitSpokenReply(botId: String, baseline: Set<String>, timeoutMs: Long = 5 * 60_000L, onProgress: suspend (String) -> Unit = {}): String? =
         kotlinx.coroutines.withTimeoutOrNull(timeoutMs) {
+            var said: String? = null
+            var saidAt = android.os.SystemClock.elapsedRealtime()
             while (true) {
                 val client = client ?: return@withTimeoutOrNull null
                 val state = if (streamJob?.isActive == true) _ui.value.state else runCatching { refreshFrom(client) }.getOrNull()
@@ -164,6 +166,12 @@ class Session(
                     val busy = bot.tasks?.firstOrNull { it.threadId == bot.threadId }?.isWorking ?: bot.working
                     val streaming = !state.streaming[bot.threadId].isNullOrEmpty()
                     if (!streaming) Walkie.settledReply(state.messages(bot.threadId), baseline, busy)?.let { return@withTimeoutOrNull Walkie.speakable(it, limit = 400) }
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    if (busy && now - saidAt >= Walkie.PROGRESS_GAP_MS) Walkie.progress(state.messages(bot.threadId), baseline, said)?.let {
+                        said = it
+                        saidAt = now
+                        onProgress(it)
+                    }
                 }
                 delay(if (streamJob?.isActive == true) 1_000 else 4_000)
             }

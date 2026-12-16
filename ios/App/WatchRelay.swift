@@ -11,13 +11,28 @@ final class WatchRelay: NSObject {
     private weak var session: Session?
     private var cancellable: AnyCancellable?
     private var sent: WatchSnapshot?
+    private var waiting: Waiting?
+
+    /// An order sent from the watch whose reply is still to be read there.
+    private struct Waiting {
+        let bot: Bot
+        let baseline: Set<String>
+        let sentAt = Date()
+        var lastSaid: String?
+        var saidAt = Date()
+    }
+
+    private static let patience: TimeInterval = 10 * 60
 
     func attach(to session: Session) {
         guard WCSession.isSupported(), self.session == nil else { return }
         self.session = session
         cancellable = session.objectWillChange
             .throttle(for: .milliseconds(400), scheduler: RunLoop.main, latest: true)
-            .sink { [weak self] _ in self?.publish() }
+            .sink { [weak self] _ in
+                self?.publish()
+                self?.readBack()
+            }
         WCSession.default.delegate = self
         WCSession.default.activate()
     }
@@ -51,6 +66,27 @@ final class WatchRelay: NSObject {
         if (try? connection.updateApplicationContext(WatchWire.encode(next))) != nil { sent = next }
     }
 
+    private func readBack() {
+        guard let session, let order = waiting else { return }
+        guard Date().timeIntervalSince(order.sentAt) < Self.patience else { return waiting = nil }
+        let transcript = session.state.transcript(forThread: order.bot.threadId)
+        let busy = session.state.bot(forThread: order.bot.threadId)?.currentTaskBusy == true
+        if let reply = Walkie.settledReply(transcript: transcript, baseline: order.baseline, busy: busy) {
+            waiting = nil
+            tell(.init(agent: order.bot.name, text: Walkie.speakable(reply, limit: 400)))
+        } else if busy, Date().timeIntervalSince(order.saidAt) >= Walkie.progressGap,
+                  let words = Walkie.progress(transcript: transcript, baseline: order.baseline, lastSaid: order.lastSaid) {
+            waiting?.lastSaid = words
+            waiting?.saidAt = Date()
+            tell(.init(agent: order.bot.name, text: words))
+        }
+    }
+
+    private func tell(_ spoken: WatchSpoken) {
+        guard !spoken.text.isEmpty, WCSession.default.isReachable else { return }
+        WCSession.default.sendMessage(WatchWire.encode(spoken), replyHandler: nil)
+    }
+
     private func ready() async -> Session? {
         guard let session, session.connection != nil else { return nil }
         if session.status != .live { session.connect() }
@@ -75,7 +111,11 @@ final class WatchRelay: NSObject {
         switch command {
         case let .send(text, agentId):
             guard let bot = session.state.bots.first(where: { $0.id == agentId }) else { return .gone }
-            return await deliver(text, to: [bot], in: session)
+            let baseline = Set(session.state.transcript(forThread: bot.threadId).map(\.id))
+            waiting = nil
+            let result = await deliver(text, to: [bot], in: session)
+            if case .done = result { waiting = Waiting(bot: bot, baseline: baseline) }
+            return result
         case let .sendAll(text):
             return await deliver(text, to: session.state.bots, in: session)
         case let .answer(requestId, threadId, choice):

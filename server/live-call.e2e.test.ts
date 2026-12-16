@@ -250,6 +250,25 @@ posixOnly("Live call e2e", () => {
     }
   }, 40_000);
 
+  it("carries out an order said to the bot by its name, and says so on the call, with no AI", async () => {
+    const bot = await createBot();
+    const sse = await openSse(`${base}/api/events`);
+    try {
+      const { call, session } = await startCall(bot.id);
+      await live.waitForAttach(session.id);
+      await sse.until((frame) => frame.kind === "live.call" && frame.call?.callId === call.callId && frame.call?.status === "live");
+      live.emit(session.id, { type: "session.input_transcript.delta", delta: `Oye ${bot.name}, ¿qué hora es?`, start_ms: 100, end_ms: 900 });
+      live.emit(session.id, { type: "session.delegation.created", offset_ms: 950, delegation: { id: "del_order", target: "client", type: "delegation" } });
+      const spoken = await live.waitForCommand(session.id, (command) => command.type === "session.commentary.append" && command.delegation_id === "del_order", 20_000);
+      expect(spoken.content).toMatch(/(?:Es la|Son las) \d/);
+      expect(spoken.content).not.toContain("42");
+      await post("/api/live/call/end", { callId: call.callId });
+      await sse.until((frame) => frame.kind === "live.call" && frame.call?.callId === call.callId && frame.call?.status === "ended");
+    } finally {
+      sse.close();
+    }
+  }, 40_000);
+
   it("keeps the opted-in OpenAI session through standby while the bot replies", async () => {
     rmSync(steerGate, { force: true });
     const bot = await createBot("steer", "claude-fake");

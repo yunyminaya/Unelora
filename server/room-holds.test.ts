@@ -101,6 +101,11 @@ describe("room member holds", () => {
 });
 
 describe("isStopCommand", () => {
+  it("stops on the Spanish words people say, only as the whole message", () => {
+    for (const text of ["Para", "¡Para ya!", "para, por favor", "Elora, detente", "basta", "Alto", "cancélalo", "para todo"]) expect(isStopCommand(text), text).toBe(true);
+    for (const text of ["para mañana", "¿para qué?", "para el correo", "un alto en la página", "cancela mi cita", "por favor", "ya"]) expect(isStopCommand(text), text).toBe(false);
+  });
+
   it("reads a message made only of stop words and fillers as a stop", () => {
     for (const text of ["stop", "Stop now!", "please stop", "STOP STOP", "cancel that", "abort", "halt it", "stop everything"]) {
       expect(isStopCommand(text), text).toBe(true);

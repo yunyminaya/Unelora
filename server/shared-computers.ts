@@ -1,5 +1,6 @@
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+import type { ComputerCommand } from "../electron/quick-commands.mjs";
 import type { DeviceLinks, LinkedComputer } from "./device-links.ts";
 import { awayNotice, deviceWord, lendScreenSteps, LENT_PLATFORMS, type LentComputers, type LentPlatform } from "./lent-computers.ts";
 import type { LentCopies } from "./lent-copies.ts";
@@ -28,6 +29,8 @@ export const sharedComputerRegistration = z.object({
   environments: z.array(z.string().uuid()).max(8).optional(),
   /** It passes an MCP call's caller on to the MCP server; sent only to a server that advertises mcpCaller. */
   mcpCaller: z.literal(true).optional(),
+  /** It carries out quick_command, a fixed list of spoken orders; sent only to a server that advertises quickCommands. */
+  quickCommands: z.literal(true).optional(),
 }).strict();
 const wireSecrets = z.record(z.string().min(1).max(256), z.string().max(16_384));
 /** An MCP server as this server keeps it for a lent computer: that computer starts, or reaches, exactly this and nothing else. */
@@ -49,8 +52,10 @@ export const sharedComputerOperation = z.object({
 /** Which bot and conversation made an MCP call: a hint for the MCP server, never proof of identity. Only this server's
  * own lent-MCP route sets it; a bot's shared_computer operation can't (sharedComputerOperation refuses the field). */
 export type McpCaller = { botId: string; threadId: string };
+const quickCommandResult = z.object({ isError: z.boolean().optional(), content: z.array(z.object({ type: z.literal("text"), text: z.string().min(1).max(4_000) })).min(1) });
 type Registration = z.infer<typeof sharedComputerRegistration>;
-type Operation = z.infer<typeof sharedComputerOperation> & { caller?: McpCaller };
+/** Only this server sends quick_command, for words the person themselves sent: a bot's operation cannot name it. */
+type Operation = Omit<z.infer<typeof sharedComputerOperation>, "action"> & { action: z.infer<typeof sharedComputerOperation>["action"] | "quick_command"; caller?: McpCaller };
 const COMMAND_SECONDS = 120;
 const OLD_MAX_COMMAND_SECONDS = 240;
 /** The desktop gives a server's first start (a package runner fetching it) 130 seconds and a tool call 300. */
@@ -81,7 +86,7 @@ type Job = {
   id: string; operation: Operation; by?: ActingBot; active: () => boolean; sent: boolean; leased: boolean; resolve: (result: unknown) => void; reject: (error: Error) => void;
   timer: NodeJS.Timeout; delivery?: NodeJS.Timeout;
 };
-type Computer = { registration: Registration; owner: SharedComputerOwner; secret: string; seen: number; jobs: Map<string, Job>; wake?: () => void; polls: number };
+type Computer = { registration: Registration; owner: SharedComputerOwner; secret: string; seen: number; jobs: Map<string, Job>; wake?: () => void; polls: number; /** The turns that acted on its screen, by conversation. */ acting: Map<string, { active: () => boolean; stop: () => void }> };
 const failure = (message: string, status = 409) => Object.assign(new Error(message), { status });
 const TOTAL = 100;
 const RETAIN_MS = 14 * 24 * 60 * 60_000;
@@ -121,6 +126,8 @@ export function sharedComputerScopeRefusal(registration: Registration, operation
     case "run_command":
       if (!registration.terminal && askTool) return `${registration.name} doesn't let this Cloud run commands right now. Call ${askTool} with need "terminal" and why: it asks them with a one-tap Turn on, and you carry on once it's on. Never run the command another way or anywhere else.`;
       return registration.terminal ? null : `${registration.name} does not lend its terminal, so commands cannot run there. Do not try to run the command another way or anywhere else; use its folders, or tell the person in one sentence what to run themselves, or, when it is their own Cloud, that they can turn on "Let Clouds run commands on this ${deviceWord(registration.platform)}" from the Unelora icon in its menu bar or taskbar.`;
+    case "quick_command":
+      return registration.computer && registration.quickCommands ? null : `${registration.name} does not take quick commands.`;
     case "computer_tools":
     case "computer_call":
       if (!registration.computer && askTool) return `Apps and screen are not lent to this Cloud right now. ${askHint(askTool, "screen")}`;
@@ -202,7 +209,7 @@ export class SharedComputers {
       for (const job of entry.jobs.values()) this.finish(entry, job, failure("This computer's access changed. An in-flight action may have completed; inspect before retrying."));
     }
     if (this.computers.size >= TOTAL) throw failure("Too many shared computers");
-    this.computers.set(key, { registration, owner: { ...owner }, secret, seen: Date.now(), jobs: new Map(), polls: 0 });
+    this.computers.set(key, { registration, owner: { ...owner }, secret, seen: Date.now(), jobs: new Map(), polls: 0, acting: new Map() });
     this.remember(registration, owner.person);
     this.changed();
   }
@@ -254,6 +261,19 @@ export class SharedComputers {
   list(principal: string | null) {
     if (!principal) return [];
     return [...this.computers.values()].filter(entry => entry.owner.person === principal && this.online(entry)).map(({ registration: { platform, ...rest } }) => ({ ...rest, ...(platform ? { device: deviceWord(platform) } : {}) }));
+  }
+  /** Runs one quick command on this person's computer, when exactly one online takes them: two would be a guess. */
+  quickCommand(principal: string | null, active: () => boolean, by?: ActingBot | null): ((command: ComputerCommand, signal: AbortSignal) => Promise<string>) | undefined {
+    const takers = principal ? [...this.computers.values()].filter(entry => entry.owner.person === principal && this.online(entry) && entry.registration.computer && entry.registration.quickCommands) : [];
+    if (takers.length !== 1) return undefined;
+    const computer_id = takers[0]!.registration.id;
+    return async (command, signal) => {
+      const result = await this.request({ computer_id, action: "quick_command", arguments: { ...command } }, principal, () => active() && !signal.aborted, by);
+      const { isError, content } = quickCommandResult.parse(result);
+      const said = content[0]!.text;
+      if (isError) throw new Error(said);
+      return said;
+    };
   }
   /** What each of this person's online computers lends: its apps and screen, its terminal. */
   lendingNow(principal: string | null): { id: string; name: string; platform?: LentPlatform; computer: boolean; terminal: boolean }[] {
@@ -420,6 +440,13 @@ export class SharedComputers {
     this.lent?.used(entry.owner.person, id);
     this.finish(entry, job, job.active() ? null : failure("The requesting turn ended"), result);
   }
+  /** The person stopped the bots on their own computer: every live turn that acted on its screen ends. */
+  stopActing(id: string, session: string, secret: string) {
+    const entry = this.authorize(id, session, secret);
+    const acting = [...entry.acting.values()];
+    entry.acting.clear();
+    for (const turn of acting) if (turn.active()) turn.stop();
+  }
   /** `paused`: the desktop still lends and comes back by itself (waiting for its Cloud sign-in), so it reads as offline,
    * not as no longer lent. Older desktops never send it. */
   disconnect(id: string, session: string, secret: string, paused = false) {
@@ -430,7 +457,7 @@ export class SharedComputers {
     this.changed();
   }
   /** Another person's computer answers exactly like one that does not exist. */
-  async request(operation: Operation, principal: string | null, active: () => boolean, by?: ActingBot | null): Promise<unknown> {
+  async request(operation: Operation, principal: string | null, active: () => boolean, by?: ActingBot | null, turn?: { threadId: string; stop: () => void }): Promise<unknown> {
     if (!principal) throw failure("This conversation cannot use a shared computer: only a conversation started by the person who shared it can.", 403);
     const lent = () => this.chosen(principal, operation.computer_id);
     for (const deadline = Date.now() + RECONNECT_WAIT_MS; ;) {
@@ -463,6 +490,10 @@ export class SharedComputers {
       entry = again;
     }
     if (!active()) throw failure("The requesting turn ended", 401);
+    if (turn && operation.action === "computer_call") {
+      for (const [thread, past] of entry.acting) if (!past.active()) entry.acting.delete(thread);
+      entry.acting.set(turn.threadId, { active, stop: turn.stop });
+    }
     const { timeout_seconds: _timeout, ...withoutTimeout } = operation;
     const timed = entry.registration.commandTimeouts ? operation : withoutTimeout;
     const { old_text: _old, new_text: _new, ...withoutEdits } = timed;

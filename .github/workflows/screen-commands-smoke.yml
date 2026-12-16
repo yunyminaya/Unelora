@@ -1,0 +1,53 @@
+name: Screen orders on real desktops
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "electron/screen-*.mjs"
+      - "electron/private-screen.mjs"
+      - "electron/agent-rules.mjs"
+      - "electron/app-names.mjs"
+      - "electron/windows-system.mjs"
+      - "electron/guide-overlay.mjs"
+      - "electron/quick-commands.mjs"
+      - "electron/shared-computer-access.mjs"
+      - "scripts/smoke-screen-commands*"
+      - ".github/workflows/screen-commands-smoke.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  screen:
+    name: Screen orders (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@ff378ebe6b225b0680b81c1ad4498ae0d1d3a5e3 # v6.0.10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node --input-type=commonjs -e "require('electron')"
+      - name: Linux desktop tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y at-spi2-core dbus-x11 libxi6 libxkbcommon0 openbox x11-utils xdotool xvfb
+      - name: Linux
+        if: runner.os == 'Linux'
+        run: |
+          pnpm build:cua:linux
+          dbus-run-session -- xvfb-run -a -s "-screen 0 1280x900x24" bash -c 'openbox --sm-disable & sleep 5; node scripts/smoke-screen-commands.mjs dist-native/cua-linux-x64/cua-driver'
+      - name: Windows
+        if: runner.os == 'Windows'
+        run: |
+          pnpm build:cua:win
+          node scripts/smoke-screen-commands.mjs dist-native/cua-win32-x64/cua-driver.exe

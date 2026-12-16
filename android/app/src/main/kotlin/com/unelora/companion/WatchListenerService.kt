@@ -22,9 +22,9 @@ class WatchListenerService : WearableListenerService() {
             app.session.watchBridge.reply(event.sourceNodeId, result)
             if (speak && result.outcome == WatchResult.DONE) {
                 // Still on the listener's thread, so the process stays up until the reply is read back or times out.
-                val text = app.session.awaitSpokenReply(command.agentId!!, baseline)
-                val agent = app.session.ui.value.state.bot(command.agentId!!)?.name.orEmpty()
-                if (text != null) app.session.watchBridge.speak(event.sourceNodeId, WatchSpoken(command.id, agent, text))
+                fun agent() = app.session.ui.value.state.bot(command.agentId!!)?.name.orEmpty()
+                val text = app.session.awaitSpokenReply(command.agentId!!, baseline) { app.session.watchBridge.speak(event.sourceNodeId, WatchSpoken(command.id, agent(), it)) }
+                if (text != null) app.session.watchBridge.speak(event.sourceNodeId, WatchSpoken(command.id, agent(), text))
             }
         }
     }

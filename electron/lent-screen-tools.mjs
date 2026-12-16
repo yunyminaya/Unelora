@@ -37,7 +37,7 @@ export const LENT_SCREEN_ARGUMENTS = Object.freeze({
   launch_app: { bundle_id: ID, name: ID, creates_new_application_instance: BOOLEAN, urls: WEB_URLS },
   list_apps: {},
   list_windows: { on_screen_only: BOOLEAN, pid: INTEGER },
-  get_window_state: { ...target, capture_mode: oneOf("ax", "vision"), include_screenshot: BOOLEAN, max_depth: INTEGER, max_elements: INTEGER, query: LABEL },
+  get_window_state: { ...target, tree_format: oneOf("markdown", "elements", "both"), capture_mode: oneOf("ax", "vision"), include_screenshot: BOOLEAN, max_depth: INTEGER, max_elements: INTEGER, query: LABEL },
   get_accessibility_tree: {},
   get_desktop_state: { session: ID },
   get_screen_size: { session: ID },
@@ -58,6 +58,9 @@ export const LENT_SCREEN_ARGUMENTS = Object.freeze({
   browser_dialog: { ...tab, action: oneOf("inspect", "accept", "dismiss"), delivery_mode: DELIVERY, dialog_id: ID, prompt_text: TEXT },
   get_browser_state: { ...target, ...tab, continuation: LABEL, include_screenshot: BOOLEAN, query: LABEL, scope_ref: ID, snapshot_format: oneOf("dom_refs_v1", "semantic_v2") },
 });
+
+/** Arguments bots send that only tune how the screen is read: leaving one out changes nothing on this computer. */
+const LEFT_OUT = { get_window_state: ["timeout_ms", "since", "include_accessibility_tree"], list_windows: ["app"] };
 
 export const LENT_SCREEN_TOOLS = Object.freeze(new Set(Object.keys(LENT_SCREEN_ARGUMENTS)));
 
@@ -88,6 +91,7 @@ export function lentScreenArguments(name, input) {
   if (typeof given !== "object" || Array.isArray(given)) return { error: "Tool arguments must be an object" };
   const forwarded = {};
   for (const key of Object.keys(given)) {
+    if (LEFT_OUT[name]?.includes(key)) continue;
     if (!Object.hasOwn(allowed, key)) return { error: `${name}: ${key.slice(0, 100)} is not allowed on a lent screen` };
     if (!acceptable(allowed[key], given[key])) return { error: `${name}: ${key} has a value a lent screen does not accept` };
     forwarded[key] = given[key];
