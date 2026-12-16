@@ -24,24 +24,36 @@ const service = spawn(driver, ["serve", "--embedded", "--no-overlay", ...(proces
   stdio: ["pipe", "ignore", "inherit"], windowsHide: true, env: { ...process.env, CUA_DRIVER_EMBEDDED: "1", CUA_DRIVER_RS_TELEMETRY_ENABLED: "false", CUA_DRIVER_RS_UPDATE_CHECK: "false" },
 });
 const page = spawn(createRequire(import.meta.url)("electron"), [...(process.platform === "linux" ? ["--no-sandbox", "--force-renderer-accessibility"] : []), fileURLToPath(new URL("./smoke-screen-commands.window.cjs", import.meta.url))], {
-  stdio: ["pipe", "pipe", "inherit"], env: { ...process.env, OMB_SMOKE_USER_DATA: join(here, "user-data") },
+  stdio: ["ignore", "pipe", "inherit"], env: { ...process.env, OMB_SMOKE_USER_DATA: join(here, "user-data") },
 });
 const answers = createInterface({ input: page.stdout })[Symbol.asyncIterator]();
 const line = async () => { for (;;) { const { value, done } = await answers.next(); if (done) throw new Error("the window closed"); if (value.startsWith("{")) return JSON.parse(value); } };
-const state = async () => { await delay(900); page.stdin.write("?\n"); return line(); };
+let port;
+const state = async () => { await delay(900); return (await fetch(`http://127.0.0.1:${port}/`)).json(); };
 const watchdog = setTimeout(() => { console.error("timed out"); service.kill(); page.kill(); process.exit(1); }, 150_000);
 
 let cua;
 try {
-  const { pid } = await line();
+  let pid;
+  ({ pid, port } = await line());
   await delay(3_000);
   const privacy = createPrivateScreen({ file: join(here, "private-screen.json") });
   const marks = [];
   const guide = { show: async (mark) => { marks.push(mark); }, clear() {} };
   const open = async () => (cua ??= createSharedCua({ mcpCommand: driver, mcpArgs: ["mcp", "--embedded", "--socket", socket] }, { guide, privacy }));
-  const run = (operation) => executeSharedOperation({ enabled: true, computer: true, terminal: true, folders: [] }, operation, AbortSignal.timeout(30_000), open, undefined, privacy);
+  const run = (operation) => executeSharedOperation({ enabled: true, computer: true, terminal: true, folders: [] }, operation, AbortSignal.timeout(30_000), (...args) => listening(...args), undefined, privacy);
+  const heard = [];
+  const told = open;
+  const listening = async () => {
+    const real = await told();
+    return { windows: real.windows, call: async (operation, signal) => {
+      const answer = await real.call(operation, signal);
+      heard.push(`${operation.tool_name} ${JSON.stringify(operation.arguments).slice(0, 160)} -> ${JSON.stringify(answer.structuredContent ?? answer.content).slice(0, 400)}`);
+      return answer;
+    } };
+  };
   const call = (tool_name, args = {}) => run({ action: "computer_call", tool_name, arguments: args });
-  const order = async (fields) => { try { return (await run({ action: "quick_command", arguments: { language: "es", ...fields } })).content[0].text; } catch (error) { return `ERROR ${error.message}`; } };
+  const order = async (fields) => { heard.length = 0; try { return (await run({ action: "quick_command", arguments: { language: "es", ...fields } })).content[0].text; } catch (error) { return `ERROR ${error.message}`; } finally { for (const one of heard) console.log(`     ${one}`); } };
 
   const { windows } = screenAnswer(await call("list_windows", { on_screen_only: true }));
   console.log("windows", JSON.stringify(windows.slice(0, 8)));
@@ -50,21 +62,22 @@ try {
   const front = [...windows].sort((one, other) => other.z_index - one.z_index)[0];
   check("the highest z_index is the window in front", front?.pid === pid, front ?? null);
 
+  console.log("before", JSON.stringify(await state()));
   let said = await order({ kind: "type", text: "¡Hola, Añá!" });
   let now = await state();
   check("types accents and sends nothing", now.typed === "¡Hola, Añá!", { said, ...now });
   said = await order({ kind: "scroll", direction: "down", pages: 2 });
   const down = await state();
-  check("scrolls down", down.y > now.y + 200, { said, y: down.y });
+  check("scrolls down", down.y > now.y + 200, { said, ...down });
   said = await order({ kind: "scroll", direction: "up", pages: "little" });
   now = await state();
-  check("scrolls up a little", now.y < down.y && now.y > 0, { said, y: now.y });
+  check("scrolls up a little", now.y < down.y && now.y > 0, { said, ...now });
   said = await order({ kind: "shortcut", name: "zoom_in" });
   now = await state();
-  check("zooms in", now.zoom > 0, { said, zoom: now.zoom });
+  check("zooms in", now.zoom > 0, { said, ...now });
   said = await order({ kind: "shortcut", name: "zoom_out" });
   now = await state();
-  check("zooms out", now.zoom === 0, { said, zoom: now.zoom });
+  check("zooms out", now.zoom === 0, { said, ...now });
 
   const at = { pid, window_id: mine?.window_id };
   try {
@@ -86,7 +99,7 @@ try {
   failures.push("crashed"); console.error(error);
 } finally {
   clearTimeout(watchdog);
-  cua?.close(); page.stdin.end(); page.kill(); service.kill();
+  cua?.close(); page.kill(); service.kill();
   await delay(1_000);
   try { rmSync(here, { recursive: true, force: true, maxRetries: 5 }); } catch {}
 }

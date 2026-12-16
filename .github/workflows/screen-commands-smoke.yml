@@ -6,6 +6,7 @@ on:
     paths:
       - "electron/screen-*.mjs"
       - "electron/private-screen.mjs"
+      - "electron/agent-rules.mjs"
       - "electron/guide-overlay.mjs"
       - "electron/quick-commands.mjs"
       - "electron/shared-computer-access.mjs"
