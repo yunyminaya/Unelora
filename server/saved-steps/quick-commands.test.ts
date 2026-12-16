@@ -61,10 +61,13 @@ describe("running one", () => {
   it("sends the command to the computer the person lends when the bot lives elsewhere", async () => {
     const lent = vi.fn(async () => "Listo.");
     const { host, run } = mac("linux");
-    expect(await quickReplay(asked("abre Safari"), AWAY, { lent, host })?.run(signal)).toBe("Listo.");
+    expect(await quickReplay(asked("abre Safari"), AWAY, { lent: () => lent, host })?.run(signal)).toBe("Listo.");
     expect(lent).toHaveBeenCalledWith({ kind: "open", language: "es", app: "safari" }, signal);
     expect(run).not.toHaveBeenCalled();
-    expect(quickReplay(asked("abre Safari"), { ...AWAY, approvalMode: "ask" }, { lent, host })).toBeUndefined();
+    expect(quickReplay(asked("abre Safari"), { ...AWAY, approvalMode: "ask" }, { lent: () => lent, host })).toBeUndefined();
+    const asksWho = vi.fn(() => lent);
+    expect(quickReplay(asked("busca zapatos"), AWAY, { lent: asksWho, host })).toBeUndefined();
+    expect(asksWho).not.toHaveBeenCalled();
   });
 
   it("ignores words that are not the person's own plain message", () => {

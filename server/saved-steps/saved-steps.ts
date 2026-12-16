@@ -102,11 +102,12 @@ export function createSavedSteps(deps: SavedStepsDeps): SavedSteps {
   const dispatch = new SavedStepsDispatch({
     recipes,
     enabled: (what) => (what === "quick" ? deps.enabled() : enabled()),
-    quick: (request, input) => {
-      const generation = deps.generation(input.threadId);
-      const lent = request && generation !== undefined ? deps.lentComputer?.({ botId: request.botId, threadId: input.threadId, generation }) : undefined;
-      return quickReplay(request, input, lent ? { lent } : {});
-    },
+    quick: (request, input) => quickReplay(request, input, {
+      lent: () => {
+        const generation = deps.generation(input.threadId);
+        return request && generation !== undefined ? deps.lentComputer?.({ botId: request.botId, threadId: input.threadId, generation }) : undefined;
+      },
+    }),
     publish: deps.publish,
     engines: deps.engines,
     stopped: deps.stopped,

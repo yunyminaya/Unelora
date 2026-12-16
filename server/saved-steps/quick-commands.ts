@@ -83,7 +83,7 @@ function tell(command: ClockCommand, clock: QuickClock): string {
   return es ? `${time.startsWith("1:") ? "Es la" : "Son las"} ${time.replace(/\.$/u, "")}.` : `It's ${time}.`;
 }
 
-export interface QuickDeps { lent?: LentComputer; host?: CommandHost; clock?: QuickClock }
+export interface QuickDeps { /** Asked only once the words are a command for a computer. */ lent?(): LentComputer | undefined; host?: CommandHost; clock?: QuickClock }
 
 /** A request this server can carry out by itself, when the turn may act on the computer as the AI would. */
 export function quickReplay(request: ReplayRequest | null, input: SendTurnInput, { lent, host = thisComputer, clock = { now: Date.now, timeZone: hostTimeZone } }: QuickDeps = {}): QuickReplay | undefined {
@@ -98,6 +98,6 @@ export function quickReplay(request: ReplayRequest | null, input: SendTurnInput,
     if ((command.kind === "open" || command.kind === "close") && !installedApp(command.app, host.apps())) return undefined;
     return { run: (signal) => runQuickCommand(command, signal, host) };
   }
-  if (!lent || !allowsTool(input.toolScope, { kind: "mcp", server: "agents", name: "shared_computer" })) return undefined;
-  return { run: (signal) => lent(command, signal) };
+  const theirs = allowsTool(input.toolScope, { kind: "mcp", server: "agents", name: "shared_computer" }) ? lent?.() : undefined;
+  return theirs && { run: (signal) => theirs(command, signal) };
 }
