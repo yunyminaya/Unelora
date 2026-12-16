@@ -46,12 +46,15 @@ fewer moving parts, and no socket to leak when a turn is interrupted.
 
 ## Call mode
 
-**Half-duplex, on purpose.** The dictation helper is `SFSpeechRecognizer` on raw
-`AVAudioEngine` input with no acoustic echo cancellation. A microphone left open
-through playback transcribes the bot's own voice back into the conversation and
-the two of them talk forever. So the mic is live only when the bot is not
-speaking, and interrupting is a tap, the Space bar, or Escape. Full-duplex
-barge-in needs AEC on the capture path — a real follow-up, not a footnote.
+**Cutting in.** The dictation helper is `SFSpeechRecognizer` on raw `AVAudioEngine` input with no acoustic echo
+cancellation, so a microphone left open through playback also hears the bot. Where this computer itself listens, the
+microphone stays open while a reply is read and `src/lib/call-cut-in.ts` tells the bot's words, which the page knows,
+from the person's: two words of their own, or one that asks for quiet ("espera", "stop"), end the reading, and only
+their words are sent. An approval is read with the microphone closed, so its own words can never answer it. Everywhere
+else the call is half-duplex: a tap, the Space bar or Escape interrupts.
+
+**On a saved server's page** the Mac or Windows app listens and reads with its own voices once the person allowed that
+server the microphone, unless the server has a voice service set up. The server receives text only.
 
 **Turn detection stays native and local.** A buffer-backed
 `SFSpeechRecognizer` does not emit `isFinal` just because the speaker becomes
@@ -115,7 +118,7 @@ hand real work to specialists with `coordinate_bots` — no new machinery requir
 - **Rooms don't speak yet**, though per-bot voices already exist (`bot.voice`).
 - **No spend meter.** ElevenLabs bills per character. Auto-speak is off by
   default partly for that reason, but the app should eventually show usage.
-- **No voice barge-in** — see half-duplex above.
+- **Cutting in by voice** works only where this computer itself listens — see above.
 
 ## Failure boundaries
 

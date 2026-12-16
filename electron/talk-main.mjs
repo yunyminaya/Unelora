@@ -12,25 +12,25 @@ export { isTalkPanel } from "./talk-panel.mjs";
  * is ready. `speech`: speech.mjs's start/stop/finish/busy. `packaged`: asks go to `localRequest`, this computer's own
  * server; in development to `devUrl`, whose Vite /api proxy reaches `pnpm dev:server`.
  */
-export function installTalk({ ipcMain, localOnly, localOrHome, BrowserWindow, appleSpeech, windowsSpeech = false, speech, packaged, devUrl, nativeImage, iconPath, openLink, reveal, log, fetch = globalThis.fetch, t = nativeText.englishText.t }) {
+export function installTalk({ ipcMain, localOnly, localOrHome, localOrHeard = localOnly, BrowserWindow, appleSpeech, windowsSpeech = false, speech, packaged, devUrl, nativeImage, iconPath, openLink, reveal, log, fetch = globalThis.fetch, t = nativeText.englishText.t }) {
   const callPresence = createCallPresence();
   // The page's microphone listens through the Mac's or Windows' own speech helper; the talk shortcut stays Mac only.
   const nativeSpeech = appleSpeech || windowsSpeech;
   let shortcut = null, session = null, panel = null, theme = null;
 
-  ipcMain.handle("speech:start", localOnly("speech:start", (event, options) => {
+  ipcMain.handle("speech:start", localOrHeard("speech:start", (event, options) => {
     const win = BrowserWindow.fromWebContents(event.sender);
     if (!win) return;
     if (!nativeSpeech) {
       win.webContents.send("speech:end", { code: 2, reason: "unsupported-platform" });
       return;
     }
-    speech.start(win, options);
+    speech.start(win, { endpointMs: options?.endpointMs });
   }));
-  ipcMain.handle("speech:stop", localOnly("speech:stop", (event) => {
+  ipcMain.handle("speech:stop", localOrHeard("speech:stop", (event) => {
     if (nativeSpeech) speech.stop(BrowserWindow.fromWebContents(event.sender));
   }));
-  ipcMain.handle("speech:finish", localOnly("speech:finish", (event) => {
+  ipcMain.handle("speech:finish", localOrHeard("speech:finish", (event) => {
     if (nativeSpeech) speech.finish(BrowserWindow.fromWebContents(event.sender));
   }));
   ipcMain.handle("talk-shortcut:state", localOnly("talk-shortcut:state", () => shortcut?.state() ?? TALK_SHORTCUT_UNAVAILABLE));

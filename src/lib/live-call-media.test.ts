@@ -321,6 +321,17 @@ describe("live call media", () => {
       expect(liveMedia()).toMatchObject({ phase: "failed", notice: expect.stringContaining("expired or was revoked"), action: null });
     });
 
+    it("hands a call its service will not start to this computer's own voice", async () => {
+      request.mockRejectedValueOnce(new ApiError("invalid_api_key", 502));
+      const otherwise = vi.fn(() => true);
+      await startLiveCall({ botId: "b1", threadId: "t1", otherwise });
+      expect(otherwise).toHaveBeenCalledOnce();
+      expect(liveMedia().phase).toBe("idle");
+      request.mockRejectedValueOnce(new ApiError("invalid_api_key", 502));
+      await startLiveCall({ botId: "b1", threadId: "t1", otherwise: () => false });
+      expect(liveMedia()).toMatchObject({ phase: "failed", action: "retry" });
+    });
+
     it("is offered when OpenAI refused the call", async () => {
       request.mockRejectedValueOnce(new ApiError("OpenAI is limiting Live sessions right now (rate limit or quota). Try again in a moment.", 429));
       await startLiveCall({ botId: "b1", threadId: "t1" });

@@ -442,6 +442,9 @@ import { CREDENTIAL_PATCH, credentialSaveError, serveCredentialSaves } from "./c
 const { isLocalSender: senderIsLocal, localOnly, localOnlySync, setLocalOrigin } = localOriginModule;
 /** This computer's page, or My Cloud's own page once it is home (home-window.mjs). */
 const localOrHome = (channel, handler) => (event, ...args) => (homeWindow.homePage(event) ? handler : localOnly(channel, handler))(event, ...args);
+const pageHears = (event) => appPermissions?.pageMicrophone(event) === "allowed";
+const windowHears = ({ webContents }) => pageHears({ sender: webContents, senderFrame: webContents.mainFrame });
+const localOrHeard = (channel, handler) => (event, ...args) => (pageHears(event) ? handler : localOnly(channel, handler))(event, ...args);
 
 let companionPowerBlocker = null;
 
@@ -1844,7 +1847,9 @@ function askRemoteMicrophone(origin) {
       const parent = mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
       const { response } = parent ? await dialog.showMessageBox(parent, options) : await dialog.showMessageBox(options);
       if (response !== 0) return void remoteMicrophoneRefused.add(origin);
-      if (environmentsState.environments.some((e) => e.id === env.id && e.origin === origin)) persistEnvironments(withMicrophone(environmentsState, env.id));
+      if (!environmentsState.environments.some((e) => e.id === env.id && e.origin === origin)) return;
+      persistEnvironments(withMicrophone(environmentsState, env.id));
+      void broadcastDesktopCapabilities().catch(() => {});
     })().finally(() => remoteMicrophoneAsks.delete(origin));
     remoteMicrophoneAsks.set(origin, ask);
   }
@@ -2322,7 +2327,7 @@ ipcMain.handle("desktop:relaunch", localOnly("desktop:relaunch", (event) => {
   return true;
 }));
 
-const talk = installTalk({ ipcMain, localOnly, localOrHome, BrowserWindow, appleSpeech: nativeActions.appleSpeech, windowsSpeech: nativeActions.windowsSpeech,
+const talk = installTalk({ ipcMain, localOnly, localOrHome, localOrHeard, BrowserWindow, appleSpeech: nativeActions.appleSpeech, windowsSpeech: nativeActions.windowsSpeech,
   speech: { start: startSpeech, stop: stopSpeech, finish: finishSpeech, busy: speechBusy }, packaged: app.isPackaged, devUrl: DEV_URL, nativeImage, iconPath: APP_ICON, openLink: queueChatLink, reveal: revealForLink, log: slog, t: nativeT });
 
 ipcMain.handle("companion:state", localOnly("companion:state", () => desktopCompanionState()));
@@ -2677,6 +2682,7 @@ ipcMain.handle("workspaces:menu", workspaceOnly(async (event, from) => {
 ipcMain.handle("desktop:capabilities", async (event) =>
   desktopCapabilities({
     remote: !senderIsLocal(event),
+    hears: pageHears(event),
     platform: process.platform,
     env: process.env,
     packaged: app.isPackaged,
@@ -2736,19 +2742,17 @@ ipcMain.handle("approvals:set-trusted-mode", localOnly("approvals:set-trusted-mo
 const windowFrameNow = () => (process.platform === "win32" ? windowFrameMade : null) ?? desktopPrefs?.windowFrame() !== false;
 async function broadcastDesktopCapabilities() {
   const localConnection = await cuaReady;
-  const build = (remote) =>
-    desktopCapabilities({ remote, platform: process.platform, env: process.env, packaged: app.isPackaged, localConnection, frame: windowFrameNow() });
+  const build = (remote, hears = false) =>
+    desktopCapabilities({ remote, hears, platform: process.platform, env: process.env, packaged: app.isPackaged, localConnection, frame: windowFrameNow() });
   const local = build(false);
   chromeRail.send("desktop:capabilities-changed", local);
-  let redacted = null;
   for (const window of appWindows()) {
     if (window.isDestroyed()) continue;
     let isLocal = false;
     try {
       isLocal = new URL(window.webContents.getURL()).origin === rendererOrigin();
     } catch {}
-    if (!isLocal) redacted ??= build(true);
-    window.webContents.send("desktop:capabilities-changed", isLocal ? local : redacted);
+    window.webContents.send("desktop:capabilities-changed", isLocal ? local : build(true, windowHears(window)));
   }
 }
 

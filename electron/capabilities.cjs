@@ -132,8 +132,10 @@ function desktopCapabilities({
   homeDir = require("node:os").homedir(),
   // Whether the page draws the window's frame now.
   frame = true,
-  // A remote server's page: this computer's screen, voice and local control are never on offer.
+  // A remote server's page: this computer's screen and local control are never on offer.
   remote = false,
+  // The person allowed that server's page the microphone, so this computer may turn their speech into text for it.
+  hears = false,
 } = {}) {
   const hostPlatform = normalizedPlatform(platform);
   const isMac = hostPlatform === "darwin";
@@ -216,7 +218,7 @@ function desktopCapabilities({
   if (remote) {
     const unavailable = { reasonCode: "remote-server" };
     Object.assign(screenPreview, { available: false, interaction: "none" }, unavailable);
-    Object.assign(dictation, { available: false, engine: "none", onDevice: false }, unavailable);
+    if (!hears || !dictation.onDevice) Object.assign(dictation, { available: false, engine: "none", onDevice: false }, unavailable);
     Object.assign(localComputer, {
       available: false,
       support: "unsupported",
