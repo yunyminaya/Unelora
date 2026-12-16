@@ -118,3 +118,17 @@ test("a call that did not act is an error, so the AI takes over", async () => {
   }
   await assert.rejects(runQuickCommand({ ...es, kind: "scroll", direction: "up", pages: 1 }, signal, { ...thisComputer, platform: "darwin" }), /cannot be controlled/);
 });
+
+test("Enter is not pressed blindly where it sends a message or runs a command", async () => {
+  for (const app of ["Messages", "WhatsApp", "Mail", "iTerm2", "WindowsTerminal.exe", "cmd.exe"]) {
+    const { calls, run } = desktop(app);
+    await assert.rejects(run({ kind: "shortcut", name: "enter" }, app.endsWith(".exe") ? "win32" : "darwin"), /was not pressed/, app);
+    assert.deepEqual(calls, []);
+  }
+  const pressed = [];
+  const page = (title) => async (tool, args) => (tool === "list_windows" ? { windows: [{ app_name: "Safari", title, pid: 1, window_id: 2, z_index: 1 }] } : void pressed.push(args.key));
+  const enter = (title) => runQuickCommand({ ...es, kind: "shortcut", name: "enter" }, signal, { ...thisComputer, platform: "darwin" }, page(title));
+  await assert.rejects(enter("(3) WhatsApp"), /was not pressed/);
+  await enter("Zapatos - Google Search");
+  assert.deepEqual(pressed, ["return"]);
+});

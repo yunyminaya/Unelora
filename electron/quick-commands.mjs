@@ -5,8 +5,11 @@ import { basename, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { appLabel, isUnelora, openApps } from "./app-names.mjs";
 import { clean, findCleanups, lowDisk, readHealth } from "./computer-care.mjs";
+import { isPersonalCommand, personalFields, runPersonalCommand } from "./personal-apps.mjs";
+import { isUsageCommand, USAGE_WHEN } from "./app-usage.mjs";
+import { isStartupCommand, runStartupCommand } from "./startup-apps.mjs";
 import { isScreenCommand, runScreenCommand, screenCommandFields } from "./screen-commands.mjs";
-import { closeWindowsProgram, openWindowsApp, windowsApps, windowsBattery, windowsMute, windowsPrograms, windowsVolume } from "./windows-system.mjs";
+import { closeWindowsProgram, openWindowsApp, openWindowsSite, windowsApps, windowsBattery, windowsMute, windowsPrograms, windowsVolume } from "./windows-system.mjs";
 
 const MAC_APPS = ["/Applications", "/Applications/Utilities", "/System/Applications", "/System/Applications/Utilities", join(homedir(), "Applications")];
 /** macOS keeps Safari and Finder outside the folders that list as applications. */
@@ -46,8 +49,11 @@ export const thisComputer = {
   apps: () => installedApps(process.platform),
   files: (path) => readFileSync(path, "utf8"),
   batteries: () => listed("/sys/class/power_supply").filter((path) => /\/BAT\d+$/u.test(path)),
-  run: (command, args, signal) => new Promise((resolve, reject) => {
-    execFile(command, args, { signal, timeout: command === "powershell.exe" ? WINDOWS_MS : 8_000, windowsHide: true }, (error, stdout) => (error ? reject(error) : resolve(stdout)));
+  listed,
+  autostart: join(process.env.XDG_CONFIG_HOME || join(homedir(), ".config"), "autostart"),
+  entry: (id) => LINUX_APPS.flatMap(listed).find((path) => basename(path) === `${id}.desktop`),
+  run: (command, args, signal, timeoutMs = command === "powershell.exe" ? WINDOWS_MS : 8_000) => new Promise((resolve, reject) => {
+    execFile(command, args, { signal, timeout: timeoutMs, windowsHide: true }, (error, stdout) => (error ? reject(error) : resolve(stdout)));
   }),
   health: (run, signal) => readHealth(process.platform, run, signal),
   cleanups: (signal) => findCleanups(process.platform, signal),
@@ -72,7 +78,15 @@ export function installedApp(name, apps) {
   return known(said) ?? known(said.replace(/^(?:la|el|las|los|mi|mis) /u, ""));
 }
 
-const KINDS = new Set(["battery", "health", "space", "volume", "mute", "open", "close", "scroll", "shortcut", "type", "click", "only_app", "all_apps", "note_add", "notes_clear", "notes_list", "rehearse"]);
+const SITE = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.){1,4}(?:com|org|net|edu|gov|es|mx|us|uk|ar|co|cl|pe|ve|cu|do|pr|ec|uy|br|eu|fr|de|it|io|ai|app|dev|tv|info|shop|store|online|me)$/u;
+/** The https address of a site said by its domain alone, so no other scheme, path or file can be opened. */
+export function websiteAddress(name) {
+  const host = String(name).toLowerCase();
+  return host.length <= 100 && SITE.test(host) ? `https://${host}/` : undefined;
+}
+
+const KINDS = new Set(["battery", "health", "space", "volume", "mute", "open", "close", "scroll", "shortcut", "type", "click", "only_app", "all_apps", "note_add", "notes_clear", "notes_list", "rehearse",
+  "agenda", "event_add", "reminders_list", "reminder_add", "contact_find", "mac_note_add", "mac_notes_find", "startup_add", "startup_remove", "startup_list", "usage", "usage_count", "usage_clear"]);
 const NOTE_CHARS = 200;
 const percent = (value, low) => value === undefined || (Number.isInteger(value) && value >= low && value <= 100);
 
@@ -82,7 +96,15 @@ const appName = (value) => typeof value === "string" && value.length > 0 && valu
 export function validQuickCommand(command) {
   if (!command || typeof command !== "object" || Array.isArray(command) || !KINDS.has(command.kind) || !["es", "en"].includes(command.language)) return false;
   const only = (...keys) => Object.keys(command).every((key) => key === "kind" || key === "language" || keys.includes(key));
+  if (isPersonalCommand(command)) {
+    const fields = personalFields(command);
+    return fields !== null && only(...fields);
+  }
   switch (command.kind) {
+    case "usage": return only("when") && USAGE_WHEN.has(command.when);
+    case "usage_count": return only("on") && typeof command.on === "boolean";
+    case "startup_add":
+    case "startup_remove": return only("app") && appName(command.app);
     case "volume": return only("to", "by") && percent(command.to, 0) && percent(command.by, -100) && (command.to === undefined) !== (command.by === undefined);
     case "mute": return only("on") && typeof command.on === "boolean";
     case "space": return only("confirm") && typeof command.confirm === "boolean";
@@ -177,6 +199,14 @@ export async function runQuickCommand(command, signal, host = thisComputer, scre
   }
   const windows = host.platform === "win32";
   if (host.platform !== "darwin" && host.platform !== "linux" && !windows) throw new Error("this quick command does not run on this system yet");
+  if (isPersonalCommand(command)) return runPersonalCommand(command, host, signal);
+  if (isUsageCommand(command)) throw new Error("nothing is counted here: this works only on a computer lent from its Unelora app");
+  const apps = async () => (windows ? windowsApps(host.run, signal) : host.apps());
+  if (isStartupCommand(command)) {
+    const app = command.kind === "startup_list" ? undefined : installedApp(command.app, await apps());
+    if (!app && command.kind !== "startup_list") throw new Error(`no installed app is named "${command.app}"`);
+    return runStartupCommand(command, app, host, signal);
+  }
   const es = command.language === "es";
   const say = (spanish, english) => (es ? spanish : english);
   const mac = host.platform === "darwin";
@@ -198,7 +228,14 @@ export async function runQuickCommand(command, signal, host = thisComputer, scre
       else await host.run("pactl", ["set-sink-mute", SINK, command.on ? "1" : "0"], signal);
       return command.on ? say(`Listo: ${la} está en silencio.`, `Done: ${the} is muted.`) : say(`Listo: ${la} ya tiene sonido.`, `Done: ${the}'s sound is back on.`);
     case "open": {
-      const app = installedApp(command.app, windows ? await windowsApps(host.run, signal) : host.apps());
+      const app = installedApp(command.app, await apps());
+      const site = app ? undefined : websiteAddress(command.app);
+      if (site) {
+        if (mac) await host.run("/usr/bin/open", [site], signal);
+        else if (windows) await openWindowsSite(site, host.run, signal);
+        else await host.run("xdg-open", [site], signal);
+        return say(`Listo: abrí ${command.app}.`, `Done: I opened ${command.app}.`);
+      }
       if (!app) throw new Error(`no installed app is named "${command.app}"`);
       if (mac) await host.run("/usr/bin/open", ["-a", app.id], signal);
       else if (windows) await openWindowsApp(app, host.run, signal);

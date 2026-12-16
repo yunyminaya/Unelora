@@ -14,6 +14,7 @@ const SHORTCUTS = {
   reload: { browser: true, mac: ["cmd", "r"], linux: ["ctrl", "r"], es: "recargué la página", en: "reloaded the page" },
   new_tab: { browser: true, mac: ["cmd", "t"], linux: ["ctrl", "t"], es: "abrí una pestaña nueva", en: "opened a new tab" },
   close_tab: { browser: true, mac: ["cmd", "w"], linux: ["ctrl", "w"], es: "cerré la pestaña", en: "closed the tab" },
+  reopen_tab: { browser: true, mac: ["cmd", "shift", "t"], linux: ["ctrl", "shift", "t"], es: "volví a abrir la pestaña", en: "reopened the tab" },
   top: { browser: true, mac: ["cmd", "up"], linux: ["ctrl", "home"], es: "fui al principio", en: "went to the top" },
   bottom: { browser: true, mac: ["cmd", "down"], linux: ["ctrl", "end"], es: "fui al final", en: "went to the bottom" },
   copy: { mac: ["cmd", "c"], linux: ["ctrl", "c"], es: "copié lo seleccionado", en: "copied the selection" },
@@ -37,6 +38,8 @@ const MAX_TYPED = 200;
 const MAX_LABEL = 80;
 /** Security: a button that sends, pays, deletes or agrees to something is never pressed on a name alone. */
 const NEEDS_JUDGMENT = /\b(?:envi\w*|manda\w*|send\w*|public\w*|post\w*|tweet\w*|compart\w*|share\w*|paga\w*|pago\w*|pague\w*|pay\w*|compr\w*|buy\w*|purchas\w*|pedido\w*|order\w*|checkout|reserv\w*|book\w*|don\w*|transf\w*|suscri\w*|subscri\w*|borr\w*|elimin\w*|delet\w*|remov\w*|quit\w*|descart\w*|discard\w*|vaci\w*|empty|eras\w*|format\w*|restabl\w*|reset\w*|acept\w*|accept\w*|agree\w*|acuerdo|confirm\w*|autoriz\w*|authori\w*|permit\w*|allow\w*|aprob\w*|approv\w*|instal\w*|install\w*|firm\w*|sign\w*|cerrar sesion|log ?out|ok|si|yes|apagar|shut|reinici\w*|restart\w*)\b/u;
+/** Security: where Return sends a message or runs a command, it is not pressed without reading the screen. */
+const RETURN_SENDS = /\b(?:messages|mensajes|whatsapp|telegram|signal|messenger|facetime|slack|discord|teams|skype|wechat|viber|instagram|facebook|gmail|mail|correo|outlook|thunderbird|chat|chatgpt|claude|gemini|terminal|iterm2?|warp|ghostty|kitty|alacritty|konsole|console|powershell|pwsh|cmd|command prompt|simbolo del sistema)\b/u;
 const bare = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 const BROWSERS = new Set(["chrome", "msedge", "edge", "arc", "orion", "zen", "zen browser", "duckduckgo", "librewolf", "waterfox", "floorp", "vivaldi", "sigmaos", "dia", "comet", "thorium", "yandex", "epiphany", "gnome web", "konqueror"]);
@@ -82,7 +85,7 @@ async function frontWindow(screen) {
     .filter((one) => Number.isSafeInteger(one?.pid) && Number.isSafeInteger(one.window_id) && Number.isSafeInteger(one.z_index) && typeof one.app_name === "string" && !isUnelora(one.app_name))
     .sort((one, other) => other.z_index - one.z_index)[0];
   if (!front) throw new Error("no app window is in front");
-  return { app: appLabel(front.app_name), at: { pid: front.pid, window_id: front.window_id, delivery_mode: "foreground" } };
+  return { app: appLabel(front.app_name), title: typeof front.title === "string" ? front.title : "", at: { pid: front.pid, window_id: front.window_id, delivery_mode: "foreground" } };
 }
 
 /** The window itself as a target, so the wheel turns over its middle: paging by key moves nothing while a text field has the focus. */
@@ -115,7 +118,7 @@ async function namedControl(screen, { pid, window_id }, name) {
  * `screen(tool, arguments)` is one computer-control call. */
 export async function runScreenCommand(command, screen, platform) {
   const es = command.language === "es";
-  const { app, at } = await frontWindow(screen);
+  const { app, title, at } = await frontWindow(screen);
   switch (command.kind) {
     case "scroll": {
       const little = command.pages === "little";
@@ -127,6 +130,7 @@ export async function runScreenCommand(command, screen, platform) {
     case "shortcut": {
       const shortcut = SHORTCUTS[command.name];
       if (shortcut.browser && !isBrowser(app)) throw new Error(`${app} is in front, and it is not a browser`);
+      if (command.name === "enter" && RETURN_SENDS.test(bare(`${app} ${title}`))) throw new Error(`Enter may send or run something in ${app}, so it was not pressed`);
       if (shortcut.key) await screen("press_key", { ...at, key: shortcut.key });
       else await screen("hotkey", { ...at, keys: platform === "darwin" ? shortcut.mac : (platform === "win32" && shortcut.windows) || shortcut.linux });
       return es ? `Listo: ${shortcut.es} en ${app}.` : `Done: ${shortcut.en} in ${app}.`;

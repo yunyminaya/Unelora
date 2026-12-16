@@ -156,6 +156,9 @@ mac:
     NSRemindersFullAccessUsageDescription: Unelora lets your bots read and create Reminders on this Mac with your approval.
     # macOS 13 and older still read the legacy Reminders key.
     NSRemindersUsageDescription: Unelora lets your bots read and create Reminders on this Mac with your approval.
+    NSCalendarsFullAccessUsageDescription: Unelora reads and adds to the calendar on this Mac when you ask.
+    NSCalendarsUsageDescription: Unelora reads and adds to the calendar on this Mac when you ask.
+    NSAppleEventsUsageDescription: Unelora asks your apps, such as Reminders, Notes and Contacts, for what you tell it to.
     NSLocalNetworkUsageDescription: Unelora connects to your phones and your other computers on this network and on Tailscale.
     NSBonjourServices:
       - _unelora._tcp

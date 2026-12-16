@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { clean, findCleanups, lowDisk, memoryFree } from "./computer-care.mjs";
-import { desktopEntry, installedApp, runQuickCommand, validQuickCommand } from "./quick-commands.mjs";
+import { desktopEntry, installedApp, runQuickCommand, validQuickCommand, websiteAddress } from "./quick-commands.mjs";
 
 const signal = new AbortController().signal;
 const es = { language: "es" };
@@ -173,4 +173,15 @@ test("on Windows the volume and battery are read back, and nothing is claimed wi
   await assert.rejects(pc([["PowerStatus", '{"none":true,"known":true,"level":100,"plugged":true}']]).run({ kind: "battery" }), /no battery/);
   await assert.rejects(pc([["[Sound]::Level=", "unelora-failed:Element not found."]]).run({ kind: "volume", to: 40 }), /^Error: Windows said: Element not found\.$/);
   await assert.rejects(pc([]).run({ kind: "space", confirm: true }), /not run on Windows/);
+});
+
+test("a site opens by its https address alone, with the system's own browser", async () => {
+  for (const [bad] of [["file.txt"], ["javascript:alert(1)"], ["amazon.com/x?y"], ["-x.com"], ["a b.com"], ["localhost"], ["127.0.0.1"]]) assert.equal(websiteAddress(bad), undefined, bad);
+  assert.equal(websiteAddress("Amazon.com"), "https://amazon.com/");
+  for (const platform of ["darwin", "linux", "win32"]) {
+    const calls = [];
+    const host = { platform, apps: () => [], run: async (program, args) => { calls.push([program, ...(platform === "win32" ? [Buffer.from(args.at(-1), "base64").toString("utf16le")] : args)].join(" ")); return "[]"; } };
+    assert.equal(await runQuickCommand({ kind: "open", ...es, app: "amazon.com" }, signal, host), "Listo: abrí amazon.com.");
+    assert.match(calls.at(-1), platform === "win32" ? /Start-Process 'https:\/\/amazon\.com\/'/u : /^(?:\/usr\/bin\/open|xdg-open) https:\/\/amazon\.com\/$/u);
+  }
 });

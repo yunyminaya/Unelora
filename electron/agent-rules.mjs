@@ -12,7 +12,7 @@ const LOOKS = new Set([
   "list_windows", "list_apps", "get_window_state", "get_accessibility_tree", "get_desktop_state", "get_screen_size", "get_cursor_position", "get_browser_state",
   "get_agent_cursor_state", "zoom", "start_session", "end_session", "show_on_screen",
 ]);
-const ANSWERS = new Set(["battery", "health"]);
+const ANSWERS = new Set(["battery", "health", "agenda", "reminders_list", "contact_find", "mac_notes_find", "startup_list", "usage"]);
 
 const isNotes = (notes) => Boolean(notes) && typeof notes === "object" && !Array.isArray(notes)
   && Object.values(notes).every((lines) => Array.isArray(lines) && lines.every((line) => typeof line === "string"));
