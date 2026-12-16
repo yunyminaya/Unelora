@@ -230,6 +230,31 @@ describe("shared computer authority and lifecycle", () => {
     await expect(poll).resolves.toBeNull(); await stopped;
     broker.close();
   });
+  it("the person's stop ends only the live turns that acted on their screen, and only from their own computer", async () => {
+    const broker = new SharedComputers(id => id === "owner");
+    const computer = registration({ computer: true, folders: [{ id: randomUUID(), name: "Docs", write: false }] });
+    broker.register(computer, alice, secret);
+    const stopped: string[] = [];
+    const live = new Set(["screen", "over", "files"]);
+    const act = async (threadId: string, operation: Parameters<SharedComputers["request"]>[0]) => {
+      const answer = broker.request(operation, alice.person, () => live.has(threadId), null, { threadId, stop: () => stopped.push(threadId) });
+      const job = await broker.poll(computer.id, alice.session, secret);
+      broker.liveJob(computer.id, alice.session, secret, job!.id);
+      broker.complete(computer.id, alice.session, secret, job!.id, { ok: true });
+      await answer;
+    };
+    const click = { computer_id: computer.id, action: "computer_call" as const, tool_name: "click" };
+    await act("over", click);
+    await act("screen", click);
+    await act("screen", click);
+    await act("files", { computer_id: computer.id, action: "list_files", folder_id: computer.folders[0]!.id });
+    live.delete("over");
+    expect(() => broker.stopActing(computer.id, alice.session, other)).toThrow();
+    broker.stopActing(computer.id, alice.session, secret);
+    broker.stopActing(computer.id, alice.session, secret);
+    expect(stopped).toEqual(["screen"]);
+    broker.close();
+  });
   it("expires offline registrations and rejects revoked sessions", async () => {
     vi.useFakeTimers(); let valid = true;
     const broker = new SharedComputers(() => valid);

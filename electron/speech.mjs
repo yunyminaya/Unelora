@@ -49,6 +49,13 @@ function ensureBuilt() {
   buildSpeechHelper();
 }
 
+/** The native helper that also listens for the stop key; null off macOS. */
+export function stopKeyBinary() {
+  if (process.platform !== "darwin") return null;
+  ensureBuilt();
+  return BIN;
+}
+
 const RELEASE_MODIFIERS = ["control", "option", "shift", "command"];
 const PAGE_GONE = ["render-process-gone", "did-navigate"];
 

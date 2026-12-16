@@ -231,7 +231,7 @@ const BROWSE_NOTE_MS = 10 * 60_000;
  * this computer is and asks for it when a bot there needs it: `prompt(env, ask, signal)` shows the ask in this app's
  * own prompt, `startScreen()` starts computer control again (its state after), and `confirmTerminal()` turns on
  * running commands once the person confirms it here. */
-export function createComputerSharing({ file, fetch: fetchImpl, environments, localEnvironments = () => [], cuaConnection, hostControl, screenLocked = () => false, idleSeconds = () => null, protectedPaths = [], enabled = async () => false, home = os.homedir(), activityFile, cloud = () => null, onChange = () => {}, reconnect = null, now = Date.now, power = createCloudPowerGate(),
+export function createComputerSharing({ file, fetch: fetchImpl, environments, localEnvironments = () => [], cuaConnection, hostControl, screenLocked = () => false, onScreenUse = () => {}, idleSeconds = () => null, protectedPaths = [], enabled = async () => false, home = os.homedir(), activityFile, cloud = () => null, onChange = () => {}, reconnect = null, now = Date.now, power = createCloudPowerGate(),
   linkHeaders = () => ({}), WebSocket: linkSocket = globalThis.WebSocket, egress = {}, chrome = {}, serverPorts = () => [], myCloud = () => null, ownClouds = () => [], screen = () => false, askForScreen = () => {}, cloudPower = () => null,
   prompt = async () => null, startScreen = async () => null, confirmTerminal = async () => false, log = () => {}, t = nativeText.englishText.t }) {
   const protectedRoots = [path.dirname(file), ...protectedPaths.filter(entry => typeof entry === "string" && entry), ...personalSecretPaths(home)];
@@ -275,6 +275,9 @@ export function createComputerSharing({ file, fetch: fetchImpl, environments, lo
   let closed = false;
   let maintainerOff = false;
   let executing = null;
+  /** The screen action under way, and the servers whose bots acted on this screen, until the person stops them. */
+  let screenJob = null;
+  const actedOn = new Map();
   const changed = () => { if (!closed) try { onChange(summary()); } catch {} };
   const summary = () => {
     const browsing = [...inUse.keys()].find(id => linked.has(id));
@@ -595,6 +598,7 @@ export function createComputerSharing({ file, fetch: fetchImpl, environments, lo
                 if (waits) throw new Error(waits);
                 if (!hostControl) throw new Error("The local computer control gate is unavailable");
                 control = await hostControl(job.id, jobSignal);
+                if (!ordered) { screenJob = jobAbort; actedOn.set(env.id, grant.id); onScreenUse(); }
                 jobSignal.throwIfAborted();
               }
               result = await executeSharedOperation(effectiveGrant, job.operation, jobSignal, async () => {
@@ -609,7 +613,7 @@ export function createComputerSharing({ file, fetch: fetchImpl, environments, lo
               }, () => (live.mcp ??= createLentMcp({ ports: () => ownPorts({ serverPorts: serverPorts() }) })));
             } catch (error) { result = sharedComputerError(error); live.cua?.close(); live.cua = null; }
             finally {
-              clearInterval(heartbeat); ended = true;
+              clearInterval(heartbeat); ended = true; if (screenJob === jobAbort) screenJob = null;
               if (control) presence.acted(job.operation.tool_name ?? job.operation.action, job.operation.arguments);
               await renewal?.catch(() => {});
               await control?.release().catch(() => {});
@@ -940,6 +944,16 @@ export function createComputerSharing({ file, fetch: fetchImpl, environments, lo
       wakeAsking();
     },
     resume: () => resumeLending(),
+    /** The person wants every bot off this screen now: the action under way ends, and each server ends the turns behind it. */
+    stopActing() {
+      const servers = [...actedOn];
+      actedOn.clear();
+      screenJob?.abort(new Error("The person pressed Esc twice to stop this"));
+      return Promise.allSettled(servers.map(([id, lent]) => {
+        const env = environments().find(one => one.id === id), grant = records[id];
+        return env && grant?.id === lent ? request(env, `/api/shared-computers/${grant.id}/stop`, {}, undefined, grant.secret) : undefined;
+      }));
+    },
     terminalOn: () => terminalAccount !== null && terminalAccount === signedInAccount(), // lendTerminal(on): whether every Cloud of the signed-in account's own may run commands here as this user, across restarts too.
     lendTerminal(on) {
       const account = on === true ? signedInAccount() : null;

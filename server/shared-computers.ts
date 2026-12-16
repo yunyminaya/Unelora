@@ -86,7 +86,7 @@ type Job = {
   id: string; operation: Operation; by?: ActingBot; active: () => boolean; sent: boolean; leased: boolean; resolve: (result: unknown) => void; reject: (error: Error) => void;
   timer: NodeJS.Timeout; delivery?: NodeJS.Timeout;
 };
-type Computer = { registration: Registration; owner: SharedComputerOwner; secret: string; seen: number; jobs: Map<string, Job>; wake?: () => void; polls: number };
+type Computer = { registration: Registration; owner: SharedComputerOwner; secret: string; seen: number; jobs: Map<string, Job>; wake?: () => void; polls: number; /** The turns that acted on its screen, by conversation. */ acting: Map<string, { active: () => boolean; stop: () => void }> };
 const failure = (message: string, status = 409) => Object.assign(new Error(message), { status });
 const TOTAL = 100;
 const RETAIN_MS = 14 * 24 * 60 * 60_000;
@@ -209,7 +209,7 @@ export class SharedComputers {
       for (const job of entry.jobs.values()) this.finish(entry, job, failure("This computer's access changed. An in-flight action may have completed; inspect before retrying."));
     }
     if (this.computers.size >= TOTAL) throw failure("Too many shared computers");
-    this.computers.set(key, { registration, owner: { ...owner }, secret, seen: Date.now(), jobs: new Map(), polls: 0 });
+    this.computers.set(key, { registration, owner: { ...owner }, secret, seen: Date.now(), jobs: new Map(), polls: 0, acting: new Map() });
     this.remember(registration, owner.person);
     this.changed();
   }
@@ -440,6 +440,13 @@ export class SharedComputers {
     this.lent?.used(entry.owner.person, id);
     this.finish(entry, job, job.active() ? null : failure("The requesting turn ended"), result);
   }
+  /** The person stopped the bots on their own computer: every live turn that acted on its screen ends. */
+  stopActing(id: string, session: string, secret: string) {
+    const entry = this.authorize(id, session, secret);
+    const acting = [...entry.acting.values()];
+    entry.acting.clear();
+    for (const turn of acting) if (turn.active()) turn.stop();
+  }
   /** `paused`: the desktop still lends and comes back by itself (waiting for its Cloud sign-in), so it reads as offline,
    * not as no longer lent. Older desktops never send it. */
   disconnect(id: string, session: string, secret: string, paused = false) {
@@ -450,7 +457,7 @@ export class SharedComputers {
     this.changed();
   }
   /** Another person's computer answers exactly like one that does not exist. */
-  async request(operation: Operation, principal: string | null, active: () => boolean, by?: ActingBot | null): Promise<unknown> {
+  async request(operation: Operation, principal: string | null, active: () => boolean, by?: ActingBot | null, turn?: { threadId: string; stop: () => void }): Promise<unknown> {
     if (!principal) throw failure("This conversation cannot use a shared computer: only a conversation started by the person who shared it can.", 403);
     const lent = () => this.chosen(principal, operation.computer_id);
     for (const deadline = Date.now() + RECONNECT_WAIT_MS; ;) {
@@ -483,6 +490,10 @@ export class SharedComputers {
       entry = again;
     }
     if (!active()) throw failure("The requesting turn ended", 401);
+    if (turn && operation.action === "computer_call") {
+      for (const [thread, past] of entry.acting) if (!past.active()) entry.acting.delete(thread);
+      entry.acting.set(turn.threadId, { active, stop: turn.stop });
+    }
     const { timeout_seconds: _timeout, ...withoutTimeout } = operation;
     const timed = entry.registration.commandTimeouts ? operation : withoutTimeout;
     const { old_text: _old, new_text: _new, ...withoutEdits } = timed;

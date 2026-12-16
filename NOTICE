@@ -141,5 +141,6 @@ Its name, icons, package identifiers and update feed were changed, and the
 enterprise/ directory is not included.
 
 The instant screen commands (electron/screen-commands.mjs) adapt Freefall's
-shortcut list and browser-only rule, Copyright (c) 2026 Freefall contributors,
+shortcut list and browser-only rule, and the stop key (electron/stop-key.mjs)
+its kill switch, Copyright (c) 2026 Freefall contributors,
 used under the MIT License (third_party/freefall/LICENSE).
