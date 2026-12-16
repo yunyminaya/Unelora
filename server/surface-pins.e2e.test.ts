@@ -316,6 +316,8 @@ describe.skipIf(process.platform === "win32")("surface pin provenance against th
       expect(teammate.computer?.args.some((arg: string) => arg.includes("container-mcp")), `${computer} teammate`).toBe(true);
       expect(teammate.browser, `${computer} teammate`).toBeDefined();
     }
+    // A check still running when the server stops resumes at the next boot, on the same Claude as the next test's turn.
+    await until(async () => (await api("GET", "/api/bots?messages=0")).body.bots.find((entry: any) => entry.id === bot.id)?.tasks.some((task: any) => task.busy), running => !running);
     await stop();
   }, 60_000);
 
