@@ -553,6 +553,20 @@ describe("workspace", () => {
     expect(readMemoryFile(BOT).text).toContain("«redacted");
   });
 
+  // Root reads any file, so there a file without permissions fails nothing.
+  it.skipIf(process.platform === "win32" || process.getuid?.() === 0)("never writes over a log it cannot read", () => {
+    const now = new Date(2026, 8, 10, 14, 3);
+    appendMemoryLog(BOT, "first", { now });
+    const path = join(workspaceDir(BOT), "memory", "log", "2026-09-10.md");
+    chmodSync(path, 0o000);
+    try {
+      expect(() => appendMemoryLog(BOT, "second", { now })).toThrow(/EACCES/);
+    } finally {
+      chmodSync(path, 0o600);
+    }
+    expect(readMemoryLog(BOT, "2026-09-10.md")).toBe("- 14:03 · first\n");
+  });
+
   it("appends timestamped lines to today's log file, scrubbed, private, and outside the prompt", () => {
     const now = new Date(2026, 8, 10, 14, 3);
     const first = appendMemoryLog(BOT, "shipped 0.1.70 with token ghp_" + "d".repeat(36), { source: 'chat "Deploy"', now });

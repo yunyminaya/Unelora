@@ -1,15 +1,16 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DATA_DIR } from "./config.ts";
+import { MAX_PENDING_THREADS } from "./capture-owed.ts";
 import { CaptureBuffer, capturePrompt, newCandidates, parseCandidates, topicFileName, type CaptureTurn } from "./memory-capture.ts";
 import { passageMatcher } from "./memory-entries.ts";
 import { mergeTopicText, parseTopicHeader } from "./memory-topics.ts";
 import { applyMoves, MAX_MOVES, organizeCandidates, ORGANIZE_MARKER, organizePrompt, parseMoves } from "./memory-organize.ts";
 import { flushMemoryJournal, readMemoryJournal, revertMemoryChange } from "./memory-journal.ts";
 import { applyTidy, contradictionBudget, contradictionCandidates, contradictionPrompt, parseContradictions, planTidy } from "./memory-tidy.ts";
-import { createMemoryUpkeep, MAX_PENDING_THREADS, NO_TEXT_ENGINE, type UpkeepBot, type UpkeepEngine } from "./memory-upkeep.ts";
+import { CAPTURE_RETRY_MS, createMemoryUpkeep, NO_TEXT_ENGINE, type UpkeepBot, type UpkeepEngine } from "./memory-upkeep.ts";
 import { closeMessageDb } from "./message-db.ts";
 import { aboutMeLine, appendAboutMe, clearForgotten, commitLearned, listLearnedFacts, planLearned, rememberForgotten, removeLearned } from "./profile-learned.ts";
 import { ensureWorkspace, readMemoryTopic, workspaceDir, writeMemoryFile, writeMemoryTopic, WORKSPACES_DIR } from "./workspace.ts";
@@ -255,6 +256,18 @@ describe("organizing MEMORY.md", () => {
     const { text: left, byTopic } = applyMoves(text, parseMoves('{"moves":[{"i":0,"topic":"x","aliases":["q"]}]}', candidates)!);
     expect(left).toBe("- 2026-09-26 · A\n- 2026-09-20 · Trip · until 2026-09-21\n");
     expect(byTopic.get("x.md")).toEqual({ lines: ["- 2026-09-26 · B"], aliases: ["q"] });
+  });
+});
+
+describe("notes kept in Spanish", () => {
+  const offered = (...bodies: string[]) => organizeCandidates(bodies.map((body) => `- 2026-09-20 · ${body}\n`).join(""), TODAY, new Set()).map((e) => e.body);
+  it("never offers a health fact or a standing rule for filing, as in English", () => {
+    expect(offered("Yuny es alérgica al maní", "Alergia a la penicilina", "Su mamá es diabética", "Toma medicamentos para el asma", "Es vegetariano", "Usa silla de ruedas",
+      "Siempre responder en español", "Nunca llamar después de las 9", "No mandar fotos", "De ahora en adelante avisar por SMS", "Yuny quiere que nunca se borren archivos", "Yuny pidió no tomar fotos")).toEqual([]);
+  });
+  it("still offers details about one subject", () => {
+    const details = ["Al cliente García le gusta el café", "Nochebuena en casa de Ana", "Yuny quiere un logo azul", "Saludó a Pedro"];
+    expect(offered(...details)).toEqual(details);
   });
 });
 
@@ -676,6 +689,24 @@ describe("the upkeep loop", () => {
     expect(readFileSync(join(workspaceDir(BOT.id), path), "utf8")).toBe(before);
   });
 
+  // Root reads any file, so there a file without permissions fails nothing.
+  it.skipIf(process.platform === "win32" || process.getuid?.() === 0)("leaves a topic it cannot read as it was, and the entry in MEMORY.md", async () => {
+    ensureWorkspace(BOT.id);
+    const entry = "- 2026-09-01 · Release 0.1.40 shipped to every computer\n";
+    writeMemoryFile(BOT.id, entry);
+    writeMemoryTopic(BOT.id, "work-log.md", "- 2026-08-01 · Release 0.1.39 shipped\n");
+    organizeAnswer = '{"moves":[{"i":0,"topic":"work-log"}]}';
+    const path = join(workspaceDir(BOT.id), "memory", "work-log.md");
+    chmodSync(path, 0o000);
+    try {
+      await upkeep().tidy(BOT.id);
+    } finally {
+      chmodSync(path, 0o600);
+    }
+    expect(memory()).toBe(entry);
+    expect(readMemoryTopic(BOT.id, "work-log.md")).toBe("- 2026-08-01 · Release 0.1.39 shipped\n");
+  });
+
   it("keeps a source entry when its topic only shares the heading, while completing other moves", async () => {
     ensureWorkspace(BOT.id);
     const kept = "- 2026-09-25 · Deployment steps\n  deploy --new-environment\n";
@@ -936,7 +967,8 @@ describe("the upkeep loop", () => {
     answers.push(JSON.stringify([{ text: "Likes jazz", kind: "preference", evidence: "I like jazz" }]));
     const second = upkeep();
     second.start();
-    expect(existsSync(pending)).toBe(false);
+    // still owed until it is read, and a turn that is gone is not
+    expect(JSON.parse(readFileSync(pending, "utf8")).batches).toEqual([{ botId: BOT.id, threadId: "t1", turnIds: ["turn-1"] }]);
     second.flushThread("t1");
     second.flushThread("t3");
     await second.idle();
@@ -945,6 +977,71 @@ describe("the upkeep loop", () => {
     expect(memory()).toContain("Likes jazz");
     second.stop();
     expect(existsSync(pending)).toBe(false);
+  });
+
+  it("reads after the next start what a killed server was still waiting to read", async () => {
+    const jazz = { person: "I like jazz", bot: "Nice, jazz is a great pick.", turnId: "turn-1" };
+    transcript.set("turn-1", jazz);
+    upkeep().noteTurn(BOT.id, "t1", jazz);
+    answers.push(JSON.stringify([{ text: "Likes jazz", kind: "preference", evidence: "I like jazz" }]));
+    const next = upkeep();
+    next.noteTurn(BOT.id, "t2", { person: "Hello again my friend", bot: "Hello to you too", turnId: "turn-2" });
+    next.start();
+    next.flushThread("t1");
+    await next.idle();
+    expect(memory()).toContain("Likes jazz");
+    next.stop();
+  });
+
+  it("reads a conversation again when the model did not answer, then forgets nothing and owes nothing", async () => {
+    const pending = join(DATA_DIR, "memory-capture-pending.json");
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const one = upkeep();
+      const reply = engine!.generateText!;
+      let calls = 0;
+      engine!.generateText = async (...args) => {
+        if (args[0].includes(ORGANIZE_MARKER)) return reply(...args);
+        calls += 1;
+        if (calls <= 2) throw new Error("busy");
+        return JSON.stringify([{ text: "Likes jazz", kind: "preference", evidence: "I like jazz" }]);
+      };
+      one.noteTurn(BOT.id, "t1", { person: "I like jazz", bot: "Nice, jazz is a great pick.", turnId: "turn-1" });
+      one.flushThread("t1");
+      await one.idle();
+      expect(JSON.parse(readFileSync(pending, "utf8")).batches).toEqual([{ botId: BOT.id, threadId: "t1", turnIds: ["turn-1"], tries: 1 }]);
+      for (const delay of CAPTURE_RETRY_MS.slice(0, 2)) {
+        await vi.advanceTimersByTimeAsync(delay);
+        await one.idle();
+      }
+      expect(calls).toBe(3);
+      expect(memory()).toContain("Likes jazz");
+      expect(existsSync(pending)).toBe(false);
+      one.stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("stops asking a model that never answers", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const one = upkeep();
+      let calls = 0;
+      engine!.generateText = async () => { calls += 1; throw new Error("busy"); };
+      one.noteTurn(BOT.id, "t1", { person: "I like jazz", bot: "Nice, jazz is a great pick.", turnId: "turn-1" });
+      one.flushThread("t1");
+      await one.idle();
+      for (const delay of [...CAPTURE_RETRY_MS, 2 * 24 * 60 * 60_000]) {
+        await vi.advanceTimersByTimeAsync(delay);
+        await one.idle();
+      }
+      expect(calls).toBe(CAPTURE_RETRY_MS.length + 1);
+      expect(existsSync(join(DATA_DIR, "memory-capture-pending.json"))).toBe(false);
+      one.stop();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("saves two bots' waiting turns of one room thread as two batches", () => {
