@@ -14,3 +14,8 @@ it("stops a bot called by its name, and not on a sentence about it", () => {
   for (const text of ["Pixel, para", "oye Pixel, detente", "para ya, Pixel"]) expect(stops(text), text).toBe(true);
   for (const text of ["para Pixel", "Pixel, para mañana quiero el informe"]) expect(stops(text), text).toBe(false);
 });
+
+it.each(["screen-less auto", "Ventas-2", "O'Neil", "R&D", "A/B (beta)", "C++", "a.b*c?", "[x]{y}|z^$", "back\\slash", "#1 & co.", "Ñandú 🦤", "小助手", "~`%@!=<>,;:\""])("takes any name a bot may have: %s", (name) => {
+  expect(withoutOwnName(`Oye ${name}, baja la página`, name)).toBe("baja la página");
+  expect(withoutOwnName("baja la página", name)).toBe("baja la página");
+});

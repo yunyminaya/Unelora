@@ -4,7 +4,7 @@ const folded = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").to
 /** What was said to a bot without calling it by name: "Pixel, baja la página" or "baja la página, Pixel". After the
  * words, the name needs its comma, since it may be what they are about: "abre Pixel". */
 export function withoutOwnName(text: string, name: string | undefined): string {
-  const own = name ? folded(name).trim().replace(/[^\p{L}\p{N}\s]/gu, "\\$&") : "";
+  const own = name ? folded(name).trim().replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&") : "";
   if (!own) return text;
   const said = text.normalize("NFC");
   const read = folded(said);
