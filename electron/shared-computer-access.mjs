@@ -6,6 +6,8 @@ import os from "node:os";
 import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
 import readline from "node:readline";
+import { isUsageCommand } from "./app-usage.mjs";
+import { isPersonalCommand } from "./personal-apps.mjs";
 import { runQuickCommand } from "./quick-commands.mjs";
 import { screenAnswer } from "./screen-commands.mjs";
 import { isRulesCommand } from "./agent-rules.mjs";
@@ -320,7 +322,7 @@ export function createSharedCua(connection, { platform = process.platform, t, gu
   };
 }
 
-export async function executeSharedOperation(grant, operation, signal, cua, lentMcp, privacy, rules) {
+export async function executeSharedOperation(grant, operation, signal, cua, lentMcp, privacy, rules, usage) {
   signal.throwIfAborted();
   if (grant.enabled !== true) throw new Error("Computer sharing is off");
   if (LENT_MCP_ACTIONS.has(operation.action)) {
@@ -347,6 +349,8 @@ export async function executeSharedOperation(grant, operation, signal, cua, lent
       return { content: [{ type: "text", text: await rules.obey(operation.arguments, async () => (await cua()).windows(signal)) }] };
     }
     rules?.admitOrder(operation.arguments.kind);
+    if (isPersonalCommand(operation.arguments)) privacy?.assertOff("The calendar, reminders, contacts and notes stay closed meanwhile.");
+    if (isUsageCommand(operation.arguments) && usage) return { content: [{ type: "text", text: await usage.obey(operation.arguments) }] };
     const screen = async (tool_name, args) => screenAnswer(await (await cua()).call({ action: "computer_call", tool_name, arguments: args }, signal));
     return { content: [{ type: "text", text: await runQuickCommand(operation.arguments, signal, undefined, screen) }] };
   }

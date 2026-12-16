@@ -62,3 +62,18 @@ export async function windowsBattery(run, signal) {
   if (power.none || !power.known) throw new Error("this computer has no battery");
   return { level: power.level, plugged: power.plugged };
 }
+
+const RUN = "'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'";
+const STARTS = `$run=Get-Item -Path ${RUN} -ErrorAction SilentlyContinue; $names=@(); if ($run) { $names+=@($run.Property) }; $names+=@(Get-ChildItem -Path ([Environment]::GetFolderPath('Startup')) -Filter *.lnk -ErrorAction SilentlyContinue | Select-Object -ExpandProperty BaseName); ConvertTo-Json -Compress @($names)`;
+
+/** The apps Windows opens when this person signs in. */
+export function windowsStartup(app, run, signal) {
+  const ask = async (change = "") => [JSON.parse(await powershell(run, `${change}${STARTS}`, signal) || "[]")].flat().filter((name) => typeof name === "string");
+  return {
+    list: () => ask(),
+    add: () => ask(`if (-not (Test-Path ${RUN})) { [void](New-Item -Path ${RUN} -Force) }; Set-ItemProperty -Path ${RUN} -Name ${literal(app.name)} -Value ${literal(`explorer.exe "shell:AppsFolder\\${app.id}"`)}; `),
+    remove: () => ask(`Remove-ItemProperty -Path ${RUN} -Name ${literal(app.name)}; `),
+  };
+}
+
+export const windowsFrontApp = (run, signal) => powershell(run, `Add-Type -Namespace Unelora -Name Front -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr window, out uint id);'; $id=[uint32]0; [void][Unelora.Front]::GetWindowThreadProcessId([Unelora.Front]::GetForegroundWindow(), [ref]$id); if ($id -ne 0) { (Get-Process -Id $id).ProcessName }`, signal);

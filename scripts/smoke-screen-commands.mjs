@@ -8,7 +8,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
+import { frontApp } from "../electron/app-usage.mjs";
 import { createPrivateScreen } from "../electron/private-screen.mjs";
+import { thisComputer } from "../electron/quick-commands.mjs";
 import { screenAnswer } from "../electron/screen-commands.mjs";
 import { createSharedCua, executeSharedOperation } from "../electron/shared-computer-access.mjs";
 
@@ -117,6 +119,20 @@ try {
     check("opens Notepad", (await opened()).some((one) => /^notepad\.exe$/iu.test(one)), said);
     said = await order({ kind: "close", app: "bloc de notas" });
     check("closes Notepad", !(await opened()).some((one) => /^notepad\.exe$/iu.test(one)), said);
+  }
+  // These change what opens at sign-in, so only on a CI machine that is thrown away.
+  if (process.env.CI && process.platform !== "darwin") {
+    const front = await frontApp().catch((error) => `ERROR ${error.message}`);
+    check("names the app in front", typeof front === "string" && front.length > 0 && !front.startsWith("ERROR"), front ?? "");
+    const app = process.platform === "win32" ? "notepad" : thisComputer.apps()[0]?.name;
+    if (app) {
+      said = await order({ kind: "startup_add", app });
+      check("sets an app to open at startup", /se abrirá/u.test(said), said);
+      said = await order({ kind: "startup_list" });
+      check("lists what opens at startup", said.toLowerCase().includes(app.toLowerCase()), said);
+      said = await order({ kind: "startup_remove", app });
+      check("takes it out again", /ya no se abrirá/u.test(said), said);
+    }
   }
   if (process.platform !== "darwin") {
     said = await order({ kind: "close", app: mine.app_name });

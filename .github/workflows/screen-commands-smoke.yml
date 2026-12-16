@@ -8,6 +8,8 @@ on:
       - "electron/private-screen.mjs"
       - "electron/agent-rules.mjs"
       - "electron/app-names.mjs"
+      - "electron/app-usage.mjs"
+      - "electron/startup-apps.mjs"
       - "electron/windows-system.mjs"
       - "electron/guide-overlay.mjs"
       - "electron/quick-commands.mjs"

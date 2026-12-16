@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
+import { join } from "node:path";
 import { botFolder } from "../bot-folder.ts";
-import type { AppConfig } from "../config.ts";
+import { DATA_DIR, type AppConfig } from "../config.ts";
 import type { RuntimeEvent } from "../contracts.ts";
 import { createComputerJournalRoutes, type DeskJournalSink } from "../routes/computer-journal.ts";
 import { createSavedStepsRoutes } from "../routes/saved-steps.ts";
@@ -10,6 +11,7 @@ import { BrowserSteps } from "./browser-steps.ts";
 import { openComputerCaller } from "./computer-client.ts";
 import { SavedStepsDispatch, type DispatchDeps, type EngineSlots } from "./dispatch.ts";
 import { ComputerJournal, hostScope, type JournalCapability, type RequestJournal } from "./journal.ts";
+import { weatherPlaces } from "./outside.ts";
 import { quickReplay, type LentComputer } from "./quick-commands.ts";
 import { buildRecipe, otherToolsHarmless, personTextRequest } from "./rules.ts";
 import { RecipeStore } from "./store.ts";
@@ -91,6 +93,7 @@ export function createSavedSteps(deps: SavedStepsDeps): SavedSteps {
   const now = deps.now ?? Date.now;
   const recipes = new RecipeStore({ folder: deps.folder ?? botFolder, now: deps.now });
   const browser = new BrowserSteps({ enabled: deps.enabled, publish: deps.publish, folder: deps.folder ?? botFolder, now: deps.now });
+  const places = weatherPlaces(join(DATA_DIR, "weather-places.json"));
   const taint = (threadId: string): boolean => {
     const generation = deps.generation(threadId);
     if (generation === undefined) return false;
@@ -103,6 +106,7 @@ export function createSavedSteps(deps: SavedStepsDeps): SavedSteps {
     recipes,
     enabled: (what) => (what === "quick" ? deps.enabled() : enabled()),
     quick: (request, input) => quickReplay(request, input, {
+      places,
       name: request ? (deps.bot(request.botId) as { name?: string } | null)?.name : undefined,
       lent: () => {
         const generation = deps.generation(input.threadId);
