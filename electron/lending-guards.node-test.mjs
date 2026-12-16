@@ -279,6 +279,9 @@ test("every lent screen argument is one the driver itself defines, with the same
   assert.deepEqual(dropped.sort(), [...pathsAndCommands, ...notYetLent].sort());
   assert.equal(lentScreenArguments("get_desktop_state", undefined).arguments !== undefined, true);
   assert.match(lentScreenArguments("get_desktop_state", { screenshot_out_file: "/tmp/x" }).error, /not allowed/);
+  assert.deepEqual(lentScreenArguments("get_window_state", { pid: 1, timeout_ms: 5000, since: "x", include_accessibility_tree: true }), { arguments: { pid: 1 } });
+  assert.deepEqual(lentScreenArguments("list_windows", { app: "Safari" }), { arguments: {} });
+  assert.match(lentScreenArguments("click", { pid: 1, timeout_ms: 5000 }).error, /not allowed/);
 });
 
 test("malformed jobs are refused before anything runs, and the connector keeps serving", async t => {

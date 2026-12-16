@@ -1,7 +1,4 @@
-import { execFile } from "node:child_process";
-import { readdirSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
+import { installedApp, runQuickCommand, thisComputer, type CommandHost, type ComputerCommand } from "../../electron/quick-commands.mjs";
 import { allowsTool } from "../../shared/tool-scope.ts";
 import type { SendTurnInput } from "../contracts.ts";
 import { hostTimeZone } from "../turn-clock.ts";
@@ -9,21 +6,16 @@ import type { QuickReplay, ReplayRequest } from "./dispatch.ts";
 import { personTextRequest } from "./rules.ts";
 
 type Language = "es" | "en";
-export type QuickCommand =
-  | { kind: "time" | "date" | "battery"; language: Language }
-  | { kind: "volume"; language: Language; to?: number; by?: number }
-  | { kind: "mute"; language: Language; on: boolean }
-  | { kind: "open"; language: Language; app: string };
+type ClockCommand = { kind: "time"; language: Language } | { kind: "date"; language: Language };
+export type QuickCommand = ClockCommand | ComputerCommand;
 
-export interface QuickHost {
-  platform: NodeJS.Platform;
-  now(): number;
-  timeZone(): string;
-  apps(): string[];
-  run(command: string, args: string[], signal: AbortSignal): Promise<string>;
-}
+export interface QuickClock { now(): number; timeZone(): string }
+/** The one computer the person of this turn lends to this server, when it takes quick commands. */
+export type LentComputer = (command: ComputerCommand, signal: AbortSignal) => Promise<string>;
 
 const MAC = String.raw`(?: (?:de|en) (?:la |mi |el )?(?:mac|computadora|ordenador|equipo)| (?:on|of) (?:the |my )?(?:mac|computer))?`;
+const YOUR_ES = String.raw`(?:la |mi |el )?(?:mac|computadora|ordenador|equipo)`;
+const YOUR_EN = String.raw`(?:the |my )?(?:mac|computer)`;
 const NUMBER = String.raw`(\d{1,3})(?: ?%| por ciento| percent)?`;
 const VOLUME_STEP = 10;
 
@@ -46,6 +38,15 @@ const RULES: Rule[] = [
   rule("(?:activa|pon|devuelve) el sonido (?:de|en|a) (?:la |mi |el )?(?:mac|computadora|ordenador|equipo)", () => ({ kind: "mute", language: "es", on: false })),
   rule("mute (?:the |my )?(?:mac|computer)", () => ({ kind: "mute", language: "en", on: true })),
   rule("unmute (?:the |my )?(?:mac|computer)", () => ({ kind: "mute", language: "en", on: false })),
+  rule(`(?:como esta|que tal esta|como anda|revisa) ${YOUR_ES}`, () => ({ kind: "health", language: "es" })),
+  rule(`cuanto (?:espacio|disco)(?: libre)? (?:le queda a|queda en|tiene|hay en) ${YOUR_ES}`, () => ({ kind: "health", language: "es" })),
+  rule(`how is ${YOUR_EN}(?: doing)?|how much (?:disk )?space (?:does ${YOUR_EN} have|is left on ${YOUR_EN})`, () => ({ kind: "health", language: "en" })),
+  rule(`(?:libera|liberar|haz) espacio${MAC}|limpia ${YOUR_ES}`, () => ({ kind: "space", language: "es", confirm: false })),
+  rule(`si libera (?:el )?espacio${MAC}`, () => ({ kind: "space", language: "es", confirm: true })),
+  rule(`(?:free up|make) (?:some )?space${MAC}|clean up ${YOUR_EN}`, () => ({ kind: "space", language: "en", confirm: false })),
+  rule(`yes free up (?:the )?space${MAC}`, () => ({ kind: "space", language: "en", confirm: true })),
+  rule(`(?:cierra|cierrame|cerrar) (?:la aplicacion (?:de )?|la app (?:de )?)?(.+?)${MAC}`, (found) => ({ kind: "close", language: "es", app: found[1]! })),
+  rule(`(?:close|quit) (?:the )?(.+?)(?: app)?${MAC}`, (found) => ({ kind: "close", language: "en", app: found[1]! })),
   rule(`(?:abre|abreme|abrir) (?:la aplicacion (?:de )?|la app (?:de )?)?(.+?)${MAC}`, (found) => ({ kind: "open", language: "es", app: found[1]! })),
   rule(`(?:open|launch) (?:the )?(.+?)(?: app)?${MAC}`, (found) => ({ kind: "open", language: "en", app: found[1]! })),
 ];
@@ -70,97 +71,33 @@ export function quickCommand(text: string): QuickCommand | undefined {
   return undefined;
 }
 
-const SPANISH_APPS: Record<string, string> = {
-  calculadora: "calculator", notas: "notes", "ajustes del sistema": "system settings", ajustes: "system settings", "configuracion del sistema": "system settings",
-  fotos: "photos", musica: "music", correo: "mail", mensajes: "messages", calendario: "calendar", recordatorios: "reminders", mapas: "maps", contactos: "contacts",
-  reloj: "clock", tiempo: "weather", "vista previa": "preview", chrome: "google chrome", word: "microsoft word", excel: "microsoft excel", powerpoint: "microsoft powerpoint",
-};
-
-/** The installed app a name means, by its exact name only: "Safari" is one, "Safari and search for shoes" is not. */
-export function installedApp(name: string, apps: readonly string[]): string | undefined {
-  const named = (wanted: string) => apps.find((app) => plain(app) === wanted);
-  const known = (wanted: string) => named(wanted) ?? (SPANISH_APPS[wanted] === undefined ? undefined : named(SPANISH_APPS[wanted]));
-  return known(name) ?? known(name.replace(/^(?:la|el|las|los|mi|mis) /u, ""));
-}
-
-const APP_FOLDERS = ["/Applications", "/Applications/Utilities", "/System/Applications", "/System/Applications/Utilities", join(homedir(), "Applications")];
-
-/** macOS keeps Safari and Finder outside the folders that list as applications. */
-const SYSTEM_APPS = ["Safari", "Finder"];
-
-export const macHost: QuickHost = {
-  platform: process.platform,
-  now: Date.now,
-  timeZone: hostTimeZone,
-  apps() {
-    const listed = APP_FOLDERS.flatMap((folder) => {
-      try { return readdirSync(folder); } catch { return []; }
-    });
-    return [...SYSTEM_APPS, ...listed.filter((name) => name.endsWith(".app")).map((name) => name.slice(0, -".app".length))];
-  },
-  run: (command, args, signal) => new Promise((resolve, reject) => {
-    execFile(command, args, { signal, timeout: 8_000 }, (error, stdout) => (error ? reject(error) : resolve(stdout)));
-  }),
-};
-
-const say = (language: Language, es: string, en: string) => (language === "es" ? es : en);
-
-async function volume(command: Extract<QuickCommand, { kind: "volume" }>, host: QuickHost, signal: AbortSignal): Promise<string> {
-  const read = async () => {
-    const level = Number((await host.run("/usr/bin/osascript", ["-e", "output volume of (get volume settings)"], signal)).trim() || "x");
-    if (!Number.isInteger(level)) throw new Error("this sound output has no volume to set");
-    return level;
-  };
-  const before = await read();
-  const wanted = Math.min(100, Math.max(0, command.to ?? before + (command.by ?? 0)));
-  const unmuted = wanted > 0 && (command.by ?? 1) > 0 ? " without output muted" : "";
-  await host.run("/usr/bin/osascript", ["-e", `set volume output volume ${wanted}${unmuted}`], signal);
-  const now = await read();
-  return say(command.language, `Listo: el volumen de la Mac está al ${now} %.`, `Done: the Mac's volume is at ${now}%.`);
-}
-
-async function answer(command: QuickCommand, host: QuickHost, signal: AbortSignal): Promise<string> {
-  const { language } = command;
-  const clock = (options: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat(language === "es" ? "es-US" : "en-US", { ...options, timeZone: host.timeZone() }).format(host.now());
-  switch (command.kind) {
-    case "time": {
-      const time = clock({ hour: "numeric", minute: "2-digit" });
-      return say(language, `${time.startsWith("1:") ? "Es la" : "Son las"} ${time.replace(/\.$/u, "")}.`, `It's ${time}.`);
-    }
-    case "date": {
-      const date = clock({ weekday: "long", day: "numeric", month: "long", year: "numeric" });
-      return say(language, `Hoy es ${date}.`, `Today is ${date}.`);
-    }
-    case "battery": {
-      const status = await host.run("/usr/bin/pmset", ["-g", "batt"], signal);
-      const level = /(\d{1,3})%/.exec(status)?.[1];
-      if (level === undefined) throw new Error("this Mac has no battery");
-      const plugged = status.includes("AC Power");
-      return say(language, `La Mac tiene ${level} % de batería${plugged ? " y está enchufada" : ""}.`, `The Mac is at ${level}%${plugged ? " and plugged in" : ""}.`);
-    }
-    case "volume": return volume(command, host, signal);
-    case "mute":
-      await host.run("/usr/bin/osascript", ["-e", `set volume output muted ${command.on}`], signal);
-      return command.on ? say(language, "Listo: la Mac está en silencio.", "Done: the Mac is muted.")
-        : say(language, "Listo: la Mac ya tiene sonido.", "Done: the Mac's sound is back on.");
-    case "open":
-      await host.run("/usr/bin/open", ["-a", command.app], signal);
-      return say(language, `Listo: abrí ${command.app}.`, `Done: I opened ${command.app}.`);
+function tell(command: ClockCommand, clock: QuickClock): string {
+  const es = command.language === "es";
+  const said = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(es ? "es-US" : "en-US", { ...options, timeZone: clock.timeZone() }).format(clock.now());
+  if (command.kind === "date") {
+    const date = said({ weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    return es ? `Hoy es ${date}.` : `Today is ${date}.`;
   }
+  const time = said({ hour: "numeric", minute: "2-digit" });
+  return es ? `${time.startsWith("1:") ? "Es la" : "Son las"} ${time.replace(/\.$/u, "")}.` : `It's ${time}.`;
 }
 
-/** A request this server can carry out by itself, when the turn may act on this computer as the AI would. */
-export function quickReplay(request: ReplayRequest | null, input: SendTurnInput, host: QuickHost = macHost): QuickReplay | undefined {
+export interface QuickDeps { lent?: LentComputer; host?: CommandHost; clock?: QuickClock }
+
+/** A request this server can carry out by itself, when the turn may act on the computer as the AI would. */
+export function quickReplay(request: ReplayRequest | null, input: SendTurnInput, { lent, host = thisComputer, clock = { now: Date.now, timeZone: hostTimeZone } }: QuickDeps = {}): QuickReplay | undefined {
   if (!request || request.turnText !== request.message.text || !personTextRequest(request.message)) return undefined;
   const command = quickCommand(request.turnText);
   if (!command) return undefined;
-  if (command.kind !== "time" && command.kind !== "date") {
-    const mayAct = host.platform === "darwin" && input.approvalMode === "full" && input.integrations?.localComputer?.scope === "local-computer"
-      && allowsTool(input.toolScope, { kind: "mcp", server: "computer", name: "launch_app" });
-    if (!mayAct) return undefined;
+  if (command.kind === "time" || command.kind === "date") return { run: async () => tell(command, clock) };
+  if (input.approvalMode !== "full") return undefined;
+  if (input.integrations?.localComputer) {
+    const mayAct = input.integrations.localComputer.scope === "local-computer" && allowsTool(input.toolScope, { kind: "mcp", server: "computer", name: "launch_app" });
+    if (!mayAct || (host.platform !== "darwin" && host.platform !== "linux")) return undefined;
+    if ((command.kind === "open" || command.kind === "close") && !installedApp(command.app, host.apps())) return undefined;
+    return { run: (signal) => runQuickCommand(command, signal, host) };
   }
-  if (command.kind !== "open") return { run: (signal) => answer(command, host, signal) };
-  const app = installedApp(command.app, host.apps());
-  return app === undefined ? undefined : { run: (signal) => answer({ ...command, app }, host, signal) };
+  if (!lent || !allowsTool(input.toolScope, { kind: "mcp", server: "agents", name: "shared_computer" })) return undefined;
+  return { run: (signal) => lent(command, signal) };
 }

@@ -6,6 +6,7 @@ import os from "node:os";
 import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
 import readline from "node:readline";
+import { runQuickCommand } from "./quick-commands.mjs";
 import { lentScreenArguments, lentScreenToolListing } from "./lent-screen-tools.mjs";
 import { typeOneCharacterAtATime, typesInOneBurst } from "./paced-typing.mjs";
 import { helperMissing } from "./lent-screen-failures.mjs";
@@ -316,6 +317,10 @@ export async function executeSharedOperation(grant, operation, signal, cua, lent
   if (operation.action === "run_command") {
     if (grant.terminal !== true) throw new Error("Terminal access is not enabled for this server");
     return sharedCommand(operation.command, grant.folders[0]?.path ?? process.env.HOME ?? process.env.USERPROFILE, signal, operation.timeout_seconds);
+  }
+  if (operation.action === "quick_command") {
+    if (grant.computer !== true) throw new Error("Computer control is not enabled for this server");
+    return { content: [{ type: "text", text: await runQuickCommand(operation.arguments, signal) }] };
   }
   if (["computer_tools", "computer_call"].includes(operation.action)) {
     if (grant.computer !== true) throw new Error("Computer control is not enabled for this server");
