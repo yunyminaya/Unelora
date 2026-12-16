@@ -36,8 +36,10 @@ const shortcut = (name: ShortcutName, es: string, en: string): Rule[] => [
 const scroll = (direction: "up" | "down", es: string, en: string): Rule[] => [
   rule(`(?:${es}) (?:(?:la|esta) )?(?:pagina|pantalla)(?: (un poco|un poquito))?|desliza(?:te)? hacia ${direction === "down" ? "abajo" : "arriba"}(?: (un poco|un poquito))?`,
     (found) => ({ kind: "scroll", language: "es", direction, pages: found[1] ?? found[2] ? "little" : 1 })),
+  rule(`(?:${es}) (?:un poco|un poquito|poquito a poco) (?:la|esta) (?:pagina|pantalla)`, () => ({ kind: "scroll", language: "es", direction, pages: "little" })),
   rule(`(?:${es}) (una|otra|dos|tres|cuatro|cinco|\\d{1,2}) (?:paginas?|pantallas?)`, (found) => ({ kind: "scroll", language: "es", direction, pages: pages(found[1]) })),
   rule(`(?:scroll|page) ${en}(?: the page)?(?: (a little|a bit|a little bit))?`, (found) => ({ kind: "scroll", language: "en", direction, pages: found[1] ? "little" : 1 })),
+  rule(`scroll (?:the page )?(?:a little|a bit|a little bit) ${en}`, () => ({ kind: "scroll", language: "en", direction, pages: "little" })),
   rule(`(?:scroll|go) ${en} (one|another|two|three|four|five|\\d{1,2}) (?:pages?|screens?)`, (found) => ({ kind: "scroll", language: "en", direction, pages: pages(found[1]) })),
 ];
 

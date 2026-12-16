@@ -59,6 +59,10 @@ describe("keeping agents to one app", () => {
   });
 });
 
+it.each([["baja un poco la página", "down"], ["oye, sube un poquito la pantalla por favor", "up"], ["scroll a little down", "down"]])("%s moves a little", (text, direction) => {
+  expect(quickCommand(text)).toMatchObject({ kind: "scroll", direction, pages: "little" });
+});
+
 describe("notes for one app and rehearsing", () => {
   it.each([
     ["Anota para Mail: firma con Saludos, Yuny", "es", "Mail", "firma con Saludos, Yuny"], ["Cuando uses Safari, recuerda abrir pestañas nuevas", "es", "Safari", "abrir pestañas nuevas"],
