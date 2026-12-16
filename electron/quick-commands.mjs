@@ -66,7 +66,7 @@ export function installedApp(name, apps) {
   return known(said) ?? known(said.replace(/^(?:la|el|las|los|mi|mis) /u, ""));
 }
 
-const KINDS = new Set(["battery", "health", "space", "volume", "mute", "open", "close", "scroll", "shortcut", "type"]);
+const KINDS = new Set(["battery", "health", "space", "volume", "mute", "open", "close", "scroll", "shortcut", "type", "only_app", "all_apps"]);
 const percent = (value, low) => value === undefined || (Number.isInteger(value) && value >= low && value <= 100);
 
 /** Security: a lent computer runs only what passes here, so each kind names its own few fields and nothing else. */
@@ -77,6 +77,7 @@ export function validQuickCommand(command) {
     case "volume": return only("to", "by") && percent(command.to, 0) && percent(command.by, -100) && (command.to === undefined) !== (command.by === undefined);
     case "mute": return only("on") && typeof command.on === "boolean";
     case "space": return only("confirm") && typeof command.confirm === "boolean";
+    case "only_app":
     case "open":
     case "close": return only("app") && typeof command.app === "string" && command.app.length > 0 && command.app.length <= 120;
     case "scroll":

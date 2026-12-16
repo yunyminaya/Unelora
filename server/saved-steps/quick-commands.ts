@@ -55,6 +55,11 @@ const RULES: Rule[] = [
   ...shortcut("find", "(?:abre la busqueda|busca) en (?:la|esta) pagina", "(?:open the )?find (?:bar|on (?:the|this) page)"),
   rule("(?:deshaz|deshacer)(?: lo ultimo)? en (?:la |mi )?(?:pantalla|mac|computadora)", () => ({ kind: "shortcut", language: "es", name: "undo" })),
   rule("undo(?: that)? (?:on|in) (?:the |my )?(?:screen|mac|computer)", () => ({ kind: "shortcut", language: "en", name: "undo" })),
+  rule("(?:solo (?:mira|usa|ve|mires|uses|veas)|(?:mira|usa|ve|mires|uses|veas) (?:solo|solamente|unicamente)|trabaja (?:solo|solamente|unicamente) (?:en|con)|modo privado (?:en|con|solo)|(?:pon|activa) el modo privado (?:en|con|para)|(?:puedes )?ver (?:solo|solamente|unicamente)|no mires nada mas que) (.+)",
+    (found) => ({ kind: "only_app", language: "es", app: found[1]! })),
+  rule("(?:only look at|look only at|look at only|only use|use only|private mode (?:in|for|with)|turn on private mode (?:in|for|with)) (.+)", (found) => ({ kind: "only_app", language: "en", app: found[1]! })),
+  rule("(?:quita|apaga|desactiva|termina|sal del?|salte del?)(?: el)? modo privado|(?:ya puedes )?(?:ver|verlo|mirar|mira) todo (?:otra vez|de nuevo)|ya puedes ver(?:lo)? todo", () => ({ kind: "all_apps", language: "es" })),
+  rule("(?:turn off|end|leave|stop) private mode|(?:you can )?(?:see|look at) everything again", () => ({ kind: "all_apps", language: "en" })),
   rule("que hora es|dime la hora|que hora tienes", () => ({ kind: "time", language: "es" })),
   rule("what time is it|what s the time|tell me the time", () => ({ kind: "time", language: "en" })),
   rule("que dia es(?: hoy)?|que fecha es(?: hoy)?|a que estamos(?: hoy)?|dime la fecha", () => ({ kind: "date", language: "es" })),
@@ -154,6 +159,13 @@ export function quickReplay(request: ReplayRequest | null, input: SendTurnInput,
   const command = quickCommand(request.turnText);
   if (!command) return undefined;
   if (command.kind === "time" || command.kind === "date") return { run: async () => tell(command, clock) };
+  if (command.kind === "only_app" || command.kind === "all_apps") {
+    const theirs = lent?.();
+    return { run: async (signal) => {
+      if (!theirs) throw new Error("private mode was NOT changed: it works only on one computer lent to this server and online now. Tell the person so");
+      return theirs(command, signal);
+    } };
+  }
   if (input.approvalMode !== "full") return undefined;
   if (input.integrations?.localComputer) {
     const mayAct = input.integrations.localComputer.scope === "local-computer" && allowsTool(input.toolScope, { kind: "mcp", server: "computer", name: "launch_app" });

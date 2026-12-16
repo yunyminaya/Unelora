@@ -17,6 +17,10 @@ export const LENT_SCREEN_BACKGROUND =
 export const LENT_SCREEN_SHOWING =
   "When the person asks how or where to do something themselves (\"show me where\", \"enséñame dónde toco\"), don't do it for them: find the window with list_windows and point at the control with show_on_screen, one step at a time.";
 
+/** The computer enforces it; a bot's own promise would not. */
+export const LENT_SCREEN_PRIVATE =
+  "The person can keep agents to one app of this computer (private mode). You cannot turn it on or off: if they want it, tell them to say just \"mira solo Safari\" (\"look only at Safari\"), with their app's name, and \"puedes ver todo otra vez\" to end it. Never say it is on unless they were told so or a call was refused for it.";
+
 export const LENT_BROWSER_NO_ENDPOINT =
   "This computer's browser has no DevTools endpoint, and setting one up is not part of a lent screen, so get_browser_state and the browser_* tools cannot drive it: do not retry them. Use the screen instead: launch_app with urls opens the page in the person's own browser; read it with get_window_state and act with click, type_text and press_key.";
 
@@ -49,7 +53,7 @@ export function lentScreenResult(operation: { action: string; tool_name?: string
   const result = textOnlyErrorResult(value as ToolResult);
   if (operation.action === "computer_tools") {
     if (result.isError) return result;
-    const guided = withPart(withPart(result, LENT_SCREEN_BROWSING), LENT_SCREEN_BACKGROUND);
+    const guided = [LENT_SCREEN_BROWSING, LENT_SCREEN_BACKGROUND, LENT_SCREEN_PRIVATE].reduce(withPart, result);
     return textOf(result).includes("\"show_on_screen\"") ? withPart(guided, LENT_SCREEN_SHOWING) : guided;
   }
   const sent = CLICK_TOOLS.has(operation.tool_name ?? "") ? unconfirmedClickResult(result) : null;

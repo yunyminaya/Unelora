@@ -41,6 +41,24 @@ describe("what counts as a quick command", () => {
     "leaves to the AI: %s", (text) => { expect(quickReplay(asked(text), INPUT, { host: mac().host })).toBeUndefined(); });
 });
 
+describe("keeping agents to one app", () => {
+  it.each([
+    ["Mira solo Safari", "es", "safari"], ["oye, por favor solo mira el correo", "es", "el correo"], ["Trabaja solo en Notas", "es", "notas"], ["Pon el modo privado en Chrome", "es", "chrome"],
+    ["quiero que uses solo Safari", "es", "safari"], ["Look only at Safari", "en", "safari"], ["turn on private mode for Mail", "en", "mail"],
+  ])("%s", (text, language, app) => { expect(quickCommand(text)).toEqual({ kind: "only_app", language, app }); });
+
+  it.each(["Puedes ver todo otra vez", "ya puedes ver todo", "quita el modo privado", "turn off private mode"])("%s ends it", (text) => { expect(quickCommand(text)).toMatchObject({ kind: "all_apps" }); });
+  it.each(["quiero ver todo", "¿puedes ver todo?", "no quites el modo privado"])("%s does not", (text) => { expect(quickCommand(text)).toBeUndefined(); });
+
+  it("works at any access level, and without a lent computer says it is not on", async () => {
+    const lent = vi.fn(async () => "Listo");
+    const ask = (taker?: typeof lent) => quickReplay(asked("mira solo safari", { via: "call" }), { ...AWAY, approvalMode: "ask" }, { lent: () => taker })!.run(signal);
+    expect(await ask(lent)).toBe("Listo");
+    expect(lent).toHaveBeenCalledWith({ kind: "only_app", language: "es", app: "safari" }, signal);
+    await expect(ask()).rejects.toThrow("NOT changed");
+  });
+});
+
 describe("running one", () => {
   it("takes what the person says in a call, and still nothing another program sent", () => {
     expect(quickReplay(asked("baja la página", { via: "call" }), INPUT, mac())).toBeDefined();

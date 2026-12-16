@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LENT_BROWSER_NO_ENDPOINT, LENT_SCREEN_BACKGROUND, LENT_SCREEN_BROWSING, lentScreenResult } from "./lent-screen-guidance.ts";
+import { LENT_BROWSER_NO_ENDPOINT, LENT_SCREEN_BACKGROUND, LENT_SCREEN_PRIVATE, LENT_SCREEN_BROWSING, lentScreenResult } from "./lent-screen-guidance.ts";
 import { omittedFromErrorNote } from "./mcp-error-result.ts";
 import { CLICK_SENT_UNCONFIRMED } from "./unconfirmed-click.ts";
 
@@ -10,7 +10,7 @@ const texts = (result: unknown) => (result as { content: { text: string }[] }).c
 describe("a lent screen's answers carry the fix", () => {
   it("lists the screen tools with how to browse there and how to work beside the person", () => {
     const listing = { content: [{ type: "text", text: "{\"tools\":[]}" }] };
-    expect(texts(lentScreenResult({ action: "computer_tools" }, listing))).toEqual(["{\"tools\":[]}", LENT_SCREEN_BROWSING, LENT_SCREEN_BACKGROUND]);
+    expect(texts(lentScreenResult({ action: "computer_tools" }, listing))).toEqual(["{\"tools\":[]}", LENT_SCREEN_BROWSING, LENT_SCREEN_BACKGROUND, LENT_SCREEN_PRIVATE]);
   });
 
   it("says how to show instead of do, only to a desktop that can draw on its screen", () => {
