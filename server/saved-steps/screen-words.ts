@@ -129,5 +129,31 @@ function matcher(table: Readonly<Record<string, LanguageWords>>): (text: string 
 /** True when a label or title names a final, can't-undo action in any language this app ships. */
 export const namesFinalAction = matcher(FINAL_ACTIONS);
 
+/** Addresses spell words without accents. */
+const withoutAccents = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "");
+
+/** Buttons of websites that commit the person to something, beyond what apps on a computer have. */
+const SITE_ACTIONS: Readonly<Record<string, LanguageWords>> = {
+  en: { words: ["cancel subscription", "cancel plan", "cancel membership", "cancel order", "cancel booking", "end membership", "close account", "deactivate", "place bid", "bid", "bid now",
+    "apply", "apply now", "easy apply", "accept", "agree", "i agree", "sign up", "register", "join", "sign out", "log out", "logout", "follow", "unfollow", "like", "unlike",
+    "block", "invite", "add to cart", "add to bag", "add to basket", "start free trial", "start trial", "save", "save changes", "renew", "upgrade", "downgrade", "redeem", "vote", "call", "connect"] },
+  es: { words: ["cancelar", "cancelar plan", "cancelar pedido", "cancelar reserva", "cerrar cuenta", "desactivar", "pujar", "ofertar", "postular", "postularme", "postularse", "solicitar",
+    "aceptar", "acepto", "estoy de acuerdo", "registrarse", "registrarme", "regístrate", "crear cuenta", "unirse", "unirme", "únete", "cerrar sesión", "salir", "seguir", "dejar de seguir",
+    "me gusta", "bloquear", "invitar", "añadir al carrito", "agregar al carrito", "añadir a la cesta", "agregar a la cesta", "prueba gratis", "empezar prueba", "guardar", "guardar cambios",
+    "renovar", "mejorar plan", "canjear", "votar", "llamar", "conectar"] },
+  fr: { words: ["résilier", "annuler", "fermer le compte", "enchérir", "postuler", "accepter", "j'accepte", "s'inscrire", "créer un compte", "rejoindre", "se déconnecter", "déconnexion",
+    "suivre", "j'aime", "bloquer", "inviter", "ajouter au panier", "enregistrer", "renouveler", "voter"] },
+  de: { words: ["kündigen", "stornieren", "konto schließen", "bieten", "bewerben", "akzeptieren", "zustimmen", "registrieren", "konto erstellen", "beitreten", "abmelden", "folgen",
+    "gefällt mir", "blockieren", "einladen", "in den warenkorb", "in den einkaufswagen", "speichern", "verlängern", "abstimmen"] },
+  it: { words: ["disdici", "annulla", "chiudi account", "fai un'offerta", "candidati", "accetta", "accetto", "registrati", "crea account", "unisciti", "esci", "segui", "mi piace", "blocca",
+    "invita", "aggiungi al carrello", "salva", "rinnova", "vota"] },
+  "pt-br": { words: ["cancelar", "encerrar conta", "dar lance", "candidatar-se", "aceitar", "aceito", "concordo", "cadastrar", "cadastre-se", "criar conta", "participar", "sair", "seguir",
+    "curtir", "bloquear", "convidar", "adicionar ao carrinho", "salvar", "renovar", "votar"] },
+};
+
+/** True when a website's button commits the person to something; it adds to namesFinalAction. */
+export const namesSiteAction = matcher(Object.fromEntries(Object.entries(SITE_ACTIONS).map(([language, { words }]) =>
+  [language, { words: words.flatMap((word) => [word, withoutAccents(word)]) }])));
+
 /** True when a field's label says it holds a password, PIN, code or card number in any language this app ships. */
 export const namesSecret = matcher(SECRET_FIELDS);

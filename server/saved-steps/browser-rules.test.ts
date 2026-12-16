@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildBrowserSteps, fitsRequest, onlyLooks, pageElements, repeatableUrl, type BrowserCall } from "./browser-rules.ts";
+import { buildBrowserSteps, fitsRequest, onlyLooks, pageElements, repeatableUrl, safeBrowserStep, type BrowserCall } from "./browser-rules.ts";
 import { requestKey } from "./key.ts";
 
 const call = (tool: string, args: Record<string, unknown> = {}, text = "", isError = false): BrowserCall => ({ tool: `agent_browser_${tool}`, arguments: args, text, isError });
@@ -88,6 +88,19 @@ describe("repeatableUrl", () => {
     "file:///etc/passwd", "data:text/html,hi", "https://u:p@a.example/", "https://a.example/?token=abc", "https://a.example/r/9f8e7d6c5b4a39281706f5e4",
     "https://a.example/cart/checkout", "https://a.example/delete?id=3", "https://a.example/%E0%A4%A",
   ])("refuses %s", (url) => expect(repeatableUrl(url)).toBe(false));
+});
+
+it.each([
+  ["button", "Cancel subscription"], ["button", "Place bid"], ["button", "Follow"], ["button", "Accept"], ["button", "Easy Apply"], ["link", "Log out"], ["link", "Cerrar sesión"],
+  ["button", "Guardar cambios"], ["button", "Agregar al carrito"], ["button", "Kündigen"], ["button", "S'inscrire"],
+])("never repeats the %s %s, whatever the person asked", (role, name) => {
+  expect(safeBrowserStep({ tool: "click", target: { role, name } }, `${name} en tienda.example`)).toBe(false);
+});
+
+it("still repeats what only moves around a site", () => {
+  for (const name of ["Ver más", "Next", "Filtros", "Buscar", "Search"]) expect(safeBrowserStep({ tool: "click", target: { role: "button", name } }, REQUEST)).toBe(true);
+  expect(safeBrowserStep({ tool: "click", target: { role: "link", name: "How our readers save money on running shoes every year" } }, REQUEST)).toBe(true);
+  for (const url of ["https://a.example/logout", "https://a.example/account/cancel-subscription", "https://a.example/cerrar-sesion?si=1"]) expect(repeatableUrl(url), url).toBe(false);
 });
 
 it("tells steps that only look from steps that act", () => {
