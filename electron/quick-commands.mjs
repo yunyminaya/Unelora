@@ -2,8 +2,11 @@ import { execFile } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import { appLabel, isUnelora, openApps } from "./app-names.mjs";
 import { clean, findCleanups, lowDisk, readHealth } from "./computer-care.mjs";
 import { isScreenCommand, runScreenCommand, screenCommandFields } from "./screen-commands.mjs";
+import { closeWindowsProgram, openWindowsApp, windowsApps, windowsBattery, windowsMute, windowsPrograms, windowsVolume } from "./windows-system.mjs";
 
 const MAC_APPS = ["/Applications", "/Applications/Utilities", "/System/Applications", "/System/Applications/Utilities", join(homedir(), "Applications")];
 /** macOS keeps Safari and Finder outside the folders that list as applications. */
@@ -100,6 +103,7 @@ const OSASCRIPT = "/usr/bin/osascript";
 const SINK = "@DEFAULT_SINK@";
 
 async function setVolume(command, host, signal) {
+  if (host.platform === "win32") return windowsVolume(command, host.run, signal);
   const mac = host.platform === "darwin";
   const read = async () => {
     const said = mac ? await host.run(OSASCRIPT, ["-e", "output volume of (get volume settings)"], signal) : await host.run("pactl", ["get-sink-volume", SINK], signal);
@@ -119,6 +123,7 @@ async function setVolume(command, host, signal) {
 }
 
 async function battery(host, signal) {
+  if (host.platform === "win32") return windowsBattery(host.run, signal);
   if (host.platform === "darwin") {
     const status = await host.run("/usr/bin/pmset", ["-g", "batt"], signal);
     const level = /(\d{1,3})%/u.exec(status)?.[1];
@@ -132,6 +137,32 @@ async function battery(host, signal) {
 
 const CLOSE_APP = ["-e", "on run argv", "-e", "if application (item 1 of argv) is running then", "-e", "tell application (item 1 of argv) to quit", "-e", "return \"closed\"", "-e", "end if", "-e", "end run"];
 
+const CLOSED_AFTER_MS = 1_200;
+
+/** The window manager closes a window as its own X does, so an app with unsaved work still asks. */
+async function closeOnLinux(said, screen, signal) {
+  if (!screen) throw new Error("the screen cannot be controlled here");
+  const windows = async () => (await screen("list_windows", {})).windows ?? [];
+  const open = await windows();
+  const app = installedApp(said, openApps(open))?.id;
+  if (!app) throw new Error(`no open app is named "${said}"`);
+  if (isUnelora(app)) throw new Error("Unelora cannot close itself");
+  for (const one of open.filter(({ app_name }) => app_name === app)) {
+    await screen("hotkey", { pid: one.pid, window_id: one.window_id, delivery_mode: "foreground", keys: ["alt", "f4"] });
+  }
+  await delay(CLOSED_AFTER_MS, undefined, { signal });
+  return { name: appLabel(app), closed: !(await windows()).some(({ app_name }) => app_name === app) };
+}
+
+async function closeOnWindows(said, host, signal) {
+  const app = installedApp(said, await windowsPrograms(host.run, signal))?.id;
+  if (!app) throw new Error(`no open app is named "${said}"`);
+  if (isUnelora(app)) throw new Error("Unelora cannot close itself");
+  // Explorer is also the desktop, and closing that one asks to turn the computer off.
+  if (/^explorer\.exe$/iu.test(app)) throw new Error("File Explorer is closed window by window");
+  return { name: appLabel(app), closed: await closeWindowsProgram(app, host.run, signal) };
+}
+
 /** Carries out one command on this computer and returns the words that answer it. A rejection means nothing was said.
  * `screen` is asked for only by a screen command. */
 export async function runQuickCommand(command, signal, host = thisComputer, screen) {
@@ -140,7 +171,8 @@ export async function runQuickCommand(command, signal, host = thisComputer, scre
     if (!screen) throw new Error("the screen cannot be controlled here");
     return runScreenCommand(command, screen, host.platform);
   }
-  if (host.platform !== "darwin" && host.platform !== "linux") throw new Error("this quick command does not run on this system yet");
+  const windows = host.platform === "win32";
+  if (host.platform !== "darwin" && host.platform !== "linux" && !windows) throw new Error("this quick command does not run on this system yet");
   const es = command.language === "es";
   const say = (spanish, english) => (es ? spanish : english);
   const mac = host.platform === "darwin";
@@ -158,19 +190,25 @@ export async function runQuickCommand(command, signal, host = thisComputer, scre
     }
     case "mute":
       if (mac) await host.run(OSASCRIPT, ["-e", `set volume output muted ${command.on}`], signal);
+      else if (windows) await windowsMute(command.on, host.run, signal);
       else await host.run("pactl", ["set-sink-mute", SINK, command.on ? "1" : "0"], signal);
       return command.on ? say(`Listo: ${la} está en silencio.`, `Done: ${the} is muted.`) : say(`Listo: ${la} ya tiene sonido.`, `Done: ${the}'s sound is back on.`);
     case "open": {
-      const app = installedApp(command.app, host.apps());
+      const app = installedApp(command.app, windows ? await windowsApps(host.run, signal) : host.apps());
       if (!app) throw new Error(`no installed app is named "${command.app}"`);
       if (mac) await host.run("/usr/bin/open", ["-a", app.id], signal);
+      else if (windows) await openWindowsApp(app, host.run, signal);
       else await host.run("gtk-launch", [app.id], signal);
       return say(`Listo: abrí ${app.name}.`, `Done: I opened ${app.name}.`);
     }
     case "close": {
+      if (!mac) {
+        const { name, closed } = windows ? await closeOnWindows(command.app, host, signal) : await closeOnLinux(command.app, screen, signal);
+        return closed ? say(`Listo: cerré ${name}.`, `Done: I closed ${name}.`)
+          : say(`Le pedí a ${name} que se cierre, pero sigue abierta. Mira la pantalla: puede que pregunte si guardar.`, `I asked ${name} to close, but it is still open. Look at the screen: it may be asking to save.`);
+      }
       const app = installedApp(command.app, host.apps());
       if (!app) throw new Error(`no installed app is named "${command.app}"`);
-      if (!mac) throw new Error("closing an app by name is only for macOS");
       if (app.name === "Unelora") throw new Error("Unelora cannot close itself");
       const closed = (await host.run(OSASCRIPT, [...CLOSE_APP, app.id], signal)).includes("closed");
       return closed ? say(`Listo: le pedí a ${app.name} que se cierre. Si tiene algo sin guardar, te preguntará en la pantalla.`, `Done: I asked ${app.name} to quit. If it has unsaved work, it asks on the screen.`)
@@ -183,18 +221,19 @@ export async function runQuickCommand(command, signal, host = thisComputer, scre
       const busy = health.load >= 1.5;
       const days = Math.floor(health.upSeconds / 86_400);
       return es ? [
-        `Disco: quedan ${size(health.freeBytes)} de ${size(health.totalBytes)}${low ? ". Queda poco: di «libera espacio» y te muestro qué se puede borrar" : ""}.`,
+        `Disco: quedan ${size(health.freeBytes)} de ${size(health.totalBytes)}${low && windows ? ". Queda poco" : low ? ". Queda poco: di «libera espacio» y te muestro qué se puede borrar" : ""}.`,
         memory === undefined ? "" : `Memoria libre: ${memory} %.`,
-        busy ? "Está muy ocupada ahora mismo." : "No está sobrecargada.",
+        health.load === undefined ? "" : busy ? "Está muy ocupada ahora mismo." : "No está sobrecargada.",
         days > 0 ? `Lleva ${days} ${days === 1 ? "día" : "días"} encendida.` : "",
       ].filter(Boolean).join(" ") : [
-        `Disk: ${size(health.freeBytes)} free of ${size(health.totalBytes)}${low ? ". That is low: say \"free up space\" and I'll show what can go" : ""}.`,
+        `Disk: ${size(health.freeBytes)} free of ${size(health.totalBytes)}${low && windows ? ". That is low" : low ? ". That is low: say \"free up space\" and I'll show what can go" : ""}.`,
         memory === undefined ? "" : `Free memory: ${memory}%.`,
-        busy ? "It is very busy right now." : "It is not overloaded.",
+        health.load === undefined ? "" : busy ? "It is very busy right now." : "It is not overloaded.",
         days > 0 ? `It has been on for ${days} ${days === 1 ? "day" : "days"}.` : "",
       ].filter(Boolean).join(" ");
     }
     case "space": {
+      if (windows) throw new Error("freeing space does not run on Windows yet");
       const offer = host.offer;
       if (command.confirm && offer && host.now() - offer.at < OFFER_MS) {
         host.offer = null;

@@ -8,6 +8,7 @@ on:
       - "electron/private-screen.mjs"
       - "electron/agent-rules.mjs"
       - "electron/app-names.mjs"
+      - "electron/windows-system.mjs"
       - "electron/guide-overlay.mjs"
       - "electron/quick-commands.mjs"
       - "electron/shared-computer-access.mjs"

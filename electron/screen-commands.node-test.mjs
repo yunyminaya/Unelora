@@ -45,7 +45,7 @@ test("Windows programs go by the names people say, and Unelora never acts on its
   const { calls, run } = desktop("Unelora.exe", "chrome.exe");
   assert.equal(await run({ kind: "scroll", direction: "down", pages: 2 }, "win32"), "Listo: bajé en Google Chrome.");
   await run({ kind: "shortcut", name: "reload" }, "win32");
-  assert.deepEqual(calls.map(([tool, args]) => [tool, args.pid, args.amount ?? args.keys]), [["scroll", 101, 12], ["hotkey", 101, ["ctrl", "r"]]]);
+  assert.deepEqual(calls.map(([tool, args]) => [tool, args.pid, args.amount ?? args.keys]), [["scroll", 101, 4], ["hotkey", 101, ["ctrl", "r"]]]);
   const open = openApps([{ app_name: "chrome.exe" }, { app_name: "WINWORD.EXE" }, { app_name: "raro.exe" }, { app_name: "Notas" }]);
   assert.deepEqual(["chrome", "Google Chrome", "word", "raro", "chrome.exe", "las notas", "edge"].map((said) => installedApp(said, open)?.id), ["chrome.exe", "chrome.exe", "WINWORD.EXE", "raro.exe", "chrome.exe", "Notas", undefined]);
 });

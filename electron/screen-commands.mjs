@@ -14,8 +14,8 @@ const SHORTCUTS = {
   reload: { browser: true, mac: ["cmd", "r"], linux: ["ctrl", "r"], es: "recargué la página", en: "reloaded the page" },
   new_tab: { browser: true, mac: ["cmd", "t"], linux: ["ctrl", "t"], es: "abrí una pestaña nueva", en: "opened a new tab" },
 };
-/** Off macOS cua-driver 0.63.3 counts wheel notches, whatever `by` says. */
-const NOTCHES = { page: 6, little: 2 };
+/** Off macOS cua-driver 0.63.3 counts notches, whatever `by` says: the wheel's on Linux, half a window each on Windows. */
+const NOTCHES = { linux: { page: 6, little: 2 }, win32: { page: 2, little: 1 } };
 const MAX_PAGES = 10;
 const MAX_TYPED = 200;
 
@@ -81,7 +81,7 @@ export async function runScreenCommand(command, screen, platform) {
   switch (command.kind) {
     case "scroll": {
       const little = command.pages === "little";
-      const turn = platform === "darwin" ? { by: little ? "line" : "page", amount: little ? 3 : command.pages } : { by: "line", amount: little ? NOTCHES.little : NOTCHES.page * command.pages };
+      const turn = platform === "darwin" ? { by: little ? "line" : "page", amount: little ? 3 : command.pages } : { by: "line", amount: little ? NOTCHES[platform].little : NOTCHES[platform].page * command.pages };
       await screen("scroll", { ...at, ...await wholeWindow(screen, at, platform), direction: command.direction, ...turn });
       const down = command.direction === "down";
       return es ? `Listo: ${down ? "bajé" : "subí"}${little ? " un poco" : ""} en ${app}.` : `Done: scrolled ${command.direction}${little ? " a little" : ""} in ${app}.`;

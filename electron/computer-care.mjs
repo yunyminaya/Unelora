@@ -1,5 +1,5 @@
 import { lstat, opendir, readFile, realpath, rm, rmdir, statfs, unlink } from "node:fs/promises";
-import { availableParallelism, homedir, loadavg, uptime } from "node:os";
+import { availableParallelism, freemem, homedir, loadavg, totalmem, uptime } from "node:os";
 import { join, sep } from "node:path";
 
 const GB = 1e9;
@@ -22,6 +22,10 @@ export function memoryFree(platform, text) {
 
 export async function readHealth(platform, run, signal) {
   const disk = await statfs(homedir());
+  if (platform === "win32") {
+    // Windows keeps no load average: Node answers 0 there.
+    return { freeBytes: disk.bavail * disk.bsize, totalBytes: disk.blocks * disk.bsize, memoryFree: freemem() / totalmem(), upSeconds: uptime() };
+  }
   const memory = await (platform === "darwin" ? run("/usr/bin/memory_pressure", ["-Q"], signal) : readFile("/proc/meminfo", "utf8")).catch(() => "");
   signal.throwIfAborted();
   const free = memoryFree(platform, memory);

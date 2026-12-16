@@ -1,5 +1,5 @@
 export type Run = (command: string, args: string[], signal: AbortSignal) => Promise<string>;
-export interface Health { freeBytes: number; totalBytes: number; memoryFree?: number; load: number; upSeconds: number }
+export interface Health { freeBytes: number; totalBytes: number; memoryFree?: number; /** Absent on Windows, which keeps none. */ load?: number; upSeconds: number }
 export interface Cleanup { name: string; bytes: number; idleBefore: number; whole: boolean; items: { path: string; bytes: number; changed: number }[] }
 export function lowDisk(health: Pick<Health, "freeBytes" | "totalBytes">): boolean;
 /** How much of the memory can still be handed out, 0 to 1. */

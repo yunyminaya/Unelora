@@ -95,6 +95,23 @@ try {
   check("it refuses the whole screen", await call("get_desktop_state").then(() => false, (error) => /Private mode/u.test(error.message)), "");
   await order({ kind: "all_apps" });
   check("private mode ends", privacy.app() === null, "");
+
+  const opened = async () => screenAnswer(await call("list_windows")).windows.map((one) => one.app_name);
+  if (process.platform === "win32") {
+    said = await order({ kind: "health" });
+    check("says how the computer is", /Disco: quedan/u.test(said), said);
+    // A CI desktop may have no sound output or battery; then the order must fail rather than claim it was done.
+    console.log("sound and battery", JSON.stringify([await order({ kind: "volume", to: 30 }), await order({ kind: "battery" })]));
+    said = await order({ kind: "open", app: "notepad" });
+    await delay(4_000);
+    check("opens Notepad", (await opened()).some((one) => /^notepad\.exe$/iu.test(one)), said);
+    said = await order({ kind: "close", app: "bloc de notas" });
+    check("closes Notepad", !(await opened()).some((one) => /^notepad\.exe$/iu.test(one)), said);
+  }
+  if (process.platform !== "darwin") {
+    said = await order({ kind: "close", app: mine.app_name });
+    check("closes the app", !(await opened()).includes(mine.app_name) && /cerré/u.test(said), said);
+  }
 } catch (error) {
   failures.push("crashed"); console.error(error);
 } finally {
