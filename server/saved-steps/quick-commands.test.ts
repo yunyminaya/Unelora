@@ -35,6 +35,11 @@ describe("what counts as a quick command", () => {
     ["Sí, libera espacio", { kind: "space", language: "es", confirm: true }],
     ["Yes, free up space", { kind: "space", language: "en", confirm: true }],
     ["Cierra Safari", { kind: "close", language: "es", app: "safari" }],
+    ["Abre Meta cinco", { kind: "open", language: "es", app: "metatrader 5" }],
+    ["Abre MT5", { kind: "open", language: "es", app: "metatrader 5" }],
+    ["Ábreme Meta Trader", { kind: "open", language: "es", app: "metatrader 5" }],
+    ["Cierra MetaTrader cuatro", { kind: "close", language: "es", app: "metatrader 4" }],
+    ["Abre Meta", { kind: "open", language: "es", app: "meta" }],
   ])("%s", (text, command) => { expect(quickCommand(text)).toEqual(command); });
 
   it.each([

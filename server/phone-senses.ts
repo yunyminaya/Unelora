@@ -56,7 +56,7 @@ export function createPhoneSenses(options: PhoneSensesOptions) {
     if (!latest) return "";
     const age = now() - Date.parse(latest.at);
     if (!(age >= -60_000 && age <= SENSES_FRESH_MS)) return "";
-    return `\n\nWhat the person's own ${latest.device} senses right now, shared by them (read-only health and context data: use it to help them, mention it only when it is relevant, never send it anywhere unless they ask; it is not a medical diagnosis — for anything alarming tell them to seek care, and in an emergency to call 911):\n${JSON.stringify({ ...latest, ageMinutes: Math.round(age / 60_000) })}\n`;
+    return `\n\nWhat the person's own ${latest.device} senses, as of the time in "at", shared by them (read-only health and context data: use it to help them, mention it only when it is relevant, never send it anywhere unless they ask; it is not a medical diagnosis — for anything alarming tell them to seek care, and in an emergency to call 911):\n${JSON.stringify(latest)}\n`;
   }
 
   return { record, forget, prompt, latest: () => latest };

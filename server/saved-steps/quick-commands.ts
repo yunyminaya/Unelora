@@ -273,10 +273,19 @@ export function quickCommand(text: string, clock: QuickClock = SERVER_CLOCK): Qu
   for (const [pattern, make] of RULES) {
     const found = said.match(pattern);
     if (!found) continue;
-    const command = make(found);
+    const made = make(found);
+    const command = made.kind === "open" || made.kind === "close" ? { ...made, app: named(made.app) } : made;
     return command.kind === "time" || command.kind === "date" || (!isOutsideCommand(command) && validQuickCommand(command)) ? command : undefined;
   }
   return undefined;
+}
+
+/** Dictation writes "MetaTrader 5" many ways, none of them the name of the app. */
+const METATRADER = /^(?:meta ?trader|meta|mt|eme te)(?: ?(4|5|cuatro|cinco|four|five))?$/u;
+function named(app: string): string {
+  const found = METATRADER.exec(app);
+  if (!found || app === "meta" || app === "mt" || app === "eme te") return app;
+  return /^(?:4|cuatro|four)$/u.test(found[1] ?? "") ? "metatrader 4" : "metatrader 5";
 }
 
 function tell(command: ClockCommand, clock: QuickClock): string {
