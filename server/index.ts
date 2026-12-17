@@ -12959,7 +12959,10 @@ const handleRequest = async (req: IncomingMessage, res: ServerResponse) => {
         const principal = sharedComputerPrincipal(internalCapability);
         const why = (CLOUD_TEAM ? managedPolicy.computerRefusal("thisComputer") : null) ?? (CLOUD_HOME && !principal ? cloudLendingRefusalForBot(internalCapability) : null);
         if (why) return json(res, 403, { error: why });
-        return json(res, 200, { result: lentScreenResult(parsed.data, await sharedComputers.request(parsed.data, principal, () => botLending() && internalCapabilityIsActive(internalCapability), store.bot(internalCapability.botId), { threadId: internalCapability.threadId, stop: () => void stopThreadForPerson(internalCapability.botId, internalCapability.threadId).catch(() => {}) })) });
+        const lendingBot = store.bot(internalCapability.botId), lendingActive = () => botLending() && internalCapabilityIsActive(internalCapability), asker = directRequestOwners.get(internalCapability.threadId);
+        const lentAnswer = await sharedComputers.request(parsed.data, principal, lendingActive, lendingBot, { threadId: internalCapability.threadId, stop: () => void stopThreadForPerson(internalCapability.botId, internalCapability.threadId).catch(() => {}) });
+        const shows = asker && personRequest(asker) && lendingBot && liveApprovalMode(lendingBot, internalCapability.threadId, false) === "full";
+        return json(res, 200, { result: lentScreenResult(parsed.data, shows ? await sharedComputers.showLaunched(parsed.data, lentAnswer, principal, lendingActive, lendingBot) : lentAnswer) });
       }
       if (method === "GET" && path === "/api/internal/agents") {
         const sender = internalSender;

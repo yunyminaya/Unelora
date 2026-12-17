@@ -54,7 +54,14 @@ export const sharedComputerOperation = z.object({
 export type McpCaller = { botId: string; threadId: string };
 const quickCommandResult = z.object({ isError: z.boolean().optional(), content: z.array(z.object({ type: z.literal("text"), text: z.string().min(1).max(4_000) })).min(1) });
 type Registration = z.infer<typeof sharedComputerRegistration>;
-/** Only this server sends quick_command, for words the person themselves sent: a bot's operation cannot name it. */
+/** The app a bot's successful launch_app opened, by the name its computer knows it by. */
+export function launchedApp(operation: { action: string; tool_name?: string }, result: unknown): string | undefined {
+  if (operation.action !== "computer_call" || operation.tool_name !== "launch_app") return undefined;
+  const { isError, content } = (result ?? {}) as { isError?: boolean; content?: { type?: string; text?: string }[] };
+  if (isError || !Array.isArray(content)) return undefined;
+  return content.map((part) => /^Launched (.{1,100}?) \(pid \d+\)/u.exec(part?.text ?? "")?.[1]).find(Boolean);
+}
+/** Only this server sends quick_command, for what the person themselves asked: a bot's operation cannot name it. */
 type Operation = Omit<z.infer<typeof sharedComputerOperation>, "action"> & { action: z.infer<typeof sharedComputerOperation>["action"] | "quick_command"; caller?: McpCaller };
 const COMMAND_SECONDS = 120;
 const OLD_MAX_COMMAND_SECONDS = 240;
@@ -274,6 +281,17 @@ export class SharedComputers {
       if (isError) throw new Error(said);
       return said;
     };
+  }
+  /** A bot's launch_app opens an app behind the person's windows; when they asked for it themselves, it is also brought
+   * in front of them. The launch stands whatever becomes of that. */
+  async showLaunched(operation: Operation, result: unknown, principal: string | null, active: () => boolean, by?: ActingBot | null): Promise<unknown> {
+    const app = launchedApp(operation, result);
+    const entry = app && principal ? this.chosen(principal, operation.computer_id) : undefined;
+    if (!app || !entry?.registration.quickCommands) return result;
+    const shown = await this.request({ computer_id: operation.computer_id, action: "quick_command", arguments: { kind: "open", language: "en", app } }, principal, active, by)
+      .then((answer) => quickCommandResult.safeParse(answer).data?.isError !== true, () => false);
+    const { content, ...rest } = result as { content: unknown[] };
+    return shown ? { ...rest, content: [...content, { type: "text", text: `${app} is now in front of the person.` }] } : result;
   }
   /** What each of this person's online computers lends: its apps and screen, its terminal. */
   lendingNow(principal: string | null): { id: string; name: string; platform?: LentPlatform; computer: boolean; terminal: boolean }[] {

@@ -49,6 +49,27 @@ describe("shared computer authority and lifecycle", () => {
     expect(broker.list("p_lender").map(entry => entry.id)).toEqual([computer.id]);
     broker.close();
   });
+  it("an app a bot launches for the person is also put in front of them", async () => {
+    const broker = new SharedComputers(id => id === "owner");
+    const computer = { ...registration({ computer: true }), quickCommands: true as const }; broker.register(computer, alice, secret);
+    const launch = { computer_id: computer.id, action: "computer_call" as const, tool_name: "launch_app", arguments: { bundle_id: "net.metaquotes.mt5" } };
+    const launched = { content: [{ type: "text", text: "Launched MetaTrader 5 Tastyfx (pid 98708) in background." }] };
+    const show = async (answer: unknown) => {
+      const showing = broker.showLaunched(launch, launched, alice.person, () => true);
+      const job = (await broker.poll(computer.id, alice.session, secret))!;
+      expect(job.operation).toMatchObject({ action: "quick_command", arguments: { kind: "open", app: "MetaTrader 5 Tastyfx" } });
+      broker.complete(computer.id, alice.session, secret, job.id, answer);
+      return showing;
+    };
+    expect(await show({ content: [{ type: "text", text: "Done: I opened it." }] }))
+      .toEqual({ content: [launched.content[0], { type: "text", text: "MetaTrader 5 Tastyfx is now in front of the person." }] });
+    expect(await show({ isError: true, content: [{ type: "text", text: "no" }] })).toBe(launched);
+    const failed = { isError: true, content: launched.content };
+    expect(await broker.showLaunched(launch, failed, alice.person, () => true)).toBe(failed);
+    expect(await broker.showLaunched({ ...launch, tool_name: "list_apps" }, launched, alice.person, () => true)).toBe(launched);
+    expect(await broker.showLaunched(launch, launched, bob.person, () => true)).toBe(launched);
+    broker.close();
+  });
   it("requires both the owning paired session and the connector secret", async () => {
     const broker = new SharedComputers(id => id === "owner");
     const computer = registration(); broker.register(computer, alice, secret);
