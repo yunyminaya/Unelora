@@ -90,6 +90,14 @@ export function cleanAntigravityTextStart(delta: string): string {
   return delta.replace(/^(?:&_a_m_p_;_\s*)+/u, "");
 }
 
+/** Antigravity (agy 1.5) asks about every MCP call as the shell command "MCP Tool <tool>", with the server only in its input. */
+export function antigravityPermissionRequest(params: Record<string, any>): Record<string, any> {
+  const { name, rawInput } = params.toolCall ?? {};
+  const named = (part: unknown) => typeof part === "string" && /^[\w.-]+$/.test(part);
+  if (name !== "call_mcp_tool" || !named(rawInput?.ServerName) || !named(rawInput?.ToolName)) return params;
+  return { ...params, toolCall: { ...params.toolCall, kind: "other", title: `mcp__${rawInput.ServerName}__${rawInput.ToolName}` } };
+}
+
 /** The escaping can open any text run, so cleanAntigravityTextStart applies to the first text chunk
  * after anything that is not one. */
 export function antigravityUpdateFilter(): (update: Record<string, any>) => Record<string, any> | null {
@@ -220,6 +228,7 @@ const support: AcpSupport = {
   clientReadRoots: (turn) => (turn.skillFiles ?? []).map(dirname),
   sanitizeToolPayload: true,
   updateFilter: antigravityUpdateFilter,
+  permissionRequest: antigravityPermissionRequest,
   // Antigravity holds a turn open while a schedule timer or a background command of its own still runs; that open
   // connection is not always a model request.
   promptNote: ANTIGRAVITY_WAIT_NOTE,

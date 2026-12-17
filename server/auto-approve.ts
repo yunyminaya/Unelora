@@ -82,6 +82,7 @@ export type AutoVerdictSource =
   | "tool-allowlist"
   | "web-search"
   | "own-files"
+  | "own-tools"
   | "native-approval"
   | "explicit-approval-block"
   | "outbound-guard"
@@ -107,6 +108,8 @@ export function autoVerdict(
     toolAllowed?: boolean;
     /** The request only reads the bot's own files: its SOUL.md, skills, memory and conversation folders. */
     ownFilesRead?: boolean;
+    /** The request only looks, through one of Unelora's own tools (onlyLooks). */
+    ownToolLooks?: boolean;
     /** Optional prompt summary used to resolve generic ACP tool placeholders such as `tool: "other"`. */
     summary?: string;
   },
@@ -121,6 +124,7 @@ export function autoVerdict(
   if (context?.commandAllowed) return { approve: `approved ${tool} (saved command)`, source: "command-allowlist" };
   if (context?.toolAllowed) return { approve: `approved ${tool} (always allowed)`, source: "tool-allowlist" };
   if (context?.ownFilesRead) return { approve: `approved ${tool} (its own files)`, source: "own-files" };
+  if (mode === "auto" && context?.ownToolLooks) return { approve: `approved ${tool} (only looks)`, source: "own-tools" };
   if (mode === "auto" && WEB_SEARCH.has(bareToolName(tool))) {
     return { approve: `approved ${tool} (web search)`, source: "web-search" };
   }
