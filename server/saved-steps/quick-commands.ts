@@ -368,6 +368,9 @@ function following(text: string, threadId: string, now: number): QuickCommand | 
   return undefined;
 }
 
+/** Whether these words are an order Unelora carries out by itself. */
+export const needsNoAi = (text: string, name?: string): boolean => quickCommand(withoutOwnName(text, name)) !== undefined;
+
 export interface QuickDeps { /** What the person calls this bot. */ name?: string; /** Asked only once the words are a command for a computer. */ lent?(): LentComputer | undefined; host?: CommandHost; clock?: QuickClock; places?: WeatherPlaces }
 
 /** A request this server can carry out by itself, when the turn may act on the computer as the AI would. */

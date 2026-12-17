@@ -8,7 +8,7 @@ import { executeSharedOperation } from "../../electron/shared-computer-access.mj
 import { launchVerificationServer } from "../../scripts/control-omb.ts";
 import { hostTimeout } from "../testing/host-timeout.ts";
 
-it.skipIf(process.platform === "win32")("answers a quick command about the lent computer with no AI, and only with Full access", async () => {
+it.skipIf(process.platform === "win32")("answers a quick command about the lent computer with no AI, even for a bot whose AI is gone, and only with Full access", async () => {
   const fixture = await launchVerificationServer();
   const { url, dataDir } = fixture.info;
   const dump = join(dataDir, "fake-claude-dump.json");
@@ -47,11 +47,11 @@ it.skipIf(process.platform === "win32")("answers a quick command about the lent 
       }
     })();
     const { bot } = await api("POST", "/api/bots", { name: "Ayudante" });
-    const ask = async (text: string) => {
-      await api("POST", `/api/bots/${bot.id}/messages`, { threadId: bot.threadId, text });
+    const ask = async (text: string, to = bot) => {
+      await api("POST", `/api/bots/${to.id}/messages`, { threadId: to.threadId, text });
       let replies: any[] = [];
       await expect.poll(async () => {
-        const { messages } = await api("GET", `/api/threads/${bot.threadId}/messages?limit=100`);
+        const { messages } = await api("GET", `/api/threads/${to.threadId}/messages?limit=100`);
         replies = messages.slice(messages.findLastIndex((line: any) => line.role === "user" && line.text === text) + 1);
         return replies.some((line) => line.turnSucceeded !== undefined);
       }, { timeout: hostTimeout(30_000) }).toBe(true);
@@ -61,6 +61,17 @@ it.skipIf(process.platform === "win32")("answers a quick command about the lent 
     expect(await ask("¿Cómo está mi computadora?")).toMatch(/Disco: quedan .+ GB de .+ GB/);
     expect(jobs).toEqual(["health"]);
     expect(existsSync(dump)).toBe(false);
+
+    const orphan = (await api("POST", "/api/bots", { name: "Sin IA", modelSelection: { instanceId: "gone", model: "gone" } })).bot;
+    expect(orphan.modelSelection.instanceId).toBe("gone");
+    await api("PATCH", `/api/bots/${orphan.id}`, { approvalMode: "full" });
+    expect(await ask("¿Cómo está mi computadora?", orphan)).toMatch(/Disco: quedan .+ GB de .+ GB/);
+    expect(jobs.splice(1)).toEqual(["health"]);
+    const refused = await fetch(`${url}/api/bots/${orphan.id}/messages`, {
+      method: "POST", headers: { "content-type": "application/json", origin: url, authorization: `Bearer ${token}` }, body: JSON.stringify({ threadId: orphan.threadId, text: "Resume la historia de Cuba" }),
+    });
+    expect(refused.status).toBe(409);
+
     await api("PATCH", `/api/bots/${bot.id}`, { approvalMode: "ask" });
     await ask("Dime, ¿cómo está mi computadora?");
     await ask("Silencia la computadora");
