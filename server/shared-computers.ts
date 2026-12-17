@@ -67,8 +67,9 @@ const COMMAND_SECONDS = 120;
 const OLD_MAX_COMMAND_SECONDS = 240;
 /** The desktop gives a server's first start (a package runner fetching it) 130 seconds and a tool call 300. */
 const MCP_DEADLINE_MS = { mcp_tools: 145_000, mcp_call: 315_000 } as const;
-/** How long an MCP call waits behind the computer's current action, since an engine calls its tools side by side. */
-const MCP_QUEUE_MS = 30_000;
+/** How long a call waits behind the computer's current action, since an engine calls its tools side by side: longer than
+ * an action on the screen may take, so a stuck one ends first. */
+const QUEUE_MS = 50_000;
 const isMcp = (operation: Pick<Operation, "action">): operation is Operation & { action: "mcp_tools" | "mcp_call" } => operation.action === "mcp_tools" || operation.action === "mcp_call";
 /** A command's deadline is its own limit on the desktop plus time for the result to come back. */
 const jobDeadlineMs = (registration: Registration, operation: Operation) =>
@@ -173,6 +174,7 @@ export function provenRequestPerson(
 /** In-memory rendezvous: authority stays on the desktop, and restart/disconnect never replays an operation with an unknown outcome.
  * Keyed by registering session and desktop id, so no other session takes over an id and a turn sees only its person's computers. */
 export class SharedComputers {
+  private readonly lines = new Map<string, symbol[]>();
   private computers = new Map<string, Computer>();
   private closed = false;
   private sessionLive: (id: string) => boolean;
@@ -434,6 +436,12 @@ export class SharedComputers {
     }
     return next();
   }
+  /** Calls run in the order they came: typing must not overtake the click before it. */
+  private lineFor(key: string): symbol[] {
+    const line = this.lines.get(key) ?? [];
+    this.lines.set(key, line);
+    return line;
+  }
   private send(entry: Computer, job: Job) {
     job.sent = true;
     job.delivery = setTimeout(() => {
@@ -500,13 +508,17 @@ export class SharedComputers {
     if (operation.action === "run_command" && entry.registration.commandTimeouts && !entry.registration.longCommands && (operation.timeout_seconds ?? 0) > OLD_MAX_COMMAND_SECONDS) {
       throw failure(`${entry.registration.name} runs an older Unelora that stops a command after at most ${OLD_MAX_COMMAND_SECONDS} seconds. Give timeout_seconds of ${OLD_MAX_COMMAND_SECONDS} or less, or run longer jobs in the background with output to a file.`, 400);
     }
-    for (const until = Date.now() + (isMcp(operation) ? MCP_QUEUE_MS : 0); entry.jobs.size >= 1;) {
-      if (Date.now() >= until || !active()) throw failure("This shared computer is busy. Wait for its current action to finish.");
-      await new Promise(resolve => setTimeout(resolve, 250));
-      const again = lent();
-      if (!again || !this.online(again)) throw failure(this.offline(principal, operation.computer_id));
-      entry = again;
-    }
+    const line = this.lineFor(`${principal} ${operation.computer_id}`), place = Symbol();
+    line.push(place);
+    try {
+      for (const until = Date.now() + QUEUE_MS; entry.jobs.size >= 1 || line[0] !== place;) {
+        if (Date.now() >= until || !active()) throw failure("This shared computer is busy. Wait for its current action to finish.");
+        await new Promise(resolve => setTimeout(resolve, 250));
+        const again = lent();
+        if (!again || !this.online(again)) throw failure(this.offline(principal, operation.computer_id));
+        entry = again;
+      }
+    } finally { line.splice(line.indexOf(place), 1); }
     if (!active()) throw failure("The requesting turn ended", 401);
     if (turn && operation.action === "computer_call") {
       for (const [thread, past] of entry.acting) if (!past.active()) entry.acting.delete(thread);

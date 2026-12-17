@@ -180,6 +180,22 @@ describe("running one", () => {
     expect(ask("más")).toBeUndefined();
   });
 
+  it.each([
+    "mueve y ábreme MetaTrader 5", "muévete y ábreme MetaTrader 5", "Mueve y ábreme MetaTrader cinco.", "ábreme el MetaTrader cinco", "quiero que me abras MetaTrader 5",
+    "dale, ábreme MetaTrader 5", "ve y ábreme MT5", "hazme el favor de abrir MetaTrader 5", "abre MetaTrader 5 ahora mismo", "¿puedes abrirme MetaTrader 5 ya, por favor?",
+  ])("opens what is asked the way people talk: %s", (text) => {
+    expect(quickCommand(text)).toEqual({ kind: "open", language: "es", app: "metatrader 5" });
+    expect(needsNoAi(text)).toBe(true);
+  });
+
+  it.each(["quiero abrir una cuenta de Instagram", "mueve la ventana a la derecha", "necesito que abras un negocio conmigo", "no quiero que abras Safari", "mueve el ratón y abre Safari"])("leaves to the AI: %s", (text) => {
+    expect(quickCommand(text)).toBeUndefined();
+  });
+
+  it("still gives the AI an order with more to do after opening", () => {
+    for (const text of ["mueve y ábreme MetaTrader 5 y enséñame las posiciones", "ábreme MetaTrader 5 busca estrategias"]) expect(needsNoAi(text)).toBe(false);
+  });
+
   it("leaves two requests in one to the AI where the apps cannot be checked first", () => {
     const lent = vi.fn(async () => "Listo.");
     for (const text of ["Abre Word y escribe hola", "open notepad and type hello"]) {

@@ -194,6 +194,21 @@ function plain(text: string): string {
   return words.replace(/\s+/g, " ").trim().replace(POLITE, "").trim();
 }
 
+/** People wrap an order in talk: "muévete y ábreme Safari ya", "quiero que me abras Safari". */
+const OPENS = "abre|abreme|abras|abrir|abrirme|abrieras|abra";
+const CLOSES = "cierra|cierrame|cierres|cerrar|cerrarme|cerraras|cierre";
+const URGING = new RegExp(String.raw`^(?:(?:dale|vamos|venga|anda|andale|ve|vete|corre|mueve|muevete|apurate|rapido|mira|hazme el favor|haz el favor|hazme un favor|me haces el favor|podrias|puedes|quiero|quisiera|necesito)(?: (?:y|a|de|que))? )*(?:me )?(${OPENS}|${CLOSES}) (?:me )?(.+)$`, "u");
+const HURRY = /(?: (?:ya|ahora mismo|ya mismo|rapido|rapidito|enseguida|de una vez))+$/u;
+/** "Quiero abrir una cuenta" names no app. */
+const NOT_AN_APP = /^(?:una?|unos|unas|otr[oa]s?|algun[oa]?|algo|eso|esto) ?/u;
+function ordered(said: string): string {
+  const found = URGING.exec(said);
+  if (!found) return said;
+  const what = found[2]!.replace(HURRY, "").replace(POLITE, "");
+  if (!what || NOT_AN_APP.test(`${what} `)) return said;
+  return `${new RegExp(`^(?:${OPENS})$`, "u").test(found[1]!) ? "abre" : "cierra"} ${what}`;
+}
+
 /** Words to type keep their accents and capitals, so they are read from the request itself. A place to type them has
  * to be named: "escribe un resumen" asks the agent to write one. */
 function typed(text: string, placed = true): QuickCommand | undefined {
@@ -267,7 +282,7 @@ export function quickCommand(text: string, clock: QuickClock = SERVER_CLOCK): Qu
   if (typing) return typing;
   const pressed = clicked(text.replace(LEADING, ""));
   if (pressed && validQuickCommand(pressed)) return pressed;
-  const said = plain(text);
+  const said = ordered(plain(text));
   const keys = combination(said);
   if (keys) return validQuickCommand(keys) ? keys : undefined;
   for (const [pattern, make] of POINTED) {
@@ -287,10 +302,10 @@ export function quickCommand(text: string, clock: QuickClock = SERVER_CLOCK): Qu
 }
 
 /** Dictation writes "MetaTrader 5" many ways, none of them the name of the app. */
-const METATRADER = /^(?:meta ?trader|meta|mt|eme te)(?: ?(4|5|cuatro|cinco|four|five))?$/u;
+const METATRADER = /^(?:(?:el|la|mi) )?(?:meta ?trader|meta|mt|eme te)(?: ?(4|5|cuatro|cinco|four|five))?$/u;
 function named(app: string): string {
   const found = METATRADER.exec(app);
-  if (!found || app === "meta" || app === "mt" || app === "eme te") return app;
+  if (!found || /^(?:(?:el|la|mi) )?(?:meta|mt|eme te)$/u.test(app)) return app;
   return /^(?:4|cuatro|four)$/u.test(found[1] ?? "") ? "metatrader 4" : "metatrader 5";
 }
 
