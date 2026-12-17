@@ -12,7 +12,7 @@ export const LENT_SCREEN_BROWSING =
 /** The person may be using the computer while a bot does: background actions run, foreground ones wait for them to step away. */
 export const LENT_SCREEN_BACKGROUND =
   "When the person asks you to open or show an app, call launch_app with its name, even if it already runs: during their own request that also puts it in front of them. An app's windows can belong to another process (MetaTrader 5 and other Wine apps: \"wine\"), so when its pid has none, look for its title in list_windows with no pid. " +
-  "The person may be using this computer while you work. Act in the background so you never take their mouse or keyboard: give the app's pid and window_id (from launch_app or list_windows) and act on elements from get_window_state. A call with delivery_mode \"foreground\", scope \"desktop\", drag, bring_to_front or no window waits until they have stepped away.";
+  "The person may be using this computer while you work. Act in the background so you never take their mouse or keyboard: give the app's pid and window_id (from launch_app or list_windows) and act on elements from get_window_state. A call with delivery_mode \"foreground\", scope \"desktop\", drag, bring_to_front or no window waits until they have stepped away, unless they asked for this themselves: then use it when the background way does not work.";
 
 /** Only a desktop that draws on its screen lists the tool. */
 export const LENT_SCREEN_SHOWING =

@@ -513,8 +513,8 @@ export function createComputerSharing({ file, fetch: fetchImpl, environments, lo
               const ordered = job.operation.action === "quick_command" && isScreenCommand(job.operation.arguments);
               if (grant.computer && (job.operation.action === "computer_call" || ordered)) {
                 if (screenLocked()) throw new Error(SCREEN_LOCKED);
-                // The person's own order is for the window in front now, so it never waits for them to step away.
-                const waits = ordered ? null : presence.refusal(job.operation.tool_name, job.operation.arguments);
+                // What the person asked for themselves never waits for them to step away; a routine's work does.
+                const waits = ordered || job.ordered === true ? null : presence.refusal(job.operation.tool_name, job.operation.arguments);
                 if (waits) throw new Error(waits);
                 if (!hostControl) throw new Error("The local computer control gate is unavailable");
                 control = await hostControl(job.id, jobSignal);
