@@ -217,6 +217,12 @@ const IN_PLACE = /\s+(?:en|de|on|in)\s+(?:la\s+|mi\s+|el\s+|the\s+|my\s+)?(?:pan
 /** Words that join a second request to the first, which is then work for the AI. */
 const MORE_TO_DO = /[,;:]|\s(?:y|e|luego|despu[eé]s|and|then)\s/iu;
 
+/** Dictation drops the comma before a second order: "abre mt5 busca estrategias". */
+const SECOND_ORDER = new RegExp(String.raw`\s(?:(?:abre|busca|aprende|gana|saca|analiza|estudia|investiga|revisa|opera|practica|prueba|compra|vende|escribe|crea|prepara|manda|envia|responde|contesta|lee|resume|traduce|descarga|sube|baja|borra|guarda|copia|pega|edita|corta|graba|publica|organiza|ordena|calcula|llena|rellena|entra|mira|encuentra|consigue|instala|configura|arregla|cambia|agrega|llama|reserva|cierra|muestra|cuenta|termina|sigue)(?:r|me|lo|la|le|los|las)?|haz(?:me|lo|la)?|hacer|pon(?:me|le|lo|la)?|poner|dime|ve a|search|learn|find|analyze|write|create|make|tell|buy|sell|trade|read|send|reply|download|upload|delete|save|copy|edit|record|publish|check|fix|install|show|look for)\s`, "u");
+const LONGEST_APP_NAME = 5;
+const namesMoreThanAnApp = (command: QuickCommand): boolean =>
+  (command.kind === "open" || command.kind === "close") && (MORE_TO_DO.test(command.app) || SECOND_ORDER.test(`${command.app} `) || command.app.split(" ").length > LONGEST_APP_NAME);
+
 /** A button keeps the accents it is written with; "aquí" names none. */
 function clicked(text: string): QuickCommand | undefined {
   for (const [pattern, language] of CLICKS) {
@@ -369,7 +375,10 @@ function following(text: string, threadId: string, now: number): QuickCommand | 
 }
 
 /** Whether these words are an order Unelora carries out by itself. */
-export const needsNoAi = (text: string, name?: string): boolean => quickCommand(withoutOwnName(text, name)) !== undefined;
+export function needsNoAi(text: string, name?: string): boolean {
+  const command = quickCommand(withoutOwnName(text, name));
+  return command !== undefined && !namesMoreThanAnApp(command);
+}
 
 export interface QuickDeps { /** What the person calls this bot. */ name?: string; /** Asked only once the words are a command for a computer. */ lent?(): LentComputer | undefined; host?: CommandHost; clock?: QuickClock; places?: WeatherPlaces }
 
@@ -398,7 +407,7 @@ export function quickReplay(request: ReplayRequest | null, input: SendTurnInput,
     } };
   }
   if (input.approvalMode !== "full") return undefined;
-  const asksForMore = (command.kind === "open" || command.kind === "close") && MORE_TO_DO.test(command.app);
+  const asksForMore = namesMoreThanAnApp(command);
   if (input.integrations?.localComputer) {
     const mayAct = input.integrations.localComputer.scope === "local-computer" && allowsTool(input.toolScope, { kind: "mcp", server: "computer", name: "launch_app" });
     if (!mayAct || !["darwin", "linux", "win32"].includes(host.platform)) return undefined;

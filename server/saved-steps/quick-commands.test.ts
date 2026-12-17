@@ -3,7 +3,7 @@ import type { CommandHost } from "../../electron/quick-commands.mjs";
 import type { SendTurnInput } from "../contracts.ts";
 import type { Message } from "../store.ts";
 import type { ReplayRequest } from "./dispatch.ts";
-import { quickCommand, quickReplay } from "./quick-commands.ts";
+import { needsNoAi, quickCommand, quickReplay } from "./quick-commands.ts";
 
 const APPS = ["Safari", "Calculator"].map((name) => ({ name, id: name }));
 const COMPUTER = { command: "c", args: [], env: {}, platform: "darwin" as const, scope: "local-computer" as const };
@@ -196,6 +196,13 @@ describe("running one", () => {
     expect(lent).toHaveBeenCalledWith({ kind: "open", language: "es", app: "safari" }, signal);
     expect(run).not.toHaveBeenCalled();
     expect(quickReplay(asked("abre Safari"), { ...AWAY, approvalMode: "ask" }, { lent: () => lent, host })).toBeUndefined();
+    for (const text of ["abre mt5 busca estrategias aprende a ganar saca ganancias", "Abre MT5, aprende a ganar", "open metatrader 5 learn to trade",
+      "abre Mail contesta los correos de hoy", "abre Safari compra zapatos negros", "abre Notas escribe la lista del mercado", "abre Final Cut corta el video de ayer",
+      "abre Finder organiza mis descargas", "abre Excel llena la tabla de ventas", "abre el programa que usamos ayer para los videos"]) {
+      expect(quickReplay(asked(text), AWAY, { lent: () => lent, host }), text).toBeUndefined();
+      expect(needsNoAi(text), text).toBe(false);
+    }
+    for (const text of ["abre mt5", "abre Visual Studio Code", "abre Final Cut Pro", "abre Microsoft Word", "abre Adobe Photoshop", "abre Image Capture"]) expect(quickReplay(asked(text), AWAY, { lent: () => lent, host }), text).toBeDefined();
     const asksWho = vi.fn(() => lent);
     expect(quickReplay(asked("busca zapatos"), AWAY, { lent: asksWho, host })).toBeUndefined();
     expect(asksWho).not.toHaveBeenCalled();
