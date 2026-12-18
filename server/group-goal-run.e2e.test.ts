@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { removeTempDir, waitForExit } from "./testing/cleanup.ts";
+import { GROUP_GOAL_MAX_TURNS } from "./group-goal-run.ts";
 import { hostTimeout } from "./testing/host-timeout.ts";
 import { freePortBlock } from "./testing/ports.ts";
 
@@ -34,7 +35,7 @@ const completeReplies = [
   "The verified draft is ready to ship.\n<unelora-goal>{\"status\":\"completed\",\"detail\":\"Draft produced and independently verified.\"}</unelora-goal>",
 ];
 
-const loopReplies = Array.from({ length: 13 }, (_, index) =>
+const loopReplies = Array.from({ length: GROUP_GOAL_MAX_TURNS }, (_, index) =>
   index % 2 === 0
     ? `More work is needed.\n<unelora-goal>{"status":"continue","next":"Looper","instruction":"Try approach ${index / 2 + 1}","detail":"Still working"}</unelora-goal>`
     : `Approach ${Math.ceil(index / 2)} did not finish the task.`,
@@ -987,7 +988,7 @@ describe("goal-driven channel runs", () => {
     }
   });
 
-  it("pauses a non-converging team at the hard turn limit", async () => {
+  it("pauses a non-converging team at the hard turn limit", { timeout: hostTimeout(120_000) }, async () => {
     const looper = (await api("POST", "/api/bots", {
       name: "Looper",
       modelSelection: { instanceId: "loop", model: "claude-sonnet-5" },
@@ -1017,7 +1018,7 @@ describe("goal-driven channel runs", () => {
       await new Promise((resolve) => setTimeout(resolve, 100));
       run = await goalRun();
     }
-    expect(run).toMatchObject({ status: "limit-reached", turnCount: 13, maxTurns: 13 });
+    expect(run).toMatchObject({ status: "limit-reached", turnCount: GROUP_GOAL_MAX_TURNS, maxTurns: GROUP_GOAL_MAX_TURNS });
   });
 
   it("never treats a failed provider turn as a completed goal", async () => {
