@@ -21,7 +21,7 @@ function mac({ turns = [["click #1", "done"]], label = "Nueva nota", personMoves
   };
   const plan = async function* (body) { const lines = turns[Math.min(asked.length, turns.length - 1)]; asked.push(body); for (const line of lines) yield `${line}\n`; };
   const image = { read: () => ({ jpeg: Buffer.from([0xff, 0xd8, 0xff]), width: 800, height: 600, grid: new Uint8Array(256 * 160).fill((shade += 40) % 256) }) };
-  const run = (task = "nueva nota", confirmed) => pilotOnScreen({ task, confirmed }, { call, plan, image, cursor: () => pointer, signal: new AbortController().signal, sleep: async () => {} });
+  const run = (task = "nueva nota", confirmed, say) => pilotOnScreen({ task, confirmed }, { call, plan, image, say, cursor: () => pointer, signal: new AbortController().signal, sleep: async () => {} });
   return { calls, asked, run, clicks: () => calls.filter(([tool]) => tool === "click").length };
 }
 
@@ -57,4 +57,12 @@ test("when the person moves the mouse the pilot pauses and says so", async () =>
   const m = mac({ turns: [["click #1"], ["click #1", "done"]], personMoves: true });
   assert.match(await m.run(), /mouse/i);
   assert.equal(m.clicks(), 1);
+});
+
+test("each thing the bot says goes out the moment it says it", async () => {
+  const heard = [];
+  const m = mac({ turns: [['say "voy"', "click #1", 'say "listo"', "done"]] });
+  const said = await m.run("nueva nota", undefined, (text) => heard.push(text));
+  assert.deepEqual(heard, ["voy", "listo"]);
+  assert.match(said, /voy/);
 });

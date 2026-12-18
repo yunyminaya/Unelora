@@ -12,6 +12,7 @@ import { PASS, type RouteContext, type RouteHandler } from "./table.ts";
 import type { Upgrades } from "./upgrades.ts";
 
 const LINK = /^\/api\/shared-computers\/([\w-]+)\/link$/;
+const MAX_SPOKEN = 300;
 
 export function createSharedComputerRoutes(deps: {
   /** For this request: the maintainer flag, a Cloud home or a moved home; or, on a server only its one owner signs in to, that owner. */
@@ -33,6 +34,8 @@ export function createSharedComputerRoutes(deps: {
   answerer?: (auth: RequestAuth) => Answerer;
   /** The bots' plans for a lent screen's screen_pilot jobs. */
   plans?: ScreenPilotPlans | null;
+  /** Speaks a screen_pilot's words in the job's conversation as they come. */
+  say?: (threadId: string, text: string) => void;
 }): RouteHandler {
   deps.upgrades.route((path) => LINK.test(path));
   return async ({ req, res, path, method, auth, json, readBody }: RouteContext): Promise<typeof PASS | void> => {
@@ -81,6 +84,14 @@ export function createSharedComputerRoutes(deps: {
         power ? AbortSignal.any([responseGone(res), power.sleepSignal()]) : responseGone(res));
       if (power?.sleeping()) return answerAsleep(res, json);
       return json(res, 200, news);
+    }
+    const saying = /^\/api\/shared-computers\/([\w-]+)\/say$/.exec(path);
+    if (saying && deps.say) {
+      const thread = deps.computers.jobThread(saying[1]!, auth.session.id, secret, String(body?.jobId));
+      if (!thread) return json(res, 404, { error: "Este encargo de pantalla ya terminó." });
+      const text = String(body?.text ?? "").replace(/\s+/gu, " ").trim().slice(0, MAX_SPOKEN);
+      if (text) deps.say(thread, text);
+      return json(res, 200, { ok: true });
     }
     const planning = /^\/api\/shared-computers\/([\w-]+)\/plan$/.exec(path);
     if (planning && deps.plans) {

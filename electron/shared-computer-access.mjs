@@ -363,7 +363,7 @@ export async function executeSharedOperation(grant, operation, signal, cua, lent
     rules?.assertActing("working on the screen");
     const client = await cua();
     const call = (tool_name, args) => client.call({ action: "computer_call", tool_name, arguments: args }, signal);
-    const said = await pilotOnScreen({ task, confirmed: typeof confirmed === "string" ? confirmed : undefined }, { call, plan: pilot.plan, image: pilot.image, cursor: pilot.cursor, signal });
+    const said = await pilotOnScreen({ task, confirmed: typeof confirmed === "string" ? confirmed : undefined }, { call, plan: pilot.plan, image: pilot.image, cursor: pilot.cursor, say: pilot.say, signal });
     return { content: [{ type: "text", text: said }] };
   }
   if (["computer_tools", "computer_call"].includes(operation.action)) {

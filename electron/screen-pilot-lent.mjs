@@ -10,7 +10,7 @@ const LOOK_MS = 250;
 /** One screen_pilot job on this computer: it watches the window in front, asks the job's bot for orders and carries them
  * out until the bot is done, an order needs the person's yes, or the person takes the mouse. `call(tool, args)` goes
  * through the lent screen's own checks; `plan(turn)` streams the bot's orders from the server. */
-export async function pilotOnScreen({ task, confirmed }, { call, plan, image, cursor, signal, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), now = Date.now }) {
+export async function pilotOnScreen({ task, confirmed }, { call, plan, image, cursor, signal, say = () => {}, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), now = Date.now }) {
   const screen = async (tool, args) => screenAnswer(await call(tool, args));
   let pointer = cursor();
   const acting = async (tool, args) => {
@@ -54,7 +54,7 @@ export async function pilotOnScreen({ task, confirmed }, { call, plan, image, cu
 
   await ring.tick();
   const outcome = await runScreenPilot({
-    task, confirmed, plan: planned, frames, sleep,
+    task, confirmed, plan: planned, frames, sleep, onSay: say,
     screen: (tool, args) => (tool === "get_window_state" ? screen(tool, args) : acting(tool, args)),
     stopped: () => signal.aborted,
     cursorMoved: async () => { const at = cursor(); return Math.hypot(at.x - pointer.x, at.y - pointer.y) > POINTER_SLACK; },

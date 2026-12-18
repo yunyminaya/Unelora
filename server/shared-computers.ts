@@ -98,7 +98,7 @@ export type ActingBot = { name: string; color: string };
 export type PilotTickets = { open(botId: string): string; close(ticket: string): void };
 type Job = {
   id: string; operation: Operation; by?: ActingBot; /** The person themselves asked for this turn, so it need not wait for them to step away. */ ordered?: true; active: () => boolean; sent: boolean; leased: boolean; resolve: (result: unknown) => void; reject: (error: Error) => void;
-  timer: NodeJS.Timeout; delivery?: NodeJS.Timeout;
+  timer: NodeJS.Timeout; delivery?: NodeJS.Timeout; threadId?: string;
 };
 type Computer = { registration: Registration; owner: SharedComputerOwner; secret: string; seen: number; jobs: Map<string, Job>; wake?: () => void; polls: number; /** The turns that acted on its screen, by conversation. */ acting: Map<string, { active: () => boolean; stop: () => void }> };
 const failure = (message: string, status = 409) => Object.assign(new Error(message), { status });
@@ -485,6 +485,11 @@ export class SharedComputers {
     const ticket = job?.sent && job.active() ? job.operation.arguments?.plan_ticket : null;
     return typeof ticket === "string" ? ticket : null;
   }
+  /** The conversation of this desktop's own live job, where what its pilot says is spoken; null once the job ended. */
+  jobThread(id: string, session: string, secret: string, jobId: string): string | null {
+    const job = this.authorize(id, session, secret).jobs.get(jobId);
+    return job?.sent && job.active() ? job.threadId ?? null : null;
+  }
   /** The person stopped the bots on their own computer: every live turn that acted on its screen ends. */
   stopActing(id: string, session: string, secret: string) {
     const entry = this.authorize(id, session, secret);
@@ -553,7 +558,7 @@ export class SharedComputers {
     const forDesktop = entry.registration.mcpCaller && operation.action === "mcp_call" ? edited : withoutCaller;
     const settled = new Promise((resolve, reject) => {
       const id = randomUUID();
-      const job: Job = { id, operation: forDesktop, ...(by ? { by: { name: by.name, color: by.color } } : {}), ...(turn?.ordered ? { ordered: true as const } : {}), active, sent: false, leased: false, resolve, reject, timer: setTimeout(() => this.finish(entry, job, failure("Computer action timed out. Its outcome is unknown; inspect before retrying.")), jobDeadlineMs(entry.registration, operation)) };
+      const job: Job = { id, operation: forDesktop, ...(turn ? { threadId: turn.threadId } : {}), ...(by ? { by: { name: by.name, color: by.color } } : {}), ...(turn?.ordered ? { ordered: true as const } : {}), active, sent: false, leased: false, resolve, reject, timer: setTimeout(() => this.finish(entry, job, failure("Computer action timed out. Its outcome is unknown; inspect before retrying.")), jobDeadlineMs(entry.registration, operation)) };
       entry.jobs.set(id, job); entry.wake?.();
     });
     return ticket ? settled.finally(() => this.pilotPlans?.close(ticket)) : settled;

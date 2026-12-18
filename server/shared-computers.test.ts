@@ -773,3 +773,18 @@ describe("screen_pilot", () => {
     broker.close();
   });
 });
+
+describe("screen_pilot voice", () => {
+  it("knows the conversation of a live job, and forgets it when the job ends", async () => {
+    const broker = new SharedComputers(id => id === "owner");
+    broker.pilotPlans = { open: () => "ticket-1", close: () => {} };
+    const computer = { ...registration({ computer: true }), screenPilot: true as const }; broker.register(computer, alice, secret);
+    const answer = broker.request({ computer_id: computer.id, action: "screen_pilot", arguments: { task: "abre Notas" } }, alice.person, () => true, { id: "bot-7", name: "Nela", color: "#000" }, { threadId: "thread-9", stop: () => {} });
+    const job = (await broker.poll(computer.id, alice.session, secret))!;
+    expect(broker.jobThread(computer.id, alice.session, secret, job.id)).toBe("thread-9");
+    broker.complete(computer.id, alice.session, secret, job.id, { content: [{ type: "text", text: "Listo" }] });
+    await answer;
+    expect(broker.jobThread(computer.id, alice.session, secret, job.id)).toBeNull();
+    broker.close();
+  });
+});

@@ -549,7 +549,7 @@ export function createComputerSharing({ file, fetch: fetchImpl, environments, lo
                 }
                 return live.cua;
               }, () => (live.mcp ??= createLentMcp({ ports: () => ownPorts({ serverPorts: serverPorts() }) })), privacy, rules, usage,
-              pilotImage && { image: pilotImage, cursor: pointer, plan: (turn) => planStream(env, grant, job.id, turn, jobSignal) });
+              pilotImage && { image: pilotImage, cursor: pointer, plan: (turn) => planStream(env, grant, job.id, turn, jobSignal), say: (text) => void call("say", { jobId: job.id, text }).catch(() => {}) });
             } catch (error) { result = sharedComputerError(error); live.cua?.close(); live.cua = null; }
             finally {
               clearInterval(heartbeat); ended = true; if (screenJob === jobAbort) screenJob = null;
