@@ -89,7 +89,7 @@
 - [ ] Correr → FALLA. Implementar. Correr → PASA; tsc y oxlint en 0. Commit.
 
 ### Task 9: Comprobación real
-- [ ] Seguir `docs/verification/README.md` (habilidad `verify-omb`) con un fixture aislado: app de la Mac armada contra un servidor de prueba, encargo hablado «abre Notas y escribe hola» sobre una cuenta de prueba, y comprobar los tiempos: primera acción < 3 s desde el final de la frase.
+- [ ] Seguir `docs/verification/README.md` (habilidad `verify-omb`) con un fixture aislado: app de la Mac armada contra un servidor de prueba, encargo hablado «abre Notas y escribe hola» sobre una cuenta de prueba, y comprobar los tiempos medidos desde el fin de la frase (metas tomadas de BENCHMARKS.md de Freefall, mediana): fin de frase detectado ≤ 550 ms; primera respuesta visible o hablada («voy») ≤ 900 ms; orden rápida hecha ≤ 900 ms; primera acción con el modelo ≤ 2,5 s. Con el encargo temprano de la Task 11, la acción puede empezar antes de que termine la frase.
 - [ ] Anotar lo medido en el diario del vault.
 
 ### Task 10: Habla como una persona mientras trabaja
