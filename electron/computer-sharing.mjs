@@ -143,7 +143,7 @@ const BROWSE_NOTE_MS = 10 * 60_000;
  * running commands once the person confirms it here. */
 export function createComputerSharing({ file, fetch: fetchImpl, environments, localEnvironments = () => [], cuaConnection, hostControl, screenLocked = () => false, onScreenUse = () => {}, guide, privacy, rules, usage, idleSeconds = () => null, protectedPaths = [], enabled = async () => false, home = os.homedir(), activityFile, cloud = () => null, onChange = () => {}, reconnect = null, now = Date.now, power = createCloudPowerGate(),
   linkHeaders = () => ({}), WebSocket: linkSocket = globalThis.WebSocket, egress = {}, chrome = {}, serverPorts = () => [], myCloud = () => null, ownClouds = () => [], screen = () => false, askForScreen = () => {}, cloudPower = () => null,
-  prompt = async () => null, startScreen = async () => null, confirmTerminal = async () => false, log = () => {}, t = nativeText.englishText.t }) {
+  prompt = async () => null, startScreen = async () => null, confirmTerminal = async () => false, log = () => {}, t = nativeText.englishText.t, pilotImage = null, pointer = () => ({ x: 0, y: 0 }) }) {
   const protectedRoots = [path.dirname(file), ...protectedPaths.filter(entry => typeof entry === "string" && entry), ...personalSecretPaths(home)];
   const activity = createLendingActivity(activityFile ?? path.join(path.dirname(file), "lending-activity.jsonl"));
   const presence = createLentScreenPresence({ idleSeconds, now });
@@ -326,6 +326,21 @@ export function createComputerSharing({ file, fetch: fetchImpl, environments, lo
     if (!response.ok) throw Object.assign(new Error(response.status === 401 || response.status === 403 ? "Pair this desktop again before sharing computer access." : `Server request failed (${response.status}). Update the server if needed.`), { status: response.status });
     return json;
   };
+  /** The orders of a screen_pilot job's bot, as the server writes them. */
+  async function* planStream(env, grant, jobId, turn, signal) {
+    if (!allowedServerOrigin(env.origin)) throw new Error("Computer sharing needs the server's HTTPS address, or one on your own network");
+    const response = await fetchImpl(`${env.origin}/api/shared-computers/${grant.id}/plan`, {
+      method: "POST", credentials: "include", redirect: "error", cache: "no-store", signal: AbortSignal.any([signal, AbortSignal.timeout(90_000)]),
+      headers: { origin: env.origin, ...BACKGROUND_HEADERS, "content-type": "application/json", "x-omb-computer-secret": grant.secret },
+      body: JSON.stringify({ jobId, ...turn }),
+    });
+    if (!response.ok) {
+      const said = await response.json().catch(() => null);
+      throw new Error(typeof said?.error === "string" ? said.error : `The server could not plan this step (${response.status})`);
+    }
+    const decoder = new TextDecoder();
+    for await (const chunk of response.body ?? []) yield decoder.decode(chunk, { stream: true });
+  }
   const describe = async (env, required = true) => {
     const [auth, descriptor] = await Promise.all([request(env, "/api/auth/session"), request(env, "/.well-known/unelora/environment")])
       .catch(error => { throw error.status === 401 || error.status === 403 ? Object.assign(error, { problem: "connect-first" }) : error; });
@@ -333,22 +348,23 @@ export function createComputerSharing({ file, fetch: fetchImpl, environments, lo
     // A server of the person's own says what it takes from them in their own sign-in's answer (`lending`), never before pairing.
     const offered = { ...descriptor.capabilities, ...(ownServerSession(auth) && auth.lending && typeof auth.lending === "object" ? auth.lending : {}) };
     if (required && offered.sharedComputers !== true) throw new Error(UPDATE_SERVER);
-    return { supported: offered.sharedComputers === true, auth, info: { sessionId: auth.id, environmentId: descriptor.environmentId }, details: offered.lendingDetails === true, link: offered.deviceLink === true, chrome: offered.myChromeLink === true, timeouts: offered.commandTimeouts === true, long: offered.longCommands === true, edits: offered.fileEdits === true, asks: offered.computerAsks === true, mcp: offered.lentMcp === true, caller: offered.mcpCaller === true, quick: offered.quickCommands === true };
+    return { supported: offered.sharedComputers === true, auth, info: { sessionId: auth.id, environmentId: descriptor.environmentId }, details: offered.lendingDetails === true, link: offered.deviceLink === true, chrome: offered.myChromeLink === true, timeouts: offered.commandTimeouts === true, long: offered.longCommands === true, edits: offered.fileEdits === true, asks: offered.computerAsks === true, mcp: offered.lentMcp === true, caller: offered.mcpCaller === true, quick: offered.quickCommands === true, pilot: offered.screenPilot === true };
   };
   const identity = async env => {
     await requireEnabled();
-    const { info, edits, quick } = await describe(env);
+    const { info, edits, quick, pilot } = await describe(env);
     await requireEnabled();
     if (edits) supportsEdits.add(env.id); else supportsEdits.delete(env.id);
     if (quick) supportsQuick.add(env.id); else supportsQuick.delete(env.id);
+    if (pilot) supportsPilot.add(env.id); else supportsPilot.delete(env.id);
     return info;
   };
   /** A server of the person's own their bots moved to: lent as their Clouds are, to its one owner's sign-in alone, at the
    * server the move chose (lending-target.mjs `own:<environment id>`). */
   const ownHomeId = env => { const current = cloud(env); return current?.origin === env.origin && current.accountId?.startsWith("own:") ? current.accountId.slice(4) : null; };
   /** What the server says it takes, remembered for its connect; a server of the person's own never gets the device link. */
-  const takes = (env, { details, link, chrome: takesChrome, timeouts, long, edits, mcp, caller, quick }) => {
-    for (const [set, on] of [[supportsDetails, details], [supportsLink, link], [supportsChrome, takesChrome], [supportsTimeouts, timeouts], [supportsLong, long], [supportsEdits, edits], [supportsMcp, mcp], [supportsMcpCaller, caller], [supportsQuick, quick]]) {
+  const takes = (env, { details, link, chrome: takesChrome, timeouts, long, edits, mcp, caller, quick, pilot }) => {
+    for (const [set, on] of [[supportsDetails, details], [supportsLink, link], [supportsChrome, takesChrome], [supportsTimeouts, timeouts], [supportsLong, long], [supportsEdits, edits], [supportsMcp, mcp], [supportsMcpCaller, caller], [supportsQuick, quick], [supportsPilot, pilot]]) {
       if (on) set.add(env.id); else set.delete(env.id);
     }
   };
@@ -378,6 +394,7 @@ export function createComputerSharing({ file, fetch: fetchImpl, environments, lo
   const supportsLong = new Set();
   const supportsEdits = new Set();
   const supportsQuick = new Set();
+  const supportsPilot = new Set();
   /** My Cloud's browsers reach the web through this computer while lending runs; never while My Cloud sleeps, so a
    * sleeping Cloud is never dialled. */
   const chromeStreams = new Set();
@@ -468,6 +485,7 @@ export function createComputerSharing({ file, fetch: fetchImpl, environments, lo
             ...(supportsLong.has(env.id) ? { longCommands: true } : {}),
             ...(supportsEdits.has(env.id) ? { fileEdits: true } : {}),
             ...(supportsQuick.has(env.id) ? { quickCommands: true } : {}),
+            ...(supportsPilot.has(env.id) ? { screenPilot: true } : {}),
             ...((grant.cloud || grant.own) && supportsMcp.has(env.id) ? lendsMcp(localEnvironments(), supportsMcpCaller.has(env.id)) : {}),
           }, signal, grant.secret);
           if (signal.aborted) break;
@@ -511,7 +529,7 @@ export function createComputerSharing({ file, fetch: fetchImpl, environments, lo
               await lease(); jobSignal.throwIfAborted();
               // Listing the tools never touches the screen, so only a call takes this computer's screen lock.
               const ordered = job.operation.action === "quick_command" && isScreenCommand(job.operation.arguments);
-              if (grant.computer && (job.operation.action === "computer_call" || ordered)) {
+              if (grant.computer && (job.operation.action === "computer_call" || job.operation.action === "screen_pilot" || ordered)) {
                 if (screenLocked()) throw new Error(SCREEN_LOCKED);
                 // What the person asked for themselves never waits for them to step away; a routine's work does.
                 const waits = ordered || job.ordered === true ? null : presence.refusal(job.operation.tool_name, job.operation.arguments);
@@ -530,7 +548,8 @@ export function createComputerSharing({ file, fetch: fetchImpl, environments, lo
                   live.cua = createSharedCua(mcp, { t, guide, privacy, rules });
                 }
                 return live.cua;
-              }, () => (live.mcp ??= createLentMcp({ ports: () => ownPorts({ serverPorts: serverPorts() }) })), privacy, rules, usage);
+              }, () => (live.mcp ??= createLentMcp({ ports: () => ownPorts({ serverPorts: serverPorts() }) })), privacy, rules, usage,
+              pilotImage && { image: pilotImage, cursor: pointer, plan: (turn) => planStream(env, grant, job.id, turn, jobSignal) });
             } catch (error) { result = sharedComputerError(error); live.cua?.close(); live.cua = null; }
             finally {
               clearInterval(heartbeat); ended = true; if (screenJob === jobAbort) screenJob = null;

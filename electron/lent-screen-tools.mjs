@@ -37,7 +37,7 @@ export const LENT_SCREEN_ARGUMENTS = Object.freeze({
   launch_app: { bundle_id: ID, name: ID, creates_new_application_instance: BOOLEAN, urls: WEB_URLS },
   list_apps: {},
   list_windows: { on_screen_only: BOOLEAN, pid: INTEGER },
-  get_window_state: { ...target, tree_format: oneOf("markdown", "elements", "both"), capture_mode: oneOf("ax", "vision"), include_screenshot: BOOLEAN, max_depth: INTEGER, max_elements: INTEGER, query: LABEL },
+  get_window_state: { ...target, tree_format: oneOf("markdown", "elements", "both"), capture_mode: oneOf("ax", "vision"), include_screenshot: BOOLEAN, include_accessibility_tree: BOOLEAN, max_dimension: INTEGER, max_depth: INTEGER, max_elements: INTEGER, query: LABEL },
   get_accessibility_tree: {},
   get_desktop_state: { session: ID },
   get_screen_size: { session: ID },
@@ -60,7 +60,7 @@ export const LENT_SCREEN_ARGUMENTS = Object.freeze({
 });
 
 /** Arguments bots send that only tune how the screen is read: leaving one out changes nothing on this computer. */
-const LEFT_OUT = { get_window_state: ["timeout_ms", "since", "include_accessibility_tree"], list_windows: ["app"] };
+const LEFT_OUT = { get_window_state: ["timeout_ms", "since"], list_windows: ["app"] };
 
 export const LENT_SCREEN_TOOLS = Object.freeze(new Set(Object.keys(LENT_SCREEN_ARGUMENTS)));
 

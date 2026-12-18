@@ -1,4 +1,5 @@
 // The server sends requests, never paths to grant, commands to install or permission changes: only the saved grant decides.
+import { pilotOnScreen } from "./screen-pilot-lent.mjs";
 import fs from "node:fs/promises";
 import { constants } from "node:fs";
 import path from "node:path";
@@ -322,7 +323,7 @@ export function createSharedCua(connection, { platform = process.platform, t, gu
   };
 }
 
-export async function executeSharedOperation(grant, operation, signal, cua, lentMcp, privacy, rules, usage) {
+export async function executeSharedOperation(grant, operation, signal, cua, lentMcp, privacy, rules, usage, pilot) {
   signal.throwIfAborted();
   if (grant.enabled !== true) throw new Error("Computer sharing is off");
   if (LENT_MCP_ACTIONS.has(operation.action)) {
@@ -353,6 +354,17 @@ export async function executeSharedOperation(grant, operation, signal, cua, lent
     if (isUsageCommand(operation.arguments) && usage) return { content: [{ type: "text", text: await usage.obey(operation.arguments) }] };
     const screen = async (tool_name, args) => screenAnswer(await (await cua()).call({ action: "computer_call", tool_name, arguments: args }, signal));
     return { content: [{ type: "text", text: await runQuickCommand(operation.arguments, signal, undefined, screen) }] };
+  }
+  if (operation.action === "screen_pilot") {
+    if (grant.computer !== true) throw new Error("Computer control is not enabled for this server");
+    if (!pilot) throw new Error("This computer cannot work on its screen by itself; use computer_call");
+    const { task, confirmed } = operation.arguments ?? {};
+    if (typeof task !== "string" || !task.trim()) throw new Error("Give screen_pilot a task in arguments.task");
+    rules?.assertActing("working on the screen");
+    const client = await cua();
+    const call = (tool_name, args) => client.call({ action: "computer_call", tool_name, arguments: args }, signal);
+    const said = await pilotOnScreen({ task, confirmed: typeof confirmed === "string" ? confirmed : undefined }, { call, plan: pilot.plan, image: pilot.image, cursor: pilot.cursor, signal });
+    return { content: [{ type: "text", text: said }] };
   }
   if (["computer_tools", "computer_call"].includes(operation.action)) {
     if (grant.computer !== true) throw new Error("Computer control is not enabled for this server");

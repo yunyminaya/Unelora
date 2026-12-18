@@ -747,3 +747,29 @@ describe("the computer the person types on", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 });
+
+describe("screen_pilot", () => {
+  it("is refused where the screen is not lent, and on a desktop too old to run it", () => {
+    const operation = { computer_id: randomUUID(), action: "screen_pilot" as const, arguments: { task: "abre Notas" } };
+    expect(sharedComputerOperation.safeParse(operation).success).toBe(true);
+    expect(sharedComputerScopeRefusal(registration(), operation)).toMatch(/not lent/);
+    expect(sharedComputerScopeRefusal(registration({ computer: true }), operation)).toMatch(/Update Unelora/);
+    expect(sharedComputerScopeRefusal({ ...registration({ computer: true }), screenPilot: true as const }, operation)).toBeNull();
+  });
+
+  it("gives the job a plan ticket for its own bot that no bot can set, and closes it when the job ends", async () => {
+    const broker = new SharedComputers(id => id === "owner");
+    const opened: string[] = [], closed: string[] = [];
+    broker.pilotPlans = { open: (botId: string) => { opened.push(botId); return "ticket-1"; }, close: (ticket: string) => { closed.push(ticket); } };
+    const computer = { ...registration({ computer: true }), screenPilot: true as const }; broker.register(computer, alice, secret);
+    const answer = broker.request({ computer_id: computer.id, action: "screen_pilot", arguments: { task: "abre Notas", plan_ticket: "forged" } }, alice.person, () => true, { id: "bot-7", name: "Nela", color: "#000" });
+    const job = (await broker.poll(computer.id, alice.session, secret))!;
+    expect(job.operation.arguments).toEqual({ task: "abre Notas", plan_ticket: "ticket-1" });
+    expect(opened).toEqual(["bot-7"]);
+    expect(broker.planTicket(computer.id, alice.session, secret, job.id)).toBe("ticket-1");
+    broker.complete(computer.id, alice.session, secret, job.id, { content: [{ type: "text", text: "Listo" }] });
+    await answer;
+    expect(closed).toEqual(["ticket-1"]);
+    broker.close();
+  });
+});

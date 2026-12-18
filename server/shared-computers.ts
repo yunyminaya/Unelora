@@ -31,6 +31,8 @@ export const sharedComputerRegistration = z.object({
   mcpCaller: z.literal(true).optional(),
   /** It carries out quick_command, a fixed list of spoken orders; sent only to a server that advertises quickCommands. */
   quickCommands: z.literal(true).optional(),
+  /** It carries out screen_pilot: works on its own screen with a bot's orders until the task is done. */
+  screenPilot: z.literal(true).optional(),
 }).strict();
 const wireSecrets = z.record(z.string().min(1).max(256), z.string().max(16_384));
 /** An MCP server as this server keeps it for a lent computer: that computer starts, or reaches, exactly this and nothing else. */
@@ -41,7 +43,7 @@ export const lentMcpServer = z.union([
 export type LentMcpServer = z.infer<typeof lentMcpServer>;
 export const sharedComputerOperation = z.object({
   computer_id: z.string().uuid(),
-  action: z.enum(["list_files", "read_file", "write_file", "edit_file", "append_file", "delete_file", "run_command", "computer_tools", "computer_call", "mcp_tools", "mcp_call"]),
+  action: z.enum(["list_files", "read_file", "write_file", "edit_file", "append_file", "delete_file", "run_command", "computer_tools", "computer_call", "screen_pilot", "mcp_tools", "mcp_call"]),
   folder_id: z.string().uuid().optional(), path: z.string().max(2048).optional(),
   content: z.string().max(350_000).optional(), encoding: z.enum(["utf8", "base64"]).optional(),
   old_text: z.string().min(1).max(350_000).optional(), new_text: z.string().max(350_000).optional(),
@@ -70,11 +72,13 @@ const MCP_DEADLINE_MS = { mcp_tools: 145_000, mcp_call: 315_000 } as const;
 /** How long a call waits behind the computer's current action, since an engine calls its tools side by side: longer than
  * an action on the screen may take, so a stuck one ends first. */
 const QUEUE_MS = 50_000;
+const PILOT_DEADLINE_MS = 150_000;
 const isMcp = (operation: Pick<Operation, "action">): operation is Operation & { action: "mcp_tools" | "mcp_call" } => operation.action === "mcp_tools" || operation.action === "mcp_call";
 /** A command's deadline is its own limit on the desktop plus time for the result to come back. */
 const jobDeadlineMs = (registration: Registration, operation: Operation) =>
   isMcp(operation) ? MCP_DEADLINE_MS[operation.action]
-    : operation.action === "run_command" && registration.commandTimeouts ? (operation.timeout_seconds ?? COMMAND_SECONDS) * 1000 + 15_000 : 45_000;
+    : operation.action === "run_command" && registration.commandTimeouts ? (operation.timeout_seconds ?? COMMAND_SECONDS) * 1000 + 15_000
+    : operation.action === "screen_pilot" ? PILOT_DEADLINE_MS : 45_000;
 /** The registering session alone may poll, answer and disconnect; only that person's bot turns may see or use it. */
 export type SharedComputerOwner = { session: string; person: string };
 export type SharedComputerStatus = {
@@ -90,6 +94,8 @@ export type KnownLentComputer = {
 };
 /** The bot an action is for, so the lent computer's menu can name it with its colour. */
 export type ActingBot = { name: string; color: string };
+/** What a screen_pilot job needs from the bots' planner (server/screen-pilot-plan.ts). */
+export type PilotTickets = { open(botId: string): string; close(ticket: string): void };
 type Job = {
   id: string; operation: Operation; by?: ActingBot; /** The person themselves asked for this turn, so it need not wait for them to step away. */ ordered?: true; active: () => boolean; sent: boolean; leased: boolean; resolve: (result: unknown) => void; reject: (error: Error) => void;
   timer: NodeJS.Timeout; delivery?: NodeJS.Timeout;
@@ -118,6 +124,9 @@ export function responseGone(res: { once(event: "close", listener: () => void): 
 }
 
 /** The desktop's grant is the authority and checks every operation again; the server just never queues work outside what it lends. */
+const screenNotLent = (registration: Registration, askTool?: string | null) => askTool
+  ? `Apps and screen are not lent to this Cloud right now. ${askHint(askTool, "screen")}`
+  : `Apps and screen are not lent to this server. ${lendScreenSteps(deviceWord(registration.platform))}`;
 export function sharedComputerScopeRefusal(registration: Registration, operation: Pick<Operation, "action" | "folder_id" | "server">, askTool: string | null = null): string | null {
   switch (operation.action) {
     case "mcp_tools":
@@ -136,10 +145,12 @@ export function sharedComputerScopeRefusal(registration: Registration, operation
       return registration.terminal ? null : `${registration.name} does not lend its terminal, so commands cannot run there. Do not try to run the command another way or anywhere else; use its folders, or tell the person in one sentence what to run themselves, or, when it is their own Cloud, that they can turn on "Let Clouds run commands on this ${deviceWord(registration.platform)}" from the Unelora icon in its menu bar or taskbar.`;
     case "quick_command":
       return registration.computer && registration.quickCommands ? null : `${registration.name} does not take quick commands.`;
+    case "screen_pilot":
+      if (registration.computer && !registration.screenPilot) return `${registration.name} runs an older Unelora that cannot work on its screen by itself. Update Unelora there, or use computer_call.`;
+      return registration.computer ? null : screenNotLent(registration, askTool);
     case "computer_tools":
     case "computer_call":
-      if (!registration.computer && askTool) return `Apps and screen are not lent to this Cloud right now. ${askHint(askTool, "screen")}`;
-      return registration.computer ? null : `Apps and screen are not lent to this server. ${lendScreenSteps(deviceWord(registration.platform))}`;
+      return registration.computer ? null : screenNotLent(registration, askTool);
     case "list_files":
     case "read_file":
     case "write_file":
@@ -176,6 +187,8 @@ export function provenRequestPerson(
 export class SharedComputers {
   private readonly lines = new Map<string, symbol[]>();
   private computers = new Map<string, Computer>();
+  /** Set once the bots' planner exists; without it no screen_pilot job starts. */
+  pilotPlans: PilotTickets | null = null;
   private closed = false;
   private sessionLive: (id: string) => boolean;
   private lent: LentComputers | undefined;
@@ -489,7 +502,7 @@ export class SharedComputers {
     this.changed();
   }
   /** Another person's computer answers exactly like one that does not exist. */
-  async request(operation: Operation, principal: string | null, active: () => boolean, by?: ActingBot | null, turn?: { threadId: string; stop: () => void; ordered?: boolean }): Promise<unknown> {
+  async request(operation: Operation, principal: string | null, active: () => boolean, by?: (ActingBot & { id?: string }) | null, turn?: { threadId: string; stop: () => void; ordered?: boolean }): Promise<unknown> {
     if (!principal) throw failure("This conversation cannot use a shared computer: only a conversation started by the person who shared it can.", 403);
     const lent = () => this.chosen(principal, operation.computer_id);
     for (const deadline = Date.now() + RECONNECT_WAIT_MS; ;) {
@@ -526,7 +539,9 @@ export class SharedComputers {
       }
     } finally { line.splice(line.indexOf(place), 1); }
     if (!active()) throw failure("The requesting turn ended", 401);
-    if (turn && operation.action === "computer_call") {
+    const ticket = operation.action === "screen_pilot" ? this.pilotTicket(by) : null;
+    if (ticket) operation = { ...operation, arguments: { ...operation.arguments, plan_ticket: ticket } };
+    if (turn && (operation.action === "computer_call" || operation.action === "screen_pilot")) {
       for (const [thread, past] of entry.acting) if (!past.active()) entry.acting.delete(thread);
       entry.acting.set(turn.threadId, { active, stop: turn.stop });
     }
@@ -536,11 +551,16 @@ export class SharedComputers {
     const edited = entry.registration.fileEdits ? timed : withoutEdits;
     const { caller: _caller, ...withoutCaller } = edited;
     const forDesktop = entry.registration.mcpCaller && operation.action === "mcp_call" ? edited : withoutCaller;
-    return new Promise((resolve, reject) => {
+    const settled = new Promise((resolve, reject) => {
       const id = randomUUID();
       const job: Job = { id, operation: forDesktop, ...(by ? { by: { name: by.name, color: by.color } } : {}), ...(turn?.ordered ? { ordered: true as const } : {}), active, sent: false, leased: false, resolve, reject, timer: setTimeout(() => this.finish(entry, job, failure("Computer action timed out. Its outcome is unknown; inspect before retrying.")), jobDeadlineMs(entry.registration, operation)) };
       entry.jobs.set(id, job); entry.wake?.();
     });
+    return ticket ? settled.finally(() => this.pilotPlans?.close(ticket)) : settled;
+  }
+  private pilotTicket(by: { id?: string } | null | undefined): string {
+    if (!this.pilotPlans || !by?.id) throw failure("Only a bot's own turn can work on a lent screen with screen_pilot.", 403);
+    return this.pilotPlans.open(by.id);
   }
   /** A server that just woke holds a bot's look at its computers until one of this person's lent ones is back, or the wait ends. */
   async settledAfterWake(principal: string | null, active: () => boolean): Promise<void> {

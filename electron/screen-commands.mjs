@@ -93,7 +93,7 @@ export function screenAnswer(result) {
   return structured;
 }
 
-async function frontWindow(screen) {
+export async function frontWindow(screen) {
   const { windows } = await screen("list_windows", { on_screen_only: true });
   const front = (Array.isArray(windows) ? windows : [])
     .filter((one) => Number.isSafeInteger(one?.pid) && Number.isSafeInteger(one.window_id) && Number.isSafeInteger(one.z_index) && typeof one.app_name === "string" && !isUnelora(one.app_name))
