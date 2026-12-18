@@ -22,7 +22,8 @@
 - Pruebas solo en fixtures aislados; nunca contra la Mac ni el 83 reales.
 
 ## Review Focus
-1. El modelo escribe una orden a medias o mal formada → se rechaza esa línea, se descartan las siguientes y el turno sigue con la imagen nueva (Task 2, Task 6).
+1. La persona habla encima del agente mientras trabaja → se calla, para y escucha lo nuevo (Task 10).
+2. El modelo escribe una orden a medias o mal formada → se rechaza esa línea, se descartan las siguientes y el turno sigue con la imagen nueva (Task 2, Task 6).
 2. La pantalla no cambia después de un clic → no se cuelga: al llegar a 1500 ms sigue con la última imagen (Task 4, Task 6).
 3. La persona toca el mouse o pulsa Esc dos veces en medio de una línea → no se ejecuta ninguna línea más (Task 6).
 4. La ventana del frente cambia entre turnos (se abrió otra app) → el turno siguiente apunta a la ventana nueva y los `#n` viejos ya no valen (Task 4, Task 5).
@@ -90,3 +91,10 @@
 ### Task 9: Comprobación real
 - [ ] Seguir `docs/verification/README.md` (habilidad `verify-omb`) con un fixture aislado: app de la Mac armada contra un servidor de prueba, encargo hablado «abre Notas y escribe hola» sobre una cuenta de prueba, y comprobar los tiempos: primera acción < 3 s desde el final de la frase.
 - [ ] Anotar lo medido en el diario del vault.
+
+### Task 10: Habla como una persona mientras trabaja
+Lo más importante para Yuny: que el agente converse por voz en vivo mientras maneja la pantalla, con su propia voz (la elegida, sin cambiarla) y sin servicios de pago en vivo.
+**Files:** Modify `server/screen-pilot-plan.ts` (el prompt pide `say` cortos y naturales al empezar, ante cada cambio importante y al terminar), la rama `screen_pilot` del servidor (cada `say` se publica en el hilo del agente como avance hablado mientras la herramienta sigue), `src/lib/spoken-reply-stream.ts` (los avances se leen con la voz del agente por `/api/tts/speak`, frase a frase); Tests `server/screen-pilot-voice.e2e.test.ts`, `src/lib/spoken-reply-stream.test.ts`.
+**Interfaces — Consumes:** Task 6 (`said`), Task 8.
+- [ ] Prueba e2e: durante un encargo, el primer `say` llega al hilo antes de que termine la herramienta; la app lo pide a `/api/tts/speak` con la voz del agente; si la persona habla (interrupción del turno), la voz se calla y el piloto se detiene antes de la siguiente línea (`stopped`), y lo nuevo que dijo pasa a ser el encargo siguiente; nada se dice dos veces.
+- [ ] Correr → FALLA. Implementar. Correr → PASA. Commit.
