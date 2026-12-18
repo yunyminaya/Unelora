@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { ProviderInstance } from "./contracts.ts";
 import { screenPilotPrompt, type ScreenPilotTurn } from "./screen-pilot-prompt.ts";
 
-export type SeeingEngine = Pick<ProviderInstance, "seesImages" | "generateMemoryText">;
+export type SeeingEngine = Pick<ProviderInstance, "seesImages" | "generateMemoryText" | "generateText">;
 
 const PLAN_TIMEOUT_MS = 60_000;
 const failure = (message: string, status: number) => Object.assign(new Error(message), { status });
@@ -17,12 +17,13 @@ export function createScreenPilotPlans({ engineOf }: { engineOf: (botId: string)
   const tickets = new Map<string, string>();
 
   async function* orders(engine: SeeingEngine, turn: ScreenPilotTurn, picture: Buffer): AsyncGenerator<string> {
-    if (!engine.seesImages || !engine.generateMemoryText) throw failure("El motor de este agente no ve la pantalla: elige uno que vea imágenes, como Codex.", 409);
+    const see = engine.generateMemoryText ?? engine.generateText;
+    if (!engine.seesImages || !see) throw failure("El motor de este agente no ve la pantalla: elige uno que vea imágenes, como Codex.", 409);
     const folder = mkdtempSync(join(tmpdir(), "omb-screen-pilot-"));
     try {
       const image = join(folder, "screen.jpg");
       writeFileSync(image, picture, { mode: 0o600 });
-      const text = await engine.generateMemoryText(screenPilotPrompt(turn), { images: [image], timeoutMs: PLAN_TIMEOUT_MS, finalTextOnly: true });
+      const text = await see(screenPilotPrompt(turn), { images: [image], timeoutMs: PLAN_TIMEOUT_MS, finalTextOnly: true });
       for (const line of text.split("\n")) if (line.trim()) yield `${line.trim()}\n`;
     } finally {
       rmSync(folder, { recursive: true, force: true });
