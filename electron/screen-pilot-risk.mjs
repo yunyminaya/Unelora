@@ -7,6 +7,6 @@ const RETURN = new Set(["return", "enter"]);
 export function riskOf(cmd, { app = "", title = "", elementLabel = "", elementRole = "" } = {}) {
   if (PRESSES.has(cmd.verb) && NEEDS_JUDGMENT.test(bare(elementLabel))) return "ask";
   if (cmd.verb === "press" && cmd.keys.some((key) => RETURN.has(key)) && RETURN_SENDS.test(bare(`${app} ${title}`))) return "ask";
-  if (cmd.verb === "type" && /secure/i.test(elementRole)) return "ask";
+  if (cmd.verb === "type" && /secure|password/i.test(elementRole)) return "ask";
   return "ok";
 }

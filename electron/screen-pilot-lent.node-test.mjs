@@ -33,6 +33,7 @@ test("it works on the window in front with the orders the bot sends and says wha
   assert.equal(m.asked[0].task, "nueva nota");
   assert.equal(m.asked[0].image, Buffer.from([0xff, 0xd8, 0xff]).toString("base64"));
   assert.deepEqual(m.asked[0].elements, [{ n: 1, role: "AXButton", label: "Nueva nota" }]);
+  assert.equal(m.asked[0].platform, process.platform);
 });
 
 test("the live view asks for the picture alone; the elements once per turn", async () => {

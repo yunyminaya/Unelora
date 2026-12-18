@@ -18,6 +18,8 @@ test("return in a chat or mail app asks first", () => {
 
 test("typing into a password field asks first", () => {
   assert.equal(at('type "x"', { elementRole: "AXSecureTextField" }), "ask");
+  assert.equal(at('type "x"', { elementRole: "password text" }), "ask");
+  assert.equal(at('type "x"', { elementRole: "PasswordBox" }), "ask");
   assert.equal(at('type "x"', { elementRole: "AXTextField" }), "ok");
 });
 

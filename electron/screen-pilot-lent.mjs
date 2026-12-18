@@ -49,7 +49,7 @@ export async function pilotOnScreen({ task, confirmed }, { call, plan, image, cu
   async function* planned({ frame, history }) {
     const { elements = [] } = await screen("get_window_state", { pid: frame.window.pid, window_id: frame.window.window_id, tree_format: "elements", include_screenshot: false, max_elements: MAX_ELEMENTS });
     frame.elements = elements.filter((e) => typeof e?.element_token === "string").map((e, i) => ({ n: i + 1, token: e.element_token, label: e.label, role: e.role, frame: e.frame }));
-    yield* plan({ task, image: frame.jpeg.toString("base64"), elements: frame.elements.map(({ n, role, label }) => ({ n, role, label })), history });
+    yield* plan({ task, platform: process.platform, image: frame.jpeg.toString("base64"), elements: frame.elements.map(({ n, role, label }) => ({ n, role, label })), history });
   }
 
   await ring.tick();

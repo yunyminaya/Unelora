@@ -97,7 +97,7 @@ export function createSharedComputerRoutes(deps: {
     if (planning && deps.plans) {
       const ticket = deps.computers.planTicket(planning[1]!, auth.session.id, secret, String(body?.jobId));
       if (!ticket) return json(res, 404, { error: "Este encargo de pantalla ya terminó." });
-      const lines = deps.plans.plan(ticket, { task: String(body?.task ?? ""), image: String(body?.image ?? ""), elements: Array.isArray(body?.elements) ? body.elements : [], history: Array.isArray(body?.history) ? body.history.map(String) : [] })[Symbol.asyncIterator]();
+      const lines = deps.plans.plan(ticket, { task: String(body?.task ?? ""), image: String(body?.image ?? ""), elements: Array.isArray(body?.elements) ? body.elements : [], history: Array.isArray(body?.history) ? body.history.map(String) : [], platform: typeof body?.platform === "string" ? body.platform : undefined })[Symbol.asyncIterator]();
       const first = await lines.next();
       res.writeHead(200, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
       try {
