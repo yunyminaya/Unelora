@@ -41,14 +41,14 @@ const MAX_PAGES = 10;
 const MAX_TYPED = 200;
 const MAX_LABEL = 80;
 /** Security: a button that sends, pays, deletes or agrees to something is never pressed on a name alone. */
-const NEEDS_JUDGMENT = /\b(?:envi\w*|manda\w*|send\w*|public\w*|post\w*|tweet\w*|compart\w*|share\w*|paga\w*|pago\w*|pague\w*|pay\w*|compr\w*|buy\w*|purchas\w*|pedido\w*|order\w*|checkout|reserv\w*|book\w*|don\w*|transf\w*|suscri\w*|subscri\w*|borr\w*|elimin\w*|delet\w*|remov\w*|quit\w*|descart\w*|discard\w*|vaci\w*|empty|eras\w*|format\w*|restabl\w*|reset\w*|acept\w*|accept\w*|agree\w*|acuerdo|confirm\w*|autoriz\w*|authori\w*|permit\w*|allow\w*|aprob\w*|approv\w*|instal\w*|install\w*|firm\w*|sign\w*|cerrar sesion|log ?out|ok|si|yes|apagar|shut|reinici\w*|restart\w*)\b/u;
+export const NEEDS_JUDGMENT = /\b(?:envi\w*|manda\w*|send\w*|public\w*|post\w*|tweet\w*|compart\w*|share\w*|paga\w*|pago\w*|pague\w*|pay\w*|compr\w*|buy\w*|purchas\w*|pedido\w*|order\w*|checkout|reserv\w*|book\w*|don\w*|transf\w*|suscri\w*|subscri\w*|borr\w*|elimin\w*|delet\w*|remov\w*|quit\w*|descart\w*|discard\w*|vaci\w*|empty|eras\w*|format\w*|restabl\w*|reset\w*|acept\w*|accept\w*|agree\w*|acuerdo|confirm\w*|autoriz\w*|authori\w*|permit\w*|allow\w*|aprob\w*|approv\w*|instal\w*|install\w*|firm\w*|sign\w*|cerrar sesion|log ?out|ok|si|yes|apagar|shut|reinici\w*|restart\w*)\b/u;
 /** Security: where Return sends a message or runs a command, it is not pressed without reading the screen. */
-const RETURN_SENDS = /\b(?:messages|mensajes|whatsapp|telegram|signal|messenger|facetime|slack|discord|teams|skype|wechat|viber|instagram|facebook|gmail|mail|correo|outlook|thunderbird|chat|chatgpt|claude|gemini|terminal|iterm2?|warp|ghostty|kitty|alacritty|konsole|console|powershell|pwsh|cmd|command prompt|simbolo del sistema)\b/u;
+export const RETURN_SENDS = /\b(?:messages|mensajes|whatsapp|telegram|signal|messenger|facetime|slack|discord|teams|skype|wechat|viber|instagram|facebook|gmail|mail|correo|outlook|thunderbird|chat|chatgpt|claude|gemini|terminal|iterm2?|warp|ghostty|kitty|alacritty|konsole|console|powershell|pwsh|cmd|command prompt|simbolo del sistema)\b/u;
 const MODIFIERS = ["cmd", "ctrl", "alt", "shift"];
 /** Security: these quit an app, sign out or send the open email, so a spoken combination never holds them. */
 const keepsOut = ({ modifiers, key }) => key === "q" || (key === "d" && modifiers.includes("shift"));
 const BUTTONS = { left: ["click", "hice clic", "clicked"], right: ["right_click", "hice clic derecho", "right-clicked"], double: ["double_click", "hice doble clic", "double-clicked"] };
-const bare = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+export const bare = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 const BROWSERS = new Set(["chrome", "msedge", "edge", "arc", "orion", "zen", "zen browser", "duckduckgo", "librewolf", "waterfox", "floorp", "vivaldi", "sigmaos", "dia", "comet", "thorium", "yandex", "epiphany", "gnome web", "konqueror"]);
 const BROWSER_FAMILY = /^(?:google chrome|chromium|microsoft edge|mozilla firefox|firefox|safari|brave(?: browser)?|opera)(?: .*)?$/u;
