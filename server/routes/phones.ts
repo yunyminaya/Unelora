@@ -5,6 +5,8 @@ import { phoneJobOutcome, type PhoneJobs } from "../phones/jobs.ts";
 import { phoneRegistration, type PhoneRegistry } from "../phones/registry.ts";
 import type { RequestAuth } from "../request-auth.ts";
 import { responseGone } from "../shared-computers.ts";
+import { pilotTurn, writePlan } from "../screen-pilot-plan.ts";
+import type { ScreenPilotTurn } from "../screen-pilot-prompt.ts";
 import { PASS, type RouteContext, type RouteHandler } from "./table.ts";
 
 const SELF_ONLY = "Only a paired phone can register its apps, and only for itself.";
@@ -29,6 +31,8 @@ export interface PhoneRouteDeps {
   owner: (auth: RequestAuth) => string | null;
   isAdmin: (auth: RequestAuth) => boolean;
   live: (auth: RequestAuth) => boolean;
+  /** The owner's bot's orders for what is on this phone's screen; absent where no bot can see. */
+  plan?: (owner: string, botId: string, turn: ScreenPilotTurn) => AsyncIterable<string>;
 }
 
 export function createPhoneRoutes(deps: PhoneRouteDeps): RouteHandler {
@@ -67,6 +71,12 @@ export function createPhoneRoutes(deps: PhoneRouteDeps): RouteHandler {
           const removed = removePhone(key);
           return json(res, 200, { removed });
         }
+      }
+      if (path === "/api/phones/self/plan" && method === "POST" && deps.plan) {
+        if (!registry.get(key)) return json(res, 404, { error: "Register this phone first" });
+        if (!/^application\/json\b/i.test(String(req.headers["content-type"] ?? ""))) return json(res, 415, { error: "JSON required" });
+        const body = await readBody(req, 4_000_000) as Record<string, unknown> | null;
+        return writePlan(res, deps.plan(owner, String(body?.botId ?? ""), pilotTurn(body)));
       }
       if (path === "/api/phones/self/jobs" && method === "GET") {
         if (!registry.get(key)) return json(res, 404, { error: "Register this phone first" });

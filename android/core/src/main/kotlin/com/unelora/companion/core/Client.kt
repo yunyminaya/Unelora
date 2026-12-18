@@ -11,6 +11,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -88,6 +89,23 @@ class CompanionClient internal constructor(
     suspend fun sendToBot(botId: String, text: String, threadId: String? = null) {
         val body = buildMap { put("text", JsonPrimitive(text)); threadId?.let { put("threadId", JsonPrimitive(it)) } }
         call(request("POST", "/api/bots/$botId/messages", body = JsonObject(body)))
+    }
+
+    /** The agent's orders for what is on this phone's screen, passed on as the computer writes them; false when this
+     * computer has no screen planner, so the caller goes the older way. */
+    suspend fun screenPlan(botId: String, turn: PilotTurn, onChunk: suspend (String) -> Boolean): Boolean = withContext(Dispatchers.IO) {
+        val elements = turn.screen.elements.map { JsonObject(mapOf("n" to JsonPrimitive(it.n), "label" to JsonPrimitive(it.label), "role" to JsonPrimitive(it.role))) }
+        val body = JsonObject(mapOf(
+            "botId" to JsonPrimitive(botId), "task" to JsonPrimitive(turn.task), "image" to JsonPrimitive(turn.screen.jpegBase64),
+            "elements" to JsonArray(elements), "history" to JsonArray(turn.history.map(::JsonPrimitive)), "platform" to JsonPrimitive("android"),
+        ))
+        streamingHttp(http).newCall(request("POST", "/api/phones/self/plan", body = body)).await().use { response ->
+            if (response.code == 404) return@withContext false
+            ensureOk(response)
+            val source = response.body?.source() ?: return@withContext true
+            while (!source.exhausted()) { val line = source.readUtf8Line() ?: break; if (!onChunk("$line\n")) break }
+            true
+        }
     }
 
     suspend fun sendToRoom(groupId: String, text: String) {

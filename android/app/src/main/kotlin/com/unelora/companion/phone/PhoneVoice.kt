@@ -20,6 +20,10 @@ import android.widget.TextView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.unelora.companion.Session
+import com.unelora.companion.core.CompanionClient
+import com.unelora.companion.core.PilotLines
+import com.unelora.companion.core.PilotStatus
+import com.unelora.companion.core.runPhonePilot
 import com.unelora.companion.core.PhoneOrder
 import com.unelora.companion.core.PhoneOrders
 import com.unelora.companion.core.PhoneRecipes
@@ -42,6 +46,8 @@ class PhoneVoice(private val context: Context, private val scope: CoroutineScope
     private var hide: Job? = null
     private var voice: TextToSpeech? = null
     private var pending: Pair<PhoneOrder.Tap, Long>? = null
+    /** A screen task the pilot stopped on before something risky: the task, the line to confirm, and when it asked. */
+    private var pendingPilot: Triple<String, String, Long>? = null
 
     /** The same button starts listening and stops whatever is going on. */
     fun toggle(service: AccessibilityService) {
@@ -91,6 +97,9 @@ class PhoneVoice(private val context: Context, private val scope: CoroutineScope
             val waiting = pending?.takeIf { SystemClock.elapsedRealtime() - it.second < CONFIRM_MS }?.first
             pending = null
             if (waiting != null && PhoneOrders.confirms(text)) return@launch say(service, hands.obey(waiting, confirmed = true).said)
+            val asked = pendingPilot?.takeIf { SystemClock.elapsedRealtime() - it.third < CONFIRM_MS }
+            pendingPilot = null
+            if (asked != null && PhoneOrders.confirms(text)) return@launch withAgent(service, asked.first, asked.second)
             val order = PhoneOrders.parse(text)
             if (order != null) {
                 val outcome = hands.obey(order)
@@ -129,11 +138,36 @@ class PhoneVoice(private val context: Context, private val scope: CoroutineScope
         return true
     }
 
-    private suspend fun withAgent(service: AccessibilityService, request: String) {
+    private class NoPlanner : Exception()
+
+    /** The agent works the screen live, as on the computer; false when this phone or its computer cannot, so the older way runs. */
+    private suspend fun pilot(service: AccessibilityService, client: CompanionClient, botId: String, request: String, confirmed: String?): Boolean {
+        val control = PhoneControlService.current ?: return false
+        val outcome = try {
+            runPhonePilot(request, confirmed, PhonePilotHands(control), { turn, onLine ->
+                val split = PilotLines.Splitter()
+                if (!client.screenPlan(botId, turn) { chunk -> split.push(chunk).all { onLine(it) } }) throw NoPlanner()
+                for (line in split.end()) if (!onLine(line)) break
+            }, { said -> show(service, said); speak(said) })
+        } catch (_: NoPlanner) { return false }
+        if (outcome.status == PilotStatus.Failed && outcome.did.isEmpty()) return false
+        when (outcome.status) {
+            PilotStatus.Done -> say(service, if (outcome.said.isEmpty()) "Listo." else outcome.said.last())
+            PilotStatus.Ask -> { pendingPilot = Triple(request, outcome.ask.orEmpty(), SystemClock.elapsedRealtime()); say(service, "Antes de seguir: ¿hago «${outcome.ask}»? Di sí para seguir.") }
+            PilotStatus.Paused -> say(service, "Pausé porque tocaste la pantalla.")
+            PilotStatus.Limit -> say(service, "Paré después de muchos pasos. Dime si sigo.")
+            PilotStatus.Failed -> say(service, "No pude avanzar en la pantalla.")
+        }
+        return true
+    }
+
+    private suspend fun withAgent(service: AccessibilityService, request: String, confirmed: String? = null) {
         val client = session.liveClient() ?: return say(service, "No conozco esa orden, y este aparato no está emparejado con tu computadora.")
         session.start()
         try {
             val bot = session.agentForVoice() ?: return say(service, "No llego a tu computadora.")
+            val piloted = try { pilot(service, client, bot.id, request, confirmed) } catch (stop: kotlinx.coroutines.CancellationException) { throw stop } catch (_: Exception) { false }
+            if (piloted) return
             val note = hands.journal.pending()
             var words = request + PhoneOrders.MANNERS + note
             val steps = mutableListOf<String>()

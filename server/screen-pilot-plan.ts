@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { ServerResponse } from "node:http";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -37,6 +38,11 @@ export function createScreenPilotPlans({ engineOf }: { engineOf: (botId: string)
       return ticket;
     },
     close(ticket: string) { tickets.delete(ticket); },
+    /** One plan for one bot, for a device that is the person's own (a paired phone): its ticket lives for this plan only. */
+    async *planFor(botId: string, turn: ScreenPilotTurn): AsyncGenerator<string> {
+      const ticket = this.open(botId);
+      try { yield* this.plan(ticket, turn); } finally { this.close(ticket); }
+    },
     plan(ticket: string, turn: ScreenPilotTurn): AsyncIterable<string> {
       const botId = tickets.get(ticket);
       const engine = botId ? engineOf(botId) : null;
@@ -49,3 +55,24 @@ export function createScreenPilotPlans({ engineOf }: { engineOf: (botId: string)
 }
 
 export type ScreenPilotPlans = ReturnType<typeof createScreenPilotPlans>;
+
+/** The planner's turn from a request body: whatever the body says, only these fields, as their types. */
+export function pilotTurn(body: Record<string, unknown> | null | undefined): ScreenPilotTurn {
+  return {
+    task: String(body?.task ?? ""), image: String(body?.image ?? ""),
+    elements: Array.isArray(body?.elements) ? body.elements : [],
+    history: Array.isArray(body?.history) ? body.history.map(String) : [],
+    platform: typeof body?.platform === "string" ? body.platform : undefined,
+  };
+}
+
+/** Writes the orders as they come; a refusal before the first one still answers with its own status. */
+export async function writePlan(res: ServerResponse, lines: AsyncIterable<string>): Promise<void> {
+  const reading = lines[Symbol.asyncIterator]();
+  const first = await reading.next();
+  res.writeHead(200, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
+  try {
+    for (let step = first; !step.done; step = await reading.next()) res.write(step.value);
+  } catch { /* the device reads a cut plan as a turn that ended early */ }
+  res.end();
+}

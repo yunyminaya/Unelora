@@ -3,16 +3,20 @@ package com.unelora.companion.phone
 import android.accessibilityservice.AccessibilityButtonController
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
+import android.graphics.Bitmap
 import android.graphics.Path
 import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
+import android.util.Base64
+import android.view.Display
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.unelora.companion.UneloraApp
 import com.unelora.companion.core.PhoneOrder
 import com.unelora.companion.core.PhoneOrders
 import kotlinx.coroutines.suspendCancellableCoroutine
+import java.io.ByteArrayOutputStream
 import kotlin.coroutines.resume
 
 /** The phone's hands. The person switches it on in Android's accessibility settings; nothing here runs until they speak. */
@@ -41,7 +45,7 @@ class PhoneControlService : AccessibilityService() {
         return rootInActiveWindow
     }
 
-    private class Seen(val label: String, val node: AccessibilityNodeInfo, val bounds: Rect)
+    class Seen(val label: String, val node: AccessibilityNodeInfo, val bounds: Rect)
 
     /** What is on screen with a name, in reading order. Security: a password field is never read. */
     private fun seen(): List<Seen> {
@@ -57,6 +61,42 @@ class PhoneControlService : AccessibilityService() {
         visit(screenNow(), 0)
         return found
     }
+
+    /** The screen as the pilot reads it: a JPEG at most 1280 px on its long side, its scale, and what on it has a name.
+     * Null before Android 11, which gives this service no screenshot, and on a screen the app keeps secret (FLAG_SECURE). */
+    class Look(val jpegBase64: String, val scale: Float, val items: List<Seen>, val app: String)
+
+    suspend fun look(): Look? {
+        if (Build.VERSION.SDK_INT < 30) return null
+        val (jpeg, scale) = screenshot() ?: return null
+        return Look(jpeg, scale, seen(), rootInActiveWindow?.packageName?.toString().orEmpty())
+    }
+
+    @androidx.annotation.RequiresApi(30)
+    private suspend fun screenshot(): Pair<String, Float>? = suspendCancellableCoroutine { waiting ->
+        takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
+            override fun onSuccess(result: ScreenshotResult) {
+                val shot = result.hardwareBuffer.use { buffer -> Bitmap.wrapHardwareBuffer(buffer, result.colorSpace)?.copy(Bitmap.Config.ARGB_8888, false) }
+                if (shot == null) { if (waiting.isActive) waiting.resume(null); return }
+                val scale = minOf(1f, PILOT_EDGE / maxOf(shot.width, shot.height))
+                val small = if (scale < 1f) Bitmap.createScaledBitmap(shot, (shot.width * scale).toInt(), (shot.height * scale).toInt(), true) else shot
+                val jpeg = ByteArrayOutputStream().also { small.compress(Bitmap.CompressFormat.JPEG, PILOT_JPEG_QUALITY, it) }.toByteArray()
+                if (waiting.isActive) waiting.resume(Base64.encodeToString(jpeg, Base64.NO_WRAP) to scale)
+            }
+            override fun onFailure(errorCode: Int) { if (waiting.isActive) waiting.resume(null) }
+        })
+    }
+
+    suspend fun press(item: Seen, hold: Boolean): Boolean {
+        val action = if (hold) AccessibilityNodeInfo.ACTION_LONG_CLICK else AccessibilityNodeInfo.ACTION_CLICK
+        return target(item.node, hold)?.performAction(action) == true || press(item.bounds.exactCenterX(), item.bounds.exactCenterY(), if (hold) 900L else 60L)
+    }
+
+    suspend fun pressAt(x: Float, y: Float, hold: Boolean): Boolean = press(x, y, if (hold) 900L else 60L)
+
+    /** Enter in the focused field: what sends a search or a message, so the pilot asks before it on its own. */
+    fun enter(): Boolean = Build.VERSION.SDK_INT >= 30 &&
+        findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id) == true
 
     fun screenText(limit: Int): String = seen().map { it.label.replace(Regex("\\s+"), " ") }.distinct().joinToString("\n").take(limit)
 
@@ -131,6 +171,8 @@ class PhoneControlService : AccessibilityService() {
     }
 
     companion object {
+        private const val PILOT_EDGE = 1280f
+        private const val PILOT_JPEG_QUALITY = 70
         @Volatile var current: PhoneControlService? = null
             private set
     }

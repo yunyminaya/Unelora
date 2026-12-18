@@ -7,7 +7,7 @@ import { requestSource, type RequestAuth } from "../request-auth.ts";
 import type { SessionRecord } from "../sessions.ts";
 import { desktopPresence, type Answerer, type ComputerAsks } from "../computer-asks.ts";
 import { responseGone, sharedComputerRegistration, type SharedComputers } from "../shared-computers.ts";
-import type { ScreenPilotPlans } from "../screen-pilot-plan.ts";
+import { pilotTurn, writePlan, type ScreenPilotPlans } from "../screen-pilot-plan.ts";
 import { PASS, type RouteContext, type RouteHandler } from "./table.ts";
 import type { Upgrades } from "./upgrades.ts";
 
@@ -97,14 +97,7 @@ export function createSharedComputerRoutes(deps: {
     if (planning && deps.plans) {
       const ticket = deps.computers.planTicket(planning[1]!, auth.session.id, secret, String(body?.jobId));
       if (!ticket) return json(res, 404, { error: "Este encargo de pantalla ya terminó." });
-      const lines = deps.plans.plan(ticket, { task: String(body?.task ?? ""), image: String(body?.image ?? ""), elements: Array.isArray(body?.elements) ? body.elements : [], history: Array.isArray(body?.history) ? body.history.map(String) : [], platform: typeof body?.platform === "string" ? body.platform : undefined })[Symbol.asyncIterator]();
-      const first = await lines.next();
-      res.writeHead(200, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
-      try {
-        for (let step = first; !step.done; step = await lines.next()) res.write(step.value);
-      } catch { /* the Mac reads a cut plan as a turn that ended early */ }
-      res.end();
-      return;
+      return writePlan(res, deps.plans.plan(ticket, pilotTurn(body)));
     }
     const route = /^\/api\/shared-computers\/([\w-]+)\/(poll|lease|result|stop|disconnect)$/.exec(path);
     if (!route) return json(res, 404, { error: "not found" });
