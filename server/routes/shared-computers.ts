@@ -7,6 +7,7 @@ import { requestSource, type RequestAuth } from "../request-auth.ts";
 import type { SessionRecord } from "../sessions.ts";
 import { desktopPresence, type Answerer, type ComputerAsks } from "../computer-asks.ts";
 import { responseGone, sharedComputerRegistration, type SharedComputers } from "../shared-computers.ts";
+import type { ScreenPilotPlans } from "../screen-pilot-plan.ts";
 import { PASS, type RouteContext, type RouteHandler } from "./table.ts";
 import type { Upgrades } from "./upgrades.ts";
 
@@ -30,6 +31,8 @@ export function createSharedComputerRoutes(deps: {
   /** On the person's own Cloud: what its bots ask of their computer, and the app there saying how it is. */
   asks?: Pick<ComputerAsks, "present"> | null;
   answerer?: (auth: RequestAuth) => Answerer;
+  /** The bots' plans for a lent screen's screen_pilot jobs. */
+  plans?: ScreenPilotPlans | null;
 }): RouteHandler {
   deps.upgrades.route((path) => LINK.test(path));
   return async ({ req, res, path, method, auth, json, readBody }: RouteContext): Promise<typeof PASS | void> => {
@@ -78,6 +81,19 @@ export function createSharedComputerRoutes(deps: {
         power ? AbortSignal.any([responseGone(res), power.sleepSignal()]) : responseGone(res));
       if (power?.sleeping()) return answerAsleep(res, json);
       return json(res, 200, news);
+    }
+    const planning = /^\/api\/shared-computers\/([\w-]+)\/plan$/.exec(path);
+    if (planning && deps.plans) {
+      const ticket = deps.computers.planTicket(planning[1]!, auth.session.id, secret, String(body?.jobId));
+      if (!ticket) return json(res, 404, { error: "Este encargo de pantalla ya terminó." });
+      const lines = deps.plans.plan(ticket, { task: String(body?.task ?? ""), image: String(body?.image ?? ""), elements: Array.isArray(body?.elements) ? body.elements : [], history: Array.isArray(body?.history) ? body.history.map(String) : [] })[Symbol.asyncIterator]();
+      const first = await lines.next();
+      res.writeHead(200, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
+      try {
+        for (let step = first; !step.done; step = await lines.next()) res.write(step.value);
+      } catch { /* the Mac reads a cut plan as a turn that ended early */ }
+      res.end();
+      return;
     }
     const route = /^\/api\/shared-computers\/([\w-]+)\/(poll|lease|result|stop|disconnect)$/.exec(path);
     if (!route) return json(res, 404, { error: "not found" });

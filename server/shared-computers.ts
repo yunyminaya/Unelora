@@ -466,6 +466,12 @@ export class SharedComputers {
     this.lent?.used(entry.owner.person, id);
     this.finish(entry, job, job.active() ? null : failure("The requesting turn ended"), result);
   }
+  /** The plan ticket of this desktop's own live job, or null once the job ended. */
+  planTicket(id: string, session: string, secret: string, jobId: string): string | null {
+    const job = this.authorize(id, session, secret).jobs.get(jobId);
+    const ticket = job?.sent && job.active() ? job.operation.arguments?.plan_ticket : null;
+    return typeof ticket === "string" ? ticket : null;
+  }
   /** The person stopped the bots on their own computer: every live turn that acted on its screen ends. */
   stopActing(id: string, session: string, secret: string) {
     const entry = this.authorize(id, session, secret);
