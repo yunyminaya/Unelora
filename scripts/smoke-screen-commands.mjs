@@ -13,6 +13,7 @@ import { createPrivateScreen } from "../electron/private-screen.mjs";
 import { thisComputer } from "../electron/quick-commands.mjs";
 import { screenAnswer } from "../electron/screen-commands.mjs";
 import { createSharedCua, executeSharedOperation } from "../electron/shared-computer-access.mjs";
+import { pngPictures } from "./smoke-screen-pilot-png.mjs";
 
 const driver = process.argv[2];
 if (!driver) throw new Error("give the cua-driver to run");
@@ -32,7 +33,7 @@ const answers = createInterface({ input: page.stdout })[Symbol.asyncIterator]();
 const line = async () => { for (;;) { const { value, done } = await answers.next(); if (done) throw new Error("the window closed"); if (value.startsWith("{")) return JSON.parse(value); } };
 let port;
 const state = async () => { await delay(900); return (await fetch(`http://127.0.0.1:${port}/`)).json(); };
-const watchdog = setTimeout(() => { console.error("timed out"); service.kill(); page.kill(); process.exit(1); }, 150_000);
+const watchdog = setTimeout(() => { console.error("timed out"); service.kill(); page.kill(); process.exit(1); }, 240_000);
 
 let cua;
 try {
@@ -91,6 +92,34 @@ try {
   said = await order({ kind: "shortcut", name: "escape" });
   now = await state();
   check("presses a single key", now.seen.includes("keydown:Escape"), { said, ...now });
+
+  const turns = [];
+  const scripted = (lines) => async function* plan(turn) {
+    turns.push(turn);
+    const n = (label) => turn.elements.find((one) => one.label === label)?.n;
+    for (const line of lines(turns.length, n)) yield `${line}\n`;
+  };
+  const pilot = (task, lines, confirmed) => executeSharedOperation({ enabled: true, computer: true, terminal: true, folders: [] },
+    { action: "screen_pilot", arguments: { task, ...(confirmed ? { confirmed } : {}) } }, AbortSignal.timeout(60_000), (...args) => listening(...args), undefined, privacy, undefined, undefined,
+    { image: pngPictures, cursor: () => ({ x: 0, y: 0 }), plan: scripted(lines), say: (text) => spoken.push(text) })
+    .then((answer) => answer.content[0].text, (error) => `ERROR ${error.message}`);
+  const spoken = [];
+  const before = now.pressed;
+  said = await pilot("toca el botón de prueba y luego elimina", (turn, n) => turn === 1
+    ? ['say "Voy a tocar el botón"', `click #${n("Botón de prueba")}`]
+    : [`click #${n("Eliminar prueba")}`]);
+  now = await state();
+  check("the pilot sees the real elements", turns[0]?.elements.some((one) => one.label === "Botón de prueba") && turns[0].image.length > 1000, turns[0]?.elements.slice(0, 6) ?? null);
+  check("the pilot clicks a named element", now.pressed === before + 1, { said, ...now });
+  check("the pilot stops before deleting and asks", /^Se detuvo antes de «click #\d+»/u.test(said) && now.pressed === before + 1, said);
+  check("the pilot speaks while it works", spoken.includes("Voy a tocar el botón"), spoken);
+  turns.length = 0;
+  said = await pilot("escribe piloto en el campo", () => {
+    const field = turns.at(-1).elements.find((one) => /text|edit|entry/iu.test(one.role ?? ""));
+    return [`click #${field?.n}`, 'type "piloto"', "done"];
+  });
+  now = await state();
+  check("the pilot clicks the field and types", said.startsWith("Listo en ") && now.typed.includes("piloto"), { said, roles: turns[0]?.elements.map((one) => one.role), ...now });
 
   const at = { pid, window_id: mine?.window_id };
   try {
