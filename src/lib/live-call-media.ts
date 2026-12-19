@@ -191,8 +191,9 @@ function liveClient(capabilities: DesktopCapabilities): "desktop" | "web" {
   return inWebBrowser(capabilities) ? "web" : "desktop";
 }
 
-/** `provider` is the service Call settings chose; the harness refuses a call that does not match it. */
-export async function startLiveCall(target: { botId: string; threadId: string; provider?: LiveProvider }): Promise<void> {
+/** `provider` is the service Call settings chose; the harness refuses a call that does not match it. `otherwise` takes
+ * the call over when that service will not start it, such as with a key it refuses. */
+export async function startLiveCall(target: { botId: string; threadId: string; provider?: LiveProvider; otherwise?: () => boolean }): Promise<void> {
   if (isLiveCallRunning(state.phase)) return;
   release();
   const mine = ++generation;
@@ -276,6 +277,10 @@ export async function startLiveCall(target: { botId: string; threadId: string; p
     release();
     if (body?.needsKey) return set({ ...IDLE, needsKey: true, ...where });
     if (body?.activeCall) return set({ ...IDLE, phase: "failed", ...where, busyWith: body.activeCall, notice: busyText(body.activeCall) });
+    if (error instanceof ApiError && (error.status >= 500 || error.status === 429)) {
+      set({ ...IDLE });
+      if (target.otherwise?.()) return;
+    }
     const failed = { ...IDLE, phase: "failed" as const, ...where };
     if (error instanceof DOMException && error.name === "NotFoundError") return set({ ...failed, notice: t("call.live.micMissing"), action: "retry" });
     if ((error instanceof DOMException && error.name === "NotAllowedError") || isFishMicDenied(error)) {

@@ -1,4 +1,4 @@
-import { launchRecord } from "./launch-record-main.mjs"; import { app, autoUpdater as nativeAutoUpdater, BrowserWindow, Tray, WebContentsView, clipboard, desktopCapturer, dialog, globalShortcut, ipcMain, Menu, nativeImage, Notification, net, powerMonitor, powerSaveBlocker, safeStorage, screen, session, shell, systemPreferences, utilityProcess, nativeTheme } from "electron"; import { createBrowserPanes, fromAppWindow } from "./browser-pane-main.mjs";
+import { launchRecord } from "./launch-record-main.mjs"; import { app, autoUpdater as nativeAutoUpdater, BrowserWindow, Tray, WebContentsView, clipboard, desktopCapturer, dialog, globalShortcut, ipcMain, Menu, nativeImage, Notification, net, powerMonitor, powerSaveBlocker, safeStorage, screen, session, shell, systemPreferences, utilityProcess, nativeTheme } from "electron"; import { createBrowserPanes, fromAppWindow } from "./browser-pane-main.mjs"; import { pilotPictures } from "./screen-pilot-picture.mjs";
 import { createRequire } from "node:module";
 import { randomBytes, randomUUID } from "node:crypto";
 import fs from "node:fs";
@@ -8,7 +8,8 @@ import { fileURLToPath } from "node:url";
 import { buildErrorPage, desktopViewerErrorPage, showBootFailure } from "./error-pages.mjs";
 import { startCua, stopCua, registerCuaIpc, requestComputerUse, setCuaStateListener, grantLocalComputer } from "./cua.mjs";
 import { createAndroidDeviceController } from "./android-device.mjs";
-import { finishSpeech, speechBusy, startSpeech, stopSpeech } from "./speech.mjs";
+import { finishSpeech, speechBusy, startSpeech, stopKeyBinary, stopSpeech } from "./speech.mjs"; import { createStopKey } from "./stop-key.mjs"; import { createPrivateScreen } from "./private-screen.mjs"; import { createAppUsage } from "./app-usage.mjs"; import { createAgentRules } from "./agent-rules.mjs";
+import { createGuideOverlay, isGuideOverlay } from "./guide-overlay.mjs";
 import { installTalk, isTalkPanel } from "./talk-main.mjs";
 import { openBlankTerminal } from "./terminal-launch.mjs";
 import { disableWaylandColorManager, linuxDisablesGpu, SOFTWARE_RENDERING_ARG } from "./linux-gpu.mjs";
@@ -144,7 +145,7 @@ let desktopWorkspaceManager = null;
 let desktopWorkspaceOwner = null;
 let pendingOrganizationEntry = takeOrganizationDeepLink(process.argv);
 function appWindows() {
-  return BrowserWindow.getAllWindows().filter((win) => !isTalkPanel(win) && !isLocalAppWindow(win));
+  return BrowserWindow.getAllWindows().filter((win) => !isTalkPanel(win) && !isGuideOverlay(win) && !isLocalAppWindow(win));
 }
 const cloudEntry = createCloudEntry({
   reveal: () => { if (!desktopTray?.show()) activateExistingWindow(appWindows()); },
@@ -441,6 +442,9 @@ import { CREDENTIAL_PATCH, credentialSaveError, serveCredentialSaves } from "./c
 const { isLocalSender: senderIsLocal, localOnly, localOnlySync, setLocalOrigin } = localOriginModule;
 /** This computer's page, or My Cloud's own page once it is home (home-window.mjs). */
 const localOrHome = (channel, handler) => (event, ...args) => (homeWindow.homePage(event) ? handler : localOnly(channel, handler))(event, ...args);
+const pageHears = (event) => appPermissions?.pageMicrophone(event) === "allowed";
+const windowHears = ({ webContents }) => pageHears({ sender: webContents, senderFrame: webContents.mainFrame });
+const localOrHeard = (channel, handler) => (event, ...args) => (pageHears(event) ? handler : localOnly(channel, handler))(event, ...args);
 
 let companionPowerBlocker = null;
 
@@ -1419,7 +1423,7 @@ const cloudAwakeNow = async () => { const account = cloudAccount; if (!account) 
     prompt: createAskPrompt({ t: nativeT, dialog, window: () => mainWindow, idleSeconds: () => powerMonitor.getSystemIdleState(1) === "unknown" ? null : powerMonitor.getSystemIdleTime() }), startScreen: screenControl.start, confirmTerminal: () => lendingDialogs.lendTerminal(true, () => sharingController().lendTerminal(true)), log: slog,
     linkHeaders: async env => ({ cookie: (await session.defaultSession.cookies.get({ url: env.origin })).map(cookie => `${cookie.name}=${cookie.value}`).join("; ") }),
     onChange: summary => { lendingIndicator().update(summary); loginItem.follow(summary.lending.length > 0); linkCommandsFact.observe(summary); try { placesTogether.commandsChanged(summary.terminal === true); } catch {} },
-    cuaConnection: () => cuaReady, screenLocked: () => powerMonitor.getSystemIdleState(1) === "locked", idleSeconds: () => powerMonitor.getSystemIdleState(1) === "unknown" ? null : powerMonitor.getSystemIdleTime(),
+    pilotImage: pilotPictures(nativeImage), pointer: () => screen.getCursorScreenPoint(), onScreenUse: () => stopKey.acting(), guide: process.platform === "linux" ? undefined : guideOverlay, privacy: createPrivateScreen({ file: path.join(app.getPath("userData"), "private-screen.json") }), rules: createAgentRules({ file: path.join(app.getPath("userData"), "agent-rules.json") }), usage: createAppUsage({ file: path.join(app.getPath("userData"), "app-usage.json"), idleSeconds: () => powerMonitor.getSystemIdleTime() }), cuaConnection: () => cuaReady, screenLocked: () => powerMonitor.getSystemIdleState(1) === "locked", idleSeconds: () => powerMonitor.getSystemIdleState(1) === "unknown" ? null : powerMonitor.getSystemIdleTime(),
     hostControl: createHostScreenLease({ url: () => `http://127.0.0.1:${SERVER_PORT}/api/desktop/shared-computer-control`, headers: () => desktopServerHeaders({}, { packaged: app.isPackaged, token: desktopMutationToken }) }),
   });
   return computerSharing;
@@ -1461,6 +1465,8 @@ async function openCloudSettings() {
 const lendingActivity = createActivityWindow({ BrowserWindow, icon: APP_ICON, background: () => windowBackground(nativeTheme.shouldUseDarkColors),
   entries: () => sharingController().activity(undefined, 200),
   locale: nativeText.intlTag });
+const guideOverlay = createGuideOverlay({ BrowserWindow, screen });
+const stopKey = createStopKey({ binary: stopKeyBinary, log: slog, onStop: () => { slog("stop key: the person stopped the bots on this screen"); guideOverlay.clear(); void sharingController().stopActing(); } });
 let lendingTray = null;
 function lendingIndicator() {
   lendingTray ??= createLendingIndicator({
@@ -1841,7 +1847,9 @@ function askRemoteMicrophone(origin) {
       const parent = mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
       const { response } = parent ? await dialog.showMessageBox(parent, options) : await dialog.showMessageBox(options);
       if (response !== 0) return void remoteMicrophoneRefused.add(origin);
-      if (environmentsState.environments.some((e) => e.id === env.id && e.origin === origin)) persistEnvironments(withMicrophone(environmentsState, env.id));
+      if (!environmentsState.environments.some((e) => e.id === env.id && e.origin === origin)) return;
+      persistEnvironments(withMicrophone(environmentsState, env.id));
+      void broadcastDesktopCapabilities().catch(() => {});
     })().finally(() => remoteMicrophoneAsks.delete(origin));
     remoteMicrophoneAsks.set(origin, ask);
   }
@@ -2319,7 +2327,7 @@ ipcMain.handle("desktop:relaunch", localOnly("desktop:relaunch", (event) => {
   return true;
 }));
 
-const talk = installTalk({ ipcMain, localOnly, localOrHome, BrowserWindow, appleSpeech: nativeActions.appleSpeech, windowsSpeech: nativeActions.windowsSpeech,
+const talk = installTalk({ ipcMain, localOnly, localOrHome, localOrHeard, BrowserWindow, appleSpeech: nativeActions.appleSpeech, windowsSpeech: nativeActions.windowsSpeech,
   speech: { start: startSpeech, stop: stopSpeech, finish: finishSpeech, busy: speechBusy }, packaged: app.isPackaged, devUrl: DEV_URL, nativeImage, iconPath: APP_ICON, openLink: queueChatLink, reveal: revealForLink, log: slog, t: nativeT });
 
 ipcMain.handle("companion:state", localOnly("companion:state", () => desktopCompanionState()));
@@ -2674,6 +2682,7 @@ ipcMain.handle("workspaces:menu", workspaceOnly(async (event, from) => {
 ipcMain.handle("desktop:capabilities", async (event) =>
   desktopCapabilities({
     remote: !senderIsLocal(event),
+    hears: pageHears(event),
     platform: process.platform,
     env: process.env,
     packaged: app.isPackaged,
@@ -2733,19 +2742,17 @@ ipcMain.handle("approvals:set-trusted-mode", localOnly("approvals:set-trusted-mo
 const windowFrameNow = () => (process.platform === "win32" ? windowFrameMade : null) ?? desktopPrefs?.windowFrame() !== false;
 async function broadcastDesktopCapabilities() {
   const localConnection = await cuaReady;
-  const build = (remote) =>
-    desktopCapabilities({ remote, platform: process.platform, env: process.env, packaged: app.isPackaged, localConnection, frame: windowFrameNow() });
+  const build = (remote, hears = false) =>
+    desktopCapabilities({ remote, hears, platform: process.platform, env: process.env, packaged: app.isPackaged, localConnection, frame: windowFrameNow() });
   const local = build(false);
   chromeRail.send("desktop:capabilities-changed", local);
-  let redacted = null;
   for (const window of appWindows()) {
     if (window.isDestroyed()) continue;
     let isLocal = false;
     try {
       isLocal = new URL(window.webContents.getURL()).origin === rendererOrigin();
     } catch {}
-    if (!isLocal) redacted ??= build(true);
-    window.webContents.send("desktop:capabilities-changed", isLocal ? local : redacted);
+    window.webContents.send("desktop:capabilities-changed", isLocal ? local : build(true, windowHears(window)));
   }
 }
 
@@ -3046,7 +3053,7 @@ app.on("before-quit", (e) => {
   companyBackupController?.abort();
   computerSharing?.close();
   cloudSync.close();
-  lendingTray?.destroy();
+  stopKey.close(); guideOverlay.clear(); lendingTray?.destroy();
   if (cuaCleanedUp) return;
   e.preventDefault();
   // Cancel a scheduled recovery before yielding.

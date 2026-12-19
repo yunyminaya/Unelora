@@ -1,5 +1,5 @@
 // Per-bot workspaces (~/.unelora/workspaces/<botId>/) that double as file-based memory.
-import { closeSync, constants, existsSync, fstatSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { closeSync, constants, fstatSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 import { writeFileAtomic } from "./atomic.ts";
@@ -86,8 +86,29 @@ export function ensureWorkspace(botId: string, language?: string): string {
   // Memories can hold personal details: other local accounts must not read them.
   mkdirSync(join(dir, "memory"), { recursive: true, mode: 0o700 });
   const memoryFile = join(dir, "MEMORY.md");
-  if (!existsSync(memoryFile)) writeFileAtomic(memoryFile, memorySeedFor(language), { mode: 0o600 });
+  if (isMissing(memoryFile)) writeFileAtomic(memoryFile, memorySeedFor(language), { mode: 0o600 });
   return dir;
+}
+
+/** `existsSync` also answers false when the disk fails, and a file taken for missing is written over. */
+function isMissing(path: string): boolean {
+  try {
+    statSync(path);
+    return false;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return true;
+    throw error;
+  }
+}
+
+/** The text a write will extend, or null when there is no file yet. A failed read throws: it must never become an overwrite of old notes. */
+function memoryTextToExtend(path: string): string | null {
+  try {
+    return readMemoryText(path);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
+  }
 }
 
 export function workspaceDir(botId: string): string {
@@ -115,6 +136,16 @@ export function readMemoryText(path: string): string {
     return readFileSync(fd, "utf8");
   } finally {
     closeSync(fd);
+  }
+}
+
+/** Undefined when the topic is there but cannot be read now, so nothing may be written over it. */
+export function topicToExtend(botId: string, path: string, log: (line: string) => void): string | null | undefined {
+  try {
+    return memoryTextToExtend(join(workspaceDir(botId), path));
+  } catch (error) {
+    log(`memory upkeep: could not read ${path}, so it was left as it is: ${(error as Error).message}`);
+    return undefined;
   }
 }
 
@@ -454,12 +485,7 @@ function makeRoom(text: string, today: string, keep: string | undefined): { text
 
 /** An unreadable archive fails the write instead of being replaced. */
 export function appendMemoryArchive(botId: string, lines: readonly string[]): void {
-  let head = "";
-  try {
-    head = readMemoryText(join(workspaceDir(botId), "memory", ARCHIVE_TOPIC));
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-  }
+  const head = memoryTextToExtend(join(workspaceDir(botId), "memory", ARCHIVE_TOPIC)) ?? "";
   writeMemoryTopic(botId, ARCHIVE_TOPIC, `${head}${head && !head.endsWith("\n") ? "\n" : ""}${lines.join("\n")}\n`);
 }
 
@@ -486,11 +512,7 @@ export function appendMemoryLog(botId: string, text: string, opts: MemoryUpdateO
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   const relativePath = memoryLogPath(now);
   const path = join(dir, relativePath.slice(`memory/${MEMORY_LOG_DIR}/`.length));
-  let current = "";
-  try {
-    current = readMemoryText(path);
-  } catch {
-  }
+  const current = memoryTextToExtend(path) ?? "";
   writeFileAtomic(path, `${current}${current && !current.endsWith("\n") ? "\n" : ""}${line}\n`, { mode: 0o600 });
   indexWrittenMemoryFile(botId, relativePath);
   return { ok: true, file: relativePath, line };

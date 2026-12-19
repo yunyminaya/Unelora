@@ -152,6 +152,12 @@ describe("buildSystemPrompt", () => {
     expect(built.volatile).toBe(" This turn you may choose. Your memory: likes tea.");
   });
 
+  it("keeps what the phone senses out of the stable half, which engines resend whole when it changes", () => {
+    const built = buildSystemPrompt("You are Kiwi.", "", [{ id: "phone-senses", label: "Phone and watch senses", text: " Battery 85." }]);
+    expect(built.stable).not.toContain("Battery");
+    expect(built.volatile).toBe(" Battery 85.");
+  });
+
   it("keeps a turn's switched-on instructions volatile, and setup and the webhook's untrusted-data rule stable", () => {
     const built = buildSystemPrompt("You are Kiwi.", "", [
       { id: "setup", label: "Setup", text: " Set yourself up." },

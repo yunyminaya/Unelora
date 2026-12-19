@@ -13,6 +13,7 @@ import { readAdminActivityRange } from "./admin-activity.ts";
 import { SetupCancelled } from "./cli-prompts.ts";
 import { removeTempDir, waitForExit } from "./testing/cleanup.ts";
 import { startControlPlaneStub } from "./testing/control-plane-stub.ts";
+import { hostTimeout } from "./testing/host-timeout.ts";
 import { freePortBlock } from "./testing/ports.ts";
 import { workerPort } from "./testing/worker-port.ts";
 
@@ -187,7 +188,7 @@ describe("unelora command line", () => {
     child.stdout.on("data", (c) => (out += String(c)));
     child.stderr.on("data", (c) => (out += String(c)));
     try {
-      const deadline = Date.now() + 60_000;
+      const deadline = Date.now() + hostTimeout(60_000);
       while (!out.includes("Get a pairing code:") && Date.now() < deadline && child.exitCode === null) await new Promise((r) => setTimeout(r, 200));
       expect(out).toContain('server "cli test"');
       expect(out).toMatch(/Reach {4}✗ https:\/\/mini\.example doesn't reach this server/);
@@ -215,7 +216,7 @@ describe("unelora command line", () => {
       dead = true;
     }
     expect(dead).toBe(true);
-  }, 90_000);
+  }, hostTimeout(90_000));
 });
 
 describe("serve --lan", () => {

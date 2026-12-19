@@ -35,6 +35,27 @@ final class WalkieTests: XCTestCase {
         XCTAssertNil(Walkie.settledReply(transcript: transcript, baseline: ["a"], busy: true))
     }
 
+    func testTellsTheWorkOnceWhileYouWait() {
+        func step(_ id: String, _ words: String?) -> Message {
+            var message = Message(id: id, role: .bot, kind: .activity, at: 0)
+            message.tool = ToolActivity(name: "x")
+            message.tool?.spoken = words
+            return message
+        }
+        let transcript = [step("a", "searching"), step("b", "reading a file"), text("c", "Step by step")]
+        XCTAssertEqual(Walkie.progress(transcript: transcript, baseline: ["a"], lastSaid: nil), "reading a file")
+        XCTAssertNil(Walkie.progress(transcript: transcript, baseline: ["a"], lastSaid: "reading a file"))
+        XCTAssertNil(Walkie.progress(transcript: [step("a", "searching")], baseline: ["a"], lastSaid: nil))
+        XCTAssertNil(Walkie.progress(transcript: transcript + [step("d", nil)], baseline: ["a"], lastSaid: nil))
+    }
+
+    func testFixedPhrasesFollowTheLanguage() {
+        let markdown = "Ver https://a.b/c\n\n```js\nx()\n```"
+        XCTAssertEqual(Walkie.speakable(markdown, language: "es-US"), "Ver un enlace. Código omitido.")
+        XCTAssertEqual(Walkie.speakable(markdown, language: "en-US"), "Ver a link. Code omitted.")
+        XCTAssertTrue(Walkie.speakable(String(repeating: "Una frase. ", count: 50), limit: 100, language: "es").hasSuffix("El resto está en el chat."))
+    }
+
     func testReturnsEveryNewBotTextOnceTheTurnSettles() {
         let transcript = [
             text("a", "Old"),
@@ -72,7 +93,7 @@ final class WalkieTests: XCTestCase {
 
     func testReadsLinkTextNotAddresses() {
         XCTAssertEqual(
-            Walkie.speakable("See [the report](https://example.com/r) or https://example.com/raw"),
+            Walkie.speakable("See [the report](https://example.com/r) or https://example.com/raw", language: "en"),
             "See the report or a link."
         )
     }
@@ -114,7 +135,7 @@ final class WalkieTests: XCTestCase {
     }
 
     func testSkipsCodeBlocksButKeepsInlineCode() {
-        let spoken = Walkie.speakable("Run `pnpm test` first.\n```sh\npnpm test\n```\nThen ship.")
+        let spoken = Walkie.speakable("Run `pnpm test` first.\n```sh\npnpm test\n```\nThen ship.", language: "en")
         XCTAssertEqual(spoken, "Run pnpm test first. Code omitted. Then ship.")
     }
 
@@ -142,7 +163,7 @@ final class WalkieTests: XCTestCase {
 
     func testLongRepliesStopAtASentenceAndPointToTheChat() {
         let long = Array(repeating: "This sentence is here to make the reply long.", count: 30).joined(separator: " ")
-        let spoken = Walkie.speakable(long, limit: 120)
+        let spoken = Walkie.speakable(long, limit: 120, language: "en")
         XCTAssertTrue(spoken.hasSuffix("The rest is in the chat."), spoken)
         XCTAssertLessThanOrEqual(spoken.count, 120 + " The rest is in the chat.".count)
         XCTAssertTrue(spoken.hasPrefix("This sentence is here to make the reply long."))

@@ -16,6 +16,9 @@ const STOP_COMMANDS = new Set(["stop", "halt", "cancel", "abort", "stopp", "stop
 const STOP_FILLERS = new Set(["now", "please", "right", "immediately", "asap", "it", "that", "this", "everything", "all", "alles", "bitte", "sofort", "jetzt",
   "todo", "ahora", "tout", "maintenant", "tutto", "ora", "subito", "tudo", "agora", "wszystko", "teraz", "всё", "все", "сейчас", "пожалуйста", "зараз",
   "hepsini", "şimdi", "lütfen"]);
+/** Spanish words that stop only as the whole message: "para" also means "for". */
+const WHOLE_STOPS = new Set(["para", "pará", "páralo", "paralo", "detente", "detenlo", "basta", "alto", "cancela", "cancélalo", "cancelalo"]);
+const WHOLE_FILLERS = new Set(["ya", "por", "favor", "porfa", "oye", "elora", "unelora"]);
 export const MAX_HELD_MESSAGES = 20;
 
 export type HoldDirective = {
@@ -109,7 +112,8 @@ export function isStopCommand(text: string, ownName?: string): boolean {
   }
   parts.push(line.slice(start));
   const words = parts.join(" ").match(/[\p{L}\p{M}\p{N}_-]+/gu) ?? [];
-  return words.some((word) => STOP_COMMANDS.has(word)) && words.every((word) => STOP_COMMANDS.has(word) || STOP_FILLERS.has(word));
+  const stops = (word: string) => STOP_COMMANDS.has(word) || WHOLE_STOPS.has(word);
+  return words.some(stops) && words.every((word) => stops(word) || STOP_FILLERS.has(word) || WHOLE_FILLERS.has(word));
 }
 
 /** A stop word far from every mention changes nothing: re-dispatching a bot the person just stopped is the one mistake to avoid. */

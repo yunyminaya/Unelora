@@ -716,7 +716,10 @@ function peerAuthor(peerName: string | null, text: string): string | null {
 const PEER_NOTE_HEAD_CHARS = 160;
 
 const STOP_WORDS = new Set(
-  "a an and are as at be by did do for from had has have how i in is it its of on or that the this to was we were what when where which who why with you your".split(" "),
+  "a an and are as at be by did do for from had has have how i in is it its of on or that the this to was we were what when where which who why with you your".split(" ").concat(
+    // Spanish, with and without the accents speech and quick typing drop.
+    "al como cómo con cual cuál cuando cuándo de del desde donde dónde el él en es ese esa eso esta está este esto fue ha hay la las le les lo los mas más me mi mis muy ni nos o para pero por porque que qué quien quién se si sí soy su sus te tu tú un una uno unos unas y ya yo".split(" "),
+  ),
 );
 
 /** Quote every token so FTS5 searches `AND`, `NOT`, `*`, `:` literally instead of parsing them. */
@@ -746,10 +749,10 @@ export function recallMatchTerm(term: string): string | null {
 export type SearchMode = "all" | "any";
 
 const RECALL_FILLER = new Set(
-  "about again also any anything can could does don't know me my please remember remind should tell there they us would hi hello hey thanks thank ok okay yes yeah no i'm im i've i'll i'd you're quick just".split(" "),
+  "about again also any anything can could does don't know me my please remember remind should tell there they us would hi hello hey thanks thank ok okay yes yeah no i'm im i've i'll i'd you're quick just dime hola gracias oye puedes quiero recuerda recuerdas recuérdame sabes tienes favor bueno ahora".split(" "),
 );
 
-const trimToken = (raw: string) => raw.replace(/"/g, "").replace(/^[\s.,;:!?()[\]{}'`“”‘’]+|[\s.,;:!?()[\]{}'`“”‘’]+$/g, "").toLowerCase();
+const trimToken = (raw: string) => raw.replace(/"/g, "").replace(/^[\s.,;:!?¿¡«»()[\]{}'`“”‘’]+|[\s.,;:!?¿¡«»()[\]{}'`“”‘’]+$/g, "").toLowerCase();
 
 /** Words first, then the CJK bigrams, each list capped on its own so a long Chinese message cannot crowd out the words. */
 export function recallTerms(query: string): string[] {

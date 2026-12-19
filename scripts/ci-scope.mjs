@@ -147,6 +147,7 @@ export const VITEST_SUBSETS = {
       "server/places/place-proxy.e2e.test.ts",
       "server/question-cards.e2e.test.ts",
       "server/recall-memory-layers.e2e.test.ts",
+      "server/saved-steps/quick-commands-lent.e2e.test.ts",
       "server/shared-computers.e2e.test.ts",
       "server/shared-computers.gate.test.ts",
       "server/team-move.e2e.test.ts",

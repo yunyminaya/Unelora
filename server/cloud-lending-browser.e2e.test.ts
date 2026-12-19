@@ -264,8 +264,11 @@ it("a screen the PC's own server cannot check says so in one sentence, never tha
   expect((await screenCall("get_desktop_state")).isError).toBeFalsy();
 }, hostTimeout(30_000));
 
-it("while the person uses the PC, background calls run and a call that would take their mouse waits with the reason", async () => {
+it("while the person uses the PC, a call that would take their mouse waits with the reason, unless they asked a bot with Full access for it", async () => {
   idle = 0;
+  const { id } = (await api("GET", "/api/bots", { token: owner })).body.bots.find((bot: { name: string }) => bot.name === "Cloud bot");
+  const access = async (approvalMode: string) => expect((await api("PATCH", `/api/bots/${id}`, { token: owner, body: { approvalMode } })).status).toBe(200);
+  await access("ask");
   const listing = await call("shared_computer", { computer_id: computerId, action: "computer_tools" });
   expect(listing.isError, said(listing)).toBeFalsy();
   expect((await screenCall("launch_app", { name: "Google Chrome", urls: [pageUrl] })).isError).toBeFalsy();
@@ -274,7 +277,7 @@ it("while the person uses the PC, background calls run and a call that would tak
   const front = await screenCall("click", { x: 10, y: 10 });
   expect(front.isError).toBe(true);
   expect(said(front)).toBe(personActiveText("click"));
-  idle = 45;
+  await access("full");
   expect((await screenCall("click", { x: 10, y: 10 })).isError).toBeFalsy();
   idle = null;
 }, hostTimeout(30_000));

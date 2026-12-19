@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { MemoryModelRun, MemoryModelStatus } from "../shared/memory-model.ts";
@@ -11,10 +11,11 @@ import { factIdentity, isExpired, lineFactIdentity, notebookIdentities, parseMem
 import { mergeTopicText } from "./memory-topics.ts";
 import { isForgotten } from "./profile-learned.ts";
 import { applyMoves, MAX_MOVES, organizeCandidates, organizePrompt, parseMoves } from "./memory-organize.ts";
+import { OwedTurns } from "./capture-owed.ts";
 import { recordMemoryChange } from "./memory-journal.ts";
 import { applyTidy, contradictionCandidates, contradictionPrompt, parseContradictions, planChanges, planTidy, type Contradiction } from "./memory-tidy.ts";
 import type { SideJobTextOptions } from "./side-jobs.ts";
-import { appendMemoryArchive, ARCHIVE_TOPIC, ensureWorkspace, listMemoryTopics, memoryDate, memoryEntry, memoryTopicIndex, readMemoryText, updateMemory, workspaceDir, writeMemoryFile, writeMemoryTopic } from "./workspace.ts";
+import { appendMemoryArchive, ARCHIVE_TOPIC, ensureWorkspace, listMemoryTopics, memoryDate, memoryEntry, memoryTopicIndex, readMemoryText, topicToExtend, updateMemory, workspaceDir, writeMemoryFile, writeMemoryTopic } from "./workspace.ts";
 
 export { dreamConversations } from "./memory-dream.ts";
 
@@ -31,7 +32,9 @@ export const MAX_TOPIC_CHECKS = 4;
 export const TIDY_CHECK_MS = 10 * 60_000;
 export const MIN_ENTRIES_FOR_CONTRADICTIONS = 5;
 const ARCHIVE_PATH = `memory/${ARCHIVE_TOPIC}`;
-export const MAX_PENDING_THREADS = 50;
+/** When a capture whose model call failed is tried again; after the last one its turns are given up. */
+export const CAPTURE_RETRY_MS = [5, 30, 120, 360, 1440, 1440].map((minutes) => minutes * 60_000);
+const RETRY_TIMEOUT_MS = 180_000;
 export const TOPIC_MAX_BYTES = 64 * 1024;
 
 export interface UpkeepEngine {
@@ -152,74 +155,6 @@ function saveState(state: UpkeepState): boolean {
   }
 }
 
-interface PendingCapture {
-  batches: { botId: string; threadId: string; turnIds: string[] }[];
-}
-
-function pendingPath(): string {
-  return join(DATA_DIR, "memory-capture-pending.json");
-}
-
-function savePending(batches: readonly CaptureBatch[]): void {
-  const byThread = new Map<string, { botId: string; threadId: string; turnIds: string[] }>();
-  for (const batch of batches) {
-    const ids = batch.turns.map((turn) => turn.turnId).filter((id): id is string => typeof id === "string" && id.length > 0);
-    if (!ids.length) continue;
-    const key = `${batch.botId}\n${batch.threadId}`;
-    const entry = byThread.get(key) ?? { botId: batch.botId, threadId: batch.threadId, turnIds: [] };
-    entry.turnIds.push(...ids.filter((id) => !entry.turnIds.includes(id)));
-    byThread.set(key, entry);
-  }
-  if (!byThread.size) return;
-  const state: PendingCapture = {
-    batches: [...byThread.values()].slice(-MAX_PENDING_THREADS).map((entry) => ({ ...entry, turnIds: entry.turnIds.slice(-CAPTURE_MAX_TURNS) })),
-  };
-  try {
-    mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
-    writeFileAtomic(pendingPath(), `${JSON.stringify(state)}\n`, { mode: 0o600 });
-  } catch {
-  }
-}
-
-/** Removed before replay, so a start that fails part way never replays them twice. */
-function takePending(): PendingCapture["batches"] {
-  let raw: string;
-  try {
-    raw = readFileSync(pendingPath(), "utf8");
-  } catch {
-    return [];
-  }
-  rmSync(pendingPath(), { force: true });
-  try {
-    const parsed = JSON.parse(raw) as Partial<PendingCapture>;
-    if (!Array.isArray(parsed?.batches)) return [];
-    return parsed.batches
-      .filter((batch) => batch && typeof batch.botId === "string" && typeof batch.threadId === "string" && Array.isArray(batch.turnIds))
-      .slice(-MAX_PENDING_THREADS)
-      .map((batch) => ({ botId: batch.botId, threadId: batch.threadId, turnIds: batch.turnIds.filter((id): id is string => typeof id === "string").slice(-CAPTURE_MAX_TURNS) }));
-  } catch {
-    return [];
-  }
-}
-
-function dropPending(botId: string): void {
-  let parsed: Partial<PendingCapture>;
-  try {
-    parsed = JSON.parse(readFileSync(pendingPath(), "utf8")) as Partial<PendingCapture>;
-  } catch {
-    return;
-  }
-  if (!Array.isArray(parsed?.batches)) return;
-  const kept = parsed.batches.filter((batch) => batch?.botId !== botId);
-  if (kept.length === parsed.batches.length) return;
-  try {
-    if (kept.length) writeFileAtomic(pendingPath(), `${JSON.stringify({ batches: kept })}\n`, { mode: 0o600 });
-    else rmSync(pendingPath(), { force: true });
-  } catch {
-    // best effort: a deleted bot's saved turns are refused at capture anyway
-  }
-}
-
 function readRaw(botId: string, relative: string): string | null {
   try {
     return readMemoryText(join(workspaceDir(botId), relative));
@@ -300,6 +235,35 @@ export function createMemoryUpkeep(deps: UpkeepDeps): MemoryUpkeep {
   const cancelled = (started: number) => started !== generation || paused;
   // Flushed chats wait here, also through a backup; one worker drains it, one capture call at a time.
   const queue: Waiting[] = [];
+  const owed = deps.restoreTurn ? new OwedTurns() : null;
+  /** Owed turns this run already has in a buffer, a queue, a call or a retry. */
+  const live = new Set<string>();
+  const retries = new Set<ReturnType<typeof setTimeout>>();
+
+  function settle(batches: readonly CaptureBatch[]): void {
+    for (const batch of batches) {
+      for (const turn of batch.turns) live.delete(`${batch.botId}\n${turn.turnId}`);
+      owed?.settle(batch.botId, batch.threadId, batch.turns.map((turn) => turn.turnId));
+    }
+  }
+
+  function tryAgainLater(batches: readonly CaptureBatch[]): void {
+    for (const batch of batches) {
+      if (!owed?.holds(batch)) continue;
+      const delay = CAPTURE_RETRY_MS[owed.failed(batch) - 1];
+      if (delay === undefined) {
+        log(`memory upkeep: gave up reading ${batch.turns.length} turn(s) of ${batch.threadId} for ${batch.botId}: the model never answered`);
+        settle([batch]);
+        continue;
+      }
+      const retry = setTimeout(() => {
+        retries.delete(retry);
+        if (owed.holds(batch)) enqueue({ batch });
+      }, delay);
+      retry.unref?.();
+      retries.add(retry);
+    }
+  }
   let worker: Promise<void> | null = null;
 
   // The reports this process knows about: read once, written when the batch that recorded them ends,
@@ -367,7 +331,7 @@ export function createMemoryUpkeep(deps: UpkeepDeps): MemoryUpkeep {
   const writing = deps.writing ?? (<T>(_botId: string, write: () => T): T => write());
 
   /** Files items under one source label, with the step and thread (when there is one) on every journal row. */
-  function fileCandidates(botId: string, candidates: readonly Candidate[], filed: { source: string; via: string; threadId?: string }): { added: number; topics: number; kept: { text: string; where: string }[] } {
+  function fileCandidates(botId: string, candidates: readonly Candidate[], filed: { source: string; via: string; threadId?: string }): { added: number; topics: number; kept: { text: string; where: string }[]; unsaved: string[] } {
     const before = readRaw(botId, "MEMORY.md");
     const archiveBefore = readRaw(botId, ARCHIVE_PATH);
     const fresh = newCandidates(candidates, before ?? "").filter((candidate) => !isForgotten(candidate.text));
@@ -389,11 +353,16 @@ export function createMemoryUpkeep(deps: UpkeepDeps): MemoryUpkeep {
     recordMemoryChange(botId, { path: ARCHIVE_PATH, actor: "upkeep", via, threadId, before: archiveBefore, after: readRaw(botId, ARCHIVE_PATH) });
     if (added) recordMemoryChange(botId, { path: "MEMORY.md", actor: "upkeep", via, threadId, before, after: readRaw(botId, "MEMORY.md") });
     const existing = new Map(listMemoryTopics(botId).map((topic) => [topic.name.toLowerCase(), topic.name]));
+    const unsaved: string[] = [];
     let topics = 0;
     for (const [wanted, group] of byTopic) {
       const name = existing.get(wanted) ?? wanted;
       const path = `memory/${name}`;
-      const current = readRaw(botId, path);
+      const current = topicToExtend(botId, path, log);
+      if (current === undefined) {
+        unsaved.push(path);
+        continue;
+      }
       if (current !== null && Buffer.byteLength(current, "utf8") > TOPIC_MAX_BYTES) continue;
       const seen = notebookIdentities(current ?? "");
       const unseen = group.filter((candidate) => !seen.has(factIdentity(candidate.text)));
@@ -405,6 +374,7 @@ export function createMemoryUpkeep(deps: UpkeepDeps): MemoryUpkeep {
       try {
         writeMemoryTopic(botId, name, mergeTopicText(current, { title, ...(description ? { description } : {}), aliases, lines }));
       } catch {
+        unsaved.push(path);
         continue;
       }
       recordMemoryChange(botId, { path, actor: "upkeep", via, threadId, before: current, after: readRaw(botId, path) });
@@ -412,7 +382,7 @@ export function createMemoryUpkeep(deps: UpkeepDeps): MemoryUpkeep {
       topics += lines.length;
       kept.push(...unseen.map((candidate) => ({ text: candidate.text, where: path })));
     }
-    return { added, topics, kept };
+    return { added, topics, kept, unsaved };
   }
 
   /**
@@ -442,7 +412,10 @@ export function createMemoryUpkeep(deps: UpkeepDeps): MemoryUpkeep {
     const bot = deps.bot(id);
     const at = now().getTime();
     const off: CaptureReport = { at, added: 0, topics: 0, aboutMe: 0, note: "upkeep is off" };
-    if (!upkeepEnabled(bot)) return off;
+    if (!upkeepEnabled(bot)) {
+      settle(batches);
+      return off;
+    }
     const byThread = new Map<string, CaptureBatch>();
     for (const batch of batches) {
       const same = byThread.get(batch.threadId);
@@ -452,11 +425,15 @@ export function createMemoryUpkeep(deps: UpkeepDeps): MemoryUpkeep {
     const allowed = (threadId: string) => deps.mayCapture?.(id, threadId) ?? true;
     const refused: CaptureReport = { at, added: 0, topics: 0, aboutMe: 0, note: "this conversation no longer feeds the bot's memory" };
     const conversations = [...byThread.values()].filter((conversation) => allowed(conversation.threadId));
-    if (!conversations.length) return refused;
+    if (!conversations.length) {
+      settle(batches);
+      return refused;
+    }
     const engine = deps.engine(id);
     if (!engine?.generateText) {
       const report = { at, added: 0, topics: 0, aboutMe: 0, note: NO_TEXT_ENGINE };
       record(id, { lastCapture: report });
+      tryAgainLater(conversations);
       return report;
     }
     ensureWorkspace(id);
@@ -467,11 +444,12 @@ export function createMemoryUpkeep(deps: UpkeepDeps): MemoryUpkeep {
       notebook: readRaw(id, "MEMORY.md") ?? "",
       today,
       topics: memoryTopicIndex(id),
-    }));
+    }), conversations.some((conversation) => (owed?.tries(conversation) ?? 0) > 0) ? RETRY_TIMEOUT_MS : undefined);
     if (started !== generation) return { ...off, note: "upkeep stopped" };
     if (answer === null) {
       const report = { at, added: 0, topics: 0, aboutMe: 0, note: "The capture call did not answer in time." };
       record(id, { lastCapture: report });
+      tryAgainLater(conversations);
       return report;
     }
     if (paused) {
@@ -479,9 +457,15 @@ export function createMemoryUpkeep(deps: UpkeepDeps): MemoryUpkeep {
       return { at, added: 0, topics: 0, aboutMe: 0, note: "deferred until the backup finishes" };
     }
     // Re-read after the await; from here to the journal rows there is no await, so no write interleaves.
-    if (!upkeepEnabled(deps.bot(id))) return off;
+    if (!upkeepEnabled(deps.bot(id))) {
+      settle(batches);
+      return off;
+    }
     const still = conversations.map((conversation) => allowed(conversation.threadId));
-    if (!still.some(Boolean)) return refused;
+    if (!still.some(Boolean)) {
+      settle(batches);
+      return refused;
+    }
     const skillTexts = deps.skillTexts?.(id) ?? [];
     const filed = attribute(parseCandidates(answer, today, captureItemLimit(conversations.length)), conversations, still).flatMap((item) => {
       const turns = conversations[item.at]!.turns;
@@ -489,7 +473,8 @@ export function createMemoryUpkeep(deps: UpkeepDeps): MemoryUpkeep {
       if (item.candidate.kind === "preference" && heldBySkill([item.candidate.evidence ?? "", item.candidate.text], skillTexts)) return [];
       return [{ ...item, aboutMe: item.aboutMe && statedInConversation(item.candidate, turns, true) }];
     });
-    const { added, topics } = writing(id, () => {
+    const { added, topics, unsaved } = writing(id, () => {
+      const unsaved: string[] = [];
       let added = 0;
       let topics = 0;
       conversations.forEach((conversation, i) => {
@@ -498,11 +483,15 @@ export function createMemoryUpkeep(deps: UpkeepDeps): MemoryUpkeep {
         const result = fileCandidates(id, own, { source: `${deps.sourceLabel(id, conversation.threadId)} (noticed)`, via: "capture", threadId: conversation.threadId });
         added += result.added;
         topics += result.topics;
+        unsaved.push(...result.unsaved);
       });
-      return { added, topics };
+      return { added, topics, unsaved };
     });
+    // Everything that could be filed is; reading the same turns again adds only what is missing.
+    if (unsaved.length) throw new Error(`could not save to ${unsaved.join(", ")}`);
     const learned = filed.filter((item) => item.aboutMe).map((item) => item.candidate.text);
     const aboutMe = learned.length && learnsAboutMe(bot) ? deps.addToAboutMe({ botId: id, botName: bot.name }, learned) : 0;
+    settle(batches);
     const organized = await organize(id);
     const report: CaptureReport = { at, added, topics, aboutMe, organized };
     if (cancelled(started)) return report;
@@ -541,6 +530,7 @@ export function createMemoryUpkeep(deps: UpkeepDeps): MemoryUpkeep {
           for (const entry of call) entry.done?.resolve(report);
         } catch (error) {
           log(`memory upkeep: capture failed for ${call[0]!.batch.botId}: ${(error as Error).message}`);
+          if (started === generation) tryAgainLater(call.map((entry) => entry.batch));
           for (const entry of call) entry.done?.reject(error);
         }
       }
@@ -605,7 +595,8 @@ export function createMemoryUpkeep(deps: UpkeepDeps): MemoryUpkeep {
       for (const [wanted, group] of byTopic) {
         const name = existing.get(wanted) ?? wanted;
         const path = `memory/${name}`;
-        const current = readRaw(botId, path);
+        const current = topicToExtend(botId, path, log);
+        if (current === undefined) continue;
         const seen = notebookIdentities(current ?? "");
         const lines = group.lines.filter((line) => !seen.has(lineFactIdentity(line)));
         const after = lines.length
@@ -906,17 +897,22 @@ export function createMemoryUpkeep(deps: UpkeepDeps): MemoryUpkeep {
     noteTurn(botId, threadId, turn) {
       if (!upkeepEnabled(deps.bot(botId))) return;
       if (!turn.person.trim() && !turn.bot.trim()) return;
+      if (owed && turn.turnId) {
+        owed.add(botId, threadId, turn.turnId);
+        live.add(`${botId}\n${turn.turnId}`);
+      }
       buffer.add(botId, threadId, turn);
     },
     flushThread: (threadId) => buffer.flush(threadId),
     dropBot(botId) {
+      owed?.dropBot(botId);
       buffer.dropBot(botId);
       dropQueued(botId);
     },
     forgetBot(botId) {
       buffer.dropBot(botId);
       dropQueued(botId);
-      dropPending(botId);
+      owed?.dropBot(botId);
       const state = loaded();
       if (!state.bots[botId]) return;
       delete state.bots[botId];
@@ -941,14 +937,19 @@ export function createMemoryUpkeep(deps: UpkeepDeps): MemoryUpkeep {
     tick,
     start() {
       if (timer) return;
-      if (deps.restoreTurn) {
+      if (deps.restoreTurn && owed) {
         try {
-          for (const saved of takePending()) {
-            if (!upkeepEnabled(deps.bot(saved.botId))) continue;
-            for (const turnId of saved.turnIds) {
-              const turn = deps.restoreTurn(saved.botId, saved.threadId, turnId);
-              if (turn && (turn.person.trim() || turn.bot.trim())) buffer.add(saved.botId, saved.threadId, { ...turn, turnId });
+          for (const { botId, threadId, turnIds } of owed.list()) {
+            const gone: string[] = [];
+            for (const turnId of turnIds) {
+              if (live.has(`${botId}\n${turnId}`)) continue;
+              const turn = upkeepEnabled(deps.bot(botId)) ? deps.restoreTurn(botId, threadId, turnId) : null;
+              if (turn && (turn.person.trim() || turn.bot.trim())) {
+                live.add(`${botId}\n${turnId}`);
+                buffer.add(botId, threadId, { ...turn, turnId });
+              } else gone.push(turnId);
             }
+            owed.settle(botId, threadId, gone);
           }
         } catch (error) {
           log(`memory upkeep: could not queue turns saved at the last shutdown: ${(error as Error).message}`);
@@ -971,8 +972,10 @@ export function createMemoryUpkeep(deps: UpkeepDeps): MemoryUpkeep {
       first = null;
       const queued = queue.splice(0);
       for (const entry of queued) entry.done?.resolve({ at: now().getTime(), added: 0, topics: 0, aboutMe: 0, note: "kept for the next start" });
-      const waiting = [...queued.map((entry) => entry.batch), ...buffer.drain()];
-      if (deps.restoreTurn) savePending(waiting);
+      buffer.drain();
+      for (const retry of retries) clearTimeout(retry);
+      retries.clear();
+      live.clear();
       // Whatever the last tick recorded is on disk before the timer stops carrying it.
       flush();
     },

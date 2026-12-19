@@ -20,6 +20,9 @@ export const LONG_GOAL_WATCH_MS = 5 * 60_000;
 export const LONG_GOAL_WATCH_MISSES = 2;
 export const LONG_GOAL_BUSY_MS = 5 * 60_000;
 const HOUR = 60 * 60_000;
+/** How long a goal that moved nothing rests before one more try in another way. */
+export const LONG_GOAL_RETRY_HOURS = 72;
+const WORKED = new Set<LongGoal["status"]>(["active", "asking", "stalled"]);
 const ENDED = new Set<LongGoal["status"]>(["done", "dropped"]);
 const MAX_ENDED_PER_BOT = 30;
 const LESSONS_BESIDE = 6;
@@ -121,10 +124,11 @@ export function longGoalPrompt(goal: LongGoalRecord, children: readonly LongGoal
     ...(goal.lessons?.length ? ["Learned so far on this goal:", ...goal.lessons.map((lesson) => `- ${lesson}`)] : []),
     ...(elsewhere.length ? ["Learned on the person's other goals here:", ...elsewhere.map((lesson) => `- ${lesson}`)] : []),
     "",
+    ...(goal.status === "asking" && goal.question ? [`The person has not answered this yet: ${goal.question.text} Do not ask it again, guess the answer or do what it is about. Take a step of the plan that does not depend on it; if there is none, say so in the note.`, ""] : []),
     "Do the next useful step now, as far as you can: look things up, prepare the work, leave it ready. If something only the person knows is missing, ask once with the goal tool (ask, with 2 to 4 ready-made options) and stop. Bring choices they only have to pick from.",
     LEVEL_PROMPT[levelOf(goal)],
     "Do not send, publish, pay, buy, book, cancel, delete or promise anything unless the person already said yes to that exact thing in this conversation: prepare it and ask.",
-    ...(goal.idleWakes >= LONG_GOAL_LIMITS.idleWakes ? ["Nothing moved in your last runs and this is the last before you stop. Find out why first (what failed, with its exact words), then change the way you work or ask the person for the one thing missing."] : []),
+    ...(goal.idleWakes >= LONG_GOAL_LIMITS.idleWakes ? ["Nothing moved in your last runs and this is the last before a rest of days. Find out why first (what failed, with its exact words), then change the way you work or ask the person for the one thing missing."] : []),
     "Work in a loop: check what is true now, keep a short plan (plan: the steps in order, a done one starting with [x]), do the next step, then judge it against what finished means with something you looked up, never from memory (evidence). When a step fails, find its cause and try another way before giving up. If more useful work can follow sooner than your pace, set againHours.",
     "Improve as you go: keep doing what worked and drop what did not. While nothing is being tried and the way forward is unclear or stuck, try one small change (try: what you change and how you will measure it). When its result can be read, read the real numbers and record learned: what you measured and what to do from now on; say so when it was inconclusive, and never claim a result you did not look up. A trial stays inside what you may already do: reversible, free, nothing sent to or changed for other people.",
     "Before you end, call the goal tool with this id and, in more: progress, a one-line note of what you really did, and the next step; or status done, with evidence, when the outcome is met. If there was nothing useful to do, say so in the note. Keep your message to a few lines.",
@@ -264,12 +268,18 @@ export function createLongGoals(deps: LongGoalsDeps) {
           continue;
         }
         if (goal.openWake !== undefined && !cutOff.has(goalId) && now() >= goal.openWake + LONG_GOAL_BUSY_MS && !deps.busy(botId, goal.threadId)) commit(botId, () => { delete goal.openWake; });
-        if (goal.status !== "active" || goal.nextAt === undefined || now() < goal.nextAt) continue;
+        if (!WORKED.has(goal.status) || goal.nextAt === undefined || now() < goal.nextAt) continue;
         const open = goal.urgent ? now() : insideDay(now(), deps.zone());
         if (open > now()) { commit(botId, () => { goal.nextAt = open; }); continue; }
         if (deps.busy(botId, goal.threadId)) { commit(botId, () => { goal.nextAt = now() + LONG_GOAL_BUSY_MS; }); continue; }
+        if (goal.status === "stalled") commit(botId, () => { goal.status = "active"; goal.idleWakes = LONG_GOAL_LIMITS.idleWakes - 1; });
         if (goal.idleWakes >= LONG_GOAL_LIMITS.idleWakes) {
-          commit(botId, () => { delete goal.nextAt; goal.status = "stalled"; step(goal, "stalled"); });
+          commit(botId, () => {
+            if (goal.status === "asking") { delete goal.nextAt; return; }
+            goal.nextAt = insideDay(now() + LONG_GOAL_RETRY_HOURS * HOUR, deps.zone());
+            goal.status = "stalled";
+            step(goal, "stalled");
+          });
           continue;
         }
         const resumed = cutOff.delete(goalId);
@@ -279,7 +289,7 @@ export function createLongGoals(deps: LongGoalsDeps) {
           if (goal.failures) commit(botId, () => { delete goal.failures; });
         } catch (error) {
           log(`goal ${goal.id}: not started: ${String(error)}`);
-          if (find(botId, goalId) === goal && goal.status === "active") commit(botId, () => {
+          if (find(botId, goalId) === goal && WORKED.has(goal.status)) commit(botId, () => {
             delete goal.openWake;
             goal.idleWakes = Math.max(0, goal.idleWakes - 1);
             if (!goal.failures) step(goal, "failed", error instanceof Error ? error.message : String(error));
@@ -351,7 +361,7 @@ export function createLongGoals(deps: LongGoalsDeps) {
         if (change.progress !== undefined || change.nextStep !== undefined || change.note) step(goal, "progress", change.note);
         if (change.ask && goal.status !== "proposed") {
           const asked = one(change.ask, LONG_GOAL_TEXT_MAX);
-          delete goal.nextAt;
+          schedule(goal);
           goal.status = "asking";
           step(goal, "asked", asked);
           goal.question = { text: asked, options: (change.options ?? []).map((option) => one(option, LONG_GOAL_OPTION_MAX)).filter(Boolean).slice(0, LONG_GOAL_LIMITS.options), at: now() };
@@ -385,7 +395,7 @@ export function createLongGoals(deps: LongGoalsDeps) {
       return woke.length ? woke.map(levelOf).reduce(stricter) : null;
     },
     nextDueAt(): number | null {
-      const due = records.flatMap((goal) => (goal.status === "active" && goal.nextAt !== undefined ? [goal.nextAt] : []));
+      const due = records.flatMap((goal) => (WORKED.has(goal.status) && goal.nextAt !== undefined ? [goal.nextAt] : []));
       return due.length ? Math.min(...due) : null;
     },
     start(): void {
@@ -395,7 +405,7 @@ export function createLongGoals(deps: LongGoalsDeps) {
           const waits = records.some((goal) => goal.status === "asking" || goal.status === "stalled") ? [now() + LONG_GOAL_BUSY_MS] : [];
           const looks = records.flatMap((goal) => (watching(goal) ? [goal.watch!.at + LONG_GOAL_WATCH_MS] : []));
           const ends = records.flatMap((goal) => (goal.openWake === undefined ? [] : [Math.max(goal.openWake + LONG_GOAL_BUSY_MS, now() + 60_000)]));
-          const due = [...looks, ...ends, ...records.flatMap((goal) => (goal.status === "active" && goal.nextAt !== undefined ? [goal.nextAt] : [])), ...waits];
+          const due = [...looks, ...ends, ...records.flatMap((goal) => (WORKED.has(goal.status) && goal.nextAt !== undefined ? [goal.nextAt] : [])), ...waits];
           return due.length ? Math.min(...due) : null;
         },
       });

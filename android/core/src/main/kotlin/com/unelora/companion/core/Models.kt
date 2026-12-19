@@ -59,7 +59,7 @@ data class OptionCard(
 }
 
 @Serializable
-data class ToolActivity(val name: String? = null, val summary: String? = null)
+data class ToolActivity(val name: String? = null, val summary: String? = null, val spoken: String? = null)
 
 @Serializable
 data class Sender(val botId: String = "", val name: String = "", val color: String = "")

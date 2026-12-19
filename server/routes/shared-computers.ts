@@ -7,10 +7,12 @@ import { requestSource, type RequestAuth } from "../request-auth.ts";
 import type { SessionRecord } from "../sessions.ts";
 import { desktopPresence, type Answerer, type ComputerAsks } from "../computer-asks.ts";
 import { responseGone, sharedComputerRegistration, type SharedComputers } from "../shared-computers.ts";
+import { pilotTurn, writePlan, type ScreenPilotPlans } from "../screen-pilot-plan.ts";
 import { PASS, type RouteContext, type RouteHandler } from "./table.ts";
 import type { Upgrades } from "./upgrades.ts";
 
 const LINK = /^\/api\/shared-computers\/([\w-]+)\/link$/;
+const MAX_SPOKEN = 300;
 
 export function createSharedComputerRoutes(deps: {
   /** For this request: the maintainer flag, a Cloud home or a moved home; or, on a server only its one owner signs in to, that owner. */
@@ -30,6 +32,10 @@ export function createSharedComputerRoutes(deps: {
   /** On the person's own Cloud: what its bots ask of their computer, and the app there saying how it is. */
   asks?: Pick<ComputerAsks, "present"> | null;
   answerer?: (auth: RequestAuth) => Answerer;
+  /** The bots' plans for a lent screen's screen_pilot jobs. */
+  plans?: ScreenPilotPlans | null;
+  /** Speaks a screen_pilot's words in the job's conversation as they come. */
+  say?: (threadId: string, text: string) => void;
 }): RouteHandler {
   deps.upgrades.route((path) => LINK.test(path));
   return async ({ req, res, path, method, auth, json, readBody }: RouteContext): Promise<typeof PASS | void> => {
@@ -79,7 +85,21 @@ export function createSharedComputerRoutes(deps: {
       if (power?.sleeping()) return answerAsleep(res, json);
       return json(res, 200, news);
     }
-    const route = /^\/api\/shared-computers\/([\w-]+)\/(poll|lease|result|disconnect)$/.exec(path);
+    const saying = /^\/api\/shared-computers\/([\w-]+)\/say$/.exec(path);
+    if (saying && deps.say) {
+      const thread = deps.computers.jobThread(saying[1]!, auth.session.id, secret, String(body?.jobId));
+      if (!thread) return json(res, 404, { error: "Este encargo de pantalla ya terminó." });
+      const text = String(body?.text ?? "").replace(/\s+/gu, " ").trim().slice(0, MAX_SPOKEN);
+      if (text) deps.say(thread, text);
+      return json(res, 200, { ok: true });
+    }
+    const planning = /^\/api\/shared-computers\/([\w-]+)\/plan$/.exec(path);
+    if (planning && deps.plans) {
+      const ticket = deps.computers.planTicket(planning[1]!, auth.session.id, secret, String(body?.jobId));
+      if (!ticket) return json(res, 404, { error: "Este encargo de pantalla ya terminó." });
+      return writePlan(res, deps.plans.plan(ticket, pilotTurn(body)));
+    }
+    const route = /^\/api\/shared-computers\/([\w-]+)\/(poll|lease|result|stop|disconnect)$/.exec(path);
     if (!route) return json(res, 404, { error: "not found" });
     const [, id, action] = route;
     if (action === "poll") {
@@ -92,6 +112,7 @@ export function createSharedComputerRoutes(deps: {
     }
     if (action === "lease") return json(res, 200, { active: deps.computers.liveJob(id, auth.session.id, secret, String(body?.jobId)) });
     if (action === "result") deps.computers.complete(id, auth.session.id, secret, String(body?.jobId), body?.result);
+    if (action === "stop") deps.computers.stopActing(id, auth.session.id, secret);
     if (action === "disconnect") deps.computers.disconnect(id, auth.session.id, secret, body?.paused === true);
     return json(res, 200, { ok: true });
   };

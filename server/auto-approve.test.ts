@@ -122,6 +122,14 @@ describe("autoVerdict", () => {
     });
   });
 
+  it("lets Approve for me answer an own tool that only looks, and nothing more cautious or elevated", () => {
+    const looks = { ownToolLooks: true };
+    expect(autoVerdict("auto", "mcp__agents__session_search", looks)).toEqual({ approve: "approved mcp__agents__session_search (only looks)", source: "own-tools" });
+    for (const mode of ["ask", "edits", "custom"] as const) expect(autoVerdict(mode, "mcp__agents__session_search", looks).approve, mode).toBeNull();
+    expect(autoVerdict("auto", "mcp__agents__session_search", { ...looks, requiresExplicitApproval: true }).approve).toBeNull();
+    expect(autoVerdict("auto", "mcp__agents__session_search", { ownToolLooks: false }).approve).toBeNull();
+  });
+
   it("answers a bot's plain read of its own files at every level, but never a sandbox widening or a question", () => {
     for (const mode of ["ask", "edits", "auto", "custom"] as const) {
       expect(autoVerdict(mode, "Bash", { ownFilesRead: true }), mode).toEqual({ approve: "approved Bash (its own files)", source: "own-files" });

@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnCli } from "../procs.ts";
@@ -49,4 +49,22 @@ export function spawnBackgroundCall(cli: string, args: string[], env: NodeJS.Pro
     removeCwd();
     throw error;
   }
+}
+
+/** A call that sees pictures talks stream-json both ways: Claude CLI 2.1.349 takes images only as content blocks of a
+ * stream-json user message, and stream-json input needs stream-json output. */
+export function withPictureStreams(args: readonly string[]): string[] {
+  const out = [...args];
+  out[out.indexOf("--output-format") + 1] = "stream-json";
+  return [...out, "--input-format", "stream-json", "--verbose"];
+}
+
+export function picturePromptLine(prompt: string, images: readonly string[]): string {
+  const pictures = images.map((path) => ({ type: "image", source: { type: "base64", media_type: /\.png$/iu.test(path) ? "image/png" : "image/jpeg", data: readFileSync(path).toString("base64") } }));
+  return `${JSON.stringify({ type: "user", message: { role: "user", content: [...pictures, { type: "text", text: prompt }] } })}\n`;
+}
+
+/** The last `result` line of a stream-json answer, or "" when the call ended without one. */
+export function finalResultLine(stdout: string): string {
+  return stdout.split("\n").reverse().find((line) => { try { return JSON.parse(line)?.type === "result"; } catch { return false; } }) ?? "";
 }

@@ -1,5 +1,6 @@
 // The owner's paired phones as bot tools, wired once by server/index.ts: the registry and the jobs a phone polls, which
 // sends came from a phone, whose turn may reach the phones, what a turn mounts and is told, and the /api/phones routes.
+import type { ScreenPilotPlans } from "../screen-pilot-plan.ts";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -28,6 +29,8 @@ const DESKTOP_OWNER = "owner";
 export type TurnOwnerRefusal = "shared" | "service" | CloudLendingRefusal | "memory-changed" | "memory-changed-here";
 
 export interface PhonesDeps {
+  /** The bots' screen planner, once it exists. */
+  plans?: () => Pick<ScreenPilotPlans, "planFor"> | null;
   dataDir: string;
   /** A Team Cloud or a hosted workspace: several people share it, so no phone is anyone's. */
   shared: boolean;
@@ -152,7 +155,12 @@ export function createPhones(deps: PhonesDeps) {
     },
     handle: host.handle,
     toolListing: host.toolListing,
-    routes: createPhoneRoutes({ registry, jobs, owner: ownerOf, isAdmin: deps.ownerOrAdmin, live: (auth) => auth.kind !== "session" || deps.sessions.isLive(auth.session.id) }),
+    routes: createPhoneRoutes({ registry, jobs, owner: ownerOf, isAdmin: deps.ownerOrAdmin, live: (auth) => auth.kind !== "session" || deps.sessions.isLive(auth.session.id),
+      plan: (_owner, botId, turn) => {
+        const plans = deps.plans?.();
+        if (!plans || !store.bot(botId)) throw Object.assign(new Error("No hay un agente con ese nombre para ver esta pantalla."), { status: 404 });
+        return plans.planFor(botId, turn);
+      } }),
     /** How many phones run the phone app here. */
     paired: (): number => registry.list(null, () => false).length,
     /** Routines written before records were kept are the owner's on a single-person desktop: record them once. */
