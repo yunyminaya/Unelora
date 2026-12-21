@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -22,6 +23,7 @@ import {
   registrationSchema,
   type PhonePushOptions,
 } from "./phone-push.ts";
+import type { ApnsTransport } from "./phone-push-apns.ts";
 
 const CREDENTIAL = `omb_install_${"a".repeat(22)}.${"b".repeat(43)}`;
 const ACCESS = { controlPlane: "https://accounts.unelora.test", credential: CREDENTIAL };
@@ -571,5 +573,49 @@ describe("where the relay credential comes from", () => {
     expect(at({})).toEqual({ controlPlane: "https://accounts.unelora.com", credential: CREDENTIAL });
     expect(at({ OMB_PUSH_CREDENTIAL: "not-a-credential" })).toBeNull();
     expect(at({ OMB_INSTALLATION_CREDENTIAL: CREDENTIAL, OMB_CONTROL_PLANE_URL: "http://127.0.0.1:8787" })).toEqual({ controlPlane: "http://127.0.0.1:8787", credential: CREDENTIAL });
+  });
+});
+
+describe("phone push straight to Apple", () => {
+  function direct(answers: number[] = []) {
+    const { privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+    const keyFile = join(dataDir, "AuthKey.p8");
+    writeFileSync(keyFile, privateKey.export({ type: "pkcs8", format: "pem" }).toString());
+    const source = new PhonePushAccessSource({
+      env: { OMB_APNS_KEY_FILE: keyFile, OMB_APNS_KEY_ID: "ABCDE12345", OMB_APNS_TEAM_ID: "TEAM123456", OMB_PUSH_CREDENTIAL: CREDENTIAL },
+      tunnelFile: join(dataDir, "none.json"),
+      defaultControlPlane: "https://accounts.unelora.test",
+    });
+    const apple: Array<{ host: string; path: string }> = [];
+    const apnsTransport: ApnsTransport = async (host, path) => {
+      apple.push({ host, path });
+      const status = answers.shift() ?? 200;
+      return { status, body: status === 410 ? JSON.stringify({ reason: "Unregistered" }) : "" };
+    };
+    return { ...harness({ access: () => source.current(), apnsTransport }), apple, source };
+  }
+
+  it("prefers the APNs key on this server over every relay credential", () => {
+    const { source } = direct();
+    expect(source.current()).toHaveProperty("apns");
+  });
+
+  it("is on, sends a registered phone's alert to its own environment, and never calls the relay", async () => {
+    const { push, relay, apple } = direct();
+    expect(push.status()).toBe("on");
+    expect(await push.register(PHONE, { platform: "apns", token: APNS, environment: "sandbox" })).toMatchObject({ push: "on", device: { environment: "sandbox" } });
+    push.offer({ notification: notification(), seq: 3 }, everyone);
+    await advance(push, PUSH_COALESCE_MS);
+    expect(apple).toEqual([{ host: "https://api.sandbox.push.apple.com", path: `/3/device/${APNS}` }]);
+    expect(relay.calls).toEqual([]);
+  });
+
+  it("forgets a phone whose token Apple says is gone", async () => {
+    const { push, apple } = direct([410]);
+    await push.register(PHONE, { platform: "apns", token: APNS, environment: "production" });
+    push.offer({ notification: notification(), seq: 1 }, everyone);
+    await advance(push, PUSH_COALESCE_MS);
+    expect(apple).toHaveLength(1);
+    expect(push.answer(PHONE).device).toBeNull();
   });
 });

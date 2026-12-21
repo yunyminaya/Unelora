@@ -2,9 +2,9 @@ import Foundation
 import UserNotifications
 import CompanionCore
 
-/// The on-device notification surface. Delivery comes from live or replayed
-/// companion frames; a future APNs relay can feed the same categories and
-/// userInfo without changing the rest of the app.
+/// The on-device notification surface: alerts the app posts from live or
+/// replayed frames, and the computer's pushes while the app is closed. Both
+/// open their thread when tapped.
 final class NotificationCoordinator: NSObject, UNUserNotificationCenterDelegate {
     static let shared = NotificationCoordinator()
     private let center = UNUserNotificationCenter.current()
@@ -70,11 +70,7 @@ final class NotificationCoordinator: NSObject, UNUserNotificationCenterDelegate 
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        let strings = response.notification.request.content.userInfo.reduce(into: [String: String]()) { result, pair in
-            guard let key = pair.key as? String, let value = pair.value as? String else { return }
-            result[key] = value
-        }
-        if let target = NotificationTarget(payload: strings) { responseHandler?(target) }
+        if let target = NotificationTarget(userInfo: response.notification.request.content.userInfo) { responseHandler?(target) }
         completionHandler()
     }
 }

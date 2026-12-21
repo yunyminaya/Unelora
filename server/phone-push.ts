@@ -35,6 +35,7 @@ import {
 } from "../shared/phone-push.ts";
 import { writeFileAtomic } from "./atomic.ts";
 import { cloudHomePushAccess, cloudHomePushRequest, type CloudHomePushAccess } from "./phone-push-admin.ts";
+import { directApnsAccess, directApnsRelay, type ApnsTransport, type DirectApnsAccess } from "./phone-push-apns.ts";
 import { conversationLanguage, serverLine, type ServerLineKey } from "./server-lines.ts";
 
 export const PHONE_PUSH_FILE = "push-devices.json";
@@ -110,8 +111,13 @@ export interface InstallationPushAccess {
   controlPlane: string;
   credential: string;
 }
-/** The control plane with an installation credential, or (a Cloud home) its Admin with its bootstrap secret. */
-export type PhonePushAccess = InstallationPushAccess | CloudHomePushAccess;
+/** The control plane with an installation credential, (a Cloud home) its Admin with its bootstrap secret, or (a
+ * self-hosted server holding the app's APNs key) Apple itself. */
+export type PhonePushAccess = InstallationPushAccess | CloudHomePushAccess | DirectApnsAccess;
+
+function isCloudHome(access: PhonePushAccess): access is CloudHomePushAccess {
+  return !("credential" in access) && !("apns" in access);
+}
 
 export type PushOutcome = "sent" | "dropped" | "stale" | "live" | "gone" | "failed" | "retry" | "paused" | "throttled";
 /** An ask wakes the person; a finished reply or a Live Activity change can wait for the app to open. */
@@ -126,6 +132,7 @@ export interface PhonePushOptions {
   /** The room a notification came out of, for its name. */
   room: (notification: PushableNotification) => { id: string; name: string } | undefined;
   fetchImpl?: typeof fetch;
+  apnsTransport?: ApnsTransport;
   now?: () => number;
   log?: (line: string) => void;
   timers?: { set(run: () => void, ms: number): unknown; clear(handle: unknown): void };
@@ -237,7 +244,7 @@ export class PhonePush {
     if (!access) return "no-account";
     // A Cloud home cannot see its Admin's switch; while the Admin refuses, saying `on` would tell the phone untruly that
     // alerts arrive with the app closed.
-    if (!("credential" in access) && this.now() < this.refusedUntil) return "off";
+    if (isCloudHome(access) && this.now() < this.refusedUntil) return "off";
     return "on";
   }
 
@@ -508,6 +515,10 @@ export class PhonePush {
   private async relay(path: string, body: unknown): Promise<RelayAnswer | null> {
     const access = this.options.access();
     if (!access) return null;
+    if ("apns" in access) {
+      const environmentOf = (token: string) => this.devices.find((device) => device.token === token)?.environment;
+      return directApnsRelay(access, path, body, this.options.apnsTransport, environmentOf, this.now());
+    }
     const request = "credential" in access
       ? { url: `${access.controlPlane}${path}`, init: { method: "POST", headers: { authorization: `Bearer ${access.credential}`, "content-type": "application/json" }, body: JSON.stringify(body) } }
       : cloudHomePushRequest(access, path, body, this.now());
@@ -517,7 +528,7 @@ export class PhonePush {
       const payload = await response.json().catch(() => null) as { error?: unknown } | null;
       const retryAfter = Number(response.headers.get("retry-after"));
       const code = typeof payload?.error === "string" ? payload.error : undefined;
-      if (!("credential" in access) && (code === PUSH_RELAY_ERRORS.unavailable || (response.status === 404 && code !== PUSH_RELAY_ERRORS.unknownDevice))) {
+      if (isCloudHome(access) && (code === PUSH_RELAY_ERRORS.unavailable || (response.status === 404 && code !== PUSH_RELAY_ERRORS.unknownDevice))) {
         this.refusedUntil = this.now() + RELAY_UNAVAILABLE_PAUSE_MS;
       }
       return {
@@ -539,8 +550,9 @@ export function phonePushAccess(controlPlane: unknown, credential: unknown): Ins
   return { controlPlane: origin, credential };
 }
 
-/** Where this server's control-plane access comes from, first match wins: the desktop app's private message (its
- * credential lives in the OS store this process cannot read), OMB_PUSH_CREDENTIAL, a fleet's
+/** Where this server's push access comes from, first match wins: the app's APNs key on this server (OMB_APNS_KEY_FILE
+ * and its ids), the desktop app's private message (its credential lives in the OS store this process cannot read),
+ * OMB_PUSH_CREDENTIAL, a fleet's
  * OMB_INSTALLATION_CREDENTIAL, `unelora login`'s tunnel-account.json. OMB_CONTROL_PLANE_URL overrides the origin.
  * Last, a Cloud home (server/cloud-home.ts) with none of those: its Admin relays, signed with its bootstrap secret. */
 export class PhonePushAccessSource {
@@ -548,11 +560,13 @@ export class PhonePushAccessSource {
   private readonly env: NodeJS.ProcessEnv;
   private readonly options: { tunnelFile: string; defaultControlPlane: string };
   private readonly cloudHome: CloudHomePushAccess | null;
+  private readonly direct: DirectApnsAccess | null;
 
   constructor(options: { env?: NodeJS.ProcessEnv; tunnelFile: string; defaultControlPlane: string; cloudHome?: { adminOrigin: string; machineId: string; bootstrapSecret: string } | null }) {
     this.env = options.env ?? process.env;
     this.options = options;
     this.cloudHome = cloudHomePushAccess(options.cloudHome);
+    this.direct = directApnsAccess(this.env);
   }
 
   /** The desktop app's message: true when it was one. */
@@ -571,6 +585,7 @@ export class PhonePushAccessSource {
   }
 
   current(): PhonePushAccess | null {
+    if (this.direct) return this.direct;
     if (this.desktop !== undefined) return this.desktop;
     const fromEnv = this.env[PHONE_PUSH_CREDENTIAL_ENV]?.trim() || this.env.OMB_INSTALLATION_CREDENTIAL?.trim();
     if (fromEnv) return phonePushAccess(this.controlPlane(), fromEnv);

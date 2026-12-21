@@ -202,6 +202,10 @@ final class Session: ObservableObject {
         NotificationCoordinator.shared.responseHandler = { [weak self] target in
             Task { @MainActor in await self?.openNotification(target) }
         }
+        PushRegistrar.shared.onToken = { [weak self] _ in
+            guard let self, self.status == .live, let client = self.client else { return }
+            self.registerForPush(using: client)
+        }
 #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
         if (arguments.contains("-store-preview") || arguments.contains("-computer-switcher-preview")),
@@ -1070,6 +1074,7 @@ final class Session: ObservableObject {
                         // their explicit security priority next launch.
                         rememberWorkingRoute()
                         refreshConnectionMetadata(using: client)
+                        registerForPush(using: client)
                         continue
                     }
                     // A frame after hello is the stream working. Only that
@@ -1106,6 +1111,21 @@ final class Session: ObservableObject {
             // not the laptop's should not hammer it.
             reconnectDelay = reconnectDelay == 0 ? 1 : min(reconnectDelay * 2, 15)
             try? await Task.sleep(nanoseconds: reconnectDelay * 1_000_000_000)
+        }
+    }
+
+    /// Hands the computer this phone's APNs token on every live stream, so it can wake the phone with the app closed.
+    /// A computer that cannot push answers plainly; nothing else depends on it.
+    private func registerForPush(using client: CompanionClient) {
+        guard let token = PushRegistrar.shared.token else { return }
+        let environment = PushRegistrar.shared.environment
+        Task {
+            do {
+                let answer = try await client.registerPush(apnsToken: token, environment: environment)
+                log.info("push registration: \(answer.push, privacy: .public)")
+            } catch {
+                log.error("push registration failed: \(error.localizedDescription, privacy: .public)")
+            }
         }
     }
 

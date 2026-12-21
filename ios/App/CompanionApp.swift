@@ -11,6 +11,7 @@ import UserNotifications
 
 @main
 struct CompanionApp: App {
+    @UIApplicationDelegateAdaptor(CompanionAppDelegate.self) private var appDelegate
     /// Held, not observed: nothing in the scene reads the session's state,
     /// and observing it here re-created the root view on every publish —
     /// a second full Home render each time a busy fleet sent a batch. The

@@ -796,6 +796,14 @@ public struct CompanionClient: Sendable {
         try await send(makeRequest("GET", "/.well-known/unelora/environment"), as: ServerEnvironment.self)
     }
 
+    /// `PUT /api/push/device`: this phone's APNs token, so its computer can wake it while the app is closed.
+    public func registerPush(apnsToken: String, environment: PhonePushEnvironment) async throws -> PhonePushAnswer {
+        try await send(
+            makeRequest("PUT", "/api/push/device", encodedBody: PhonePushRegistration(token: apnsToken, environment: environment)),
+            as: PhonePushAnswer.self
+        )
+    }
+
     /// End this session on the server (server-paired connections only).
     public func logout() async throws {
         try await send(makeRequest("POST", "/api/auth/logout"))

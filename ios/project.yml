@@ -90,6 +90,8 @@ targets:
     entitlements:
       path: App/UneloraCompanion.entitlements
       properties:
+        # Xcode signs a store export with `production`; a build run from Xcode keeps `development`.
+        aps-environment: development
         com.apple.security.application-groups:
           - group.com.unelora.mobile.shared
         keychain-access-groups:
