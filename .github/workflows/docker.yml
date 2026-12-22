@@ -73,6 +73,12 @@ jobs:
           grep -q '"success":true' <<<"$answer"
           docker exec omb test -s /tmp/relay.jpg
           timeout 15 docker exec omb agent-browser --session ci-browser close
+      - name: Prove the quick reader reads a page through the egress gate
+        run: |
+          set -euo pipefail
+          npm install --prefix /tmp/reader-deps --ignore-scripts --no-audit --no-fund zod@4.6.7
+          mkdir -p node_modules && cp -R /tmp/reader-deps/node_modules/zod node_modules/zod
+          docker run --rm --entrypoint node -v "$PWD:/checkout:ro" -w /checkout unelora:ci scripts/smoke-web-reader.mjs
       - name: Prove the server never binds a public interface
         # The loopback-trust model is the auth model, so the image must keep
         # the server unreachable from the container's own network. Probe from a
@@ -205,6 +211,7 @@ jobs:
           healthy omb-box
           docker logs omb-box 2>&1 | grep -F "bot box: on (bubblewrap, socat bridges, credential broker, seccomp on)"
           jq -e '.sandbox == null' <<<"$(engines omb-box)"
+          docker run --rm "${box[@]}" --entrypoint node -v "$PWD:/checkout:ro" -w /checkout unelora:ci scripts/smoke-web-reader.mjs --boxed
           test "$(docker inspect -f '{{.HostConfig.Privileged}} {{json .HostConfig.CapAdd}}' omb-box)" = "false null"
           # The self-check, as a hostile bot meets the box: the server's settings and database hidden, the keyring call
           # refused (made with perl: this image has no python3); only the checks the installer takes as warnings may fail.
