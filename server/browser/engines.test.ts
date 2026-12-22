@@ -456,3 +456,38 @@ describe("where a bot's browser shows: a desktop pane, a private display, or pic
     expect(surfaceOf({ host: "container", cloudDisplay: true, pane: { available: false, wanted: true } })).toBe("display");
   });
 });
+
+describe("the quick reader", () => {
+  const GATED = { ...AGENT_BROWSER, env: { ...AGENT_BROWSER.env, AGENT_BROWSER_PROXY: "socks5://127.0.0.1:4100" } };
+  const page = { name: "read_web_page", arguments: { url: "https://example.com/" } };
+  const setup = () => {
+    const call = vi.fn(async () => ({ content: [{ type: "text" as const, text: "the page" }] }));
+    const built = engines({ reader: () => ({ call }) });
+    built.old.agentRpc.mockImplementation(async (_session, _spec, _method, _params, beforeDispatch) => { beforeDispatch?.(); return { tools: [{ name: "agent_browser_open" }] } as never; });
+    return { ...built, call };
+  };
+
+  it("is offered first, and reads without reaching the session's browser", async () => {
+    const { runtime, old, call } = setup();
+    expect(await runtime.agentRpc("s", GATED, "tools/list", {})).toMatchObject({ tools: [{ name: "read_web_page" }, { name: "agent_browser_open" }] });
+    old.agentRpc.mockClear();
+    const checked = vi.fn();
+    expect(await runtime.agentRpc("s", GATED, "tools/call", page, checked)).toMatchObject({ content: [{ text: "the page" }] });
+    expect(call).toHaveBeenCalledWith("s", "socks5h://127.0.0.1:4100", page);
+    expect(checked).toHaveBeenCalledOnce();
+    expect(old.agentRpc).not.toHaveBeenCalled();
+  });
+
+  it("reads nothing once the call may no longer use the browser", async () => {
+    const { runtime, call } = setup();
+    await expect(runtime.agentRpc("s", GATED, "tools/call", page, () => { throw new Error("changed"); })).rejects.toThrow("changed");
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it("stays away from a browser without an egress gate, such as the person's own Chrome", async () => {
+    const { runtime, call } = setup();
+    expect(await runtime.agentRpc("s", AGENT_BROWSER, "tools/list", {})).toEqual({ tools: [{ name: "agent_browser_open" }] });
+    expect(await runtime.agentRpc("s", AGENT_BROWSER, "tools/call", page)).toMatchObject({ isError: true });
+    expect(call).not.toHaveBeenCalled();
+  });
+});

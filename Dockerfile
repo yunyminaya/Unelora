@@ -125,12 +125,24 @@ RUN echo "agent-browser ${AGENT_BROWSER_VERSION}, Chrome for Testing ${CHROME_CA
   && for binary in "${native%/*}"/agent-browser-*; do [ "$binary" = "$native" ] || rm "$binary"; done \
   && agent-browser --version \
   && rm -rf /tmp/npm-cache /tmp/node-compile-cache
+# Obscura (Apache-2.0), the bots' quick reader for public pages: the build
+# without rendering, checked against the release's published digests.
+ARG OBSCURA_VERSION=0.2.9
+RUN case "$TARGETARCH" in \
+      arm64) arch=aarch64; sum=2e3257b1d6c73c5dd39d37bc5565442cb806140427b35042d479da9d8b1235d0;; \
+      *) arch=x86_64; sum=49e252e1d030f367fd1c8cbf62a456b70cbacf4be5e848cb96f39eaec3b5aad5;; \
+    esac \
+  && curl -fsSL --retry 3 -o /tmp/obscura.tar.gz "https://github.com/h4ckf0r0day/obscura/releases/download/v${OBSCURA_VERSION}/obscura-${arch}-linux-no-render.tar.gz" \
+  && echo "${sum}  /tmp/obscura.tar.gz" | sha256sum -c - \
+  && tar -xzf /tmp/obscura.tar.gz -C /opt/unelora-browser --no-same-owner obscura \
+  && rm /tmp/obscura.tar.gz && /opt/unelora-browser/obscura --version
 # Keep the baked-in browser outside both root's private home and /data,
 # which may be an existing mounted volume. Session state still lives in HOME,
 # which each image sets after its last build step, so no build step writes
 # into what a fresh volume starts with.
 #  OMB_DUCKDB_DIR: the DuckDB binding tree the server requires (no node_modules here).
 ENV AGENT_BROWSER_EXECUTABLE_PATH=/opt/unelora-browser/chrome \
+    OMB_OBSCURA_PATH=/opt/unelora-browser/obscura \
     OMB_DUCKDB_DIR=/app/duckdb \
     OMB_DATA_DIR=/data/.unelora \
     OMB_STATIC_DIR=/app/dist \

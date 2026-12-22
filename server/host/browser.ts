@@ -54,6 +54,7 @@ import { cookieRequests } from "../browser/cookies/requests.ts";
 import { keyStoreFor, systemFiles } from "../browser/cookies/sources.ts";
 import { sweep as sweepCookieCopies } from "../browser/cookies/snapshot.ts";
 import { shieldResult } from "../mail-shield.ts";
+import { installedWebReader, READER_SYSTEM_PROMPT } from "../browser/reader/reader.ts";
 import { passkeyAnnotation } from "../browser/passkey-notice.ts";
 import { LentChromeDoors, lentChromeGuidance, type ChromeLender } from "../browser/lent-chrome.ts";
 import type { ChromeRoute } from "../device-links.ts";
@@ -264,7 +265,10 @@ export function createBrowserHost(deps: BrowserHostDeps) {
   const callKey = (params: unknown) => JSON.stringify([(params as { name?: unknown } | null)?.name ?? null, (params as { arguments?: unknown } | null)?.arguments ?? null]);
   // A tool call that would open Reddit from Unelora Cloud is refused before it reaches the browser. My Chrome is the
   // person's own, outside the egress gate too; on My Cloud a call that can't reach it now says why instead.
+  const installedReader = installedWebReader();
+  const webReader = () => (cfg.browserEngine?.reader === "off" ? null : installedReader);
   const browserRuntime = new RuntimeRouter(agentBrowserRuntime, chromeEngine, {
+    reader: webReader,
     refusal: (session, spec, params) => (cloudBrowser?.attached(session) ? localSchemeRefusal(params) ?? browserEgress.callRefusal(params)
       : attachesToChrome(spec.env) ? null : browserEgress.callRefusal(params)),
     // A browser in the sandbox is kept from the addresses the home's own browsers are (the egress gate covers those).
@@ -412,7 +416,7 @@ export function createBrowserHost(deps: BrowserHostDeps) {
   const releaseGates = () => releaseEndedGates({ sessions: () => browserEgress.sessions(), release: async (session) => { usedBrowserSessions.delete(session); await browserEgress.release(session); },
     env: (session) => { const spec = usedBrowserSessions.get(session); return spec && !chromeTarget(session, spec) ? spec.env : null; },
     running: (session) => browserRunning(session, usedBrowserSessions.get(session)),
-    inUse: (session) => !turnResources.free(`browser:${session}`) || agentBrowserRuntime.working(session) });
+    inUse: (session) => !turnResources.free(`browser:${session}`) || agentBrowserRuntime.working(session) || installedReader?.working(session) === true });
   let gateTimer: ReturnType<typeof setInterval> | undefined;
   // Every 15 s, and every 3 s while a browser is large with memory getting short: a browser can take a small home's memory in minutes.
   let ceilingLoop: { stop(): void } | undefined;
@@ -708,7 +712,8 @@ export function createBrowserHost(deps: BrowserHostDeps) {
     return { engine: (args) => inRunningBrowser(spec.command, env, args), ...relayInput(spec, session) };
   }
   function browserSystemPrompt(profile: string | undefined): string {
-    return onChrome(profile) ? CHROME_BROWSER_SYSTEM_PROMPT : BUILT_IN_BROWSER_SYSTEM_PROMPT;
+    if (onChrome(profile)) return CHROME_BROWSER_SYSTEM_PROMPT;
+    return webReader() && !usesMyChrome(profile) ? READER_SYSTEM_PROMPT + BUILT_IN_BROWSER_SYSTEM_PROMPT : BUILT_IN_BROWSER_SYSTEM_PROMPT;
   }
   /** The signed-in sites list reads agent-browser's saved state, which My Chrome and the new browser do not keep. */
   function signedInSitesRefusal(profile: string | undefined): string | null {
