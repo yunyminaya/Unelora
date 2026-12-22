@@ -484,6 +484,19 @@ describe("the quick reader", () => {
     expect(call).not.toHaveBeenCalled();
   });
 
+  it("reads through the gate of the new browser's session, without starting that browser", async () => {
+    const call = vi.fn(async () => ({ content: [{ type: "text" as const, text: "the page" }] }));
+    const readerPort = vi.fn(async () => 4200);
+    const { runtime, chrome } = engines({ reader: () => ({ call }), readerPort });
+    chrome.service.agentRpc.mockResolvedValue({ tools: [{ name: "agent_browser_open" }] } as never);
+    expect(((await runtime.agentRpc("s", CHROME, "tools/list", {})) as { tools: { name: string }[] }).tools[0].name).toBe("read_web_page");
+    expect(readerPort).not.toHaveBeenCalled();
+    expect(await runtime.agentRpc("s", CHROME, "tools/call", page)).toMatchObject({ content: [{ text: "the page" }] });
+    expect(readerPort).toHaveBeenCalledWith("bot:a");
+    expect(chrome.service.agentRpc).toHaveBeenCalledOnce();
+    expect(call).toHaveBeenCalledWith("s", "socks5h://127.0.0.1:4200", page);
+  });
+
   it("stays away from a browser without an egress gate, such as the person's own Chrome", async () => {
     const { runtime, call } = setup();
     expect(await runtime.agentRpc("s", AGENT_BROWSER, "tools/list", {})).toEqual({ tools: [{ name: "agent_browser_open" }] });

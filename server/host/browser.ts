@@ -269,6 +269,7 @@ export function createBrowserHost(deps: BrowserHostDeps) {
   const webReader = () => (cfg.browserEngine?.reader === "off" ? null : installedReader);
   const browserRuntime = new RuntimeRouter(agentBrowserRuntime, chromeEngine, {
     reader: webReader,
+    readerPort: (key) => browserEgress.open(key),
     refusal: (session, spec, params) => (cloudBrowser?.attached(session) ? localSchemeRefusal(params) ?? browserEgress.callRefusal(params)
       : attachesToChrome(spec.env) ? null : browserEgress.callRefusal(params)),
     // A browser in the sandbox is kept from the addresses the home's own browsers are (the egress gate covers those).
@@ -712,8 +713,8 @@ export function createBrowserHost(deps: BrowserHostDeps) {
     return { engine: (args) => inRunningBrowser(spec.command, env, args), ...relayInput(spec, session) };
   }
   function browserSystemPrompt(profile: string | undefined): string {
-    if (onChrome(profile)) return CHROME_BROWSER_SYSTEM_PROMPT;
-    return webReader() && !usesMyChrome(profile) ? READER_SYSTEM_PROMPT + BUILT_IN_BROWSER_SYSTEM_PROMPT : BUILT_IN_BROWSER_SYSTEM_PROMPT;
+    const prompt = onChrome(profile) ? CHROME_BROWSER_SYSTEM_PROMPT : BUILT_IN_BROWSER_SYSTEM_PROMPT;
+    return webReader() && !usesMyChrome(profile) ? READER_SYSTEM_PROMPT + prompt : prompt;
   }
   /** The signed-in sites list reads agent-browser's saved state, which My Chrome and the new browser do not keep. */
   function signedInSitesRefusal(profile: string | undefined): string | null {
