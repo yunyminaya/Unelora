@@ -1,5 +1,5 @@
 import { BookOpen, FolderOpen, Trash2, Users } from "lucide-react";
-import { t } from "@/lib/i18n";
+import { intlLocale, t } from "@/lib/i18n";
 import { relayLink } from "@/lib/relay-server";
 import { skillImportLines } from "@/lib/skill-import";
 import type { SkillFolderProblem, SkillImportSummary } from "../../../shared/skill-import";
@@ -34,6 +34,8 @@ export interface ManagedSkill {
   /** An imported copy whose source folder is gone: removing it clears Unelora's copy for every bot. */
   sourceGone?: boolean;
 }
+
+interface SkillVersionRow { id: string; savedAt: number; text: string }
 
 /** On all of the person's bots, with this bot's own switch. */
 export const onAllBots = (skill: ManagedSkill): boolean => skill.allBots === true;
@@ -385,7 +387,7 @@ export function SkillsSection({ bot }: { bot: Bot }) {
     skills, staged, loading, working, setWorking, error, setError, note, reviewing, setReviewing, refresh, toggle, enableReviewed, putOnAllBots,
     libraryPool, addFromLibrary, setAddFromLibrary, assignmentBusy, addToBot,
   } = useManagedSkills(bot);
-  const [viewing, setViewing] = useState<{ name: string; text: string } | null>(null);
+  const [viewing, setViewing] = useState<{ name: string; text: string; versions: SkillVersionRow[]; shown?: string } | null>(null);
   const { source, setSource, importing, imported, submit, canPick } = useSkillImport(bot.id, { refresh, setError }, t("skills.error.import"));
   const skillDialogRef = useRef<HTMLDivElement>(null);
   const skillDialogOpen = Boolean(viewing);
@@ -478,11 +480,29 @@ export function SkillsSection({ bot }: { bot: Bot }) {
       const result = skill.origin === "library"
         ? ((await api(`/api/skills-library/${encodeURIComponent(skill.name)}`)) as { text?: string })
         : ((await api(`/api/bots/${bot.id}/skills/${encodeURIComponent(skill.name)}`)) as { text?: string });
-      setViewing({ name: skill.name, text: result.text ?? "" });
+      const { versions } = skill.origin === "library" || skill.origin === "all-bots" ? { versions: [] }
+        : ((await api(`/api/bots/${bot.id}/skills/${encodeURIComponent(skill.name)}/versions`).catch(() => ({ versions: [] }))) as { versions: SkillVersionRow[] });
+      setViewing({ name: skill.name, text: result.text ?? "", versions });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t("skills.error.load"));
     }
   };
+
+  const restore = async () => {
+    if (!viewing?.shown) return;
+    setWorking(viewing.name);
+    setError("");
+    try {
+      await api(`/api/bots/${bot.id}/skills/${encodeURIComponent(viewing.name)}/versions`, { method: "POST", body: JSON.stringify({ id: viewing.shown }) });
+      setViewing(null);
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t("skills.error.update"));
+    } finally {
+      setWorking("");
+    }
+  };
+  const shownVersion = viewing?.versions.find((version) => version.id === viewing.shown);
 
   return (
     <div className="flex flex-col gap-4">
@@ -666,12 +686,41 @@ export function SkillsSection({ bot }: { bot: Bot }) {
                 {t("common.close")}
               </button>
             </div>
+            {viewing.versions.length > 0 && (
+              <div className="mt-3 flex items-center gap-2">
+                <Select
+                  size="sm"
+                  aria-label={t("skills.versions.label")}
+                  value={viewing.shown ?? ""}
+                  disabled={Boolean(working)}
+                  onChange={(e) => setViewing({ ...viewing, shown: e.target.value || undefined })}
+                >
+                  <option value="">{t("skills.versions.current")}</option>
+                  {viewing.versions.map((version) => (
+                    <option key={version.id} value={version.id}>
+                      {t("skills.versions.until", { date: new Date(version.savedAt).toLocaleString(intlLocale(), { dateStyle: "medium", timeStyle: "short" }) })}
+                    </option>
+                  ))}
+                </Select>
+                {shownVersion && (
+                  <button
+                    type="button"
+                    disabled={Boolean(working)}
+                    onClick={() => void restore()}
+                    className="rounded-lg bg-control px-2.5 py-1 text-[12px] text-ink hover:bg-raised-hover disabled:opacity-50"
+                  >
+                    {t("skills.versions.restore")}
+                  </button>
+                )}
+              </div>
+            )}
+            {error && <div role="alert" className="mt-2 text-[12px] text-danger">{error}</div>}
             <pre
               tabIndex={0}
               aria-label={t("skills.fullSkill", { name: viewing.name })}
               className="mt-3 min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-inset p-3 font-mono text-[12px] leading-relaxed text-ink"
             >
-              {viewing.text}
+              {shownVersion?.text ?? viewing.text}
             </pre>
           </div>
         </div>

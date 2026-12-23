@@ -21,6 +21,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { z } from "zod";
 
 import { writeFileAtomic } from "./atomic.ts";
+import { forgetSkillVersions, keepSkillVersion, skillVersions, type SkillVersion } from "./skill-history.ts";
 import { DATA_DIR } from "./config.ts";
 import { redactSecretsInText } from "./redact.ts";
 import {
@@ -652,6 +653,7 @@ export function removeSkill(botId: string, name: string): { removed: true } | { 
     rmSync(target, { recursive: true, force: true });
   }
   removeReviewedRevisionsNamed(botId, name);
+  forgetSkillVersions(skillStateDir(botId), name);
   return { removed: true };
 }
 
@@ -902,6 +904,16 @@ function installPreparedSkill(
   return skillListing(botId, name, entry);
 }
 
+/** The update is already in place, so a history that cannot be written only loses this one version. */
+function keepReplaced(botId: string, name: string, replaced: { skillMd: string | null; references: SkillVersion["references"] | null; source: string }): void {
+  if (replaced.skillMd === null || !replaced.references) return;
+  try {
+    keepSkillVersion(skillStateDir(botId), name, { skillMd: replaced.skillMd, source: replaced.source, ...(replaced.references.length ? { references: replaced.references } : {}) });
+  } catch (error) {
+    console.warn(`skills: could not keep the earlier version of ${name}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
 function updatePreparedSkill(
   botId: string,
   source: string,
@@ -949,6 +961,7 @@ function updatePreparedSkill(
     ) {
       return { error: "the installed skill changed after this update was proposed — review a fresh update" };
     }
+    const replaced = { skillMd: readSkillFile(botId, name), references: readSkillReferences(botId, name), source: latest.source };
     const { referencesSha256: _previousReferences, ...unchanged } = latest;
     const entry: SkillManifestEntry = {
       ...unchanged,
@@ -968,6 +981,7 @@ function updatePreparedSkill(
     writeManifest(botId, latestManifest);
     syncSkillLinks(botId);
     retireReviewedSkillStorage(botId, name, latest);
+    keepReplaced(botId, name, replaced);
     return skillListing(botId, name, entry);
   } catch (error) {
     syncSkillLinks(botId);
@@ -1214,6 +1228,36 @@ export function applySkillWriteWithReceipt(
   }
 }
 
+function replaceSkillWith(botId: string, name: string, version: { skillMd: string; source: string; references?: Array<{ path: string; content: string }> }): SkillListing | { error: string } {
+  const staged = stageSkillWrite(botId, {
+    action: "update",
+    targetName: name,
+    files: [{ path: "SKILL.md", content: version.skillMd }, ...(version.references ?? [])],
+    source: version.source,
+    keepReferences: false,
+  });
+  if ("error" in staged) return staged;
+  const applied = applyStagedSkillWrite(botId, staged.id, {
+    expectedSha256: staged.sha256,
+    expectedReferencesSha256: staged.referencesSha256 ?? null,
+  });
+  if ("error" in applied) rejectStagedSkillWrite(botId, staged.id);
+  return applied;
+}
+
+/** The versions a skill had before, newest first; none for a skill the bot did not write or one all bots share. */
+export function earlierSkillVersions(botId: string, name: string): SkillVersion[] {
+  if (!isSkillName(name)) return [];
+  const entry = readManifest(botId)[name];
+  return entry?.source.startsWith(LEARN_SOURCE_PREFIX) && !entry.allBots ? skillVersions(skillStateDir(botId), name) : [];
+}
+
+/** Puts an earlier version back; the one it replaces joins the history, so this can be taken back too. */
+export function restoreSkillVersion(botId: string, name: string, versionId: string): SkillListing | { error: string } {
+  const version = earlierSkillVersions(botId, name).find((one) => one.id === versionId);
+  return version ? replaceSkillWith(botId, name, version) : { error: "That earlier version is no longer kept." };
+}
+
 export function undoSkillWrite(
   botId: string,
   write: {
@@ -1232,23 +1276,8 @@ export function undoSkillWrite(
     return "error" in removed ? removed : { undone: true };
   }
   if (!write.previous) return { error: "This change can't be undone here." };
-  const staged = stageSkillWrite(botId, {
-    action: "update",
-    targetName: write.name,
-    files: [{ path: "SKILL.md", content: write.previous.skillMd }, ...(write.previous.references ?? [])],
-    source: write.previous.source,
-    keepReferences: false,
-  });
-  if ("error" in staged) return staged;
-  const applied = applyStagedSkillWrite(botId, staged.id, {
-    expectedSha256: staged.sha256,
-    expectedReferencesSha256: staged.referencesSha256 ?? null,
-  });
-  if ("error" in applied) {
-    rejectStagedSkillWrite(botId, staged.id);
-    return applied;
-  }
-  return { undone: true };
+  const restored = replaceSkillWith(botId, write.name, write.previous);
+  return "error" in restored ? restored : { undone: true };
 }
 
 export function enabledSkillFile(botId: string, name: string, assignedLibrary?: readonly string[]): string | null {

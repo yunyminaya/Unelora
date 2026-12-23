@@ -846,7 +846,7 @@ describe("agents-proxy MCP surface", () => {
     expect(schedule.properties.every_day.type).toBe("boolean");
     expect(schedule.properties.all_day.type).toBe("boolean");
     expect(schedule.properties.never_ends.type).toBe("boolean");
-    expect(create.description).toContain("delete_trigger only at the person's request");
+    expect(create.description).toContain("delete_trigger only if the person asks");
   });
 
   it("list_bots renders the roster and authenticates with the shared token", async () => {
