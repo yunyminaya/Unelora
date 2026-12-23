@@ -386,8 +386,7 @@ import {
   setSkillEnabled,
   skillPackageStamps,
   stageSkillWrite,
-  undoSkillWrite,
-} from "./skills.ts";
+} from "./skills.ts"; import { undoSkillWrite } from "./skill-restore.ts";
 import { fetchSkillFromSource, skillImportToken } from "./skill-fetch.ts";
 import { ensureTaskWorkspaceWithSkills, harnessSkillLinks } from "./skill-task-links.ts"; import { changedWords, createLendingLifts, handedInSince } from "./host/lending-lifts.ts"; import { deviceWord } from "./lent-computers.ts"; import { sendingSession } from "./sending-sessions.ts";
 import { importedSkillRequest, parseSkillManageReferences, previousSkillVersion, skillCardCopy, skillRequestReferences } from "./skill-request-card.ts"; import { skillWriteRequest } from "./skill-patch.ts"; import { personRuleSkillTexts } from "./skills-index.ts";

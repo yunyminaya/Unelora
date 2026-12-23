@@ -44,4 +44,14 @@ export function keepSkillVersion(stateDir: string, name: string, replaced: Omit<
   writeFileAtomic(path, `${JSON.stringify({ version: 1, versions })}\n`, { mode: 0o600 });
 }
 
+/** The update is already in place, so a history that cannot be written only loses this one version. */
+export function keepReplacedSkill(stateDir: string, name: string, replaced: { skillMd: string | null; references: SkillVersion["references"] | null; source: string }): void {
+  if (replaced.skillMd === null || !replaced.references) return;
+  try {
+    keepSkillVersion(stateDir, name, { skillMd: replaced.skillMd, source: replaced.source, ...(replaced.references.length ? { references: replaced.references } : {}) });
+  } catch (error) {
+    console.warn(`skills: could not keep the earlier version of ${name}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
 export const forgetSkillVersions = (stateDir: string, name: string): void => rmSync(historyPath(stateDir, name), { force: true });

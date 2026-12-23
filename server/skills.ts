@@ -21,7 +21,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { z } from "zod";
 
 import { writeFileAtomic } from "./atomic.ts";
-import { forgetSkillVersions, keepSkillVersion, skillVersions, type SkillVersion } from "./skill-history.ts";
+import { forgetSkillVersions, keepReplacedSkill } from "./skill-history.ts";
 import { DATA_DIR } from "./config.ts";
 import { redactSecretsInText } from "./redact.ts";
 import {
@@ -177,7 +177,7 @@ function nativeLinkDirectory(root: string, relative: string, create: boolean): s
 }
 
 /** Approval and enablement state stays outside the bot's working directory. */
-function skillStateDir(botId: string): string {
+export function skillStateDir(botId: string): string {
   return join(DATA_DIR, "skill-state", botId);
 }
 
@@ -792,7 +792,7 @@ export function readSkillReferences(botId: string, name: string): Array<{ path: 
   }
 }
 
-function installedLearnedSkillMatches(
+export function installedLearnedSkillMatches(
   botId: string,
   name: string,
   entry: SkillManifestEntry,
@@ -904,16 +904,6 @@ function installPreparedSkill(
   return skillListing(botId, name, entry);
 }
 
-/** The update is already in place, so a history that cannot be written only loses this one version. */
-function keepReplaced(botId: string, name: string, replaced: { skillMd: string | null; references: SkillVersion["references"] | null; source: string }): void {
-  if (replaced.skillMd === null || !replaced.references) return;
-  try {
-    keepSkillVersion(skillStateDir(botId), name, { skillMd: replaced.skillMd, source: replaced.source, ...(replaced.references.length ? { references: replaced.references } : {}) });
-  } catch (error) {
-    console.warn(`skills: could not keep the earlier version of ${name}: ${error instanceof Error ? error.message : String(error)}`);
-  }
-}
-
 function updatePreparedSkill(
   botId: string,
   source: string,
@@ -981,7 +971,7 @@ function updatePreparedSkill(
     writeManifest(botId, latestManifest);
     syncSkillLinks(botId);
     retireReviewedSkillStorage(botId, name, latest);
-    keepReplaced(botId, name, replaced);
+    keepReplacedSkill(skillStateDir(botId), name, replaced);
     return skillListing(botId, name, entry);
   } catch (error) {
     syncSkillLinks(botId);
@@ -1226,58 +1216,6 @@ export function applySkillWriteWithReceipt(
     return { result: installed, settlementPending: true,
       message: "Skill change applied. Recording its receipt or cleaning up staging could not finish; do not apply it again." };
   }
-}
-
-function replaceSkillWith(botId: string, name: string, version: { skillMd: string; source: string; references?: Array<{ path: string; content: string }> }): SkillListing | { error: string } {
-  const staged = stageSkillWrite(botId, {
-    action: "update",
-    targetName: name,
-    files: [{ path: "SKILL.md", content: version.skillMd }, ...(version.references ?? [])],
-    source: version.source,
-    keepReferences: false,
-  });
-  if ("error" in staged) return staged;
-  const applied = applyStagedSkillWrite(botId, staged.id, {
-    expectedSha256: staged.sha256,
-    expectedReferencesSha256: staged.referencesSha256 ?? null,
-  });
-  if ("error" in applied) rejectStagedSkillWrite(botId, staged.id);
-  return applied;
-}
-
-/** The versions a skill had before, newest first; none for a skill the bot did not write or one all bots share. */
-export function earlierSkillVersions(botId: string, name: string): SkillVersion[] {
-  if (!isSkillName(name)) return [];
-  const entry = readManifest(botId)[name];
-  return entry?.source.startsWith(LEARN_SOURCE_PREFIX) && !entry.allBots ? skillVersions(skillStateDir(botId), name) : [];
-}
-
-/** Puts an earlier version back; the one it replaces joins the history, so this can be taken back too. */
-export function restoreSkillVersion(botId: string, name: string, versionId: string): SkillListing | { error: string } {
-  const version = earlierSkillVersions(botId, name).find((one) => one.id === versionId);
-  return version ? replaceSkillWith(botId, name, version) : { error: "That earlier version is no longer kept." };
-}
-
-export function undoSkillWrite(
-  botId: string,
-  write: {
-    stagedId: string;
-    name: string;
-    action: StagedSkillAction;
-    previous?: { skillMd: string; source: string; references?: Array<{ path: string; content: string }> };
-  },
-): { undone: true } | { stale: true } | { error: string } {
-  const entry = readManifest(botId)[write.name];
-  if (!entry || entry.appliedStageId !== write.stagedId || !installedLearnedSkillMatches(botId, write.name, entry)) {
-    return { stale: true };
-  }
-  if (write.action === "create") {
-    const removed = removeSkill(botId, write.name);
-    return "error" in removed ? removed : { undone: true };
-  }
-  if (!write.previous) return { error: "This change can't be undone here." };
-  const restored = replaceSkillWith(botId, write.name, write.previous);
-  return "error" in restored ? restored : { undone: true };
 }
 
 export function enabledSkillFile(botId: string, name: string, assignedLibrary?: readonly string[]): string | null {

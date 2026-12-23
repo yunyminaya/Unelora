@@ -1,5 +1,5 @@
 import { instructionsUpdateRefusal } from "./automation-instructions.ts";
-import { createHash } from "node:crypto";
+import { ROUTINE_REQUEST_FINGERPRINT_VERSION, routineRequestFingerprint } from "./routine-request-fingerprint.ts";
 import { isDeepStrictEqual } from "node:util";
 import { routineRunLimits } from "./routine-run-limits.ts";
 import { formatInstant, routineCronText } from "./routine-cron-text.ts";
@@ -9,9 +9,9 @@ import { normalizeCronSchedule, nextCronRuns } from "../shared/routine-schedule.
 import { newId } from "./contracts.ts";
 import { UNDO_STALE, type DirectApply, type DirectApplyCheck } from "./direct-apply.ts";
 import { redactSecretsInText } from "./redact.ts";
-import { parseJson, schemaIssue, type JsonObject, type JsonValue } from "./schema.ts";
+import { schemaIssue } from "./schema.ts";
 import {
-  ENGINE_ID, intervalWindowMinutes, jsonObjectSchema, MAX_DATE_MS, ROUTINE_ID, routineProposalSchema, routineRequestCardDataSchema, storedScheduleSchema,
+  ENGINE_ID, intervalWindowMinutes, MAX_DATE_MS, ROUTINE_ID, routineProposalSchema, routineRequestCardDataSchema, storedScheduleSchema,
   storedSnapshotSchema, storedUndoSchema, TIME, type ParsedRoutineProposal, type RoutineToolChangesInput, type RoutineToolDefinitionInput,
   type RoutineToolScheduleInput,
 } from "./routine-request-schemas.ts";
@@ -60,7 +60,6 @@ const ACTION_COPY = {
   run_now: { title: "Run now", detail: "Run routine now" },
   delete: { title: "Delete", detail: "Delete routine" },
 } as const satisfies Record<RoutineRequestOperation["action"], { title: string; detail: string }>;
-const ROUTINE_REQUEST_FINGERPRINT_VERSION = 1 as const;
 
 export type { RoutineProposalInput, RoutineToolChangesInput, RoutineToolDefinitionInput, RoutineToolScheduleInput } from "./routine-request-schemas.ts";
 
@@ -760,35 +759,6 @@ function updateFromChanges(
   if (changes.runOnStartup !== undefined) patch.runOnStartup = changes.runOnStartup;
   if (changes.pages !== undefined) patch.pages = changes.pages;
   return patch;
-}
-
-function canonicalValue(value: JsonValue): JsonValue {
-  if (Array.isArray(value)) return value.map(canonicalValue);
-  const parsedObject = jsonObjectSchema.safeParse(value);
-  if (!parsedObject.success) return value;
-  const sorted: JsonObject = {};
-  for (const key of Object.keys(parsedObject.data).sort()) {
-    const child = parsedObject.data[key];
-    if (child !== undefined) sorted[key] = canonicalValue(child);
-  }
-  return sorted;
-}
-
-/** Bound to the card owner as well as the operation; sorted keys keep old receipts valid across refactors. */
-export function routineRequestFingerprint(
-  payload: Pick<RoutineRequestCardData, "version" | "requestId" | "botId" | "threadId" | "operation">,
-  messageId: string,
-): string {
-  const document = parseJson(JSON.stringify({
-    fingerprintVersion: ROUTINE_REQUEST_FINGERPRINT_VERSION,
-    cardVersion: payload.version,
-    requestId: payload.requestId,
-    messageId,
-    botId: payload.botId,
-    threadId: payload.threadId,
-    operation: payload.operation,
-  }));
-  return createHash("sha256").update(JSON.stringify(canonicalValue(document))).digest("hex");
 }
 
 function verifyManageSnapshot(

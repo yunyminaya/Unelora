@@ -69,8 +69,7 @@ export interface Routine extends RoutineTroubleCode {
   modelSelection?: ModelSelection;
   overlap?: "skip" | "queue";
   runOnStartup?: boolean;
-  checks?: RoutineCheck[];
-  pages?: string[];
+  checks?: RoutineCheck[]; pages?: string[];
   access?: RoutineAccess;
   deliver?: RoutineDelivery;
   checkedAt?: number;

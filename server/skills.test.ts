@@ -35,10 +35,8 @@ import {
   setSkillEnabled,
   stageSkillWrite,
   syncSkillLinks,
-  undoSkillWrite,
-  earlierSkillVersions,
-  restoreSkillVersion,
 } from "./skills.ts";
+import { earlierSkillVersions, restoreSkillVersion, undoSkillWrite } from "./skill-restore.ts";
 import { MAX_SKILL_VERSIONS } from "./skill-history.ts";
 import { parseSkillSource } from "./skill-fetch.ts";
 import { skillsSystemPrompt } from "./skills-index.ts";
