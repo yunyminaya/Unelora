@@ -2441,7 +2441,7 @@
     },
     {
       "name": "skills_list",
-      "description": "List this bot's skills (enabled and disabled) and any staged skill writes still waiting for the user's decision; pass query to find enabled skills for a task. Use this before skill_manage to avoid duplicate names. Listing does not enable anything.",
+      "description": "List this bot's skills (enabled and disabled) and any staged skill writes still waiting for the user's decision; pass query to find enabled skills for a task. Use this before skill_manage to avoid duplicate names. It enables nothing.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -2461,7 +2461,7 @@
     },
     {
       "name": "skill_manage",
-      "description": "Your skills (SKILL.md). A lasting rule from the person for how to do a kind of task (format, order, required fields, steps; \"from now on…\", a correction) goes in that task's skill this turn, not memory: patch your learned skill for it, or create one with person_rules true. patch swaps one exact, unique old_string for new_string (read the file first); update rewrites it all (last resort); create refuses an existing name. Change an imported, library or shared skill only when the person named it. Also import from GitHub or skills.sh (source; reviewed like create), turn your skills on or off, or delete one. A Chief of Staff may switch teammates' skills in one go (action teammates). It applies at once, with an Undo where possible: read the result before saying it did. It never raises another bot's execution permissions.",
+      "description": "Your skills (SKILL.md). A lasting rule from the person for how to do a kind of task (format, order, required fields, steps; \"from now on…\", a correction) goes in that task's skill this turn, not memory: patch your learned skill for it, or create one with person_rules true. patch swaps one exact, unique old_string for new_string (read the file first); update rewrites it all (last resort); restore goes back a version; create refuses an existing name. Change an imported, library or shared skill only when the person named it. Also import from GitHub or skills.sh (source; reviewed like create), turn skills on or off, or delete one. A Chief of Staff may switch teammates' skills in one go (action teammates). It applies at once, with an Undo where possible: read the result before saying it did. It never raises another bot's execution permissions.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -2472,6 +2472,7 @@
               "create",
               "update",
               "patch",
+              "restore",
               "import",
               "enable",
               "disable",
@@ -2502,7 +2503,7 @@
           "references": {
             "type": "array",
             "maxItems": 8,
-            "description": "Optional detail files of up to 32KB, linked from SKILL.md, once it would pass 64KB. On update, omitted ones stay; empty content removes one.",
+            "description": "Detail files of up to 32KB, linked from SKILL.md, once it would pass 64KB. On update, omitted ones stay; empty content removes one.",
             "items": {
               "type": "object",
               "additionalProperties": false,
@@ -2523,11 +2524,11 @@
           },
           "gist": {
             "type": "string",
-            "description": "Optional one-line summary of the change."
+            "description": "One-line summary."
           },
           "base_revision": {
             "type": "string",
-            "description": "To update a skill shared with your team: its revision from skills_list."
+            "description": "To update a skill shared with your team: its revision from skills_list. restore: an older version id."
           },
           "source": {
             "type": "string",
@@ -2535,7 +2536,7 @@
           },
           "all_bots": {
             "type": "boolean",
-            "description": "create/import: on all the person's bots, if they asked."
+            "description": "create/import: on all their bots, if they asked."
           },
           "changes": {
             "type": "array",

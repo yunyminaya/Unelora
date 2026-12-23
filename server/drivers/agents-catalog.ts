@@ -725,7 +725,7 @@ const TOOL_DEFINITIONS = [
   {
     name: "skills_list",
     description:
-      "List this bot's skills (enabled and disabled) and any staged skill writes still waiting for the user's decision; pass query to find enabled skills for a task. Use this before skill_manage to avoid duplicate names. Listing does not enable anything.",
+      "List this bot's skills (enabled and disabled) and any staged skill writes still waiting for the user's decision; pass query to find enabled skills for a task. Use this before skill_manage to avoid duplicate names. It enables nothing.",
     inputSchema: {
       type: "object",
       additionalProperties: false,
@@ -736,13 +736,13 @@ const TOOL_DEFINITIONS = [
     name: "skill_manage",
     description:
       "Your skills (SKILL.md). A lasting rule from the person for how to do a kind of task (format, order, required fields, steps; \"from now on…\", a correction) goes in that task's skill this turn, not memory: patch your learned skill for it, or create one with person_rules true." +
-      " patch swaps one exact, unique old_string for new_string (read the file first); update rewrites it all (last resort); create refuses an existing name. Change an imported, library or shared skill only when the person named it." +
-      " Also import from GitHub or skills.sh (source; reviewed like create), turn your skills on or off, or delete one." + CHIEF_SKILLS_TARGET + APPLIES_OUTCOME,
+      " patch swaps one exact, unique old_string for new_string (read the file first); update rewrites it all (last resort); restore goes back a version; create refuses an existing name. Change an imported, library or shared skill only when the person named it." +
+      " Also import from GitHub or skills.sh (source; reviewed like create), turn skills on or off, or delete one." + CHIEF_SKILLS_TARGET + APPLIES_OUTCOME,
     inputSchema: {
       type: "object",
       additionalProperties: false,
       properties: {
-        action: { type: "string", enum: ["create", "update", "patch", "import", "enable", "disable", "delete", "teammates"] },
+        action: { type: "string", enum: ["create", "update", "patch", "restore", "import", "enable", "disable", "delete", "teammates"] },
         skill_name: { type: "string", description: "Every action but create and import: the exact name from skills_list." },
         skill_md: { type: "string", description: "create or update: the full SKILL.md with its YAML frontmatter." },
         old_string: { type: "string", description: "patch: an exact passage of the current SKILL.md, found once." },
@@ -751,7 +751,7 @@ const TOOL_DEFINITIONS = [
         references: {
           type: "array",
           maxItems: 8,
-          description: "Optional detail files of up to 32KB, linked from SKILL.md, once it would pass 64KB. On update, omitted ones stay; empty content removes one.",
+          description: "Detail files of up to 32KB, linked from SKILL.md, once it would pass 64KB. On update, omitted ones stay; empty content removes one.",
           items: {
             type: "object",
             additionalProperties: false,
@@ -762,10 +762,10 @@ const TOOL_DEFINITIONS = [
             required: ["path", "content"],
           },
         },
-        gist: { type: "string", description: "Optional one-line summary of the change." },
-        base_revision: { type: "string", description: "To update a skill shared with your team: its revision from skills_list." },
+        gist: { type: "string", description: "One-line summary." },
+        base_revision: { type: "string", description: "To update a skill shared with your team: its revision from skills_list. restore: an older version id." },
         source: { type: "string", description: "create, update or patch: the URL, folder or 'conversation' it came from. import: owner/repo, a GitHub link to the skill's folder or SKILL.md, or a skills.sh link." },
-        all_bots: { type: "boolean", description: "create/import: on all the person's bots, if they asked." },
+        all_bots: { type: "boolean", description: "create/import: on all their bots, if they asked." },
         changes: {
           type: "array",
           minItems: 1,

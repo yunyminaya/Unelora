@@ -2,7 +2,7 @@
 import { skillVersions, type SkillVersion } from "./skill-history.ts";
 import { LEARN_SOURCE_PREFIX } from "./skill-learn.ts";
 import {
-  applyStagedSkillWrite, installedLearnedSkillMatches, readManifest, rejectStagedSkillWrite, removeSkill, skillStateDir, stageSkillWrite,
+  applyStagedSkillWrite, installedLearnedSkillMatches, readManifest, readSkillReferences, rejectStagedSkillWrite, removeSkill, skillStateDir, stageSkillWrite,
   type SkillListing, type StagedSkillAction,
 } from "./skills.ts";
 
@@ -34,6 +34,37 @@ export function earlierSkillVersions(botId: string, name: string): SkillVersion[
 export function restoreSkillVersion(botId: string, name: string, versionId: string): SkillListing | { error: string } {
   const version = earlierSkillVersions(botId, name).find((one) => one.id === versionId);
   return version ? replaceSkillWith(botId, name, version) : { error: "That earlier version is no longer kept." };
+}
+
+const LISTED_VERSIONS = 3;
+
+/** The bot's skills with the ids and dates of their latest earlier versions, never their text. */
+export function withEarlierVersions<T extends { name: string }>(botId: string, skills: readonly T[]): Array<T & { earlier?: Array<{ id: string; savedAt: number }> }> {
+  return skills.map((skill) => {
+    const earlier = earlierSkillVersions(botId, skill.name).slice(0, LISTED_VERSIONS).map(({ id, savedAt }) => ({ id, savedAt }));
+    return earlier.length ? { ...skill, earlier } : skill;
+  });
+}
+
+/** skill_manage "restore" as the update it amounts to, so it gets the same card, scan and Undo as any other change. */
+export function restoredSkillRequest<T extends Record<string, unknown>>(botId: string, body: T): T | { restoreError: string } {
+  if (body.action !== "restore") return body;
+  const name = typeof body.skill_name === "string" ? body.skill_name.trim() : "";
+  const wanted = typeof body.base_revision === "string" ? body.base_revision.trim() : "";
+  const versions = earlierSkillVersions(botId, name);
+  const version = wanted ? versions.find((one) => one.id === wanted) : versions[0];
+  if (!version) {
+    return { restoreError: versions.length
+      ? `"${name}" has no earlier version ${wanted}: copy the id from skills_list.`
+      : `No earlier version of "${name}" is kept. Only a skill you wrote and later changed has one.` };
+  }
+  const kept = new Set(version.references?.map((file) => file.path));
+  const removed = (readSkillReferences(botId, name) ?? []).filter((file) => !kept.has(file.path)).map((file) => ({ path: file.path, content: "" }));
+  return {
+    ...body, action: "update", skill_name: name, skill_md: version.skillMd, base_revision: undefined,
+    source: version.source.slice(LEARN_SOURCE_PREFIX.length) || "conversation",
+    references: [...(version.references ?? []), ...removed],
+  };
 }
 
 export function undoSkillWrite(
