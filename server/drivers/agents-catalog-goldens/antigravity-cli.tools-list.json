@@ -1474,6 +1474,12 @@
               "queue"
             ]
           },
+          "watch_pages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "run_on_startup": {
             "type": "boolean"
           },
