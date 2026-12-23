@@ -13,6 +13,24 @@ A routine can also name **checks** (calendar, mail, other routines' runs): plain
 code that runs on each tick before any AI turn, so a quiet tick costs nothing.
 See [Proactive routines](proactive-routines.md).
 
+### Watch a web page
+
+Tell a bot "tell me when this page changes" or "watch this price", with the
+address. It makes a repeating routine with up to three public pages
+(`watch_pages`). At each tick Unelora reads their words with no AI and compares
+them with the last ones; a run starts only when they differ, and it gets the
+parts that changed, before and after.
+
+- The first read only fixes what later reads are compared with.
+- Clock times and "5 minutes ago" are not changes. Anything else is, so a page
+  that shows something new on every load starts a run each time, up to the 24 a
+  day every routine with checks has.
+- A page that cannot be read says so on the routine and is tried again later;
+  it never counts as a change. A failed run gets the same change again.
+- Only pages anyone can open: no sign-in, no address on this computer or a
+  private network, no address holding a key. A page that shows no words without
+  a full browser cannot be watched this way.
+
 In **Automations → Schedule**, choose **Monthly**, **Yearly**, or **Custom cron
 (advanced)** in the existing routine editor. Monthly offers days 1–31 and
 **Last day**. The timezone defaults to your browser's zone for a new preset and

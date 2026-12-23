@@ -72,6 +72,7 @@ export function agentRoutine(routine: Routine, latestRun?: RoutineRun) {
     sameConversation: routine.sameConversation === true,
     overlap: routine.overlap ?? "skip",
     runOnStartup: routine.runOnStartup === true,
+    ...(routine.pages ? { watchPages: routine.pages, ...(routine.checkTrouble ? { watchTrouble: routine.checkTrouble } : {}) } : {}),
     skippedRuns: routine.skippedRuns ?? 0,
     lastSkippedAt: timestamp(routine.lastSkippedAt),
     failureStreak: routine.failureStreak ?? 0,

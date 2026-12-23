@@ -15,6 +15,7 @@ import {
   storedSnapshotSchema, storedUndoSchema, TIME, type ParsedRoutineProposal, type RoutineToolChangesInput, type RoutineToolDefinitionInput,
   type RoutineToolScheduleInput,
 } from "./routine-request-schemas.ts";
+import { routinePage } from "./routine-load.ts";
 import { runsOnce } from "../shared/limit-reset.ts";
 import { limitResetOccurrence, noFutureResumeMessage } from "./routine-schedules.ts";
 import {
@@ -361,6 +362,15 @@ function normalizeScheduleChanges(
   };
 }
 
+function watchedPages(pages: readonly string[]): string[] {
+  return [...new Set(pages.map((page) => {
+    const url = routinePage(page);
+    if (!url) throw new RoutineRequestError("watch_pages takes full http or https addresses with no sign-in details");
+    if (redactSecretsInText(url) !== url) throw new RoutineRequestError("That page address holds a key or password, so it can't be watched");
+    return url;
+  }))];
+}
+
 function normalizeDefinition(input: RoutineToolDefinitionInput, now: number, ownEngine?: string): RoutineRequestDefinition {
   const timeoutMinutes = timeout(input.timeoutMinutes);
   return {
@@ -373,6 +383,7 @@ function normalizeDefinition(input: RoutineToolDefinitionInput, now: number, own
     ...(input.continuity === true ? { continuity: true } : {}), ...(input.sameConversation === true ? { sameConversation: true } : {}),
     ...(input.overlap === "queue" ? { overlap: "queue" as const } : {}),
     ...(input.runOnStartup === true ? { runOnStartup: true } : {}),
+    ...(input.pages?.length ? { pages: watchedPages(input.pages) } : {}),
   };
 }
 
@@ -387,6 +398,7 @@ function normalizeChanges(input: RoutineToolChangesInput, now: number, ownEngine
   if (input.continuity !== undefined) changes.continuity = input.continuity === true; if (input.sameConversation !== undefined) changes.sameConversation = input.sameConversation === true;
   if (input.overlap !== undefined) changes.overlap = input.overlap;
   if (input.runOnStartup !== undefined) changes.runOnStartup = input.runOnStartup === true;
+  if (input.pages !== undefined) changes.pages = watchedPages(input.pages);
   return changes;
 }
 
@@ -610,6 +622,7 @@ function effectiveDefinition(operation: RoutineRequestOperation, manager: Routin
     ...(existing.continuity ? { continuity: true } : {}), ...(existing.sameConversation ? { sameConversation: true } : {}),
     ...(existing.overlap ? { overlap: existing.overlap } : {}),
     ...(existing.runOnStartup ? { runOnStartup: true } : {}),
+    ...(existing.pages ? { pages: existing.pages } : {}),
   };
   if (operation.action !== "update") return base;
   const { schedule, timeoutMinutes, ...changes } = operation.changes;
@@ -698,6 +711,9 @@ function cardCopy(
       ...(definition.runOnStartup || (operation.action === "update" && operation.changes.runOnStartup !== undefined)
         ? [`On startup: ${definition.runOnStartup ? "Also runs once each time Unelora starts" : "Runs only on its schedule"}`]
         : []),
+      ...(definition.pages?.length
+        ? [serverLine(language, "server.routines.card.watches", { pages: definition.pages.map((page) => redactSecretsInText(page)).join(" · ") })]
+        : []),
       ...(operation.action === "create" || operation.action === "update"
         ? [consequenceLine(definition.schedule, Boolean(definition.continuity), Boolean(definition.sameConversation), language)]
         : []),
@@ -723,6 +739,7 @@ function inputFromDefinition(definition: RoutineRequestDefinition, botId: string
     ...(definition.continuity ? { continuity: true } : {}), ...(definition.sameConversation ? { sameConversation: true } : {}),
     ...(definition.overlap === "queue" ? { overlap: "queue" as const } : {}),
     ...(definition.runOnStartup ? { runOnStartup: true } : {}),
+    ...(definition.pages?.length ? { pages: definition.pages } : {}),
   };
 }
 
@@ -741,6 +758,7 @@ function updateFromChanges(
   if (changes.continuity !== undefined) patch.continuity = changes.continuity; if (changes.sameConversation !== undefined) patch.sameConversation = changes.sameConversation;
   if (changes.overlap !== undefined) patch.overlap = changes.overlap;
   if (changes.runOnStartup !== undefined) patch.runOnStartup = changes.runOnStartup;
+  if (changes.pages !== undefined) patch.pages = changes.pages;
   return patch;
 }
 
@@ -815,6 +833,7 @@ function revalidateOperation(operation: RoutineRequestOperation, manager: Routin
         || Boolean(routine.continuity) !== Boolean(definition.continuity) || Boolean(routine.sameConversation) !== Boolean(definition.sameConversation)
         || (routine.overlap ?? "skip") !== (definition.overlap ?? "skip")
         || Boolean(routine.runOnStartup) !== Boolean(definition.runOnStartup)
+        || !isDeepStrictEqual(routine.pages ?? [], definition.pages ?? [])
         || (routine.attachments?.length ?? 0) > 0) return false;
       if (schedule.type === "limit_reset" || routine.schedule.type === "limit_reset") {
         return schedule.type === routine.schedule.type && isDeepStrictEqual(requestSchedule(schedule), requestSchedule(routine.schedule));
@@ -900,6 +919,7 @@ function routineSnapshot(routine: Routine, enabledOnly = false): RoutineRequestS
     ...(!enabledOnly && routine.continuity ? { continuity: true } : {}), ...(!enabledOnly && routine.sameConversation ? { sameConversation: true } : {}),
     ...(!enabledOnly && routine.overlap === "queue" ? { overlap: "queue" as const } : {}),
     ...(!enabledOnly && routine.runOnStartup ? { runOnStartup: true } : {}),
+    ...(!enabledOnly && routine.pages ? { pages: routine.pages } : {}),
     enabled: routine.enabled,
     ...(!enabledOnly && routine.target === "room-goal" ? { target: "room-goal" as const } : {}),
     ...(!enabledOnly && routine.groupId ? { groupId: routine.groupId } : {}),
@@ -922,6 +942,7 @@ function restorePatch(before: RoutineRequestSnapshot, now: number): Partial<Rout
     continuity: before.continuity === true, sameConversation: before.sameConversation === true,
     overlap: before.overlap ?? "skip",
     runOnStartup: before.runOnStartup === true,
+    pages: before.pages ?? [],
   };
 }
 
@@ -1154,6 +1175,7 @@ export class RoutineRequestService {
             ...(before.continuity ? { continuity: true } : {}), ...(before.sameConversation ? { sameConversation: true } : {}),
             ...(before.overlap === "queue" ? { overlap: "queue" as const } : {}),
             ...(before.runOnStartup ? { runOnStartup: true } : {}),
+            ...(before.pages ? { pages: before.pages } : {}),
             ...(before.resultsThreadId ? { resultsThreadId: before.resultsThreadId } : {}),
           }).id;
           break;

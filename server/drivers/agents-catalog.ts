@@ -72,20 +72,20 @@ const TRIGGER_FIELDS_SCHEMA = {
     minLength: 1,
     maxLength: 20_000,
     description:
-      "Complete steps for each run, which does NOT see this conversation, in the person's plain words (\"draft a reply\"), never \"event data\", \"payload\", \"webhook\" or \"trigger\". Put judgement here, e.g. \"if it is not about an order, stop\". At most 20000 characters.",
+      "Complete steps for each run, which does NOT see this conversation, in the person's plain words (\"draft a reply\"), never \"event data\", \"payload\", \"webhook\" or \"trigger\". Put judgement here, e.g. \"if it is not about an order, stop\".",
   },
   schedule: { ...ROUTINE_SCHEDULE_SCHEMA, description: `when=schedule: ${ROUTINE_SCHEDULE_SCHEMA.description}` },
   webhook_event_types: {
     type: "array",
     maxItems: 20,
     items: { type: "string", maxLength: 200 },
-    description: "webhook: optional event names to accept, from the caller's event-type header.",
+    description: "webhook: event names to accept, from the event-type header.",
   },
   webhook_payload_filter: {
     type: "object",
     maxProperties: 10,
     additionalProperties: { type: "string", maxLength: 200 },
-    description: "webhook: fields the call's JSON must have, path to text, e.g. {\"action\":\"opened\"}. {} in an update removes it.",
+    description: "webhook: fields its JSON must have, path to text, e.g. {\"action\":\"opened\"}. {} in an update removes it.",
   },
   filter: {
     type: "object",
@@ -105,11 +105,15 @@ const TRIGGER_FIELDS_SCHEMA = {
     enum: ["vela", "box"],
     description: "Omit normally: vela (default) = the bot's configured computer, INCLUDING a self-hosted VPS; box = its cloud computer.",
   },
-  timeout_minutes: { type: "integer", minimum: 5, maximum: 240, description: "Schedules: optional limit on a run, 5 to 240." },
+  timeout_minutes: { type: "integer", minimum: 5, maximum: 240, description: "Schedules: a run's limit, 5 to 240." },
   clear_timeout: { type: "boolean", description: "Update: true removes the limit." },
   same_conversation: { type: "boolean", description: "app_event, webhook or schedule: each run continues the last run's conversation." },
   continuity: { type: "boolean", description: "Schedules: each run gets the last run's report." },
-  overlap: { type: "string", enum: ["skip", "queue"], description: "Schedules: while a run works, skip (default) or queue one." },
+  overlap: { type: "string", enum: ["skip", "queue"], description: "Schedules: during a run, skip (default) or queue one." },
+  watch_pages: {
+    type: "array", items: { type: "string" },
+    description: "Schedules: up to 3 public pages; no AI runs until their words change. [] stops.",
+  },
   run_on_startup: { type: "boolean", description: "Repeating schedules: also run when Unelora starts." },
 } as const;
 
@@ -614,7 +618,7 @@ const TOOL_DEFINITIONS = [
   {
     name: "trigger",
     description:
-      "Set up or change an automation (a routine): when something happens, a bot does the instructions. Create it in this turn, without asking to confirm, whenever the person describes recurring or event-based work; something to do once, now, is not one, and a later look at this chat is check_back. when=schedule runs on a time rule or cron (trigger_info first for the current time); app_event when a connected app's event happens (trigger_info action=events first; better than a schedule that keeps checking); webhook when another app calls its private address, which you may paste only into that app's setup; limit_reset when an AI's usage limit resets. update, pause, resume and run_now take a trigger_id from trigger_info. Pause a temporary monitor once its goal is met, then read it back; delete_trigger only at the person's request. To the person these are automations: write name and instructions as they would say them.",
+      "Set up or change an automation (a routine): when something happens, a bot does the instructions. Create it in this turn, without asking to confirm, whenever the person describes recurring or event-based work; something to do once, now, is not one, and a later look at this chat is check_back. when=schedule runs on a time rule or cron (trigger_info first for the current time); app_event when a connected app's event happens (trigger_info action=events first; better than a schedule); webhook when another app calls its private address, which you may paste only into that app's setup; limit_reset when an AI's limit resets. update, pause, resume and run_now take a trigger_id from trigger_info. Pause a temporary monitor once its goal is met; delete_trigger only when asked. To the person these are automations: write name and instructions as they would say them.",
     inputSchema: {
       type: "object",
       additionalProperties: false,

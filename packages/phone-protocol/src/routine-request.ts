@@ -61,6 +61,7 @@ export interface RoutineRequestDefinition {
   overlap?: "skip" | "queue";
   /** Also run once each time Unelora starts. Repeating routines only. */
   runOnStartup?: boolean;
+  pages?: string[];
   /** Each run continues the conversation the run before worked in. */
   sameConversation?: boolean;
 }
