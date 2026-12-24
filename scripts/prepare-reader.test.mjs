@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { READER_ASSETS, READER_VERSION, readerTargets, stageReader, verifyReader } from "./prepare-reader.mjs";
 
 const root = join(import.meta.dirname, "..");
+const checkedIn = (name) => readFileSync(join(root, name), "utf8").replaceAll("\r\n", "\n");
 const dirs = [];
 const temp = () => { const dir = mkdtempSync(join(tmpdir(), "omb-prepare-reader-")); dirs.push(dir); return dir; };
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
@@ -16,13 +17,13 @@ describe("the packaged page reader", () => {
     expect(readerTargets([], "win32", "x64")).toEqual(["win32-x64"]);
     expect(() => readerTargets([], "linux", "arm64")).toThrow(/no pinned build/);
     expect(() => readerTargets(["--all"])).toThrow(/Usage:/);
-    const builder = readFileSync(join(root, "electron-builder.yml"), "utf8");
+    const builder = checkedIn("electron-builder.yml");
     for (const target of ["darwin-${arch}", "win32-x64", "linux-x64"]) expect(builder).toContain(`from: dist-native/web-reader/${target}\n      to: web-reader`);
-    expect(JSON.parse(readFileSync(join(root, "package.json"), "utf8")).scripts["package:prepare"]).toContain("pnpm build:reader");
+    expect(JSON.parse(checkedIn("package.json")).scripts["package:prepare"]).toContain("pnpm build:reader");
   });
 
   it("is the version and Linux build the server image carries", () => {
-    const image = readFileSync(join(root, "Dockerfile"), "utf8");
+    const image = checkedIn("Dockerfile");
     expect(image).toContain(`OBSCURA_VERSION=${READER_VERSION}\n`);
     expect(image).toContain(READER_ASSETS["linux-x64"].sha256);
   });
