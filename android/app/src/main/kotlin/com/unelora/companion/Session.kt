@@ -1,6 +1,8 @@
 package com.unelora.companion
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network as PhoneNetwork
 import android.os.Build
 import com.unelora.companion.core.ApiException
 import com.unelora.companion.core.ChatRef
@@ -70,6 +72,26 @@ class Session(
     init {
         client = buildClient()
         publishToWatch()
+        watchNetwork()
+    }
+
+    private var phoneNetwork: PhoneNetwork? = null
+
+    /** A stream opened over the previous network is dead, but says so only when its 90-second read timeout runs out. */
+    private fun watchNetwork() {
+        val manager = context.getSystemService(ConnectivityManager::class.java) ?: return
+        manager.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: PhoneNetwork) {
+                scope.launch {
+                    val previous = phoneNetwork
+                    phoneNetwork = network
+                    if (previous != null && previous != network && streamJob?.isActive == true) {
+                        stop()
+                        start()
+                    }
+                }
+            }
+        })
     }
 
     fun start() {

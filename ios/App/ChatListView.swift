@@ -1206,11 +1206,21 @@ struct MascotStack: View {
 /// Connection state, shown only when it is not "fine".
 struct StatusBanner: View {
     @EnvironmentObject private var session: Session
+    @State private var late = false
+
+    private var waiting: Bool {
+        switch session.status {
+        case .connecting, .offline: return true
+        case .live, .unpaired, .unauthorized: return false
+        }
+    }
 
     var body: some View {
         Group {
             switch session.status {
             case .live, .unpaired:
+                EmptyView()
+            case .connecting where !late, .offline where !late:
                 EmptyView()
             case .connecting:
                 banner("Connecting…", systemImage: "arrow.triangle.2.circlepath", tint: .secondary)
@@ -1221,6 +1231,13 @@ struct StatusBanner: View {
             }
         }
         .animation(.default, value: session.status)
+        .animation(.default, value: late)
+        .task(id: waiting) {
+            late = false
+            guard waiting else { return }
+            try? await Task.sleep(for: .seconds(ConnectionNotice.quietSeconds))
+            if !Task.isCancelled { late = true }
+        }
     }
 
     private func banner(_ text: String, systemImage: String, tint: Color) -> some View {

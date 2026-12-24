@@ -38,6 +38,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,6 +53,9 @@ import com.unelora.companion.core.updates
 
 /** What the right-hand pane, or the whole screen on a phone, is showing. */
 private const val UPDATES = "updates"
+
+/** A drop shorter than this says nothing, as on the Mac. */
+private const val QUIET_DROP_MS = 4_000L
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -103,6 +107,11 @@ private fun Roster(
     modifier: Modifier,
 ) {
     val working = remember(ui.state) { ui.state.updates().working.mapTo(HashSet()) { it.threadId } }
+    var late by remember { mutableStateOf(!ui.live) }
+    LaunchedEffect(ui.live) {
+        if (!ui.live) delay(QUIET_DROP_MS)
+        late = !ui.live
+    }
     var menu by remember { mutableStateOf(false) }
     var confirmForget by remember { mutableStateOf(false) }
     var explainVoice by remember { mutableStateOf(false) }
@@ -114,7 +123,7 @@ private fun Roster(
                 Column {
                     Text(ui.connection?.name ?: "Unelora", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
-                        if (ui.live) "Conectado" else "Conectando…",
+                        if (late) "Conectando…" else "Conectado",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
