@@ -13,8 +13,8 @@ android {
         applicationId = "com.unelora.companion"
         minSdk = 30
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 217
+        versionName = "0.1.217"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
