@@ -212,7 +212,7 @@ jobs:
             bin_team=$(codesign -dv --verbose=4 "$bin" 2>&1 | sed -n 's/^TeamIdentifier=//p')
             test -n "$app_team" && test "$bin_team" = "$app_team" || {
               echo "::error::cloudflared is not signed by the app's Developer ID team in $app"; exit 1; }
-            for browser_bin in "$app/Contents/Resources/browser-engine/agent-browser" "$app/Contents/Resources/browser-engine/chrome/"*/chrome-headless-shell; do
+            for browser_bin in "$app/Contents/Resources/web-reader/obscura" "$app/Contents/Resources/browser-engine/agent-browser" "$app/Contents/Resources/browser-engine/chrome/"*/chrome-headless-shell; do
               test -x "$browser_bin"
               codesign --verify --strict "$browser_bin"
               browser_team=$(codesign -dv --verbose=4 "$browser_bin" 2>&1 | sed -n 's/^TeamIdentifier=//p')
@@ -229,6 +229,7 @@ jobs:
             *) exit 1 ;;
           esac
           node scripts/smoke-browser-bundle.mjs --resources "$resources"
+          OMB_RESOURCES_PATH="$resources" node scripts/smoke-web-reader.mjs --boxed
           OMB_SMOKE_DIST="$resources/server" node scripts/smoke-packaged-server.mjs --browser-bundle "$resources/browser-engine"
 
       - name: "Gate: both packaged servers start and every helper path resolves"
@@ -371,6 +372,10 @@ jobs:
       - run: pnpm package:win
       - name: "Gate: bundled browser works with an empty home"
         run: node scripts/smoke-browser-bundle.mjs --resources "${{ github.workspace }}/release/win-unpacked/resources"
+      - name: Verify the bundled page reader
+        env:
+          OMB_RESOURCES_PATH: ${{ github.workspace }}/release/win-unpacked/resources
+        run: node scripts/smoke-web-reader.mjs
       - name: "Gate: packaged Windows server discovers its browser"
         env:
           OMB_SMOKE_DIST: ${{ github.workspace }}/release/win-unpacked/resources/server
@@ -481,6 +486,10 @@ jobs:
           test "$(stat -c '%U:%G %a' release/linux-unpacked/chrome-sandbox)" = "root:root 4755"
       - name: "Gate: installed browser works with Ubuntu sandbox restrictions"
         run: node scripts/smoke-browser-bundle.mjs --resources /opt/Unelora/resources
+      - name: Verify the bundled page reader
+        env:
+          OMB_RESOURCES_PATH: /opt/Unelora/resources
+        run: node scripts/smoke-web-reader.mjs
       - name: "Gate: packaged Linux server discovers its browser"
         env:
           OMB_SMOKE_DIST: /opt/Unelora/resources/server

@@ -1,10 +1,10 @@
-import { chmodSync, existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { removeTempDir } from "../../testing/cleanup.ts";
-import { installedWebReader, judgePage, readerArgs, readerBoxArgs, readerProxy, treeMemory, WebReader, webPageUrl, type ReaderLimits } from "./reader.ts";
+import { installedWebReader, judgePage, readerArgs, readerBinary, readerBoxArgs, readerEnv, readerProxy, treeMemory, WebReader, webPageUrl, type ReaderLimits } from "./reader.ts";
 
 const PROXY = "socks5h://127.0.0.1:4100";
 const ARTICLE = "Miami es una ciudad portuaria. ".repeat(20);
@@ -17,7 +17,7 @@ function reader(script: string, limits: Partial<ReaderLimits> = {}, memory?: (pi
   const binary = join(dir, "obscura");
   writeFileSync(binary, `#!/bin/sh\n${script}\n`);
   chmodSync(binary, 0o755);
-  return { dir, value: new WebReader({ binary, bwrap: null, limits, memory }) };
+  return { dir, value: new WebReader({ binary, limits, memory }) };
 }
 const call = (value: WebReader, url: unknown = "https://example.com/") => value.call("s", PROXY, { name: "read_web_page", arguments: { url } });
 
@@ -138,4 +138,21 @@ describe.skipIf(process.platform === "win32")("WebReader", () => {
 it("is not there where the install carries no Obscura", () => {
   expect(installedWebReader({})).toBeNull();
   expect(installedWebReader({ OMB_OBSCURA_PATH: "/nowhere/obscura" })).toBeNull();
+});
+
+it("finds the one a desktop app carries, and prefers the one the image names", () => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "omb-reader-test-")));
+  dirs.push(dir);
+  mkdirSync(join(dir, "web-reader"));
+  for (const name of ["obscura", "obscura.exe"]) writeFileSync(join(dir, "web-reader", name), "");
+  writeFileSync(join(dir, "named"), "");
+  expect(readerBinary({ OMB_RESOURCES_PATH: dir }, "darwin")).toBe(join(dir, "web-reader", "obscura"));
+  expect(readerBinary({ OMB_RESOURCES_PATH: dir }, "win32")).toBe(join(dir, "web-reader", "obscura.exe"));
+  expect(readerBinary({ OMB_RESOURCES_PATH: dir, OMB_OBSCURA_PATH: join(dir, "named") }, "darwin")).toBe(join(dir, "named"));
+});
+
+it("hands the page's process nothing of the server's own environment", () => {
+  const env = { SystemRoot: "D:\\Windows", ANTHROPIC_API_KEY: "sk-secret" };
+  expect(readerEnv("/scratch", env, "linux")).toEqual({ PATH: "/usr/bin:/bin", HOME: "/scratch", TMPDIR: "/scratch", LANG: "C.UTF-8" });
+  expect(readerEnv("C:\\scratch", env, "win32")).toEqual({ SystemRoot: "D:\\Windows", USERPROFILE: "C:\\scratch", TEMP: "C:\\scratch", TMP: "C:\\scratch" });
 });

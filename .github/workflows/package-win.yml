@@ -48,6 +48,10 @@ jobs:
       - run: pnpm package:win
       - name: Verify the bundled browser with an empty home
         run: node scripts/smoke-browser-bundle.mjs --resources "${{ github.workspace }}/release/win-unpacked/resources"
+      - name: Verify the bundled page reader
+        env:
+          OMB_RESOURCES_PATH: ${{ github.workspace }}/release/win-unpacked/resources
+        run: node scripts/smoke-web-reader.mjs
       - name: Verify the packaged server discovers its browser
         env:
           OMB_SMOKE_DIST: ${{ github.workspace }}/release/win-unpacked/resources/server

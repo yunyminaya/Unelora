@@ -1,6 +1,6 @@
 // Reads a public page with Obscura, a small headless engine, instead of opening the bot's Chrome.
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 
@@ -8,6 +8,7 @@ import { probeBwrap } from "../../bot-box/detect.ts";
 import { DEFAULT_BROWSER_RESULT_BUDGET } from "../../browser-tool-shape.ts";
 import { trimResultText } from "../../mcp-trim.ts";
 import { spawnBotWork } from "../../oom-score.ts";
+import { macBoxArgs, macBoxAvailable, SANDBOX_EXEC } from "./mac-box.ts";
 
 export const READ_WEB_PAGE_TOOL = "read_web_page";
 export const READ_WEB_PAGE_SPEC = {
@@ -86,20 +87,33 @@ export function treeMemory(pid: number, read: (path: string) => string = readTex
   return children.reduce((sum, child) => sum + treeMemory(child, read), own);
 }
 
+/** Windows programs cannot open a connection without the system folder's address. */
+export function readerEnv(home: string, env: NodeJS.ProcessEnv = process.env, platform = process.platform): NodeJS.ProcessEnv {
+  if (platform !== "win32") return { PATH: "/usr/bin:/bin", HOME: home, TMPDIR: home, LANG: "C.UTF-8" };
+  return { SystemRoot: env.SystemRoot ?? "C:\\Windows", USERPROFILE: home, TEMP: home, TMP: home };
+}
+
+/** How the reader starts, and the scratch folder as it sees it. */
+type ReaderBox = (binary: string, home: string, proxy: string) => { command: string; args: string[]; inside: string };
+
+const noBox: ReaderBox = (binary, home) => ({ command: binary, args: [], inside: home });
+const linuxBox = (bwrap: string): ReaderBox => (binary) => ({ command: bwrap, args: readerBoxArgs(binary), inside: "/tmp" });
+const macBox: ReaderBox = (binary, home, proxy) => ({ command: SANDBOX_EXEC, args: macBoxArgs(binary, home, new URL(proxy).port), inside: home });
+
 export interface ReaderLimits { timeoutMs: number; memoryBytes: number; atOnce: number; slotWaitMs: number }
 
 export class WebReader {
   readonly #binary: string;
-  readonly #bwrap: string | null;
+  readonly #box: ReaderBox;
   readonly #limits: ReaderLimits;
   readonly #memory: (pid: number) => number;
   readonly #working = new Map<string, number>();
   readonly #waiting: Array<() => void> = [];
   #running = 0;
 
-  constructor(options: { binary: string; bwrap: string | null; limits?: Partial<ReaderLimits>; memory?: (pid: number) => number }) {
+  constructor(options: { binary: string; box?: ReaderBox; limits?: Partial<ReaderLimits>; memory?: (pid: number) => number }) {
     this.#binary = options.binary;
-    this.#bwrap = options.bwrap;
+    this.#box = options.box ?? noBox;
     this.#memory = options.memory ?? treeMemory;
     this.#limits = { timeoutMs: TIMEOUT_MS, memoryBytes: MEMORY_LIMIT_BYTES, atOnce: AT_ONCE, slotWaitMs: SLOT_WAIT_MS, ...options.limits };
   }
@@ -145,13 +159,11 @@ export class WebReader {
   }
 
   #run(url: string, proxy: string): Promise<ReadOutcome> {
-    const home = mkdtempSync(join(tmpdir(), "omb-reader-"));
-    const args = readerArgs(url, proxy);
-    const [command, all] = this.#bwrap ? [this.#bwrap, [...readerBoxArgs(this.#binary), ...args]] : [this.#binary, args];
-    const inside = this.#bwrap ? "/tmp" : home;
+    const home = realpathSync(mkdtempSync(join(tmpdir(), "omb-reader-")));
+    const { command, args, inside } = this.#box(this.#binary, home, proxy);
     return new Promise<ReadOutcome>((done) => {
-      const child = spawnBotWork(() => spawn(command, all, {
-        cwd: home, env: { PATH: "/usr/bin:/bin", HOME: inside, TMPDIR: inside, LANG: "C.UTF-8" },
+      const child = spawnBotWork(() => spawn(command, [...args, ...readerArgs(url, proxy)], {
+        cwd: home, env: readerEnv(inside),
         stdio: ["ignore", "pipe", "ignore"], detached: process.platform !== "win32", windowsHide: true,
       }));
       const chunks: Buffer[] = [];
@@ -186,12 +198,21 @@ export class WebReader {
 const onPath = (name: string, path = process.env.PATH ?? ""): string | null =>
   path.split(delimiter).filter(Boolean).map((dir) => join(dir, name)).find((file) => existsSync(file)) ?? null;
 
-/** The reader of an install that carries Obscura (`OMB_OBSCURA_PATH`), or null: the bots then read in their browser. */
+/** Where this install carries Obscura: the server image names it, a desktop app keeps it among its resources. */
+export function readerBinary(env: NodeJS.ProcessEnv = process.env, platform = process.platform): string | null {
+  const named = env.OMB_OBSCURA_PATH?.trim();
+  const packaged = env.OMB_RESOURCES_PATH && join(env.OMB_RESOURCES_PATH, "web-reader", platform === "win32" ? "obscura.exe" : "obscura");
+  const binary = named || packaged;
+  return binary && existsSync(binary) ? realpathSync(binary) : null;
+}
+
+/** The reader of an install that carries Obscura, or null: the bots then read in their browser. */
 export function installedWebReader(env: NodeJS.ProcessEnv = process.env): WebReader | null {
-  const binary = env.OMB_OBSCURA_PATH?.trim();
-  if (!binary || !existsSync(binary)) return null;
+  const binary = readerBinary(env);
+  if (!binary) return null;
+  if (macBoxAvailable()) return new WebReader({ binary, box: macBox });
   const found = process.platform === "linux" ? onPath("bwrap") : null;
-  const bwrap = found && probeBwrap(found) ? found : null;
-  if (!bwrap) console.warn("browser: the quick reader runs without its own sandbox here (bubblewrap is missing or refused)");
-  return new WebReader({ binary, bwrap });
+  if (found && probeBwrap(found)) return new WebReader({ binary, box: linuxBox(found) });
+  console.warn("browser: the quick reader runs without its own sandbox here (bubblewrap is missing or refused, or this system has none)");
+  return new WebReader({ binary });
 }

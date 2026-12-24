@@ -9,6 +9,7 @@ import {
 import { fileURLToPath } from "node:url";
 import { verifyBrowserBundle } from "./prepare-browser.mjs";
 import { pinnedDuckdbVersion, pinnedOnePasswordVersion, pinnedResvgVersion, verifyDuckdbTree } from "./prepare-duckdb.mjs";
+import { verifyReader } from "./prepare-reader.mjs";
 import { LIPO_ARCH, isMachO, writeThinMachO } from "./mac-thin.mjs";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -135,6 +136,14 @@ export default async function afterPack(context) {
   if (hasBrowser || context.packager) {
     if (!arch) throw new Error(`Unsupported desktop browser package architecture: ${context.arch}`);
     await verifyBrowserBundle(browserRoot, `${context.electronPlatformName}-${arch}`);
+  }
+  const reader = path.join(resources, "web-reader");
+  if (context.packager || await lstat(reader).then(() => true, () => false)) {
+    const target = `${context.electronPlatformName}-${arch}`;
+    const unixMode = context.electronPlatformName === "win32" ? undefined : 0o755;
+    await requireRealDirectory(reader, unixMode);
+    if (unixMode) await requireRegularFile(path.join(reader, "obscura"), unixMode);
+    verifyReader(reader, target);
   }
   await validateDuckdb(resources, context.electronPlatformName, arch, Boolean(context.packager));
   if (context.electronPlatformName === "darwin") await thinMacPlatformTools(resources, arch);

@@ -147,6 +147,6 @@ electron/private-screen.mjs its Private mode and
 electron/agent-rules.mjs its app notes, Copyright (c) 2026 Freefall contributors,
 used under the MIT License (third_party/freefall/LICENSE).
 
-The server image carries Obscura (https://github.com/h4ckf0r0day/obscura), used
+The server image and the desktop apps carry Obscura (https://github.com/h4ckf0r0day/obscura), used
 unmodified as its own process to read public web pages for the bots, under the
 Apache License, Version 2.0.

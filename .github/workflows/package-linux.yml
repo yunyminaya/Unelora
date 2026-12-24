@@ -77,6 +77,10 @@ jobs:
           sudo chown root:root release/linux-unpacked/chrome-sandbox
           sudo chmod 4755 release/linux-unpacked/chrome-sandbox
       - run: node scripts/smoke-browser-bundle.mjs --resources /opt/Unelora/resources
+      - name: Verify the bundled page reader
+        env:
+          OMB_RESOURCES_PATH: /opt/Unelora/resources
+        run: node scripts/smoke-web-reader.mjs
       - run: pnpm smoke:linux-package
         env: { OMB_SMOKE_INSTALLED_DEB: "1" }
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
@@ -113,6 +117,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm package:win
       - run: node scripts/smoke-browser-bundle.mjs --resources "${{ github.workspace }}/release/win-unpacked/resources"
+      - name: Verify the bundled page reader
+        env:
+          OMB_RESOURCES_PATH: ${{ github.workspace }}/release/win-unpacked/resources
+        run: node scripts/smoke-web-reader.mjs
       - run: node scripts/smoke-packaged-server.mjs --browser-bundle "${{ github.workspace }}/release/win-unpacked/resources/browser-engine"
       - name: Instalar y abrir
         shell: pwsh
