@@ -609,6 +609,8 @@ jobs:
           if (bad) process.exit(1);
           console.log(`\nall feeds verified; ${readdirSync(".").length} assets staged`);
           EOF
+      - name: List every download's SHA-256
+        run: (cd assets && sha256sum -- * > "$RUNNER_TEMP/SHA256SUMS.txt" && mv "$RUNNER_TEMP/SHA256SUMS.txt" .)
       - name: Create or update the canonical draft
         env:
           GH_TOKEN: ${{ github.token }}
@@ -653,7 +655,17 @@ jobs:
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json body --jq .body > "$RUNNER_TEMP/release-notes.md"
           echo "canonical asset count: $(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets | length')"
 
+      # GitHub refuses a release in a repository without a commit, and nobody can be updating from an empty one.
+      - name: Look for the legacy mirror
+        id: legacy
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_PAT }}
+        run: |
+          size=$(gh api repos/yunyminaya/unelora-releases --jq .size)
+          if [ "$size" -gt 0 ]; then echo "used=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::the legacy mirror is empty; publishing only the canonical release"; fi
       - name: Mirror the same draft for installed legacy clients
+        if: ${{ steps.legacy.outputs.used == 'true' }}
         env:
           GH_TOKEN: ${{ secrets.RELEASES_PAT }}
           VERSION: ${{ needs.prepare.outputs.version }}
@@ -691,6 +703,7 @@ jobs:
         env:
           CANONICAL_TOKEN: ${{ github.token }}
           LEGACY_TOKEN: ${{ secrets.RELEASES_PAT }}
+          LEGACY_USED: ${{ steps.legacy.outputs.used }}
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           node --input-type=module - "$VERSION" <<'EOF'
@@ -705,7 +718,7 @@ jobs:
           ]));
           for (const [repo, token] of [
             [process.env.GITHUB_REPOSITORY, process.env.CANONICAL_TOKEN],
-            ["yunyminaya/unelora-releases", process.env.LEGACY_TOKEN],
+            ...(process.env.LEGACY_USED === "true" ? [["yunyminaya/unelora-releases", process.env.LEGACY_TOKEN]] : []),
           ]) {
             const json = execFileSync("gh", ["release", "view", `v${version}`, "--repo", repo, "--json", "assets"], {
               encoding: "utf8",
@@ -725,6 +738,7 @@ jobs:
         env:
           CANONICAL_TOKEN: ${{ github.token }}
           LEGACY_TOKEN: ${{ secrets.RELEASES_PAT }}
+          LEGACY_USED: ${{ steps.legacy.outputs.used }}
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           # The bridge build points at the canonical feed. Publish and verify
@@ -733,11 +747,13 @@ jobs:
             --repo "$GITHUB_REPOSITORY" --draft=false --latest
           GH_TOKEN="$CANONICAL_TOKEN" gh release view "v$VERSION" \
             --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft | grep -q false
-          GH_TOKEN="$LEGACY_TOKEN" gh release edit "v$VERSION" \
-            --repo yunyminaya/unelora-releases --draft=false --latest
-          GH_TOKEN="$LEGACY_TOKEN" gh release view "v$VERSION" \
-            --repo yunyminaya/unelora-releases --json isDraft --jq .isDraft | grep -q false
-          echo "v$VERSION is live on the canonical feed and its legacy updater bridge"
+          if [ "$LEGACY_USED" = true ]; then
+            GH_TOKEN="$LEGACY_TOKEN" gh release edit "v$VERSION" \
+              --repo yunyminaya/unelora-releases --draft=false --latest
+            GH_TOKEN="$LEGACY_TOKEN" gh release view "v$VERSION" \
+              --repo yunyminaya/unelora-releases --json isDraft --jq .isDraft | grep -q false
+          fi
+          echo "v$VERSION is live"
           # Publishing created the tag with this workflow's token, and GitHub
           # starts no workflow from events that token creates. Start the
           # tag-driven publishes by hand, on the tag, so they see refs/tags/v*.
