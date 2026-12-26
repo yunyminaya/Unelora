@@ -109,7 +109,7 @@ async function finish() {
   process.exit(0);
 }
 
-const mic = spawn(recorder, recorderArgs, { stdio: ["ignore", "pipe", "ignore"] });
+const mic = spawn(recorder, recorderArgs, { stdio: ["ignore", "pipe", "ignore"], windowsHide: true });
 mic.on("error", () => { if (!finishing) void fail("mic-failed"); });
 mic.on("close", () => { if (!finishing) void (frames.length ? finish() : fail("mic-failed")); });
 mic.stdout.on("data", chunk => {

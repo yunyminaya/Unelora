@@ -51,7 +51,7 @@ async function download(asset, file, fetchImpl) {
   }
 }
 
-const untar = (archive, into) => promisify(execFile)("tar", ["-xzf", archive, "-C", into, "--strip-components=1"]);
+const untar = (archive, into) => promisify(execFile)("tar", ["-xzf", archive, "-C", into, "--strip-components=1"], { windowsHide: true });
 
 /** The folder is complete once `ready` exists, which is written last. */
 export function createSpeechInstall({ directory, assets = speechAssets(), fetchImpl = fetch, unpack = untar, log = () => {} }) {
@@ -107,8 +107,8 @@ const executable = (file) => {
 export function findRecorder(env = process.env, runs = executable) {
   const folders = (env.PATH ?? "").split(":").filter((folder) => folder.startsWith("/"));
   for (const [name, ...args] of RECORDERS) {
-    const folder = folders.find((candidate) => runs(path.join(candidate, name)));
-    if (folder) return [path.join(folder, name), ...args];
+    const folder = folders.find((candidate) => runs(path.posix.join(candidate, name)));
+    if (folder) return [path.posix.join(folder, name), ...args];
   }
   return null;
 }

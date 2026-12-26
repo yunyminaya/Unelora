@@ -224,7 +224,7 @@ function startLinuxSpeech(sink, endpointMs, release) {
   const { file, args, env } = helperLaunch({
     helper: LINUX_HELPER, home: install.home, recorder, endpointMs: endpointMs || (release.length ? SHORTCUT_PAUSE_MS : 0),
   });
-  startPipedHelper(sink, { launch: () => spawn(file, args, { stdio: ["pipe", "pipe", "ignore"], env }) });
+  startPipedHelper(sink, { launch: () => spawn(file, args, { stdio: ["pipe", "pipe", "ignore"], windowsHide: true, env }) });
 }
 
 export function speechBusy() {
