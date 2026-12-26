@@ -69,4 +69,5 @@ voice:
 ```
 
 `NEUTTS_VOICE_ES` chooses the Spanish voice (`lucia`, `carmen` or `diego`) and `NEUTTS_VOICE_EN` the English one
-(`amelia` by default).
+(`amelia` by default). `NEUTTS_NAMES` is the path of an optional JSON file of names the Spanish voice stresses
+wrongly and how to read them, such as `{"Unelora": "Unelóra"}`.

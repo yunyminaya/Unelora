@@ -1,5 +1,5 @@
 """Serves NeuTTS Mini 1 with the HTTP contract of `pocket-tts serve`: GET /health, POST /tts (form field text) -> streamed WAV."""
-import argparse, os, struct, sys, threading
+import argparse, json, os, re, struct, sys, threading
 from email.parser import BytesParser
 from email.policy import HTTP
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -23,6 +23,17 @@ models = os.environ.get("NEUTTS_MODELS")
 opts = {"n_threads": int(os.environ.get("NEUTTS_THREADS", "2")), "language": lang, "telemetry": False}
 tts = NeuTTSMini(models, **opts) if models else NeuTTSMini(**opts)
 busy = threading.Lock()
+
+# {"written": "as it should be read"}: names the model stresses wrongly.
+names = {}
+if os.environ.get("NEUTTS_NAMES"):
+    with open(os.environ["NEUTTS_NAMES"], encoding="utf-8") as file:
+        names = {word.lower(): said for word, said in json.load(file).items()}
+name_pattern = re.compile(r"\b(" + "|".join(map(re.escape, names)) + r")\b", re.IGNORECASE) if names else None
+
+
+def spoken(text):
+    return name_pattern.sub(lambda found: names[found[0].lower()], text) if name_pattern and lang == "es" else text
 
 
 def text_of(headers, body):
@@ -61,7 +72,7 @@ class Handler(BaseHTTPRequestHandler):
         with busy:
             started = False
             try:
-                for chunk in tts.infer_stream(text, speaker=SPEAKER[lang], language=lang):
+                for chunk in tts.infer_stream(spoken(text), speaker=SPEAKER[lang], language=lang):
                     if not started:
                         self.send_response(200)
                         self.send_header("content-type", "audio/wav")
