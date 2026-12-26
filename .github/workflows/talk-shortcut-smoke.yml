@@ -46,7 +46,7 @@ jobs:
           pactl set-default-source room.monitor
           espeak-ng -v es-419 -s 140 -w "$RUNNER_TEMP/speech.wav" "Hola Unelora, revisa mi correo y dime si hay algo importante"
           export XDG_SESSION_TYPE=x11 UNELORA_SPEECH_WAV="$RUNNER_TEMP/speech.wav"
-          dbus-run-session -- xvfb-run -a -s "-screen 0 1280x900x24" bash -c 'openbox --sm-disable & sleep 3; npx electron --no-sandbox scripts/smoke-talk-shortcut.mjs'
+          dbus-run-session -- xvfb-run -a -s "-screen 0 1280x900x24" bash -c 'openbox --sm-disable & sleep 3; pnpm exec electron --no-sandbox scripts/smoke-talk-shortcut.mjs'
       - name: Windows
         if: runner.os == 'Windows'
-        run: npx electron scripts/smoke-talk-shortcut.mjs
+        run: pnpm exec electron scripts/smoke-talk-shortcut.mjs

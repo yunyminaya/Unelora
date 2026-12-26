@@ -106,10 +106,10 @@ hand real work to specialists with `coordinate_bots` — no new machinery requir
 ## Known gaps
 
 - **Take-turns calls listen differently off the Mac.** On macOS the dictation
-  helper listens on-device. On Windows and Linux the page records the mic
-  (`src/lib/fish-speech.ts`) and `POST /api/tts/transcribe` sends each turn's
-  clip, silence trimmed, to Fish Audio speech-to-text with the saved Fish key.
-  Without that key Take turns is off. The voice half works everywhere. Live
+  helper listens on-device. Windows and Linux listen on-device too, through
+  `electron/speech.mjs`, until a key that can hear is saved: then the page
+  records the mic (`src/lib/fish-speech.ts`) and `POST /api/tts/transcribe`
+  sends each turn's clip, silence trimmed, to that service. The voice half works everywhere. Live
   calls (GPT-Live, `server/live-call.ts`) need no dictation, so they work in
   the desktop app on any computer and on the phones, with the person's own
   OpenAI key. Fish Audio has no talking model, so Live stays OpenAI or Azure. A Cloud's page, in a web browser
