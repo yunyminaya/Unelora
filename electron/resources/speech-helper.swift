@@ -83,6 +83,37 @@ if let index = CommandLine.arguments.firstIndex(of: "--release-check") {
   exit(0)
 }
 
+// `--stop-key` prints "esc" each time the person presses Esc, until stdin closes. It listens without taking the key, and
+// skips an Esc that a program posted: only a keyboard's own event carries no source process.
+if CommandLine.arguments.contains("--stop-key") {
+  let heard: CGEventTapCallBack = { _, _, event, _ in
+    if event.getIntegerValueField(.keyboardEventKeycode) == 53,
+      event.getIntegerValueField(.keyboardEventAutorepeat) == 0,
+      event.getIntegerValueField(.eventSourceUnixProcessID) == 0
+    {
+      print("esc")
+      fflush(stdout)
+    }
+    return Unmanaged.passUnretained(event)
+  }
+  guard
+    let tap = CGEvent.tapCreate(
+      tap: .cgSessionEventTap, place: .tailAppendEventTap, options: .listenOnly,
+      eventsOfInterest: CGEventMask(1 << CGEventType.keyDown.rawValue), callback: heard, userInfo: nil)
+  else { exit(3) }
+  CFRunLoopAddSource(CFRunLoopGetMain(), CFMachPortCreateRunLoopSource(nil, tap, 0), .commonModes)
+  let revive = DispatchSource.makeTimerSource(queue: .main)
+  // macOS switches a tap off when it was slow to answer once.
+  revive.schedule(deadline: .now() + 2, repeating: 2)
+  revive.setEventHandler { if !CGEvent.tapIsEnabled(tap: tap) { CGEvent.tapEnable(tap: tap, enable: true) } }
+  revive.resume()
+  DispatchQueue.global().async {
+    while readLine() != nil {}
+    exit(0)
+  }
+  CFRunLoopRun()
+}
+
 let finishOnRelease: CGEventFlags? = {
   let args = CommandLine.arguments
   guard let index = args.firstIndex(of: "--finish-on-release") else { return nil }

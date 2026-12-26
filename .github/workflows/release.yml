@@ -212,7 +212,7 @@ jobs:
             bin_team=$(codesign -dv --verbose=4 "$bin" 2>&1 | sed -n 's/^TeamIdentifier=//p')
             test -n "$app_team" && test "$bin_team" = "$app_team" || {
               echo "::error::cloudflared is not signed by the app's Developer ID team in $app"; exit 1; }
-            for browser_bin in "$app/Contents/Resources/browser-engine/agent-browser" "$app/Contents/Resources/browser-engine/chrome/"*/chrome-headless-shell; do
+            for browser_bin in "$app/Contents/Resources/web-reader/obscura" "$app/Contents/Resources/browser-engine/agent-browser" "$app/Contents/Resources/browser-engine/chrome/"*/chrome-headless-shell; do
               test -x "$browser_bin"
               codesign --verify --strict "$browser_bin"
               browser_team=$(codesign -dv --verbose=4 "$browser_bin" 2>&1 | sed -n 's/^TeamIdentifier=//p')
@@ -229,6 +229,7 @@ jobs:
             *) exit 1 ;;
           esac
           node scripts/smoke-browser-bundle.mjs --resources "$resources"
+          OMB_RESOURCES_PATH="$resources" node scripts/smoke-web-reader.mjs --boxed
           OMB_SMOKE_DIST="$resources/server" node scripts/smoke-packaged-server.mjs --browser-bundle "$resources/browser-engine"
 
       - name: "Gate: both packaged servers start and every helper path resolves"
@@ -371,6 +372,10 @@ jobs:
       - run: pnpm package:win
       - name: "Gate: bundled browser works with an empty home"
         run: node scripts/smoke-browser-bundle.mjs --resources "${{ github.workspace }}/release/win-unpacked/resources"
+      - name: Verify the bundled page reader
+        env:
+          OMB_RESOURCES_PATH: ${{ github.workspace }}/release/win-unpacked/resources
+        run: node scripts/smoke-web-reader.mjs
       - name: "Gate: packaged Windows server discovers its browser"
         env:
           OMB_SMOKE_DIST: ${{ github.workspace }}/release/win-unpacked/resources/server
@@ -481,6 +486,10 @@ jobs:
           test "$(stat -c '%U:%G %a' release/linux-unpacked/chrome-sandbox)" = "root:root 4755"
       - name: "Gate: installed browser works with Ubuntu sandbox restrictions"
         run: node scripts/smoke-browser-bundle.mjs --resources /opt/Unelora/resources
+      - name: Verify the bundled page reader
+        env:
+          OMB_RESOURCES_PATH: /opt/Unelora/resources
+        run: node scripts/smoke-web-reader.mjs
       - name: "Gate: packaged Linux server discovers its browser"
         env:
           OMB_SMOKE_DIST: /opt/Unelora/resources/server
@@ -600,6 +609,8 @@ jobs:
           if (bad) process.exit(1);
           console.log(`\nall feeds verified; ${readdirSync(".").length} assets staged`);
           EOF
+      - name: List every download's SHA-256
+        run: (cd assets && sha256sum -- * > "$RUNNER_TEMP/SHA256SUMS.txt" && mv "$RUNNER_TEMP/SHA256SUMS.txt" .)
       - name: Create or update the canonical draft
         env:
           GH_TOKEN: ${{ github.token }}
@@ -644,7 +655,17 @@ jobs:
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json body --jq .body > "$RUNNER_TEMP/release-notes.md"
           echo "canonical asset count: $(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets | length')"
 
+      # GitHub refuses a release in a repository without a commit, and nobody can be updating from an empty one.
+      - name: Look for the legacy mirror
+        id: legacy
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_PAT }}
+        run: |
+          size=$(gh api repos/yunyminaya/unelora-releases --jq .size)
+          if [ "$size" -gt 0 ]; then echo "used=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::the legacy mirror is empty; publishing only the canonical release"; fi
       - name: Mirror the same draft for installed legacy clients
+        if: ${{ steps.legacy.outputs.used == 'true' }}
         env:
           GH_TOKEN: ${{ secrets.RELEASES_PAT }}
           VERSION: ${{ needs.prepare.outputs.version }}
@@ -682,6 +703,7 @@ jobs:
         env:
           CANONICAL_TOKEN: ${{ github.token }}
           LEGACY_TOKEN: ${{ secrets.RELEASES_PAT }}
+          LEGACY_USED: ${{ steps.legacy.outputs.used }}
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           node --input-type=module - "$VERSION" <<'EOF'
@@ -696,7 +718,7 @@ jobs:
           ]));
           for (const [repo, token] of [
             [process.env.GITHUB_REPOSITORY, process.env.CANONICAL_TOKEN],
-            ["yunyminaya/unelora-releases", process.env.LEGACY_TOKEN],
+            ...(process.env.LEGACY_USED === "true" ? [["yunyminaya/unelora-releases", process.env.LEGACY_TOKEN]] : []),
           ]) {
             const json = execFileSync("gh", ["release", "view", `v${version}`, "--repo", repo, "--json", "assets"], {
               encoding: "utf8",
@@ -716,6 +738,7 @@ jobs:
         env:
           CANONICAL_TOKEN: ${{ github.token }}
           LEGACY_TOKEN: ${{ secrets.RELEASES_PAT }}
+          LEGACY_USED: ${{ steps.legacy.outputs.used }}
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           # The bridge build points at the canonical feed. Publish and verify
@@ -724,11 +747,13 @@ jobs:
             --repo "$GITHUB_REPOSITORY" --draft=false --latest
           GH_TOKEN="$CANONICAL_TOKEN" gh release view "v$VERSION" \
             --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft | grep -q false
-          GH_TOKEN="$LEGACY_TOKEN" gh release edit "v$VERSION" \
-            --repo yunyminaya/unelora-releases --draft=false --latest
-          GH_TOKEN="$LEGACY_TOKEN" gh release view "v$VERSION" \
-            --repo yunyminaya/unelora-releases --json isDraft --jq .isDraft | grep -q false
-          echo "v$VERSION is live on the canonical feed and its legacy updater bridge"
+          if [ "$LEGACY_USED" = true ]; then
+            GH_TOKEN="$LEGACY_TOKEN" gh release edit "v$VERSION" \
+              --repo yunyminaya/unelora-releases --draft=false --latest
+            GH_TOKEN="$LEGACY_TOKEN" gh release view "v$VERSION" \
+              --repo yunyminaya/unelora-releases --json isDraft --jq .isDraft | grep -q false
+          fi
+          echo "v$VERSION is live"
           # Publishing created the tag with this workflow's token, and GitHub
           # starts no workflow from events that token creates. Start the
           # tag-driven publishes by hand, on the tag, so they see refs/tags/v*.

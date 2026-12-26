@@ -1477,7 +1477,7 @@ export const CodexDriver: ProviderDriver<CodexConfig> = {
     quickModelsUsable: smallModelsUsable,
     refreshModels,
     ...(startupModelRefresh ? { startupModelRefresh } : {}),
-    generateMemoryText,
+    generateMemoryText, seesImages: true,
     ...(plan ? { authenticationMethod: "browser-pkce" as const } : {}),
     ...(!config.endpoint ? {
       startAuthentication: async () => {

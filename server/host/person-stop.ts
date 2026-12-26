@@ -1,6 +1,7 @@
 // What a person's Stop does to a direct thread: the Stop button (POST /api/bots/:id/interrupt), a typed "stop"
 // while the bot works (acceptDirectSend), and "Restart turn" from the send menu. A stop ends what the request handed out too.
 import type { Handoffs } from "../delta-context.ts";
+import { withoutOwnName } from "../own-name.ts";
 import { addressesEveryone, isStopCommand } from "../room-holds.ts";
 import type { RoutineManager } from "../routines.ts";
 import { serverLine } from "../server-lines.ts";
@@ -68,7 +69,7 @@ export function createPersonStop(deps: PersonStopDeps) {
    * @everyone: that goes to every bot, working or not, and starts no engine. */
   async function stopOnTypedCommand(input: TypedStop): Promise<{ ok: true; threadId: string; message: Message } | null> {
     const { botId, threadId, text, trigger, busy } = input;
-    if (input.fromApp || (trigger.kind !== "user" && trigger.kind !== "owner") || !isStopCommand(text, store.bot(botId)?.name)) return null;
+    if (input.fromApp || (trigger.kind !== "user" && trigger.kind !== "owner") || !isStopCommand(withoutOwnName(text, store.bot(botId)?.name), store.bot(botId)?.name)) return null;
     const everyone = addressesEveryone(text);
     if (!busy && !everyone && (input.row.via || deps.asking(threadId) || !deps.working(botId, threadId))) return null;
     const refusal = (id: string) => deps.stopRefusal?.(id, input.by ?? { admin: false }) ?? null;

@@ -243,6 +243,30 @@ describe("the scheduler", () => {
     expect(review.status(BOT.id, "thread-a").steps).toBe(2);
   });
 
+  it("reviews a bot that is hardly ever free as soon as it is, with no further turn", async () => {
+    const { review, state, nextCall } = harness({ recheckMs: 5 });
+    state.busy = true;
+    review.noteTurn(BOT.id, "thread-a", 3);
+    review.botSettled(BOT.id);
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(state.prompts).toEqual([]);
+    const called = nextCall();
+    state.busy = false;
+    await called;
+    await review.idle();
+    expect(state.applied).toHaveLength(1);
+    review.stop();
+  });
+
+  it("does the review a restart cut short", async () => {
+    const first = harness();
+    first.review.noteTurn(BOT.id, "thread-a", 3);
+    first.review.stop();
+    const second = harness({ recheckMs: 5 });
+    await expect.poll(() => second.state.applied.length).toBe(1);
+    second.review.stop();
+  });
+
   it("starts counting again when the bot changes a skill itself", () => {
     const { review } = harness();
     review.noteTurn(BOT.id, "thread-a", 2);

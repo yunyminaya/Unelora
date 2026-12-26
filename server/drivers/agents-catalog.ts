@@ -72,20 +72,20 @@ const TRIGGER_FIELDS_SCHEMA = {
     minLength: 1,
     maxLength: 20_000,
     description:
-      "Complete steps for each run, which does NOT see this conversation, in the person's plain words (\"draft a reply\"), never \"event data\", \"payload\", \"webhook\" or \"trigger\". Put judgement here, e.g. \"if it is not about an order, stop\". At most 20000 characters.",
+      "Complete steps for each run, which does NOT see this conversation, in the person's plain words (\"draft a reply\"), never \"event data\", \"payload\", \"webhook\" or \"trigger\". Put judgement here, e.g. \"if it is not about an order, stop\".",
   },
   schedule: { ...ROUTINE_SCHEDULE_SCHEMA, description: `when=schedule: ${ROUTINE_SCHEDULE_SCHEMA.description}` },
   webhook_event_types: {
     type: "array",
     maxItems: 20,
     items: { type: "string", maxLength: 200 },
-    description: "webhook: optional event names to accept, from the caller's event-type header.",
+    description: "webhook: event names to accept, from the event-type header.",
   },
   webhook_payload_filter: {
     type: "object",
     maxProperties: 10,
     additionalProperties: { type: "string", maxLength: 200 },
-    description: "webhook: fields the call's JSON must have, path to text, e.g. {\"action\":\"opened\"}. {} in an update removes it.",
+    description: "webhook: fields its JSON must have, path to text, e.g. {\"action\":\"opened\"}. {} in an update removes it.",
   },
   filter: {
     type: "object",
@@ -105,11 +105,15 @@ const TRIGGER_FIELDS_SCHEMA = {
     enum: ["vela", "box"],
     description: "Omit normally: vela (default) = the bot's configured computer, INCLUDING a self-hosted VPS; box = its cloud computer.",
   },
-  timeout_minutes: { type: "integer", minimum: 5, maximum: 240, description: "Schedules: optional limit on a run, 5 to 240." },
+  timeout_minutes: { type: "integer", minimum: 5, maximum: 240, description: "Schedules: a run's limit, 5 to 240." },
   clear_timeout: { type: "boolean", description: "Update: true removes the limit." },
   same_conversation: { type: "boolean", description: "app_event, webhook or schedule: each run continues the last run's conversation." },
   continuity: { type: "boolean", description: "Schedules: each run gets the last run's report." },
-  overlap: { type: "string", enum: ["skip", "queue"], description: "Schedules: while a run works, skip (default) or queue one." },
+  overlap: { type: "string", enum: ["skip", "queue"], description: "Schedules: during a run, skip (default) or queue one." },
+  watch_pages: {
+    type: "array", items: { type: "string" },
+    description: "Schedules: up to 3 public pages; no AI runs until their words change. [] stops.",
+  },
   run_on_startup: { type: "boolean", description: "Repeating schedules: also run when Unelora starts." },
 } as const;
 
@@ -165,9 +169,9 @@ const TOOL_DEFINITIONS = [
   },
   {
     name: "shared_computer",
-    description: "Use a desktop the user explicitly shared. Get computer_id and folder_id from list_shared_computers. File actions stay in chosen folders; paths are relative. read_file returns sha256, needed as expected_sha256 to overwrite or delete_file. edit_file swaps old_text (once) for new_text; append_file adds content. Binary files: base64 encoding. run_command requires a SEPARATE unrestricted terminal grant and stops after timeout_seconds (default 120, at most 900), returning what it printed so far: run longer jobs in the background with output to a file, then read it. computer_tools lists the native computer-control tools; computer_call invokes one with arguments and needs a SEPARATE computer-control grant. To browse there, open pages with launch_app urls (the person's own browser) and use get_window_state, click and type_text: the browser_* tools need a DevTools endpoint most browsers lack. Never substitute the server's filesystem when this desktop is offline. Actions are not retried: inspect an uncertain outcome before retrying.",
+    description: "Use a desktop the user explicitly shared. Get computer_id and folder_id from list_shared_computers. File actions stay in chosen folders; paths are relative. read_file returns sha256, needed as expected_sha256 to overwrite or delete_file. edit_file swaps old_text (once) for new_text; append_file adds content. Binary: base64. run_command needs a SEPARATE terminal grant and stops after timeout_seconds (default 120, max 900) with what it printed: run longer jobs in the background into a file, then read it. computer_tools lists the screen tools; computer_call runs one with arguments (SEPARATE screen grant); screen_pilot arguments {task} does the full task live there: prefer it. If it stops to ask, ask them, then repeat with {task, confirmed}. To browse there, open pages with launch_app urls (their browser), then get_window_state, click, type_text: browser_* tools need a DevTools endpoint most browsers lack. If it is offline, never use the server's files instead. Nothing is retried: check an unclear outcome first.",
     inputSchema: { type: "object", additionalProperties: false, properties: {
-      computer_id: { type: "string" }, action: { type: "string", enum: ["list_files", "read_file", "write_file", "edit_file", "append_file", "delete_file", "run_command", "computer_tools", "computer_call"] },
+      computer_id: { type: "string" }, action: { type: "string", enum: ["list_files", "read_file", "write_file", "edit_file", "append_file", "delete_file", "run_command", "computer_tools", "computer_call", "screen_pilot"] },
       folder_id: { type: "string" }, path: { type: "string" }, content: { type: "string" }, encoding: { type: "string", enum: ["utf8", "base64"] }, expected_sha256: { type: "string" },
       old_text: { type: "string" }, new_text: { type: "string" },
       command: { type: "string" }, timeout_seconds: { type: "integer", minimum: 1, maximum: 900 }, tool_name: { type: "string" }, arguments: { type: "object", additionalProperties: true },
@@ -614,7 +618,7 @@ const TOOL_DEFINITIONS = [
   {
     name: "trigger",
     description:
-      "Set up or change an automation (a routine): when something happens, a bot does the instructions. Create it in this turn, without asking to confirm, whenever the person describes recurring or event-based work; something to do once, now, is not one, and a later look at this chat is check_back. when=schedule runs on a time rule or cron (trigger_info first for the current time); app_event when a connected app's event happens (trigger_info action=events first; better than a schedule that keeps checking); webhook when another app calls its private address, which you may paste only into that app's setup; limit_reset when an AI's usage limit resets. update, pause, resume and run_now take a trigger_id from trigger_info. Pause a temporary monitor once its goal is met, then read it back; delete_trigger only at the person's request. To the person these are automations: write name and instructions as they would say them.",
+      "Set up or change an automation (a routine): when something happens, a bot does the instructions. Create it in this turn, without asking to confirm, whenever the person describes recurring or event-based work; something to do once, now, is not one, and a later look at this chat is check_back. when=schedule runs on a time rule or cron (trigger_info first for the current time); app_event when a connected app's event happens (trigger_info action=events first; better than a schedule); webhook when another app calls its private address, which you may paste only into that app's setup; limit_reset when an AI's limit resets. update, pause, resume and run_now take a trigger_id from trigger_info. Pause a temporary monitor once its goal is met; delete_trigger only if the person asks. To the person these are automations: write name and instructions as they would say them.",
     inputSchema: {
       type: "object",
       additionalProperties: false,
@@ -636,7 +640,7 @@ const TOOL_DEFINITIONS = [
   {
     name: "delete_trigger",
     description:
-      "Delete a trigger for good, only when the person asks (was manage_trigger delete); to stop it for now, pause it with trigger. It applies at once, with an Undo. for_bot_id: ANOTHER bot's trigger in your section.",
+      "Delete a trigger for good, only when the person asks; to stop it for now, pause it with trigger. It applies at once, with an Undo. for_bot_id: ANOTHER bot's trigger in your section.",
     inputSchema: {
       type: "object",
       additionalProperties: false,
@@ -721,7 +725,7 @@ const TOOL_DEFINITIONS = [
   {
     name: "skills_list",
     description:
-      "List this bot's skills (enabled and disabled) and any staged skill writes still waiting for the user's decision; pass query to find enabled skills for a task. Use this before skill_manage to avoid duplicate names. Listing does not enable anything.",
+      "List this bot's skills (enabled and disabled) and any staged skill writes still waiting for the user's decision; pass query to find enabled skills for a task. Use this before skill_manage to avoid duplicate names. It enables nothing.",
     inputSchema: {
       type: "object",
       additionalProperties: false,
@@ -732,13 +736,13 @@ const TOOL_DEFINITIONS = [
     name: "skill_manage",
     description:
       "Your skills (SKILL.md). A lasting rule from the person for how to do a kind of task (format, order, required fields, steps; \"from now on…\", a correction) goes in that task's skill this turn, not memory: patch your learned skill for it, or create one with person_rules true." +
-      " patch swaps one exact, unique old_string for new_string (read the file first); update rewrites it all (last resort); create refuses an existing name. Change an imported, library or shared skill only when the person named it." +
-      " Also import from GitHub or skills.sh (source; reviewed like create), turn your skills on or off, or delete one." + CHIEF_SKILLS_TARGET + APPLIES_OUTCOME,
+      " patch swaps one exact, unique old_string for new_string (read the file first); update rewrites it all (last resort); create refuses an existing name. restore goes back a version. Change an imported, library or shared skill only when the person named it." +
+      " Also import from GitHub or skills.sh (source; reviewed like create), turn skills on or off, or delete one." + CHIEF_SKILLS_TARGET + APPLIES_OUTCOME,
     inputSchema: {
       type: "object",
       additionalProperties: false,
       properties: {
-        action: { type: "string", enum: ["create", "update", "patch", "import", "enable", "disable", "delete", "teammates"] },
+        action: { type: "string", enum: ["create", "update", "patch", "restore", "import", "enable", "disable", "delete", "teammates"] },
         skill_name: { type: "string", description: "Every action but create and import: the exact name from skills_list." },
         skill_md: { type: "string", description: "create or update: the full SKILL.md with its YAML frontmatter." },
         old_string: { type: "string", description: "patch: an exact passage of the current SKILL.md, found once." },
@@ -747,7 +751,7 @@ const TOOL_DEFINITIONS = [
         references: {
           type: "array",
           maxItems: 8,
-          description: "Optional detail files of up to 32KB, linked from SKILL.md, once it would pass 64KB. On update, omitted ones stay; empty content removes one.",
+          description: "Detail files of up to 32KB, linked from SKILL.md, once it would pass 64KB. On update, omitted ones stay; empty content removes one.",
           items: {
             type: "object",
             additionalProperties: false,
@@ -758,10 +762,10 @@ const TOOL_DEFINITIONS = [
             required: ["path", "content"],
           },
         },
-        gist: { type: "string", description: "Optional one-line summary of the change." },
-        base_revision: { type: "string", description: "To update a skill shared with your team: its revision from skills_list." },
+        gist: { type: "string", description: "One-line summary." },
+        base_revision: { type: "string", description: "To update a skill shared with your team: its revision from skills_list. restore: an older version id." },
         source: { type: "string", description: "create, update or patch: the URL, folder or 'conversation' it came from. import: owner/repo, a GitHub link to the skill's folder or SKILL.md, or a skills.sh link." },
-        all_bots: { type: "boolean", description: "create/import: on all the person's bots, if they asked." },
+        all_bots: { type: "boolean", description: "create/import: on all their bots, if they asked." },
         changes: {
           type: "array",
           minItems: 1,

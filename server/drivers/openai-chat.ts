@@ -2,7 +2,8 @@ import { RuntimeNoticeError, runtimeErrorText } from "./runtime-notice-error.ts"
 import { EMPTY_REPLY_NOTE } from "../unfinished-reply.ts";
 import { createChatReplay, keepRecent, type DeliveredUserMessage } from "./openai-chat-replay.ts";
 import type { DriverCreateInput, ModelCatalog, ProviderInstance, ProviderSnapshot, RuntimeEvent, RuntimeEventListener, SendTurnInput, TextGenerationOptions } from "../contracts.ts";
-import { newEventId, newId } from "../contracts.ts";
+import { newEventId, newId, TurnNotStartedError } from "../contracts.ts";
+import { MissingModels } from "./missing-models.ts";
 import { CustomHeaderError, customHeaderSecrets, maskCustomSecrets, resolveCustomHeaders, scrubErrorSecrets, type OpenAICompatCustomHeadersConfig, type RuntimeHeaderContext } from "./openai-compat-headers.ts";
 import { ASK_USER_TOOL, ASK_USER_TOOL_DEFINITION, askQuestionSummary, parseAskQuestions, questionChoices } from "../../shared/ask-question.ts";
 import { allowsTool, parseToolScope } from "../../shared/tool-scope.ts";
@@ -149,6 +150,7 @@ const LOCAL_CORRECTIVE_ROUNDS = 2;
 
 export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>): ProviderInstance {
   const { input } = options;
+  const missingModels = new MissingModels();
   const listeners = new Set<RuntimeEventListener>();
   const active = new Map<string, {
     abort: AbortController;
@@ -254,6 +256,7 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
         signal: activeSignal,
       });
       const failure = (status: number, body: string): Error => {
+        missingModels.note(model, status, body);
         const plain = options.plainRefusal?.(status, body); if (plain) return new Error(plain);
         const message = `${options.httpErrorLabel} HTTP ${status}${body ? `: ${httpErrorDetail(body)}` : ""}`;
         const refused = tools.length ? routeRefusal(route, status, body) : null;
@@ -468,6 +471,9 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
     const serversKey = turn.botId ?? turn.threadId;
     const retainImages = chatImageBudget();
     let model = turn.model || options.models().default;
+    if (turn.startupRecovery && missingModels.has(model)) {
+      throw new TurnNotStartedError(turnId, `${options.httpErrorLabel}: the model ${model} does not exist; its backup takes the turn.`);
+    }
     const maskable = (value: unknown): value is string => typeof value === "string" && value.length >= 8; // a short placeholder key ("1") would redact every match
     const headerContext: RuntimeHeaderContext = { threadId: turn.threadId, botId: turn.botId, turnId, providerInstanceId: input.instanceId };
     const secrets = [...[options.apiKey].filter(maskable), ...customHeaderSecrets(options.customHeaders, headerContext)];

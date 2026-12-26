@@ -34,11 +34,11 @@ export function initialDesktopCapabilities(): DesktopCapabilities {
   if (!platform) return browserCapabilities;
   const isMac = platform === "darwin";
   const isWindows = platform === "win32";
-  const fishListening = platform === "linux";
+  const isLinux = platform === "linux";
   const dictation: DesktopCapabilities["dictation"] = {
-    available: isMac || isWindows || fishListening,
-    engine: isMac ? "apple-speech" : isWindows ? "windows-speech" : fishListening ? "fish-audio" : "none",
-    onDevice: isMac || isWindows,
+    available: isMac || isWindows || isLinux,
+    engine: isMac ? "apple-speech" : isWindows ? "windows-speech" : isLinux ? "linux-speech" : "none",
+    onDevice: isMac || isWindows || isLinux,
   };
   if (!dictation.available) dictation.reasonCode = "unsupported-platform";
   return {

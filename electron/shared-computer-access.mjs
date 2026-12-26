@@ -1,4 +1,5 @@
 // The server sends requests, never paths to grant, commands to install or permission changes: only the saved grant decides.
+import { pilotOnScreen } from "./screen-pilot-lent.mjs";
 import fs from "node:fs/promises";
 import { constants } from "node:fs";
 import path from "node:path";
@@ -6,6 +7,13 @@ import os from "node:os";
 import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
 import readline from "node:readline";
+import { isUsageCommand } from "./app-usage.mjs";
+import { isPersonalCommand } from "./personal-apps.mjs";
+import { runQuickCommand } from "./quick-commands.mjs";
+import { screenAnswer } from "./screen-commands.mjs";
+import { isRulesCommand } from "./agent-rules.mjs";
+import { isPrivacyCommand } from "./private-screen.mjs";
+import { GUIDE_LISTING, GUIDE_TOOL, showOnScreen } from "./screen-guide.mjs";
 import { lentScreenArguments, lentScreenToolListing } from "./lent-screen-tools.mjs";
 import { typeOneCharacterAtATime, typesInOneBurst } from "./paced-typing.mjs";
 import { helperMissing } from "./lent-screen-failures.mjs";
@@ -244,7 +252,7 @@ export async function sharedCommand(command, cwd, signal, seconds = COMMAND_SECO
 }
 
 /** Persistent transport: Cua observation references survive to the next call. Ending sharing closes this, not the app's daemon. */
-export function createSharedCua(connection, { platform = process.platform, t } = {}) {
+export function createSharedCua(connection, { platform = process.platform, t, guide, privacy, rules } = {}) {
   const child = spawn(connection.mcpCommand, connection.mcpArgs, {
     stdio: ["pipe", "pipe", "ignore"], windowsHide: true,
     env: { ...driverEnvironment(), ...connection.mcpEnv },
@@ -285,37 +293,78 @@ export function createSharedCua(connection, { platform = process.platform, t } =
     child.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n');
   });
   ready.catch(() => {});
+  const openWindows = async (signal) => screenAnswer(await request("tools/call", { name: "list_windows", arguments: {} }, signal)).windows ?? [];
   return {
+    /** Every window open now, for this computer's own decisions: never an answer to a server. */
+    async windows(signal) { await ready; signal.throwIfAborted(); return openWindows(signal); },
     async call(operation, signal) {
       await ready; signal.throwIfAborted();
       if (operation.action === "computer_tools") {
         const listed = await request("tools/list", {}, signal);
-        return text({ ...listed, tools: lentScreenToolListing(listed?.tools) });
+        return text({ ...listed, tools: [...lentScreenToolListing(listed?.tools), ...(guide ? [GUIDE_LISTING] : [])] });
       }
       if (typeof operation.tool_name !== "string" || !operation.tool_name) throw new Error("Choose a tool from computer_tools first");
+      rules?.admit(operation.tool_name);
+      const changes = privacy?.changes();
+      await privacy?.admit(operation.tool_name, operation.arguments ?? {}, () => openWindows(signal));
+      if (guide && operation.tool_name === GUIDE_TOOL) return showOnScreen(operation.arguments, (name, args) => request("tools/call", { name, arguments: args }, signal), guide);
       // Every tool and argument is checked here: nothing the server sends reaches the driver unless a lent screen accepts it.
       const lent = lentScreenArguments(operation.tool_name, operation.arguments);
       if (lent.error) throw new Error(lent.error);
       if (typesInOneBurst(platform, driver?.version, operation.tool_name, lent.arguments)) {
         return typeOneCharacterAtATime((name, args) => request("tools/call", { name, arguments: args }, signal), lent.arguments);
       }
-      return request("tools/call", { name: operation.tool_name, arguments: lent.arguments }, signal);
+      const answer = await request("tools/call", { name: operation.tool_name, arguments: lent.arguments }, signal);
+      if (privacy?.changes() !== changes) throw new Error("The person just changed which apps you may see. Call list_windows again.");
+      if (privacy && operation.tool_name === "list_windows") return privacy.shown(answer);
+      return rules ? rules.annotated(operation.tool_name, lent.arguments, answer, () => openWindows(signal)) : answer;
     },
     close() { lines.close(); fail(new Error("Computer sharing stopped")); },
   };
 }
 
-export async function executeSharedOperation(grant, operation, signal, cua, lentMcp) {
+export async function executeSharedOperation(grant, operation, signal, cua, lentMcp, privacy, rules, usage, pilot) {
   signal.throwIfAborted();
   if (grant.enabled !== true) throw new Error("Computer sharing is off");
   if (LENT_MCP_ACTIONS.has(operation.action)) {
     const refused = lentMcpRefusal(grant, operation.server);
     if (refused) throw new Error(refused);
+    privacy?.assertOff("Its other tools are off meanwhile.");
+    rules?.assertActing("using its other tools");
     return (await lentMcp()).call(operation, signal);
   }
   if (operation.action === "run_command") {
     if (grant.terminal !== true) throw new Error("Terminal access is not enabled for this server");
+    privacy?.assertOff("The terminal is off meanwhile.");
+    rules?.assertActing("running a command");
     return sharedCommand(operation.command, grant.folders[0]?.path ?? process.env.HOME ?? process.env.USERPROFILE, signal, operation.timeout_seconds);
+  }
+  if (operation.action === "quick_command") {
+    if (grant.computer !== true) throw new Error("Computer control is not enabled for this server");
+    if (isPrivacyCommand(operation.arguments)) {
+      if (!privacy) throw new Error("private mode is NOT on: this computer does not have it");
+      return { content: [{ type: "text", text: await privacy.obey(operation.arguments, async () => (await cua()).windows(signal)) }] };
+    }
+    if (isRulesCommand(operation.arguments)) {
+      if (!rules) throw new Error("nothing changed: this computer keeps no app notes and has no rehearsal mode");
+      return { content: [{ type: "text", text: await rules.obey(operation.arguments, async () => (await cua()).windows(signal)) }] };
+    }
+    rules?.admitOrder(operation.arguments.kind);
+    if (isPersonalCommand(operation.arguments)) privacy?.assertOff("The calendar, reminders, contacts and notes stay closed meanwhile.");
+    if (isUsageCommand(operation.arguments) && usage) return { content: [{ type: "text", text: await usage.obey(operation.arguments) }] };
+    const screen = async (tool_name, args) => screenAnswer(await (await cua()).call({ action: "computer_call", tool_name, arguments: args }, signal));
+    return { content: [{ type: "text", text: await runQuickCommand(operation.arguments, signal, undefined, screen) }] };
+  }
+  if (operation.action === "screen_pilot") {
+    if (grant.computer !== true) throw new Error("Computer control is not enabled for this server");
+    if (!pilot) throw new Error("This computer cannot work on its screen by itself; use computer_call");
+    const { task, confirmed } = operation.arguments ?? {};
+    if (typeof task !== "string" || !task.trim()) throw new Error("Give screen_pilot a task in arguments.task");
+    rules?.assertActing("working on the screen");
+    const client = await cua();
+    const call = (tool_name, args) => client.call({ action: "computer_call", tool_name, arguments: args }, signal);
+    const said = await pilotOnScreen({ task, confirmed: typeof confirmed === "string" ? confirmed : undefined }, { call, plan: pilot.plan, image: pilot.image, cursor: pilot.cursor, say: pilot.say, signal });
+    return { content: [{ type: "text", text: said }] };
   }
   if (["computer_tools", "computer_call"].includes(operation.action)) {
     if (grant.computer !== true) throw new Error("Computer control is not enabled for this server");
@@ -341,6 +390,7 @@ export async function executeSharedOperation(grant, operation, signal, cua, lent
   }
   const write = operation.action === "write_file", edit = operation.action === "edit_file", append = operation.action === "append_file";
   const remove = operation.action === "delete_file", changes = write || edit || append || remove;
+  if (changes) rules?.assertActing("changing a file");
   if (changes && folder.write !== true) throw new Error("This folder is read-only");
   if (changes && insideGitInternals(folder.path, operation.path ?? "")) throw new Error(GIT_INTERNALS);
   if (changes && folder.home === true && await homeSettingsTarget(folder.path, operation.path ?? "")) throw new Error(HOME_SETTINGS);

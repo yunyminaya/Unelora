@@ -71,6 +71,7 @@ export function useComposerDictation({ draftId, text, onText }: {
         // A refused permission comes with a way to the pane that grants it.
         setSpeechError(message ?? (reason === "speech-not-authorized" ? withOpenSettings(t("composer.dictation.permission"), "speech")
           : t(reason === "dictation-disabled" ? "composer.dictation.disabled"
+            : reason === "speech-preparing" ? "native.talk.preparing"
             : reason === "speech-language-missing" ? "composer.dictation.languageMissing" : "composer.dictation.failed")));
       }
     });

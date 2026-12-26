@@ -12,8 +12,9 @@ import { skillAuthoringEnabled, skillsLibraryEnabled } from "@/lib/feature-flags
 import { Switch } from "../SettingsPrimitives";
 import { inputCls } from "./field";
 import { OrgSkillsCard } from "./OrgSkillsCard";
-import { WriteCommandCard } from "./WriteCommandCard";
+import { useSkillViewer } from "./SkillViewer";
 import { Select } from "../Select";
+import { WriteCommandCard } from "./WriteCommandCard";
 import { sameFields, useStoreSelector } from "@/state/store-select";
 
 export interface ManagedSkill {
@@ -385,46 +386,8 @@ export function SkillsSection({ bot }: { bot: Bot }) {
     skills, staged, loading, working, setWorking, error, setError, note, reviewing, setReviewing, refresh, toggle, enableReviewed, putOnAllBots,
     libraryPool, addFromLibrary, setAddFromLibrary, assignmentBusy, addToBot,
   } = useManagedSkills(bot);
-  const [viewing, setViewing] = useState<{ name: string; text: string } | null>(null);
   const { source, setSource, importing, imported, submit, canPick } = useSkillImport(bot.id, { refresh, setError }, t("skills.error.import"));
-  const skillDialogRef = useRef<HTMLDivElement>(null);
-  const skillDialogOpen = Boolean(viewing);
-
-  useEffect(() => {
-    if (!skillDialogOpen) return;
-    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const dialog = skillDialogRef.current;
-    const parentDialog = dialog?.parentElement?.closest<HTMLElement>('[role="dialog"]');
-    dialog?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        if (!working) setViewing(null);
-      }
-      if (event.key !== "Tab" || !dialog) return;
-      const controls = dialog.querySelectorAll<HTMLElement>('button:not([disabled]), [tabindex="0"]');
-      const first = controls[0];
-      const last = controls[controls.length - 1];
-      if (!first || !last) return;
-      if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      if (previousFocus && previousFocus !== document.body && previousFocus.isConnected) previousFocus.focus();
-      else parentDialog?.focus();
-    };
-  }, [skillDialogOpen, working]);
-
-  useEffect(() => {
-    setViewing(null);
-  }, [bot.id]);
+  const { view, viewer } = useSkillViewer(bot.id, { working, setWorking, error, setError, refresh });
 
   const remove = async (skill: ManagedSkill) => {
     if (skill.origin === "imported") {
@@ -472,17 +435,6 @@ export function SkillsSection({ bot }: { bot: Bot }) {
     }
   };
 
-  const view = async (skill: ManagedSkill) => {
-    setError("");
-    try {
-      const result = skill.origin === "library"
-        ? ((await api(`/api/skills-library/${encodeURIComponent(skill.name)}`)) as { text?: string })
-        : ((await api(`/api/bots/${bot.id}/skills/${encodeURIComponent(skill.name)}`)) as { text?: string });
-      setViewing({ name: skill.name, text: result.text ?? "" });
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t("skills.error.load"));
-    }
-  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -646,36 +598,7 @@ export function SkillsSection({ bot }: { bot: Bot }) {
         />
       )}
 
-      {viewing && (
-        <div
-          ref={skillDialogRef}
-          tabIndex={-1}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="skill-view-title"
-          className="fixed inset-0 z-[90] flex items-center justify-center bg-black/45 p-6"
-        >
-          <div className="flex max-h-[min(760px,90vh)] w-full max-w-2xl flex-col rounded-2xl bg-card p-5 shadow-2xl">
-            <div className="flex items-center justify-between gap-3">
-              <div id="skill-view-title" className="text-[16px] font-semibold text-ink">{viewing.name}</div>
-              <button
-                type="button"
-                onClick={() => setViewing(null)}
-                className="rounded-md px-2 py-1 text-[13px] text-ink-secondary hover:bg-control hover:text-ink"
-              >
-                {t("common.close")}
-              </button>
-            </div>
-            <pre
-              tabIndex={0}
-              aria-label={t("skills.fullSkill", { name: viewing.name })}
-              className="mt-3 min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-inset p-3 font-mono text-[12px] leading-relaxed text-ink"
-            >
-              {viewing.text}
-            </pre>
-          </div>
-        </div>
-      )}
+      {viewer}
     </div>
   );
 }

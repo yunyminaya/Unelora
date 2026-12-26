@@ -5,6 +5,7 @@ import {
   ENGINE_ID, MAX_DATE_MS, TIME, intervalWindowMinutes, refineStoredInterval, storedCronScheduleSchema,
   storedIntervalWindowSchema, storedLimitResetDefinition, storedWeekdaysSchema,
 } from "../shared/routine-schedule-schema.ts";
+import { MAX_ROUTINE_PAGES, MAX_ROUTINE_PAGE_URL } from "../shared/routines.ts";
 import type { JsonValue } from "./schema.ts";
 
 export { ENGINE_ID, MAX_DATE_MS, TIME, intervalWindowMinutes, storedCronScheduleSchema, storedIntervalWindowSchema, storedWeekdaysSchema };
@@ -46,6 +47,7 @@ export const routineToolDefinitionSchema = z.object({
   sameConversation: z.boolean().optional(),
   overlap: z.enum(["skip", "queue"]).optional(),
   runOnStartup: z.boolean().optional(),
+  pages: z.array(z.string().max(MAX_ROUTINE_PAGE_URL)).max(MAX_ROUTINE_PAGES).optional(),
 }).strict();
 
 export const routineToolChangesSchema = routineToolDefinitionSchema
@@ -119,6 +121,7 @@ export const storedDefinitionSchema = z.object({
   sameConversation: z.boolean().optional(),
   overlap: z.enum(["skip", "queue"]).optional(),
   runOnStartup: z.boolean().optional(),
+  pages: z.array(z.string().max(MAX_ROUTINE_PAGE_URL)).max(MAX_ROUTINE_PAGES).optional(),
 }).strict();
 export const storedChangesSchema = storedDefinitionSchema
   .omit({ schedule: true, timeoutMinutes: true })

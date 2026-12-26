@@ -7,13 +7,19 @@ function normalizedPlatform(platform) {
   return DESKTOP_PLATFORMS.has(platform) ? platform : "other";
 }
 
-function nativeDesktopActions(platform) {
+/** linux-speech.mjs has an engine for these. */
+const linuxHears = (platform, arch) => platform === "linux" && (arch === "x64" || arch === "arm64");
+
+function nativeDesktopActions(platform, env = process.env, arch = process.arch) {
   const appleNative = normalizedPlatform(platform) === "darwin";
   return Object.freeze({
     appleMediaPermissions: appleNative,
     applePrivacySettings: appleNative,
     appleSpeech: appleNative,
     windowsSpeech: normalizedPlatform(platform) === "win32",
+    linuxSpeech: linuxHears(platform, arch),
+    // Electron: a global shortcut is only taken for sure on macOS, Windows and X11.
+    talkShortcut: appleNative || platform === "win32" || (linuxHears(platform, arch) && linuxSession(platform, env) === "x11"),
   });
 }
 
@@ -127,13 +133,16 @@ function localComputerReady(platform, connection) {
 function desktopCapabilities({
   platform = process.platform,
   env = process.env,
+  arch = process.arch,
   packaged = false,
   localConnection = null,
   homeDir = require("node:os").homedir(),
   // Whether the page draws the window's frame now.
   frame = true,
-  // A remote server's page: this computer's screen, voice and local control are never on offer.
+  // A remote server's page: this computer's screen and local control are never on offer.
   remote = false,
+  // The person allowed that server's page the microphone, so this computer may turn their speech into text for it.
+  hears = false,
 } = {}) {
   const hostPlatform = normalizedPlatform(platform);
   const isMac = hostPlatform === "darwin";
@@ -155,14 +164,15 @@ function desktopCapabilities({
     screenPreview.reasonCode =
       hostPlatform === "linux" ? "headless-session" : "unsupported-platform";
   }
-  // Windows listens through its own recognizer (speech-helper-windows.ps1). On Linux the page listens itself and Fish
-  // Audio turns each clip into text (src/lib/fish-speech.ts).
+  // Windows and Linux listen through their own helpers (resources/speech-helper-*). On a Linux computer without an engine
+  // the page listens itself and Fish Audio turns each clip into text (src/lib/fish-speech.ts).
   const isWindows = hostPlatform === "win32";
-  const fishListening = hostPlatform === "linux";
+  const isLinuxHearing = linuxHears(hostPlatform, arch);
+  const fishListening = hostPlatform === "linux" && !isLinuxHearing;
   const dictation = {
-    available: isMac || isWindows || fishListening,
-    engine: isMac ? "apple-speech" : isWindows ? "windows-speech" : fishListening ? "fish-audio" : "none",
-    onDevice: isMac || isWindows,
+    available: isMac || isWindows || hostPlatform === "linux",
+    engine: isMac ? "apple-speech" : isWindows ? "windows-speech" : isLinuxHearing ? "linux-speech" : fishListening ? "fish-audio" : "none",
+    onDevice: isMac || isWindows || isLinuxHearing,
   };
   if (!dictation.available) dictation.reasonCode = "unsupported-platform";
   const localComputer = {
@@ -216,7 +226,7 @@ function desktopCapabilities({
   if (remote) {
     const unavailable = { reasonCode: "remote-server" };
     Object.assign(screenPreview, { available: false, interaction: "none" }, unavailable);
-    Object.assign(dictation, { available: false, engine: "none", onDevice: false }, unavailable);
+    if (!hears || !dictation.onDevice) Object.assign(dictation, { available: false, engine: "none", onDevice: false }, unavailable);
     Object.assign(localComputer, {
       available: false,
       support: "unsupported",

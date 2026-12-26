@@ -125,12 +125,24 @@ RUN echo "agent-browser ${AGENT_BROWSER_VERSION}, Chrome for Testing ${CHROME_CA
   && for binary in "${native%/*}"/agent-browser-*; do [ "$binary" = "$native" ] || rm "$binary"; done \
   && agent-browser --version \
   && rm -rf /tmp/npm-cache /tmp/node-compile-cache
+# Obscura (Apache-2.0), the bots' quick reader for public pages: the build
+# without rendering, checked against the release's published digests.
+ARG OBSCURA_VERSION=0.2.9
+RUN case "$TARGETARCH" in \
+      arm64) arch=aarch64; sum=2e3257b1d6c73c5dd39d37bc5565442cb806140427b35042d479da9d8b1235d0;; \
+      *) arch=x86_64; sum=49e252e1d030f367fd1c8cbf62a456b70cbacf4be5e848cb96f39eaec3b5aad5;; \
+    esac \
+  && curl -fsSL --retry 3 -o /tmp/obscura.tar.gz "https://github.com/h4ckf0r0day/obscura/releases/download/v${OBSCURA_VERSION}/obscura-${arch}-linux-no-render.tar.gz" \
+  && echo "${sum}  /tmp/obscura.tar.gz" | sha256sum -c - \
+  && tar -xzf /tmp/obscura.tar.gz -C /opt/unelora-browser --no-same-owner obscura \
+  && rm /tmp/obscura.tar.gz && /opt/unelora-browser/obscura --version
 # Keep the baked-in browser outside both root's private home and /data,
 # which may be an existing mounted volume. Session state still lives in HOME,
 # which each image sets after its last build step, so no build step writes
 # into what a fresh volume starts with.
 #  OMB_DUCKDB_DIR: the DuckDB binding tree the server requires (no node_modules here).
 ENV AGENT_BROWSER_EXECUTABLE_PATH=/opt/unelora-browser/chrome \
+    OMB_OBSCURA_PATH=/opt/unelora-browser/obscura \
     OMB_DUCKDB_DIR=/app/duckdb \
     OMB_DATA_DIR=/data/.unelora \
     OMB_STATIC_DIR=/app/dist \
@@ -257,20 +269,20 @@ CMD ["node", "/app/dist-server/cloud-home-start.js"]
 # The self-hosted server, last so a plain `docker build .` builds it.
 FROM runtime AS server
 # Tools bots reach for in their shell on a self-hosted server, all from Debian bookworm: jq for JSON, ripgrep and fd to
-# search, sqlite3, zstd, xz, zip and unzip for archives, file, less and ps. Without them a bot installs its own copies
-# into the volume, where nothing updates them. Their own layer, beneath the app files, so a code-only change leaves it
+# search, sqlite3, zstd, xz, zip and unzip for archives, file, less and ps, and ffmpeg and python3 to make video and
+# run scripts. Without them a bot installs its own copies into the volume, where nothing updates them. Their own layer, beneath the app files, so a code-only change leaves it
 # cached.
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends jq ripgrep fd-find sqlite3 zstd xz-utils zip unzip file less procps \
+  && apt-get install -y --no-install-recommends jq ripgrep fd-find sqlite3 zstd xz-utils zip unzip file less procps ffmpeg python3 \
   && rm -rf /var/lib/apt/lists/* \
   && ln -s /usr/bin/fdfind /usr/local/bin/fd \
   && jq --version && rg --version | head -1 && fd --version && sqlite3 --version | cut -d' ' -f1 \
-  && zstd --version && unzip -v | head -1 && file --version | head -1
+  && zstd --version && unzip -v | head -1 && file --version | head -1 \
+  && ffmpeg -version | head -1 && ffprobe -version | head -1 && python3 --version
 # The bots' sandbox (server/bot-box), as on a Cloud: bubblewrap runs each bot's
 # engine and commands in their own namespaces, socat bridges a box's loopback
 # ports to the server's gates. Their own layer, so the Chrome layers beneath
-# stay cached. perl is Debian's own perl-base: the box's self-check makes its
-# kernel-keyring call with it, as this image has no python3.
+# stay cached.
 RUN apt-get update \
   && apt-get install -y --no-install-recommends bubblewrap socat \
   && rm -rf /var/lib/apt/lists/* \

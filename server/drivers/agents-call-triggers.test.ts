@@ -138,6 +138,22 @@ describe("delete_trigger", () => {
   });
 });
 
+describe("watch_pages in the trigger tool", () => {
+  it("sends the pages of a schedule or an update, and refuses them on any other trigger", async () => {
+    const { calls, context: ctx } = context();
+    const schedule = { type: "interval", every_minutes: 30 };
+    await callTool("trigger", { action: "create", when: "schedule", name: "Lamp", instructions: "Tell me the price.", schedule, watch_pages: ["https://shop.test/lamp"] }, ctx);
+    expect(calls[0]!.body).toMatchObject({ action: "create", kind: "schedule", routine: { pages: ["https://shop.test/lamp"] } });
+    await callTool("trigger", { action: "update", trigger_id: "t-1", watch_pages: [] }, ctx);
+    expect(calls[1]!.body).toMatchObject({ action: "update", changes: { pages: [] } });
+    for (const extra of [{ when: "webhook" }, { when: "limit_reset" }, { when: "app_event", app: "gmail", event: "X" }]) {
+      expect((await callTool("trigger", { action: "create", name: "A", instructions: "B", ...extra, watch_pages: ["https://a.test"] }, ctx)).isError).toBe(true);
+    }
+    expect((await callTool("trigger", { action: "update", trigger_id: "t-1", watch_pages: "https://a.test" }, ctx)).isError).toBe(true);
+    expect(calls).toHaveLength(2);
+  });
+});
+
 describe("same_conversation in the trigger tool", () => {
   it("sends it for an app event, webhook, schedule or update, and refuses it for a limit reset before anything is sent", async () => {
     const { calls, context: ctx } = context();

@@ -278,19 +278,41 @@ function isFile(p: string): boolean {
   }
 }
 
+const folderNames = new Map<string, { changed: number; names: ReadonlySet<string> }>();
+
+/** The lower-case names in a folder, read again only once Windows says it changed; null when only asking file by file can tell. */
+function namesIn(dir: string): ReadonlySet<string> | null {
+  let changed: number;
+  try {
+    const folder = statSync(dir, { throwIfNoEntry: false });
+    if (!folder?.isDirectory()) return new Set();
+    changed = folder.mtimeMs;
+  } catch {
+    return null;
+  }
+  const held = folderNames.get(dir);
+  if (held?.changed === changed) return held.names;
+  try {
+    const names = new Set(readdirSync(dir).map((name) => name.toLowerCase()));
+    folderNames.set(dir, { changed, names });
+    return names;
+  } catch {
+    return null;
+  }
+}
+
 export function whichWin(cli: string, env?: NodeJS.ProcessEnv): string | null {
   const exts = ((env ?? process.env).PATHEXT ?? ".COM;.EXE;.BAT;.CMD").split(";").filter(Boolean);
   // npm installs both `claude` (a sh script) and `claude.cmd`; an extensionless name is not runnable on Windows.
-  const probe = (base: string) => {
-    const order = extname(base) ? [base, ...exts.map((e) => base + e)] : [...exts.map((e) => base + e), base];
-    return order.find(isFile) ?? null;
-  };
+  const order = (base: string) => (extname(base) ? [base, ...exts.map((e) => base + e)] : [...exts.map((e) => base + e), base]);
+  const probe = (base: string) => order(base).find(isFile) ?? null;
   if (/[\\/]/.test(cli) || /^[a-zA-Z]:/.test(cli)) return probe(cli);
   const path = env ? (env.PATH ?? env.Path ?? "") : augmentedPath();
   for (const dir of path.split(delimiter)) {
     if (!dir) continue;
-    const hit = probe(join(dir, cli));
-    if (hit) return hit;
+    const names = namesIn(dir);
+    const hit = order(cli).find((name) => (names?.has(name.toLowerCase()) ?? true) && isFile(join(dir, name)));
+    if (hit) return join(dir, hit);
   }
   return null;
 }

@@ -1,6 +1,9 @@
 // The bots' browser runs on agent-browser or, with browserEngine.engine set to "chrome", on Unelora's own Chrome
 // driver. A session's spec says which: the new engine's names the profile it drives. Everything that reaches a browser
 // goes through the two routers here, which keep the agent-browser engine's API.
+import { scrubHeldSecrets } from "../../shared/redact.ts";
+import { scrubBrowserResult } from "../browser-tool-shape.ts";
+import { READ_WEB_PAGE_SPEC, READ_WEB_PAGE_TOOL, readerProxy, type WebReader } from "./reader/reader.ts";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
@@ -246,6 +249,10 @@ export class ChromeEngine {
 }
 
 export interface RuntimeRouterOptions {
+  /** Reads public pages without opening the session's browser; null while it is off or not installed. */
+  reader?(): Pick<WebReader, "call"> | null;
+  /** The port of a new-browser profile's egress gate, opened when it is not; the reader stays off there without it. */
+  readerPort?(key: string): Promise<number>;
   /** What a tool call is told instead of reaching either engine, or null to run it. */
   refusal?(session: string, spec: BrowserSpawnSpec, params: unknown): string | null;
   /** Asked next, only for a session it returns a check for (null runs the call as before): what a tool call is told after
@@ -273,12 +280,21 @@ const resultText = (result: unknown): string => {
   return typeof first === "string" ? first : "";
 };
 
+const READER_OFF = "The quick reader is not available in this browser. Open the address with agent_browser_open.";
+
+function withReaderTool(result: unknown): unknown {
+  const tools = (result as { tools?: unknown } | null)?.tools;
+  return Array.isArray(tools) ? { ...result as object, tools: [READ_WEB_PAGE_SPEC, ...tools] } : result;
+}
+
 /** afterClaim's refusal, thrown out of the engine's dispatch and answered as the call's result. */
 class ClaimRefused extends Error {}
 
 /** BrowserRuntime's API, each call going to the engine its session runs on. */
 export class RuntimeRouter {
   readonly #old: BrowserRuntime;
+  readonly #reader: () => Pick<WebReader, "call"> | null;
+  readonly #readerPort: RuntimeRouterOptions["readerPort"];
   readonly #chrome: ChromeEngine;
   readonly #refusal: RuntimeRouterOptions["refusal"];
   readonly #vet: RuntimeRouterOptions["vet"];
@@ -291,6 +307,8 @@ export class RuntimeRouter {
 
   constructor(old: BrowserRuntime, chrome: ChromeEngine, options: RuntimeRouterOptions = {}) {
     this.#failedCall = options.failedCall;
+    this.#reader = options.reader ?? (() => null);
+    this.#readerPort = options.readerPort;
     this.#log = options.inputLog ?? browserInputLog;
     this.#old = old;
     this.#chrome = chrome;
@@ -317,6 +335,17 @@ export class RuntimeRouter {
     const vetting = method === "tools/call" ? this.#vet?.(session, spec, params) ?? null : null;
     const vetted = vetting ? await vetting : null;
     if (vetted) return refuse(vetted);
+    const readerPort = this.#readerPort;
+    const gate = target ? readerPort && (() => readerPort(target.key)) : readerProxy(spec.env.AGENT_BROWSER_PROXY);
+    const reader = gate ? this.#reader() : null;
+    if (method === "tools/call" && (params as { name?: unknown } | null)?.name === READ_WEB_PAGE_TOOL) {
+      if (!reader || !gate) return refuse(READER_OFF);
+      beforeDispatch?.();
+      const proxy = typeof gate === "string" ? gate : readerProxy(`socks5://127.0.0.1:${await gate()}`);
+      if (!proxy) return refuse(READER_OFF);
+      const read = scrubBrowserResult(await reader.call(session, proxy, params), scrubHeldSecrets);
+      return this.#annotate ? this.#annotate(spec, read) : read;
+    }
     const full = method === "tools/call" && target ? await this.#room?.(session, spec, params) : null;
     if (full) return refuse(full, "no_room");
     const afterClaim = method === "tools/call" ? this.#afterClaim : undefined;
@@ -335,7 +364,7 @@ export class RuntimeRouter {
       if (method === "tools/call") await this.#failedCall?.(session, spec).catch(() => undefined);
       throw error;
     }
-    if (method !== "tools/call") return result;
+    if (method !== "tools/call") return reader ? withReaderTool(result) : result;
     if ((result as { isError?: unknown } | null)?.isError === true) {
       failed(botReason(resultText(result)));
       await this.#failedCall?.(session, spec).catch(() => undefined);

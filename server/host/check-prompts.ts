@@ -5,6 +5,7 @@ import type { CalendarEvent, EmailHeader } from "../connected-reads.ts";
 import type { RoutineRun } from "../routines.ts";
 import { clean, recordsBlock } from "../records-block.ts";
 import { PICKS_PER_TRIAGE } from "./check-plan.ts";
+import type { PageChange } from "./page-watch.ts";
 import { clip } from "./text-clip.ts";
 
 export const PREP_MAX = 1_200;
@@ -14,6 +15,7 @@ export interface CheckItems {
   mail: EmailHeader[];
   prep: Array<{ key: string; event: CalendarEvent; short: boolean }>;
   runs: RoutineRun[];
+  pages: PageChange[];
 }
 
 function when(ms: number, timeZone: string | undefined): string {
@@ -50,6 +52,9 @@ function runRecords(runs: readonly RoutineRun[]): string {
   return recordsBlock("the person's other routines", runs.map((run) => `${clean(run.routineName, 80)} · ${run.status} · ${clean(run.status === "completed" ? run.output ?? "" : run.error ?? "", 400)}`));
 }
 
+const pageRecords = (changes: readonly PageChange[]): string => changes.map(({ url, before, after }) =>
+  recordsBlock("a watched web page", [`address ${clean(url, 2_000)}`, `before: ${clean(before, 3_500)}`, `now: ${clean(after, 3_500)}`])).join("\n");
+
 /** A watch run: sort the new mail and prepare the meetings, answering in JSON. */
 export function watchPrompt(input: { instructions: string; items: CheckItems; timeZone?: string; dismissedFrom: readonly string[] }): string {
   const { items } = input;
@@ -85,6 +90,7 @@ export function checkedPrompt(input: { instructions: string; items: CheckItems; 
     ...(items.mail.length ? ["New emails:", emailRecords(items.mail)] : []),
     ...(items.prep.length ? ["Meetings with other people starting soon:", meetingRecords(items.prep, input.timeZone)] : []),
     ...(items.runs.length ? ["Other routines that finished:", runRecords(items.runs)] : []),
+    ...(items.pages.length ? ["Web pages whose words changed, with the part that changed as it was and as it is now. If the change is not what the instructions are about, say nothing changed that matters:", pageRecords(items.pages)] : []),
   ].join("\n");
 }
 

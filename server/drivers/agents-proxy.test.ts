@@ -846,7 +846,7 @@ describe("agents-proxy MCP surface", () => {
     expect(schedule.properties.every_day.type).toBe("boolean");
     expect(schedule.properties.all_day.type).toBe("boolean");
     expect(schedule.properties.never_ends.type).toBe("boolean");
-    expect(create.description).toContain("delete_trigger only at the person's request");
+    expect(create.description).toContain("delete_trigger only if the person asks");
   });
 
   it("list_bots renders the roster and authenticates with the shared token", async () => {
@@ -2215,7 +2215,7 @@ describe("agents-proxy MCP surface", () => {
     const manage = list.result.tools.find((t: { name: string }) => t.name === "skill_manage");
     expect(JSON.stringify(manage.inputSchema)).not.toMatch(/"(oneOf|anyOf|allOf|const|format)":/);
     expect(manage.inputSchema.required).toEqual(["action"]);
-    expect(manage.inputSchema.properties.action.enum).toEqual(["create", "update", "patch", "import", "enable", "disable", "delete", "teammates"]);
+    expect(manage.inputSchema.properties.action.enum).toEqual(["create", "update", "patch", "restore", "import", "enable", "disable", "delete", "teammates"]);
 
     const listed = await callTool("skills_list", {});
     expect(listed.result.content[0].text).toContain("file-expense");

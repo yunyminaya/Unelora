@@ -476,6 +476,27 @@ describe("routines with checks", () => {
     expect(plain.deliver).toBeUndefined();
   });
 
+  it("keeps the pages it watches through edits and a reload, until they are cleared", () => {
+    const h = harness();
+    const routine = h.watch({ checks: null, access: null, deliver: null, pages: ["https://shop.test/lamp#top", "https://shop.test/lamp"] });
+    expect(routine).toMatchObject({ checks: ["web"], pages: ["https://shop.test/lamp"] });
+    expect(JSON.parse(readFileSync(h.file, "utf8")).routines[0]).toMatchObject({ checks: ["web"], pages: ["https://shop.test/lamp"] });
+    expect(h.manager.update(routine.id, { name: "Lamp" })).toMatchObject({ checks: ["web"], pages: ["https://shop.test/lamp"] });
+    const plain = h.manager.update(routine.id, { pages: [] })!;
+    expect(plain.checks).toBeUndefined();
+    expect(plain.pages).toBeUndefined();
+  });
+
+  it("refuses a page that is not a plain web address, too many pages, and a page on the brief", () => {
+    const h = harness();
+    const own = { checks: null, access: null, deliver: null } as const;
+    for (const pages of [["file:///etc/passwd"], ["shop.test"], ["https://me:secret@shop.test/"], ["https://a.test", "https://b.test", "https://c.test", "https://d.test"]]) {
+      expect(() => h.watch({ ...own, pages })).toThrow("Choose up to 3 public web pages");
+    }
+    expect(() => h.watch({ ...own, checks: ["web"] })).toThrow("Choose up to 3 public web pages");
+    expect(() => h.watch({ pages: ["https://a.test"] })).toThrow("Choose up to 3 public web pages");
+  });
+
   it("refuses checks it does not know, and checks on a routine that runs once", () => {
     const h = harness();
     expect(() => h.watch({ checks: ["mail", "weather" as never] })).toThrow("Choose checks from calendar, mail and runs");

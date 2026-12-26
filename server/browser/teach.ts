@@ -4,7 +4,7 @@ import type { CdpPage } from "./cdp/page.ts";
 
 const WAIT_MS = 2_000;
 const RETRY_MS = 150;
-export const MAX_TAUGHT_STEPS = 150;
+export const MAX_TAUGHT_STEPS = 200;
 export const TEACH_LIMIT_MS = 15 * 60_000;
 const LABEL_MAX = 80;
 

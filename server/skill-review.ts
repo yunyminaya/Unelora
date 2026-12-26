@@ -27,6 +27,8 @@ export const RETRY_AFTER_MS = 15 * 60_000;
 export const MAX_FAILED_REVIEWS = 3;
 export const SETTLE_DELAY_MS = 1_500;
 export const SETTLE_TRIES = 5;
+/** How often a bot that is always busy, or that a restart found with work to review, is looked at again. */
+export const RECHECK_MS = 2 * 60_000;
 export const MAX_COUNTERS = 500;
 export const TRANSCRIPT_TAIL = 40;
 export const TRANSCRIPT_MAX_CHARS = 40_000;
@@ -376,6 +378,7 @@ export interface SkillReviewDeps {
   apply: (botId: string, threadId: string, change: ReviewChange) => { ok: true } | { ok: false; error: string };
   statePath: string;
   settleDelayMs?: number;
+  recheckMs?: number;
   now?: () => number;
   log?: (line: string) => void;
 }
@@ -423,6 +426,7 @@ export function createSkillReview(deps: SkillReviewDeps): SkillReview {
   const running = new Map<string, { threadId: string; controller: AbortController; done: Promise<ReviewReport> }>();
   const waiting = new Map<string, PendingApply>();
   const settling = new Map<string, ReturnType<typeof setTimeout>>();
+  const rechecks = new Map<string, ReturnType<typeof setTimeout>>();
   /** Conversations where the bot changed a skill since their last counted turn: that turn's steps are not counted. */
   const changedSkill = new Set<string>();
   let stopped = false;
@@ -572,11 +576,31 @@ export function createSkillReview(deps: SkillReviewDeps): SkillReview {
     return done;
   };
 
+  const lookAgain = (botId: string) => {
+    if (stopped || rechecks.has(botId)) return;
+    const timer = setTimeout(() => {
+      rechecks.delete(botId);
+      if (stopped || (!waiting.has(botId) && !due(botId))) return;
+      if (deps.busy(botId)) return lookAgain(botId);
+      settle(botId);
+    }, deps.recheckMs ?? RECHECK_MS);
+    timer.unref?.();
+    rechecks.set(botId, timer);
+  };
+
+  const settle = (botId: string) => {
+    const pending = waiting.get(botId);
+    if (pending) applyPending(botId, pending);
+    kick(botId);
+  };
+
   const kick = (botId: string) => {
     if (stopped || !deps.enabled() || running.has(botId) || waiting.has(botId) || deps.busy(botId)) return;
     const counter = due(botId);
     if (counter) void run(botId, counter.threadId);
   };
+
+  for (const botId of new Set([...counters.values()].map((counter) => counter.botId))) if (due(botId)) lookAgain(botId);
 
   return {
     noteTurn(botId, threadId, steps) {
@@ -607,11 +631,10 @@ export function createSkillReview(deps: SkillReviewDeps): SkillReview {
         if (stopped) return;
         if (deps.busy(botId)) {
           if (tries + 1 < SETTLE_TRIES) schedule(tries + 1, delay * 2);
+          else if (waiting.has(botId) || due(botId)) lookAgain(botId);
           return;
         }
-        const pending = waiting.get(botId);
-        if (pending) applyPending(botId, pending);
-        kick(botId);
+        settle(botId);
       };
       const schedule = (tries: number, delay: number) => {
         const timer = setTimeout(() => attempt(tries, delay), delay);
@@ -624,6 +647,8 @@ export function createSkillReview(deps: SkillReviewDeps): SkillReview {
       running.get(botId)?.controller.abort();
       clearTimeout(settling.get(botId));
       settling.delete(botId);
+      clearTimeout(rechecks.get(botId));
+      rechecks.delete(botId);
       waiting.delete(botId);
       let changed = false;
       for (const [id, counter] of counters) {
@@ -658,6 +683,8 @@ export function createSkillReview(deps: SkillReviewDeps): SkillReview {
       for (const entry of running.values()) entry.controller.abort();
       for (const timer of settling.values()) clearTimeout(timer);
       settling.clear();
+      for (const timer of rechecks.values()) clearTimeout(timer);
+      rechecks.clear();
       waiting.clear();
     },
     async idle() {

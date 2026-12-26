@@ -76,6 +76,9 @@ extraResources:
     to: licenses/cloudflared-LICENSE.txt
   - from: third_party/cloudflared/README.md
     to: licenses/cloudflared-README.md
+  # Obscura (Apache-2.0), unmodified and run as its own process: the bots' page reader.
+  - from: third_party/obscura/LICENSE
+    to: licenses/obscura-LICENSE.txt
   - from: third_party/hpke-js/core-LICENSE.txt
     to: licenses/hpke-core-LICENSE.txt
   - from: third_party/hpke-js/common-LICENSE.txt
@@ -83,6 +86,8 @@ extraResources:
   # The model provider catalog: models.dev data and OpenCode's refresh logic.
   - from: third_party/models-dev/LICENSE
     to: licenses/models-dev-LICENSE.txt
+  - from: third_party/freefall/LICENSE
+    to: licenses/freefall-LICENSE.txt
   - from: third_party/opencode/LICENSE
     to: licenses/opencode-LICENSE.txt
   # Orca (MIT): the Google cookies a sign-in import never copies.
@@ -140,6 +145,8 @@ mac:
       to: cloudflared/cloudflared
     - from: dist-native/browser/darwin-${arch}
       to: browser-engine
+    - from: dist-native/web-reader/darwin-${arch}
+      to: web-reader
     # The Data engine's native modules (DuckDB, resvg; server/data/engine.ts)
     # as a node_modules tree the server requires at runtime; prepare-duckdb
     # stages this arch's slice. The copy names the node_modules directory
@@ -154,6 +161,9 @@ mac:
     NSRemindersFullAccessUsageDescription: Unelora lets your bots read and create Reminders on this Mac with your approval.
     # macOS 13 and older still read the legacy Reminders key.
     NSRemindersUsageDescription: Unelora lets your bots read and create Reminders on this Mac with your approval.
+    NSCalendarsFullAccessUsageDescription: Unelora reads and adds to the calendar on this Mac when you ask.
+    NSCalendarsUsageDescription: Unelora reads and adds to the calendar on this Mac when you ask.
+    NSAppleEventsUsageDescription: Unelora asks your apps, such as Reminders, Notes and Contacts, for what you tell it to.
     NSLocalNetworkUsageDescription: Unelora connects to your phones and your other computers on this network and on Tailscale.
     NSBonjourServices:
       - _unelora._tcp
@@ -193,6 +203,8 @@ win:
       to: cloudflared/cloudflared.exe
     - from: dist-native/browser/win32-x64
       to: browser-engine
+    - from: dist-native/web-reader/win32-x64
+      to: web-reader
     - from: dist-native/duckdb/win32-x64/node_modules
       to: duckdb/node_modules
     # CUA driver and SDK for Windows — must live outside ASAR for native modules
@@ -248,6 +260,8 @@ linux:
       to: cloudflared/cloudflared
     - from: dist-native/browser/linux-x64
       to: browser-engine
+    - from: dist-native/web-reader/linux-x64
+      to: web-reader
     - from: dist-native/duckdb/linux-x64/node_modules
       to: duckdb/node_modules
     - from: build/linux-unelora-browser.apparmor

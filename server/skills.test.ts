@@ -35,8 +35,9 @@ import {
   setSkillEnabled,
   stageSkillWrite,
   syncSkillLinks,
-  undoSkillWrite,
 } from "./skills.ts";
+import { earlierSkillVersions, restoredSkillRequest, restoreSkillVersion, undoSkillWrite, withEarlierVersions } from "./skill-restore.ts";
+import { MAX_SKILL_VERSIONS } from "./skill-history.ts";
 import { parseSkillSource } from "./skill-fetch.ts";
 import { skillsSystemPrompt } from "./skills-index.ts";
 import { ensureTaskWorkspaceWithSkills, syncTaskSkillLinks } from "./skill-task-links.ts";
@@ -1541,6 +1542,51 @@ describe("undo of a skill a bot wrote without a person", () => {
     if ("error" in applied) throw new Error(applied.error);
     return { stagedId: staged.id, name: "own-skill", action, ...(previous && source ? { previous: { skillMd: previous, source } } : {}) };
   };
+
+  it("keeps earlier versions and puts one back, which can be taken back too", () => {
+    write("create", "First version.");
+    const first = readSkillFile(bot, "own-skill")!;
+    expect(earlierSkillVersions(bot, "own-skill")).toEqual([]);
+    write("update", "Second version.");
+    const second = readSkillFile(bot, "own-skill")!;
+    write("update", "Third version.");
+    const kept = earlierSkillVersions(bot, "own-skill");
+    expect(kept.map((version) => version.skillMd)).toEqual([second, first]);
+    expect(restoreSkillVersion(bot, "own-skill", kept[1]!.id)).toMatchObject({ name: "own-skill" });
+    expect(readSkillFile(bot, "own-skill")).toBe(first);
+    expect(earlierSkillVersions(bot, "own-skill")[0]!.skillMd).toContain("Third version.");
+    expect(restoreSkillVersion(bot, "own-skill", "0".repeat(16))).toEqual({ error: "That earlier version is no longer kept." });
+    expect(readSkillFile(bot, "own-skill")).toBe(first);
+  });
+
+  it("turns a bot's restore into the update that brings the version back", () => {
+    write("create", "First version.");
+    expect(restoredSkillRequest(bot, { action: "restore", skill_name: "own-skill" })).toEqual({ restoreError: expect.stringContaining("No earlier version") });
+    const first = readSkillFile(bot, "own-skill")!;
+    write("update", "Second version.");
+    const second = readSkillFile(bot, "own-skill")!;
+    write("update", "Third version.");
+    const kept = earlierSkillVersions(bot, "own-skill");
+    expect(restoredSkillRequest(bot, { action: "restore", skill_name: "own-skill" })).toMatchObject({ action: "update", skill_md: second });
+    expect(restoredSkillRequest(bot, { action: "restore", skill_name: "own-skill", base_revision: kept[1]!.id })).toMatchObject({ skill_md: first });
+    expect(restoredSkillRequest(bot, { action: "restore", skill_name: "own-skill", base_revision: "f".repeat(16) })).toEqual({ restoreError: expect.stringContaining("skills_list") });
+    expect(restoredSkillRequest(bot, { action: "restore", skill_name: "../own-skill" })).toHaveProperty("restoreError");
+    const patch = { action: "patch", skill_name: "own-skill" };
+    expect(restoredSkillRequest(bot, patch)).toBe(patch);
+    const [listed] = withEarlierVersions(bot, listSkills(bot).filter((skill) => skill.name === "own-skill"));
+    expect(listed!.earlier).toEqual(kept.map(({ id, savedAt }) => ({ id, savedAt })));
+  });
+
+  it("keeps only the newest versions, and none once the skill is removed", () => {
+    write("create", "Version 0.");
+    for (let at = 1; at <= MAX_SKILL_VERSIONS + 2; at += 1) write("update", `Version ${at}.`);
+    const kept = earlierSkillVersions(bot, "own-skill");
+    expect(kept).toHaveLength(MAX_SKILL_VERSIONS);
+    expect(kept[0]!.skillMd).toContain(`Version ${MAX_SKILL_VERSIONS + 1}.`);
+    expect(removeSkill(bot, "own-skill")).toEqual({ removed: true });
+    write("create", "New start.");
+    expect(earlierSkillVersions(bot, "own-skill")).toEqual([]);
+  });
 
   it("removes a created skill, once", () => {
     const created = write("create", "First version.");

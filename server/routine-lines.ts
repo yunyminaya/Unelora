@@ -13,6 +13,7 @@ export const ROUTINE_LINE = {
   "routines.server.part.checkedCalendar": "your calendar",
   "routines.server.part.checkedMail": "your mail",
   "routines.server.part.checkedRuns": "your other automations' results",
+  "routines.server.part.checkedPages": "the web pages you watch",
   "routines.server.part.checkedCalendarMail": "your calendar and mail",
   "routines.server.part.checkedCalendarRuns": "your calendar and your other automations' results",
   "routines.server.part.checkedMailRuns": "your mail and your other automations' results",
@@ -129,6 +130,7 @@ const CHECKED_PART: Record<string, RoutineLineKey> = {
   calendar: "routines.server.part.checkedCalendar",
   mail: "routines.server.part.checkedMail",
   runs: "routines.server.part.checkedRuns",
+  web: "routines.server.part.checkedPages",
   "calendar,mail": "routines.server.part.checkedCalendarMail",
   "calendar,runs": "routines.server.part.checkedCalendarRuns",
   "mail,runs": "routines.server.part.checkedMailRuns",
@@ -139,7 +141,7 @@ const CHECKED_PART: Record<string, RoutineLineKey> = {
  * findings went, so a quiet run does not read as one that never started. `held`: another run of the routine was active,
  * so what the checks read waits for it instead of being judged now. */
 export function nothingNewLine(routine: { deliver?: string }, read: readonly string[] = [], held = false): { output: string; outputCode: RoutineLineKey; outputParams?: ServerTextParams } {
-  const checked = CHECKED_PART[["calendar", "mail", "runs"].filter((check) => read.includes(check)).join(",")];
+  const checked = CHECKED_PART[["calendar", "mail", "runs", "web"].filter((check) => read.includes(check)).join(",")];
   if (!checked) return { output: routineLine("routines.server.nothingNew"), outputCode: "routines.server.nothingNew" };
   const key = held ? "routines.server.nothingNewHeld" : routine.deliver === "brief" ? "routines.server.nothingNewBrief" : "routines.server.nothingNewChecked";
   return { output: routineLine(key, { checked }), outputCode: key, outputParams: { checked } };

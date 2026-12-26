@@ -17,6 +17,7 @@ import {
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { app } from "electron";
+import { createSpeechInstall, findRecorder, helperLaunch } from "./linux-speech.mjs";
 import { createSpeechTranscript } from "./speech-transcript.mjs";
 
 import {
@@ -31,6 +32,13 @@ const INFO = path.join(__dirname, "resources", "speech-helper-Info.plist");
 const WINDOWS_HELPER = path.join(__dirname, "resources", "speech-helper-windows.ps1");
 // Run by WINDOWS_HELPER from the same session folder when the desktop recognizer lacks the display language.
 const WINDOWS_ONECORE_HELPER = path.join(__dirname, "resources", "speech-helper-windows-onecore.ps1");
+const LINUX_HELPER = path.join(__dirname, "resources", "speech-helper-linux.mjs");
+// X11 tells an app that a global shortcut was pressed, not that it was let go: a pause ends the ask instead.
+const SHORTCUT_PAUSE_MS = 1_200;
+let linuxInstall = null;
+const linuxSpeechInstall = () => (linuxInstall ??= createSpeechInstall({
+  directory: path.join(app.getPath("userData"), "speech"), log: (line) => console.warn(line),
+}));
 // A signed app bundle must never be rewritten: lazy compilation would break its seal.
 const BUNDLE = app.isPackaged
   ? path.join(process.resourcesPath, "Unelora Speech.app")
@@ -47,6 +55,13 @@ function ensureBuilt() {
   const stale = binaryMtime < Math.max(statSync(SRC).mtimeMs, statSync(INFO).mtimeMs);
   if (!stale) return;
   buildSpeechHelper();
+}
+
+/** The native helper that also listens for the stop key; null off macOS. */
+export function stopKeyBinary() {
+  if (process.platform !== "darwin") return null;
+  ensureBuilt();
+  return BIN;
 }
 
 const RELEASE_MODIFIERS = ["control", "option", "shift", "command"];
@@ -114,20 +129,8 @@ function speechLines(speechSession, sink) {
 const windowsPowerShell = () =>
   path.win32.join(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
 
-// The script is read from the app (inside the asar archive when packaged) and run from a session folder PowerShell can open.
-function startWindowsSpeech(sink, endpointMs) {
-  let sessionDir;
-  let script;
-  try {
-    sessionDir = mkdtempSync(path.join(app.getPath("temp"), "unelora-speech-"));
-    script = path.join(sessionDir, "speech-helper.ps1");
-    writeFileSync(script, readFileSync(WINDOWS_HELPER));
-    writeFileSync(path.join(sessionDir, "speech-helper-onecore.ps1"), readFileSync(WINDOWS_ONECORE_HELPER));
-  } catch {
-    if (sessionDir) rmSync(sessionDir, { recursive: true, force: true });
-    sink.end({ code: 1, reason: "helper-start-failed" });
-    return;
-  }
+/** A helper that takes "finish" on stdin and writes its lines to stdout. */
+function startPipedHelper(sink, { launch, tidy = () => {} }) {
   const speechSession = { proc: null, owner: sink.owner, target: sink };
   child = speechSession;
   const lines = speechLines(speechSession, sink);
@@ -137,10 +140,7 @@ function startWindowsSpeech(sink, endpointMs) {
     if (cleaned) return;
     cleaned = true;
     forgetWindow();
-    // Windows can still hold the script open for a moment (a virus scan): a folder left in temp must not stop the end.
-    try {
-      rmSync(sessionDir, { recursive: true, force: true });
-    } catch {}
+    tidy();
   };
   speechSession.cleanup = cleanup;
   const ended = (end) => {
@@ -152,11 +152,7 @@ function startWindowsSpeech(sink, endpointMs) {
   let proc;
   try {
     // stdin is the helper's lifeline too: when this app is gone the pipe closes and the helper exits.
-    proc = spawn(
-      windowsPowerShell(),
-      ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, "-EndpointMs", String(endpointMs)],
-      { stdio: ["pipe", "pipe", "ignore"], windowsHide: true },
-    );
+    proc = launch();
   } catch {
     ended(() => sink.end({ code: 1, reason: "helper-start-failed" }));
     return;
@@ -183,6 +179,54 @@ function startWindowsSpeech(sink, endpointMs) {
   proc.on("error", () => ended(() => sink.end({ code: 1, reason: "helper-start-failed" })));
 }
 
+// The script is read from the app (inside the asar archive when packaged) and run from a session folder PowerShell can open.
+function startWindowsSpeech(sink, endpointMs, release) {
+  let sessionDir;
+  let script;
+  try {
+    sessionDir = mkdtempSync(path.join(app.getPath("temp"), "unelora-speech-"));
+    script = path.join(sessionDir, "speech-helper.ps1");
+    writeFileSync(script, readFileSync(WINDOWS_HELPER));
+    writeFileSync(path.join(sessionDir, "speech-helper-onecore.ps1"), readFileSync(WINDOWS_ONECORE_HELPER));
+  } catch {
+    if (sessionDir) rmSync(sessionDir, { recursive: true, force: true });
+    sink.end({ code: 1, reason: "helper-start-failed" });
+    return;
+  }
+  startPipedHelper(sink, {
+    launch: () => spawn(
+      windowsPowerShell(),
+      ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, "-EndpointMs", String(endpointMs),
+        ...(release.length ? ["-FinishOnRelease", release.join(",")] : [])],
+      { stdio: ["pipe", "pipe", "ignore"], windowsHide: true },
+    ),
+    // Windows can still hold the script open for a moment (a virus scan): a folder left in temp must not stop the end.
+    tidy: () => { try { rmSync(sessionDir, { recursive: true, force: true }); } catch {} },
+  });
+}
+
+function startLinuxSpeech(sink, endpointMs, release) {
+  const install = linuxSpeechInstall();
+  if (!install.supported) {
+    sink.end({ code: 2, reason: "unsupported-platform" });
+    return;
+  }
+  const recorder = findRecorder();
+  if (!recorder) {
+    sink.end({ code: 1, reason: "mic-failed" });
+    return;
+  }
+  if (!install.ready()) {
+    void install.start();
+    sink.end({ code: 1, reason: "speech-preparing" });
+    return;
+  }
+  const { file, args, env } = helperLaunch({
+    helper: LINUX_HELPER, home: install.home, recorder, endpointMs: endpointMs || (release.length ? SHORTCUT_PAUSE_MS : 0),
+  });
+  startPipedHelper(sink, { launch: () => spawn(file, args, { stdio: ["pipe", "pipe", "ignore"], windowsHide: true, env }) });
+}
+
 export function speechBusy() {
   return child !== null;
 }
@@ -192,7 +236,7 @@ export function startSpeech(target, options = {}) {
   stopSpeech();
   running?.target.replaced();
   const sink = speechTarget(target);
-  if (process.platform !== "darwin" && process.platform !== "win32") {
+  if (!["darwin", "win32", "linux"].includes(process.platform)) {
     sink.end({ code: 2, reason: "unsupported-platform" });
     return;
   }
@@ -200,13 +244,17 @@ export function startSpeech(target, options = {}) {
   const endpointMs = Number.isFinite(requested) && requested > 0
     ? Math.min(5_000, Math.max(250, Math.round(requested)))
     : 0;
+  const release = [...new Set(Array.isArray(options?.finishOnRelease) ? options.finishOnRelease : [])]
+    .filter((name) => RELEASE_MODIFIERS.includes(name));
   if (process.platform === "win32") {
-    startWindowsSpeech(sink, endpointMs);
+    startWindowsSpeech(sink, endpointMs, release);
+    return;
+  }
+  if (process.platform === "linux") {
+    startLinuxSpeech(sink, endpointMs, release);
     return;
   }
   const args = endpointMs ? ["--endpoint-ms", String(endpointMs)] : [];
-  const release = [...new Set(Array.isArray(options?.finishOnRelease) ? options.finishOnRelease : [])]
-    .filter((name) => RELEASE_MODIFIERS.includes(name));
   if (release.length) args.push("--finish-on-release", release.join(","));
 
   try {

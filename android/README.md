@@ -18,6 +18,10 @@ Phase one, built in CI and not yet tried on a device:
 - A two-pane layout on tablets and unfolded foldables.
 - The Wear OS app: the asks waiting on you with their choices, each agent with
   whether it is working, a dictated message to one agent or to everyone.
+- The screen pilot (Android 11 and later): asked by voice, the bot sees the
+  phone's screen and its named views, and its orders run while it is still
+  writing them. It asks before sending, paying or deleting, and before Enter
+  in a chat or mail app.
 
 Not yet: the end-to-end encrypted relay for reaching the computer from anywhere,
 push notifications, attachments and sharing, widgets, the computer and browser
