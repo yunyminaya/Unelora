@@ -9300,6 +9300,7 @@
   "native.talk.movedToCloud": "Unelora 現在在我的 Cloud 上，請到那裡和它對話",
   "native.talk.permissions": "對話需要「麥克風」和「語音辨識」存取權：系統設定 → 隱私權與安全性。",
   "native.talk.dictationOff": "請在「系統設定 → 鍵盤」中開啟聽寫，然後再試一次。",
+  "native.talk.preparing": "正在準備麥克風：只需下載一次，約 170 MB。請幾分鐘後再試。",
   "native.talk.unavailable": "無法開始對話。請再試一次。",
   "native.talk.failed": "Unelora 無法接收這則內容 · 開啟聊天",
   "activity.tool.team.cancelWait": "取消等待",

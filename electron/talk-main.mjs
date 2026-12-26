@@ -12,10 +12,9 @@ export { isTalkPanel } from "./talk-panel.mjs";
  * is ready. `speech`: speech.mjs's start/stop/finish/busy. `packaged`: asks go to `localRequest`, this computer's own
  * server; in development to `devUrl`, whose Vite /api proxy reaches `pnpm dev:server`.
  */
-export function installTalk({ ipcMain, localOnly, localOrHome, localOrHeard = localOnly, BrowserWindow, appleSpeech, windowsSpeech = false, speech, packaged, devUrl, nativeImage, iconPath, openLink, reveal, log, fetch = globalThis.fetch, t = nativeText.englishText.t }) {
+export function installTalk({ ipcMain, localOnly, localOrHome, localOrHeard = localOnly, BrowserWindow, appleSpeech, windowsSpeech = false, linuxSpeech = false, talkShortcut = appleSpeech, platform = process.platform, speech, packaged, devUrl, nativeImage, iconPath, openLink, reveal, log, fetch = globalThis.fetch, t = nativeText.englishText.t }) {
   const callPresence = createCallPresence();
-  // The page's microphone listens through the Mac's or Windows' own speech helper; the talk shortcut stays Mac only.
-  const nativeSpeech = appleSpeech || windowsSpeech;
+  const nativeSpeech = appleSpeech || windowsSpeech || linuxSpeech;
   let shortcut = null, session = null, panel = null, theme = null;
 
   ipcMain.handle("speech:start", localOrHeard("speech:start", (event, options) => {
@@ -63,7 +62,7 @@ export function installTalk({ ipcMain, localOnly, localOrHome, localOrHeard = lo
           release: () => shortcut.releaseModifiers(),
           openChat: chat => (chat ? openLink(`unelora://thread/${encodeURIComponent(chat.threadId)}?bot=${encodeURIComponent(chat.botId)}`) : reveal()),
         });
-        shortcut = createTalkShortcut({ globalShortcut, prefs, available: () => appleSpeech && !remote() && !away(), onPress: logged("press", () => session.press()) });
+        shortcut = createTalkShortcut({ globalShortcut, prefs, platform, available: () => talkShortcut && !remote() && !away(), onPress: logged("press", () => session.press()) });
       } catch (error) {
         session = null;
         log(`talk shortcut unavailable: ${error?.message ?? error}`);

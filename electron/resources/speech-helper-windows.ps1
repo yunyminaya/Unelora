@@ -7,8 +7,9 @@
 #   {"error":"..."}                 then exit 1
 # Commands arrive on stdin, one per line: "finish" ends the audio and sends the final result. stdin closing because the
 # app is gone exits at once without one; the app stops a session by ending this process.
+# -FinishOnRelease control,option,shift,command finishes as soon as one of those keys is let go (the talk shortcut).
 # -EndpointMs N finishes after N milliseconds without a changed transcript (calls); dictation leaves it 0.
-param([int]$EndpointMs = 0)
+param([int]$EndpointMs = 0, [string]$FinishOnRelease = '')
 
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
@@ -22,6 +23,18 @@ function Join-Text($left, $right) {
   if ($left -and $right) { return "$left $right" }
   if ($left) { return $left }
   return $right
+}
+
+$held = @()
+if ($FinishOnRelease) {
+  $virtualKeys = @{ shift = 0x10; control = 0x11; option = 0x12; command = 0x5B }
+  $held = @($FinishOnRelease -split ',' | Where-Object { $virtualKeys.ContainsKey($_) } | ForEach-Object { $virtualKeys[$_] })
+  Add-Type -Namespace Unelora -Name Keys -MemberDefinition '[DllImport("user32.dll")] public static extern short GetAsyncKeyState(int key);'
+}
+# GetAsyncKeyState sets the high bit, a negative number here, while a key is down.
+function Test-Released {
+  foreach ($key in $held) { if ([Unelora.Keys]::GetAsyncKeyState($key) -ge 0) { return $true } }
+  return $false
 }
 
 try {
@@ -49,7 +62,7 @@ if (-not $recognizer) {
   $onecore = Join-Path $PSScriptRoot 'speech-helper-onecore.ps1'
   if (Test-Path -LiteralPath $onecore) {
     try {
-      & $onecore -EndpointMs $EndpointMs
+      & $onecore -EndpointMs $EndpointMs -FinishOnRelease $FinishOnRelease
     } catch {
       Send-Line @{ error = 'helper-exited' }
       exit 1
@@ -127,6 +140,10 @@ while ($true) {
     }
   }
   if (-not $finishing -and $EndpointMs -gt 0 -and $shown -and ([DateTime]::UtcNow - $changedAt).TotalMilliseconds -ge $EndpointMs) {
+    $finishing = $true
+    $engine.RecognizeAsyncStop()
+  }
+  if (-not $finishing -and $held.Count -and (Test-Released)) {
     $finishing = $true
     $engine.RecognizeAsyncStop()
   }

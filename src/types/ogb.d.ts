@@ -53,7 +53,7 @@ const __APP_VERSION__: string;
     };
     dictation: {
       available: boolean;
-      engine: "apple-speech" | "windows-speech" | "fish-audio" | "none";
+      engine: "apple-speech" | "windows-speech" | "linux-speech" | "fish-audio" | "none";
       onDevice: boolean;
       reasonCode?: string;
     };

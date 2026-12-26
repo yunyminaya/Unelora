@@ -23,10 +23,10 @@ test("a remote server's page is told this computer offers no screen, voice or lo
 });
 
 test("a remote server's page the person allowed the microphone hears through this computer, and gets nothing else", () => {
-  const at = (platform) => desktopCapabilities({ platform, env: {}, packaged: true, localConnection: { status: "ready", enabled: true }, remote: true, hears: true });
+  const at = (platform) => desktopCapabilities({ platform, arch: "x64", env: {}, packaged: true, localConnection: { status: "ready", enabled: true }, remote: true, hears: true });
   assert.deepEqual(at("darwin").dictation, { available: true, engine: "apple-speech", onDevice: true });
   assert.deepEqual(at("win32").dictation, { available: true, engine: "windows-speech", onDevice: true });
-  assert.equal(at("linux").dictation.reasonCode, "remote-server");
+  assert.deepEqual(at("linux").dictation, { available: true, engine: "linux-speech", onDevice: true });
   assert.equal(at("darwin").screenPreview.available, false);
   assert.equal(at("darwin").localComputer.available, false);
 });

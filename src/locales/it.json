@@ -10495,6 +10495,7 @@
   "native.talk.movedToCloud": "Unelora vive sulla mia nuvola ora — parlare con esso là",
   "native.talk.permissions": "Parlare ha bisogno di Microfono + accesso di riconoscimento vocale — Impostazioni di sistema → Privacy e sicurezza.",
   "native.talk.dictationOff": "Accendere la dittazione in Impostazioni di sistema → Tastiera, quindi riprovare.",
+  "native.talk.preparing": "Preparazione del microfono: un download unico di circa 170 MB. Riprova tra qualche minuto.",
   "native.talk.unavailable": "Parlare non poteva cominciare. Riprova.",
   "native.talk.failed": "Unelora non poteva prendere quello · Aprire la chat",
   "activity.tool.team.cancelWait": "Annulla attesa",

@@ -2,7 +2,7 @@ import type { DesktopPrefs } from "./desktop-prefs.mjs";
 
 export type TalkKeyId = "ctrl-opt-space" | "ctrl-shift-space" | "opt-shift-space";
 export interface TalkShortcutState {
-  /** False hides the setting and lets the key go: not macOS with Apple speech, this desktop is a remote client, or this
+  /** False hides the setting and lets the key go: no speech helper or global shortcuts here, this desktop is a remote client, or this
    * computer's bots moved to My Cloud (its own copy is frozen). */
   available: boolean;
   enabled: boolean;
@@ -23,6 +23,7 @@ export declare function createTalkShortcut(options: {
   prefs: Pick<DesktopPrefs, "talkShortcut" | "setTalkShortcut" | "talkKey" | "setTalkKey">;
   available(): boolean;
   onPress(): void;
+  platform?: NodeJS.Platform;
 }): {
   state(): TalkShortcutState;
   set(change: { enabled?: unknown; key?: unknown }): TalkShortcutState;

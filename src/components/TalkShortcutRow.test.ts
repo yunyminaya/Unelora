@@ -109,7 +109,7 @@ describe("TalkShortcutRow", () => {
   it("is found by search only where the row can show: the Mac app's own page", () => {
     const mac = { platform: "darwin", talkShortcut: bridge } as unknown as Window["ogb"];
     expect(talkShortcutKeywords(mac)).toContain("hold to talk");
-    expect(talkShortcutKeywords({ platform: "win32", talkShortcut: bridge } as unknown as Window["ogb"])).toEqual([]);
+    expect(talkShortcutKeywords({ platform: "win32", talkShortcut: bridge } as unknown as Window["ogb"])).toContain("hold to talk");
     expect(talkShortcutKeywords({ platform: "darwin" } as unknown as Window["ogb"])).toEqual([]);
     expect(talkShortcutKeywords(undefined)).toEqual([]);
   });

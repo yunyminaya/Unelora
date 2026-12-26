@@ -17,7 +17,7 @@ const json = body => Promise.resolve(new Response(JSON.stringify(body), { status
 const names = windows => windows.map(win => win?.name ?? null);
 const englishLabels = { labels: TALK_LABELS, dismiss: "Dismiss", release: "Let go to send" };
 
-function harness({ packaged = true, appleSpeech = true, windowsSpeech = false, remote = false, register, serve = () => undefined } = {}) {
+function harness({ packaged = true, appleSpeech = true, windowsSpeech = false, linuxSpeech = false, talkShortcut = appleSpeech, platform = "darwin", remote = false, register, serve = () => undefined } = {}) {
   const h = { handlers: new Map(), guards: new Map(), started: [], stopped: [], finished: [], requests: [], links: [], reveals: 0, log: [],
     registered: new Map(), windows: [], busy: false, fail: {}, away: false, starting: false };
   const owners = new Map();
@@ -49,7 +49,7 @@ function harness({ packaged = true, appleSpeech = true, windowsSpeech = false, r
   const guard = kind => (channel, handler) => { h.guards.set(channel, kind); return handler; };
   h.talk = installTalk({
     ipcMain: { handle: (channel, handler) => h.handlers.set(channel, handler) },
-    localOnly: guard("localOnly"), localOrHome: guard("localOrHome"), localOrHeard: guard("localOrHeard"), BrowserWindow: FakeBrowserWindow, appleSpeech, windowsSpeech,
+    localOnly: guard("localOnly"), localOrHome: guard("localOrHome"), localOrHeard: guard("localOrHeard"), BrowserWindow: FakeBrowserWindow, appleSpeech, windowsSpeech, linuxSpeech, talkShortcut, platform,
     speech: {
       start: (target, options) => { h.started.push([target, options]); },
       stop: failing("stop", owner => { h.stopped.push(owner); }),
@@ -86,7 +86,7 @@ test("every list of the app's windows leaves the talk box and the guide's ring o
 });
 
 test("main hands the talk wiring its speech sinks, this computer's own server and window, and closes it first on quit", () => {
-  assert.match(main, /const talk = installTalk\(\{ ipcMain, localOnly, localOrHome, localOrHeard, BrowserWindow, appleSpeech: nativeActions\.appleSpeech,\s*windowsSpeech: nativeActions\.windowsSpeech,\s*speech: \{ start: startSpeech, stop: stopSpeech, finish: finishSpeech, busy: speechBusy \},/);
+  assert.match(main, /const talk = installTalk\(\{ ipcMain, localOnly, localOrHome, localOrHeard, BrowserWindow, appleSpeech: nativeActions\.appleSpeech,\s*windowsSpeech: nativeActions\.windowsSpeech,\s*linuxSpeech: nativeActions\.linuxSpeech,\s*talkShortcut: nativeActions\.talkShortcut,\s*speech: \{ start: startSpeech, stop: stopSpeech, finish: finishSpeech, busy: speechBusy \},/);
   assert.match(main, /packaged: app\.isPackaged, devUrl: DEV_URL, nativeImage, iconPath: APP_ICON, openLink: queueChatLink, reveal: revealForLink, log: slog, t: nativeT \}\);/);
   assert.match(main, /talk\.start\(\{ globalShortcut, screen, prefs: desktopPrefs, remote: \(\) => Boolean\(desktopRemoteAccess\), away: \(\) => homeWindow\.current\(\)\.kind !== "computer", starting: \(\) => !serverReady, localRequest: localServerRequest, dataDir: \(\) => runningDataDir \}\);/);
   assert.match(main, /app\.on\("before-quit", \(e\) => \{\s*talk\.close\(\);/);
@@ -145,12 +145,19 @@ test("a page's speech stop and finish name that page's own window, so they touch
   assert.deepEqual([windows.started.length, names(windows.stopped), names(windows.finished)], [1, ["page"], ["page"]]);
 });
 
-test("the shortcut is offered only with Apple speech, on a desktop that is not a remote client of another computer", () => {
+test("the shortcut is offered only where this computer hears and takes global keys, on a desktop that is not a remote client of another computer", () => {
   for (const options of [{ appleSpeech: false }, { appleSpeech: false, windowsSpeech: true }, { remote: true }]) {
     const h = harness(options);
     h.start();
     assert.equal(h.handle("talk-shortcut:state", {}).available, false);
     assert.deepEqual([...h.registered.keys()], []);
+  }
+  for (const [platform, speech] of [["win32", "windowsSpeech"], ["linux", "linuxSpeech"]]) {
+    const h = harness({ appleSpeech: false, [speech]: true, talkShortcut: true, platform });
+    h.start();
+    const state = h.handle("talk-shortcut:state", {});
+    assert.deepEqual([state.available, state.keys[0].label], [true, "Ctrl+Alt+Space"]);
+    assert.deepEqual([...h.registered.keys()], ["Control+Alt+Space"]);
   }
   const h = harness();
   h.start();

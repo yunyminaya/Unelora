@@ -10721,6 +10721,7 @@
   "native.talk.movedToCloud": "Unelora lives on My Cloud now — talk to it there",
   "native.talk.permissions": "Talking needs Microphone + Speech Recognition access — System Settings → Privacy & Security.",
   "native.talk.dictationOff": "Turn on Dictation in System Settings → Keyboard, then try again.",
+  "native.talk.preparing": "Getting your microphone ready: a one-time download of about 170 MB. Try again in a few minutes.",
   "native.talk.unavailable": "Talking couldn't start. Try again.",
   "native.talk.failed": "Unelora couldn't take that · Open chat",
   "activity.tool.team.cancelWait": "Cancel wait",

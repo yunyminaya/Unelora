@@ -1,10 +1,10 @@
 # Windows dictation through the newer Windows speech (Windows.Media.SpeechRecognition), for display languages the
 # desktop recognizer has no recognizer for (Portuguese (Brazil) and others Windows covers only with its newer speech
-# packs). speech-helper-windows.ps1 runs this script in its own session, so Send-Line and Join-Text are its functions,
+# packs). speech-helper-windows.ps1 runs this script in its own session, so Send-Line, Join-Text and Test-Released are its functions,
 # and the output lines and stdin commands are the same.
 # Exit code 3, with nothing written, means this script cannot listen here (no newer speech, the language is not
 # installed, or Windows' online speech recognition setting is off): the caller goes on without it.
-param([int]$EndpointMs = 0)
+param([int]$EndpointMs = 0, [string]$FinishOnRelease = '')
 
 $ErrorActionPreference = 'Stop'
 $cannotListen = 3
@@ -124,6 +124,10 @@ try {
       }
     }
     if (-not $finishedAt -and $EndpointMs -gt 0 -and $shown -and ([DateTime]::UtcNow - $changedAt).TotalMilliseconds -ge $EndpointMs) {
+      $finishedAt = [DateTime]::UtcNow
+      $session.StopAsync() | Out-Null
+    }
+    if (-not $finishedAt -and $FinishOnRelease -and (Test-Released)) {
       $finishedAt = [DateTime]::UtcNow
       $session.StopAsync() | Out-Null
     }

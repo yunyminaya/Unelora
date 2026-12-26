@@ -27,14 +27,13 @@ export function ownElevenLabsKey(config: ConfigStatus | null | undefined): boole
 export const scribeChosen = (config: ConfigStatus | null | undefined) =>
   config?.tts?.hearWith === "elevenlabs" && ownElevenLabsKey(config);
 
-/** Windows hears for free on the computer, until the person saves a key the server can hear with: then that key, as
- * before Windows had its own helper. */
-const windowsKeyHears = (capabilities: DesktopCapabilities, config: ConfigStatus | null | undefined) =>
-  capabilities.dictation.engine === "windows-speech" && fishListeningReady(config);
+/** Windows and Linux hear for free on the computer, until the person saves a key the server can hear with: then that key. */
+const savedKeyHears = (capabilities: DesktopCapabilities, config: ConfigStatus | null | undefined) =>
+  (capabilities.dictation.engine === "windows-speech" || capabilities.dictation.engine === "linux-speech") && fishListeningReady(config);
 
 /** The page records and the server hears, rather than the desktop app's own helper. */
 export const pageRecords = (capabilities: DesktopCapabilities, config: ConfigStatus | null | undefined) =>
-  capabilities.dictation.engine === "fish-audio" || windowsKeyHears(capabilities, config);
+  capabilities.dictation.engine === "fish-audio" || savedKeyHears(capabilities, config);
 
 function serverHears(capabilities: DesktopCapabilities, config: ConfigStatus | null | undefined): boolean {
   return pageRecords(capabilities, config)
@@ -90,6 +89,7 @@ export function callSpeechEndNote(reason: string | undefined): LocaleKey {
     case "dictation-disabled": return "composer.dictation.disabled";
     case "speech-not-authorized": return "call.turns.speechNotAuthorized";
     case "speech-language-missing": return "call.turns.languageMissing";
+    case "speech-preparing": return "native.talk.preparing";
     case "speech-unavailable": return "call.turns.recognizerMissing";
     default: return "composer.dictation.failed";
   }

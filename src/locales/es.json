@@ -10585,6 +10585,7 @@
   "native.talk.movedToCloud": "Unelora ahora vive en My Cloud — háblale allí",
   "native.talk.permissions": "Para hablar se necesita acceso a Micrófono y Reconocimiento de voz — Ajustes del Sistema → Privacidad y seguridad.",
   "native.talk.dictationOff": "Activa Dictado en Ajustes del Sistema → Teclado y luego inténtalo de nuevo.",
+  "native.talk.preparing": "Preparando tu micrófono: una descarga única de unos 170 MB. Inténtalo de nuevo en unos minutos.",
   "native.talk.unavailable": "No se pudo empezar a hablar. Inténtalo de nuevo.",
   "native.talk.failed": "Unelora no pudo recibir eso · Abrir el chat",
   "activity.tool.team.cancelWait": "Cancelar espera",

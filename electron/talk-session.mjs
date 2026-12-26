@@ -12,12 +12,14 @@ export const TALK_TEXT = Object.freeze({
   permission: "Talking needs Microphone + Speech Recognition access — System Settings → Privacy & Security.",
   dictationOff: "Turn on Dictation in System Settings → Keyboard, then try again.",
   unavailable: "Talking couldn't start. Try again.",
+  preparing: "Getting your microphone ready: a one-time download of about 170 MB. Try again in a few minutes.",
   failed: "Unelora couldn't take that · Open chat",
 });
 
 const SPEECH_PROBLEMS = new Map([
   ["speech-not-authorized", TALK_TEXT.permission],
   ["mic-failed", TALK_TEXT.unavailable],
+  ["speech-preparing", TALK_TEXT.preparing],
   ["recognizer-unavailable", TALK_TEXT.unavailable],
   ["dictation-disabled", TALK_TEXT.dictationOff],
   ["helper-build-failed", TALK_TEXT.unavailable],
@@ -33,7 +35,7 @@ const SERVER_NOTICES = new Map([
 ]);
 
 const SERVER_NOTICE_KEYS = new Map([["server-down", "native.talk.unelora"], ["starting", "native.talk.starting"], ["no-nela", "native.talk.setUpFirst"], ["moved", "native.talk.movedToCloud"]]);
-const SPEECH_KEYS = new Map([["speech-not-authorized", "native.talk.permissions"], ["mic-failed", "native.talk.unavailable"], ["recognizer-unavailable", "native.talk.unavailable"], ["dictation-disabled", "native.talk.dictationOff"], ["helper-build-failed", "native.talk.unavailable"], ["helper-start-failed", "native.talk.unavailable"], ["unsupported-platform", "native.talk.unavailable"]]);
+const SPEECH_KEYS = new Map([["speech-not-authorized", "native.talk.permissions"], ["mic-failed", "native.talk.unavailable"], ["speech-preparing", "native.talk.preparing"], ["recognizer-unavailable", "native.talk.unavailable"], ["dictation-disabled", "native.talk.dictationOff"], ["helper-build-failed", "native.talk.unavailable"], ["helper-start-failed", "native.talk.unavailable"], ["unsupported-platform", "native.talk.unavailable"]]);
 
 const UNDER_WAY = new Set(["listening", "sending", "thinking"]);
 
