@@ -60,7 +60,13 @@ const STARTS: readonly Start[] = Object.entries(CONCEPTS).flatMap(([concept, wor
     ? { text: entry.slice(0, -1), whole: true, concept }
     : { text: entry, whole: false, concept })));
 
-const BY_INITIAL = Map.groupBy(STARTS, (start) => start.text[0]!);
+const BY_INITIAL = new Map<string, Start[]>();
+for (const start of STARTS) {
+  const initial = start.text[0]!;
+  const group = BY_INITIAL.get(initial);
+  if (group) group.push(start);
+  else BY_INITIAL.set(initial, [start]);
+}
 
 const plainWord = (word: string) => word.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 
