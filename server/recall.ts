@@ -1,5 +1,6 @@
 // Recall rides in front of the turn's message, never the system prompt; fence markers are neutralised so a note cannot close the block.
 import { withoutCitationMarkers } from "../src/lib/citations.ts";
+import { wordConcepts } from "../shared/concepts.ts";
 import { recallMessages, recallTerms, type MemoryHit, type RecallHit } from "./message-db.ts";
 import { parseTopicHeader, readTopicHead, topicBody, topicWords } from "./memory-topics.ts";
 import { listMemoryTopics, memoryDate, readMemoryTopic, searchMemoryFiles, workspaceDir } from "./workspace.ts";
@@ -74,6 +75,24 @@ export function enoughMatches(query: string, snippet: string): boolean {
   const terms = recallTerms(query);
   const bigrams = terms.filter(hasCjk).length;
   return terms.length - bigrams + Math.ceil(bigrams / 2) < MIN_TERMS_FOR_TWO || matchedTerms(terms, snippet) >= 2;
+}
+
+/** The subjects a question names, each met by any word for it; a word that names no subject stands for itself. */
+function matchesMeaning(query: string, snippet: string): boolean {
+  const units = (words: readonly string[]) => new Set(words.flatMap((word) => {
+    const concepts = wordConcepts(word);
+    return concepts.length ? concepts : [withoutAccents(word).slice(0, 6)];
+  }));
+  const asked = units(recallTerms(query));
+  const held = units([...snippet.matchAll(/\[([^[\]]+)\]/g)].map((match) => match[1]!.toLowerCase()));
+  return [...asked].filter((unit) => held.has(unit)).length >= Math.min(2, asked.size);
+}
+
+/** Exact words first; other words for the same subjects only when those find nothing. */
+function wordsThenMeaning<Hit extends { snippet: string }>(query: string, find: (mode: "any" | "meaning") => Hit[]): Hit[] {
+  const exact = find("any").filter((hit) => enoughMatches(query, hit.snippet));
+  if (exact.length || !recallTerms(query).some((term) => wordConcepts(term).length)) return exact;
+  return find("meaning").filter((hit) => matchesMeaning(query, hit.snippet));
 }
 
 function day(at?: number): string {
@@ -172,12 +191,11 @@ export function topicPassages(botId: string, query: string): RecallPassage[] {
 export function memoryPassages(botId: string, query: string): RecallPassage[] {
   let hits: MemoryHit[] = [];
   try {
-    hits = searchMemoryFiles(botId, query, MEMORY_HITS * 3, "any");
+    hits = wordsThenMeaning(query, (mode) => searchMemoryFiles(botId, query, MEMORY_HITS * 3, mode).filter((hit) => recalled(hit.file)));
   } catch {
     return [];
   }
   return hits
-    .filter((hit) => recalled(hit.file) && enoughMatches(query, hit.snippet))
     .map((hit) => ({ source: "memory" as const, memoryId: botId, label: hit.file, at: hit.at, snippet: plain(hit.snippet) }));
 }
 
@@ -185,8 +203,7 @@ export function conversationPassages(input: RecallInput, query: string): RecallP
   const find = (threadIds: readonly string[], limit: number, until?: number): RecallHit[] => {
     if (!threadIds.length) return [];
     try {
-      return recallMessages(query, threadIds, limit * 3, until === undefined ? undefined : { until }, "any")
-        .filter((hit) => enoughMatches(query, hit.snippet)).slice(0, limit);
+      return wordsThenMeaning(query, (mode) => recallMessages(query, threadIds, limit * 3, until === undefined ? undefined : { until }, mode)).slice(0, limit);
     } catch {
       return [];
     }

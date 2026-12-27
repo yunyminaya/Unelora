@@ -211,6 +211,25 @@ describe("the scheduler", () => {
     return { review, state, nextCall };
   }
 
+  it("reviews the third job of one kind below the step threshold, across chats and a restart, and only proposes the skill", async () => {
+    const first = harness();
+    first.review.noteTurn(BOT.id, "thread-a", 2, "Haz un gráfico con las ventas de marzo");
+    first.review.noteTurn(BOT.id, "thread-b", 2, "un gráfico de ventas de abril");
+    first.review.stop();
+    const second = harness();
+    second.review.noteTurn(BOT.id, "thread-c", 2, "necesito el gráfico con las ventas");
+    const called = second.nextCall();
+    second.review.botSettled(BOT.id);
+    await called;
+    await second.review.idle();
+    expect(second.state.prompts).toHaveLength(1);
+    expect(second.state.prompts[0]).toContain("REPEATED WORK");
+    expect(second.state.prompts[0]).toContain("ventas de abril");
+    expect(second.state.applied).toEqual([expect.objectContaining({ threadId: "thread-c", change: expect.objectContaining({ action: "create", propose: true }) })]);
+    second.review.noteTurn(BOT.id, "thread-d", 1, "otro gráfico con las ventas");
+    expect(JSON.parse(readFileSync(statePath, "utf8")).counters.some((counter: { repeated?: string[] }) => counter.repeated)).toBe(false);
+  });
+
   it("counts across turns and restarts, then reviews once the threshold is reached", async () => {
     const first = harness();
     first.review.noteTurn(BOT.id, "thread-a", 2);

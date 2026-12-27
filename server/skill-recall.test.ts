@@ -18,6 +18,18 @@ describe("skill recall", () => {
     expect(fittingSkill(skills, "hola")).toBeNull();
   });
 
+  it("picks a skill that names the same subjects in other words, in Spanish or English", () => {
+    const owned = [
+      { name: "cobrar-facturas", description: "Reclamar pagos atrasados a los clientes", enabled: true },
+      { name: "video-ads", description: "Crear anuncios de video para redes", enabled: true },
+    ];
+    expect(fittingSkill(owned, "que me paguen lo que me deben")?.name).toBe("cobrar-facturas");
+    expect(fittingSkill(owned, "haz un comercial para TikTok")?.name).toBe("video-ads");
+    expect(fittingSkill([{ name: "chase-late-payers", description: "Send reminders for unpaid invoices", enabled: true }], "recuérdale a los que no han pagado")?.name).toBe("chase-late-payers");
+    expect(fittingSkill(owned, "mi cliente quiere una página")).toBeNull();
+    expect(fittingSkill(owned, "¿cuánto pagué de luz?")).toBeNull();
+  });
+
   it("never picks a switched-off skill", () => {
     expect(fittingSkill(skills, "quarterly tax report please")).toBeNull();
   });

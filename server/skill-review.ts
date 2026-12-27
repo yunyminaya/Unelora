@@ -13,6 +13,8 @@ import { writeFileAtomic } from "./atomic.ts";
 import { MAX_SKILL_REVIEW_STEPS } from "./config.ts";
 import { AUTHORING_STANDARDS, LEARN_SOURCE_PREFIX } from "./skill-learn.ts";
 import { holdsPersonRules, personRuleSkillFor } from "./skill-patch.ts";
+import { RepeatedWork } from "./repeated-work.ts";
+import { fittingSkill } from "./skill-recall.ts";
 
 export const SKILL_REVIEW_MARKER = "You are the SKILL REVIEW step";
 export const MAX_REVIEW_CHANGES = 3;
@@ -61,6 +63,8 @@ export interface ReviewChange {
   skillMd: string;
   gist: string;
   baseSha256?: string;
+  /** Waits for the person's yes instead of being saved at once. */
+  propose?: boolean;
 }
 
 /** Learned skills the review may only add a note to: ones holding the person's own rules, and ones the bot wrote or
@@ -218,6 +222,8 @@ export function skillReviewPrompt(input: {
   skills: readonly ReviewSkill[];
   /** Learned skills the review may only add a note to (keptSkills). */
   kept?: ReadonlySet<string>;
+  /** Asks for one kind of work the person has now made several times, this conversation's last. */
+  repeated?: readonly string[];
 }): string {
   const { shown, loaded } = shownSkills(input.skills, input.transcript);
   const kept = input.kept ?? new Set<string>();
@@ -252,6 +258,12 @@ export function skillReviewPrompt(input: {
     "- A technique, fix, workaround or way of using a tool emerged that a future conversation would benefit from.",
     "- A skill that was used in this conversation turned out wrong, missing a step, or out of date. Fix it now.",
     "",
+    ...(input.repeated?.length ? [
+      `REPEATED WORK: the person has now asked for what looks like the same kind of work ${input.repeated.length} times, and each was finished:`,
+      ...input.repeated.map((ask) => `- ${JSON.stringify(ask)}`),
+      "That repetition is itself a signal, even when everything went smoothly. If these really are one kind of work and no skill covers it, create the skill for it from the method that worked in this conversation; what changes from one time to the next (names, dates, amounts) is something to ask or read, never written in. Put in its description the everyday words the person uses for it. If they are different jobs, or a skill covers them, do not create one.",
+      "",
+    ] : []),
     "Preference order: take the earliest that fits, but do take one when a signal fired:",
     "1. UPDATE A SKILL THAT WAS IN PLAY: a learned skill named in this conversation that covers the lesson.",
     "2. UPDATE AN EXISTING LEARNED SKILL for the same class of work: add a step, a pitfall, or broaden When to Use.",
@@ -394,6 +406,8 @@ interface Counter {
   threadId: string;
   steps: number;
   at: number;
+  /** The asks alike that make this conversation due whatever its steps. */
+  repeated?: string[];
   failedAt?: number;
   failures?: number;
 }
@@ -406,7 +420,8 @@ interface PendingApply {
 }
 
 export interface SkillReview {
-  noteTurn(botId: string, threadId: string, steps: number): void;
+  /** `ask` is the person's message the finished turn answered. */
+  noteTurn(botId: string, threadId: string, steps: number, ask?: string): void;
   noteSkillChange(botId: string, threadId: string): void;
   botSettled(botId: string): void;
   dropBot(botId: string): void;
@@ -430,9 +445,11 @@ export function createSkillReview(deps: SkillReviewDeps): SkillReview {
   /** Conversations where the bot changed a skill since their last counted turn: that turn's steps are not counted. */
   const changedSkill = new Set<string>();
   let stopped = false;
+  let work = new RepeatedWork();
 
   try {
-    const parsed = JSON.parse(readFileSync(deps.statePath, "utf8")) as { counters?: unknown };
+    const parsed = JSON.parse(readFileSync(deps.statePath, "utf8")) as { counters?: unknown; work?: unknown };
+    work = new RepeatedWork(parsed.work);
     if (Array.isArray(parsed.counters)) {
       for (const raw of parsed.counters as Partial<Counter>[]) {
         if (typeof raw?.botId !== "string" || typeof raw.threadId !== "string" || typeof raw.steps !== "number") continue;
@@ -441,6 +458,7 @@ export function createSkillReview(deps: SkillReviewDeps): SkillReview {
           threadId: raw.threadId,
           steps: Math.max(0, Math.floor(raw.steps)),
           at: typeof raw.at === "number" ? raw.at : 0,
+          ...(Array.isArray(raw.repeated) && raw.repeated.every((ask) => typeof ask === "string") ? { repeated: raw.repeated } : {}),
           ...(typeof raw.failedAt === "number" ? { failedAt: raw.failedAt } : {}),
           ...(typeof raw.failures === "number" && raw.failures > 0 ? { failures: Math.floor(raw.failures) } : {}),
         });
@@ -457,7 +475,7 @@ export function createSkillReview(deps: SkillReviewDeps): SkillReview {
     }
     try {
       mkdirSync(dirname(deps.statePath), { recursive: true, mode: 0o700 });
-      writeFileAtomic(deps.statePath, `${JSON.stringify({ version: 1, counters: list })}\n`, { mode: 0o600 });
+      writeFileAtomic(deps.statePath, `${JSON.stringify({ version: 1, counters: list, work: work.state })}\n`, { mode: 0o600 });
     } catch {
     }
   };
@@ -465,7 +483,7 @@ export function createSkillReview(deps: SkillReviewDeps): SkillReview {
   const due = (botId: string): Counter | undefined => {
     const threshold = deps.threshold();
     return [...counters.values()]
-      .filter((counter) => counter.botId === botId && counter.steps >= threshold
+      .filter((counter) => counter.botId === botId && (counter.steps >= threshold || counter.repeated)
         && (counter.failedAt === undefined || now() - counter.failedAt >= RETRY_AFTER_MS))
       .sort((a, b) => b.at - a.at)[0];
   };
@@ -474,6 +492,7 @@ export function createSkillReview(deps: SkillReviewDeps): SkillReview {
     const counter = counters.get(key(botId, threadId));
     if (!counter) return;
     counter.steps = Math.max(0, counter.steps - steps);
+    delete counter.repeated;
     delete counter.failedAt;
     delete counter.failures;
     save();
@@ -535,7 +554,7 @@ export function createSkillReview(deps: SkillReviewDeps): SkillReview {
     const skills = deps.skills(botId);
     const { shown } = shownSkills(skills, transcript);
     const kept = keptSkills(skills, conversation.messages, botId);
-    const prompt = skillReviewPrompt({ botName: bot.name, transcript, skills, kept });
+    const prompt = skillReviewPrompt({ botName: bot.name, transcript, skills, kept, repeated: counter?.repeated });
     let answer: string;
     try {
       const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(REVIEW_TIMEOUT_MS)]);
@@ -548,7 +567,8 @@ export function createSkillReview(deps: SkillReviewDeps): SkillReview {
       return failed(botId, threadId, `the review call failed (${error instanceof Error ? error.message : "unknown"})`, steps);
     }
     if (controller.signal.aborted) return { state: "cancelled", applied: [] };
-    const { changes, note } = parseSkillReview(typeof answer === "string" ? answer : "", skills, shown, kept);
+    const { changes: found, note } = parseSkillReview(typeof answer === "string" ? answer : "", skills, shown, kept);
+    const changes = counter?.repeated ? found.map((change) => (change.action === "create" ? { ...change, propose: true } : change)) : found;
     const pending: PendingApply = { threadId, changes, steps, note };
     if (!changes.length) {
       settleCounter(botId, threadId, steps);
@@ -603,7 +623,7 @@ export function createSkillReview(deps: SkillReviewDeps): SkillReview {
   for (const botId of new Set([...counters.values()].map((counter) => counter.botId))) if (due(botId)) lookAgain(botId);
 
   return {
-    noteTurn(botId, threadId, steps) {
+    noteTurn(botId, threadId, steps, ask) {
       if (stopped || !deps.enabled()) return;
       if (changedSkill.delete(key(botId, threadId))) return;
       if (steps > 0) {
@@ -611,6 +631,8 @@ export function createSkillReview(deps: SkillReviewDeps): SkillReview {
         const counter = counters.get(id) ?? { botId, threadId, steps: 0, at: 0 };
         counter.steps = Math.min(counter.steps + Math.floor(steps), MAX_SKILL_REVIEW_STEPS * 10);
         counter.at = now();
+        const repeated = ask && !fittingSkill(deps.skills(botId), ask) ? work.note({ botId, threadId, ask, steps, at: counter.at }) : null;
+        if (repeated) counter.repeated = repeated;
         counters.set(id, counter);
         save();
       }
@@ -618,8 +640,9 @@ export function createSkillReview(deps: SkillReviewDeps): SkillReview {
     noteSkillChange(botId, threadId) {
       changedSkill.add(key(botId, threadId));
       const counter = counters.get(key(botId, threadId));
-      if (!counter || counter.steps === 0) return;
+      if (!counter || (counter.steps === 0 && !counter.repeated)) return;
       counter.steps = 0;
+      delete counter.repeated;
       delete counter.failedAt;
       delete counter.failures;
       save();
@@ -650,7 +673,7 @@ export function createSkillReview(deps: SkillReviewDeps): SkillReview {
       clearTimeout(rechecks.get(botId));
       rechecks.delete(botId);
       waiting.delete(botId);
-      let changed = false;
+      let changed = work.drop({ botId });
       for (const [id, counter] of counters) {
         if (counter.botId !== botId) continue;
         counters.delete(id);
@@ -662,7 +685,7 @@ export function createSkillReview(deps: SkillReviewDeps): SkillReview {
       for (const id of changedSkill) if (id.endsWith(`\u0000${threadId}`)) changedSkill.delete(id);
       for (const entry of running.values()) if (entry.threadId === threadId) entry.controller.abort();
       for (const [botId, pending] of waiting) if (pending.threadId === threadId) waiting.delete(botId);
-      let changed = false;
+      let changed = work.drop({ threadId });
       for (const [id, counter] of counters) {
         if (counter.threadId !== threadId) continue;
         counters.delete(id);

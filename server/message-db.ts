@@ -14,6 +14,7 @@ import { ensureMemoryIndex } from "./message-db-memory-index.ts"; import { creat
 import { cjkSearchText, cjkTokenParts, ensureSearchIndex, ftsPhrase, hasCjk, withoutSearchMarks } from "./cjk-search.ts";
 import { attentionSelect } from "./message-db-attention.ts";
 import { MessageSearchWorker } from "./message-search-worker.ts"; import { messageWritten } from "./message-writes.ts";
+import { conceptWords, wordConcepts } from "../shared/concepts.ts";
 import { searchMessagesInDatabase, type SearchHit } from "./message-search-query.ts";
 import type { Notification, NotificationLogEntry } from "../shared/notification.ts";
 export type { SearchHit } from "./message-search-query.ts";
@@ -730,8 +731,10 @@ function ftsQuery(query: string, mode: SearchMode = "all"): string | null {
     .filter(Boolean);
   if (!tokens.length) return null;
   const content = tokens.filter((token) => !STOP_WORDS.has(token.toLowerCase()));
-  if (mode === "any") {
-    const terms = recallTerms(query).map(recallMatchTerm).filter(Boolean);
+  if (mode !== "all") {
+    const words = recallTerms(query);
+    const related = mode === "meaning" ? [...new Set(words.flatMap(wordConcepts))].flatMap(conceptWords).map(({ text, whole }) => `"${text}"${whole ? "" : "*"}`) : [];
+    const terms = [...new Set([...words.map(recallMatchTerm).filter(Boolean), ...related])];
     return terms.length ? terms.join(" OR ") : null;
   }
   return (content.length ? content : tokens).map(ftsPhrase).join(" ");
@@ -746,7 +749,8 @@ export function recallMatchTerm(term: string): string | null {
   return `"${stem}"*`;
 }
 
-export type SearchMode = "all" | "any";
+/** "meaning" also asks for other words of the same subjects. */
+export type SearchMode = "all" | "any" | "meaning";
 
 const RECALL_FILLER = new Set(
   "about again also any anything can could does don't know me my please remember remind should tell there they us would hi hello hey thanks thank ok okay yes yeah no i'm im i've i'll i'd you're quick just dime hola gracias oye puedes quiero recuerda recuerdas recuérdame sabes tienes favor bueno ahora".split(" "),

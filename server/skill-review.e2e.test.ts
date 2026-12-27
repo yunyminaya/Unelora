@@ -66,6 +66,62 @@ it("reviews a conversation in the background once its tool steps reach the thres
   }
 }, 90_000);
 
+it("proposes a skill on a card after the third job of one kind, and saves it only on a yes", async () => {
+  const scratch = mkdtempSync(join(tmpdir(), "omb-skill-review-"));
+  const routes = join(scratch, "routes.json");
+  writeFileSync(routes, JSON.stringify({
+    [SKILL_REVIEW_MARKER]: JSON.stringify({ changes: [{ action: "create", skill_md: SKILL_MD, gist: "Five-bullet weekly report." }], note: "one lesson" }),
+  }));
+  const fixture = await launchVerificationServer({
+    ...process.env,
+    FAKE_CLAUDE_TEXT_ROUTES: routes,
+    FAKE_CLAUDE_TEXT_DUMP: join(scratch, "one-shot.json"),
+    FAKE_CLAUDE_TOOL_CALLS: JSON.stringify([
+      { name: "Read", input: { file_path: "notes/status.md" }, ok: true, output: "notes" },
+      { name: "Grep", input: { pattern: "done" }, ok: true, output: "3 matches" },
+    ]),
+  });
+  const { url } = fixture.info;
+  const api = async <T = any>(path: string, method = "GET", body?: unknown, status = 200): Promise<T> => {
+    const response = await fetch(url + path, {
+      method,
+      headers: { "content-type": "application/json" },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+    expect(response.status, `${method} ${path}`).toBe(status);
+    return response.json() as Promise<T>;
+  };
+  const turn = async (bot: WireBot, text: string) => {
+    await runControlOmb(["send", "--bot", bot.id, "--task", bot.threadId, "--text", text, "--url", url]);
+    expect(await runControlOmb(["wait", "--bot", bot.id, "--task", bot.threadId, "--timeout", "30", "--url", url])).toMatchObject({ status: "settled" });
+  };
+  const messages = async (bot: WireBot) =>
+    ((await api<{ bots: Array<WireBot & { messages: WireMessage[] }> }>("/api/bots")).bots.find((candidate) => candidate.id === bot.id)?.messages ?? []);
+  try {
+    const config = await api("/api/config", "PATCH", { features: { skillReview: true, skillReviewSteps: 50 } });
+    expect(config.features).toMatchObject({ skillReview: true, skillReviewSteps: 50 });
+    const { bot } = await api<{ bot: WireBot }>("/api/bots", "POST", { name: "Reporter" }, 201);
+
+    await turn(bot, "Haz el informe semanal de ventas");
+    await turn(bot, "necesito el informe de ventas semanal");
+    expect((await messages(bot)).some((message) => message.card?.skillRequest)).toBe(false);
+    await turn(bot, "otro informe semanal con las ventas");
+    const card = async () => (await messages(bot)).find((message) => message.card?.skillRequest)?.card;
+    await expect.poll(card, { timeout: 20_000 }).toMatchObject({ options: ["Enable", "Deny"], skillRequest: { action: "create", name: "weekly-report" } });
+    expect((await card())!.answered).toBeUndefined();
+    const review = JSON.parse(readFileSync(join(scratch, "one-shot.json"), "utf8")) as { prompt: string };
+    expect(review.prompt).toContain("REPEATED WORK");
+    expect((await fetch(`${url}/api/bots/${bot.id}/skills/weekly-report`)).status).toBe(404);
+
+    const shown = (await card())!;
+    await api(`/api/threads/${bot.threadId}/respond`, "POST", { requestId: shown.requestId, behavior: "allow", reviewedSha256: shown.skillRequest!.sha256 });
+    expect((await api<{ text: string }>(`/api/bots/${bot.id}/skills/weekly-report`)).text).toContain("Keep it to five bullets.");
+  } finally {
+    await fixture.close();
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}, 90_000);
+
 // On Codex, OMB's default engine, the review is Codex's own tool-free `codex exec` call.
 it("reviews a Codex bot's conversation through Codex's own background call", async () => {
   const scratch = mkdtempSync(join(tmpdir(), "omb-skill-review-codex-"));

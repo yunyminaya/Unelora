@@ -15,10 +15,14 @@ export interface TurnSignals {
 
 const ACTION = /\b(build|fix|debug|implement|refactor|write|create|generate|deploy|install|run|test|search|find|look up|browse|open|edit|change|update|delete|remove|rename|move|migrate|analy[sz]e|review|compare|research|summari[sz]e|translate|draft|send|email|schedule|book|download|upload|scrape|clone|commit|push|merge|plan|design|calculate|convert)\b/i;
 const ACTION_ES = /(?<!\p{L})(arregl[ae]|corrig[ea]|cre[ae]|haz|hacer|escrib[ea]|busc[ae]|encuentr[ae]|abr[ea]|edit[ae]|cambi[ae]|actualiz[ae]|borr[ae]|elimin[ae]|instal[ae]|ejecut[ae]|prueb[ae]|revis[ae]|compar[ae]|investig[ae]|resum[ea]|traduc[ea]|redact[ae]|env[ií]a|mand[ae]|program[ae]|agend[ae]|descarg[ae]|sub[ea]|plane[ae]|diseñ[ae]|calcul[ae]|conviert[ea]|analiz[ae]|despliega|public[ae])(?!\p{L})/iu;
+/** Verb with its ending and attached pronouns, read without accents: "publícalo", "mándale", "llámala". */
+const ORDER_ES = /(?<!\p{L})(?:(?:arregl|cre|borr|busc|busqu|edit|cambi|actuali[zc]|elimin|instal|ejecut|prueb|prob|revis|compar|investigu?|redact|envi|mand|program|agend|descargu?|planifi(?:c|qu)|disen|calcul|anali[zc]|publi(?:c|qu)|llam|compr|reserv|pagu?|cobr|contest|verifi(?:c|qu)|cancel|termin|complet|mejor|prepar|agregu?|guard|mont|configur|conect|averigu|encargu?|gestion|contrat|negoci|avis|recuerd|quit|cierr|empiez|comienz|muestr|encuentr|apagu?)(?:a|e|ar|en)|(?:corr[ei]g|escrib|resum|traduc|sub|abr|convi?ert|respond|vend|recog|consi?[ge]u|hac|pon|dec)(?:e|a|er|ir)|traduzca|haz|pon|di|despliega)(?:me|te|se|nos|les?)?(?:l[oa]s?)?(?!\p{L})/u;
 const HARD = /(?<!\p{L})(plan(ear|ifica|ning)?|design|diseñ\p{L}*|architect\p{L}*|arquitectura|debug\p{L}*|depur\p{L}*|refactor\p{L}*|research|investig\p{L}*|analy[sz]\p{L}*|anali[sz]\p{L}*|strateg\p{L}*|estrategia|optimi[sz]\p{L}*|migra\p{L}*|audit\p{L}*|security|seguridad|prove|demuestra|step by step|paso a paso)(?!\p{L})/iu;
 const HARD_CHARS = 1_500;
 const CODE = /```|`[^`\n]+`|\b(function|const|let|class|import|def|SELECT|FROM)\b|[{};]\s*$|\w+\.(ts|tsx|js|py|go|rs|json|md|sh|yml|yaml|sql|css|html)\b|https?:\/\/|(^|\s)[~.]?\/[\w.-]+\//m;
 const CONTINUE = /^(yes|yep|yeah|ok(ay)?|sure|go( ahead| on)?|do it|continue|proceed|please do|sounds good|retry|try again|продолж(?:и|ай|айте|ите|ить|им)|давай(?:те)?|дальше)(?=$|[^\p{L}\p{N}_])/iu;
+const CONTINUE_ES = /^(si|dale|vale|claro|listo|sigue|seguimos|continua|adelante|procede|de acuerdo|esta bien|por supuesto|otra vez|de nuevo|reintenta|intenta(?:lo)?)(?!\p{L})/u;
+const ACK_ES = /^(gracias|muchas gracias|genial|perfecto|excelente|buenisimo|que bien|entendido|jaja\p{L}*)[\s!¡.]*$/u;
 const ACK = /^(thanks|thank you|thx|ty|cool|nice|great|perfect|awesome|got it|lol|haha)\b[\s!.]*$/i;
 const SIMPLE_CHARS = 280;
 const SIMPLE_LINES = 4;
@@ -37,8 +41,10 @@ export function classifyTurn(signals: TurnSignals): Exclude<TurnTier, "hard"> {
   if (text.length > SIMPLE_CHARS || text.split("\n").length > SIMPLE_LINES) return "complex";
   if (CODE.test(text)) return "complex";
   if (ACTION.test(text) || ACTION_ES.test(text)) return "complex";
-  if (CONTINUE.test(text)) return "complex";
-  if (signals.priorTurnUsedTools && !ACK.test(text)) return "complex";
+  const plain = text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  if (ORDER_ES.test(plain)) return "complex";
+  if (CONTINUE.test(text) || CONTINUE_ES.test(plain)) return "complex";
+  if (signals.priorTurnUsedTools && !ACK.test(text) && !ACK_ES.test(plain)) return "complex";
   if ((text.match(/\?/g) ?? []).length > 2) return "complex";
   return "simple";
 }

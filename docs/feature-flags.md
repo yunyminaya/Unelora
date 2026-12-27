@@ -91,7 +91,7 @@ own lending rules; this flag is not a universal pause control. See
 
 | Key | Default | Accepted values and effect |
 | --- | --- | --- |
-| `skillReviewSteps` | `10` | Integer from `3` to `100`: tool steps in a conversation between automatic reviews. Does not turn review on by itself. |
+| `skillReviewSteps` | `10` | Integer from `3` to `100`: tool steps in a conversation between automatic reviews. Does not turn review on by itself. With review on, the third finished job of one kind also starts one, and a skill it finds is proposed on a card. |
 | `shareLearnedSkills` | `"ask"` when the library is enabled; otherwise effectively `"off"` | `"off"`, `"ask"`, or `"auto"`: whether to share a learned skill through the library. Requires `skillsLibrary`; setting `"auto"` changes the sharing decision, not the skill-review switch. |
 
 ## Environment overrides

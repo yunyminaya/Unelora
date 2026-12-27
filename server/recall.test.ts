@@ -277,3 +277,22 @@ describe("what was said in Spanish", () => {
     expect(ask("¿cómo se llamaba mi dentista?", path.slice(0, 20))).toBe("");
   });
 });
+
+describe("recall by meaning", () => {
+  const ask = (message: string) => buildRecall({ botId: BOT, message, threadIds: [], label: () => "", author: () => "" })?.text ?? "";
+
+  it("finds a note that says it in other words, in either language", () => {
+    writeMemoryTopic(BOT, "apuntes.md", "- Luis tiene dos facturas vencidas desde marzo.\n- El perro se llama Toby.\n");
+    expect(ask("¿quién me debe y va tarde?")).toContain("facturas vencidas");
+    expect(ask("who has overdue debt?")).toContain("facturas vencidas");
+    expect(ask("¿a qué hora sale el vuelo?")).toBe("");
+  });
+
+  it("keeps the exact words' answer when there is one", () => {
+    writeMemoryTopic(BOT, "apuntes.md", "- La deuda de Ana es 40.\n");
+    writeMemoryTopic(BOT, "otros.md", "- Luis tiene facturas vencidas.\n");
+    const text = ask("la deuda de Ana");
+    expect(text).toContain("deuda de Ana");
+    expect(text).not.toContain("Luis");
+  });
+});
