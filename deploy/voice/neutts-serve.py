@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs
 
 LANG = {"spanish": "es", "english": "en"}
-SPEAKER = {"es": os.environ.get("NEUTTS_VOICE_ES", "lucia"), "en": os.environ.get("NEUTTS_VOICE_EN", "amelia")}
+SPEAKER = {"es": os.environ.get("NEUTTS_VOICE_ES", "lucia"), "en": os.environ.get("NEUTTS_VOICE_EN", "lucia")}
 
 p = argparse.ArgumentParser()
 p.add_argument("command")

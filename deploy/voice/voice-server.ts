@@ -3,6 +3,7 @@ import { createServer, request as httpRequest, type IncomingMessage } from "node
 import { chmodSync, existsSync, unlinkSync } from "node:fs";
 import { NaturalVoice } from "../../server/voice/natural-voice.ts";
 import { createVoiceRoutes } from "../../server/routes/voice.ts";
+import { RememberedPermission } from "../../server/voice/remembered-permission.ts";
 import { PASS } from "../../server/routes/table.ts";
 
 const SOCKET = process.env.VOICE_SOCKET ?? "/run/unelora/voice.sock";
@@ -13,22 +14,28 @@ const voice = new NaturalVoice({ dataDir: process.env.VOICE_DATA_DIR ?? "/data/.
 setInterval(() => voice.warm("es"), 60_000).unref();
 const routes = createVoiceRoutes(voice);
 
+const permission = new RememberedPermission(asksUnelora);
+
 /** The running Unelora decides who may use the voice: the same session that may see calls. */
-function authorized(req: IncomingMessage): Promise<boolean> {
+function asksUnelora(headers: Record<string, string>): Promise<boolean | null> {
   return new Promise((resolve) => {
-    const headers: Record<string, string> = {};
-    for (const name of ["authorization", "cookie", "x-openmausbot-companion", "x-openmausbot-companion-device", "host", "x-forwarded-proto"]) {
-      const value = req.headers[name];
-      if (typeof value === "string") headers[name] = value;
-    }
     const check = httpRequest({ socketPath: UNELORA, path: "/api/live/call", method: "GET", headers }, (res) => {
       res.resume();
-      resolve(res.statusCode === 200);
+      resolve(res.statusCode === 200 ? true : res.statusCode === 401 || res.statusCode === 403 ? false : null);
     });
-    check.on("error", () => resolve(false));
-    check.setTimeout(15_000, () => { check.destroy(); resolve(false); });
+    check.on("error", () => resolve(null));
+    check.setTimeout(15_000, () => { check.destroy(); resolve(null); });
     check.end();
   });
+}
+
+function authorized(req: IncomingMessage): Promise<boolean> {
+  const headers: Record<string, string> = {};
+  for (const name of ["authorization", "cookie", "x-openmausbot-companion", "x-openmausbot-companion-device", "host", "x-forwarded-proto"]) {
+    const value = req.headers[name];
+    if (typeof value === "string") headers[name] = value;
+  }
+  return permission.allows(headers);
 }
 
 function readBody(req: IncomingMessage): Promise<unknown> {
