@@ -8817,7 +8817,7 @@ async function cloudRoutineReadiness(botId: string, threadId?: string): Promise<
   const unsupported = cloudPlaceRefusal(cloudEngine(instance, bot.modelSelection.model), "routine", bot.name);
   if (unsupported) return { ready: false, reason: unsupported.message };
   try {
-    if ((await instance.snapshot()).state !== "available") {
+    if ((await registry.checkedSnapshot(instance.instanceId))?.state !== "available") {
       return { ready: false, reason: "The target bot's model is not ready to use the cloud computer." };
     }
     const teamComputer = inheritedTeamComputer(bot);
