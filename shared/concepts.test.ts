@@ -18,6 +18,12 @@ describe("concepts", () => {
     expect(wordConcepts("costumbre")).toEqual([]);
   });
 
+  it("tells what someone owes from what something must do", () => {
+    for (const text of ["¿qué debe llevar la maleta?", "el botón debe ser azul", "debo de estar cansado"]) expect(textConcepts(text)).not.toContain("collect");
+    for (const text of ["Luis me debe 40", "lo que me deben", "¿quién debe dinero?"]) expect(textConcepts(text)).toContain("collect");
+    expect([...textConcepts("me debe pagar Ana")]).toEqual(["pay"]);
+  });
+
   it("says nothing for greetings and for verbs that fit any task", () => {
     expect([...textConcepts("hola, hazme esto por favor; make it, send it, look at it")]).toEqual([]);
   });

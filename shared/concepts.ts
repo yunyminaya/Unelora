@@ -76,8 +76,11 @@ export function wordConcepts(word: string): string[] {
   return [...new Set((BY_INITIAL.get(plain[0] ?? "") ?? []).filter((start) => (start.whole ? plain === start.text : plain.startsWith(start.text))).map((start) => start.concept))];
 }
 
+/** "Debe llevar" says must, not owes: the verb after it is what the sentence is about. */
+const MUST = /(?<!\p{L})deb(?:e|en|es|o|emos|ia|ía|ian|ían)\s+(?:de\s+)?(?=\p{L}*(?:[aei]r|ír)(?:se|me|te|nos|l[eoa]s?)?(?!\p{L}))/giu;
+
 export function textConcepts(text: string): Set<string> {
-  return new Set((text.match(/[\p{L}\p{N}]+/gu) ?? []).flatMap(wordConcepts));
+  return new Set((text.replace(MUST, " ").match(/[\p{L}\p{N}]+/gu) ?? []).flatMap(wordConcepts));
 }
 
 /** The words that say a concept, for a text index: `whole` false matches every word that starts so. */
