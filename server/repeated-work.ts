@@ -1,6 +1,7 @@
 import { textConcepts } from "../shared/concepts.ts";
 import { redactSecretsInText } from "../shared/redact.ts";
 import { fitWords } from "../shared/skill-fit.ts";
+import { isOrderWord } from "./turn-route.ts";
 
 export const REPEATS = 3;
 /** Fewer tool steps than this is an answer, not a job worth a procedure. */
@@ -14,12 +15,26 @@ const ASK_CHARS = 200;
 export interface DoneJob { botId: string; threadId: string; at: number; marks: string[]; ask: string }
 export interface RepeatedWorkState { jobs: DoneJob[]; offered: { botId: string; at: number; marks: string[] }[] }
 
+const SMALL_WORDS = new Set((
+  "los las del una uno unos unas por para con sin que como mas muy este esta estos estas ese esa mis tus sus nos les favor " +
+  "enero febrero marzo abril mayo junio julio agosto septiembre setiembre octubre noviembre diciembre " +
+  "january february march april may june july august september october november december " +
+  "lunes martes miercoles jueves viernes sabado domingo monday tuesday wednesday thursday friday saturday sunday " +
+  "hoy ayer manana dia semana mes ano today yesterday tomorrow day week month year please make prepare give get"
+).split(" "));
+
+/** A word that changes from one time to the next while the job stays the same: a verb, a date, a joining word. */
+function isPassing(word: string): boolean {
+  const plain = word.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  return /^\d+$/.test(plain) || SMALL_WORDS.has(plain) || isOrderWord(word);
+}
+
 /** What an ask is about: its subjects, and its words that name none. */
 function marksOf(ask: string): string[] {
   const words = (ask.match(/[\p{L}\p{N}]+/gu) ?? []);
   return [...new Set(words.flatMap((word) => {
     const concepts = [...textConcepts(word)];
-    return concepts.length ? concepts.map((concept) => `#${concept}`) : fitWords(word);
+    return concepts.length ? concepts.map((concept) => `#${concept}`) : isPassing(word) ? [] : fitWords(word);
   }))];
 }
 

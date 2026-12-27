@@ -8,18 +8,23 @@ export const SKILL_RECALL_MAX_CHARS = 8_000;
 /** Distinct words the message must share with a skill whose name it does not share a word with. */
 const SHARED_WORDS = 2;
 
+/** "Tarde" is also the afternoon, so on its own it does not say that something is overdue. */
+const HOUR = /(?<!\p{L})tarde(?!\p{L})/giu;
+
 export interface RecallSkill { name: string; description: string; enabled: boolean }
 
-/** Subjects both texts name with no word in common: "me deben" and "cobrar". */
-function sharedConcepts(message: string, skill: RecallSkill, wanted: ReadonlySet<string>): number {
+/** Subjects both texts name with no word in common, "me deben" and "cobrar", and how many of them the skill's name says. */
+function sharedConcepts(message: string, skill: RecallSkill, wanted: ReadonlySet<string>): { all: number; named: number } {
   const own = textConcepts(`${skill.name.replace(/-/g, " ")} ${skill.description}`);
   const said = (message.match(/[\p{L}\p{N}]+/gu) ?? []);
   const held = new Set(fitWords(`${skill.name.replace(/-/g, " ")} ${skill.description}`));
   const already = textConcepts(said.filter((word) => fitWords(word).some((fit) => wanted.has(fit) && held.has(fit))).join(" "));
-  return [...textConcepts(message)].filter((concept) => own.has(concept) && !already.has(concept)).length;
+  const named = textConcepts(skill.name.replace(/-/g, " "));
+  const shared = [...textConcepts(message.replace(HOUR, " "))].filter((concept) => own.has(concept) && !already.has(concept));
+  return { all: shared.length, named: shared.filter((concept) => named.has(concept)).length };
 }
 
-/** The best clear fit: a word of its name in the message, or at least two words or subjects of its description. */
+/** The best clear fit: a word or subject of its name in the message, or at least two words or subjects of its description. */
 export function fittingSkill<T extends RecallSkill>(skills: readonly T[], message: string): T | null {
   const wanted = new Set(fitWords(message));
   if (!wanted.size) return null;
@@ -31,8 +36,8 @@ export function fittingSkill<T extends RecallSkill>(skills: readonly T[], messag
     const byName = [...name].filter((word) => wanted.has(word)).length;
     const byAbout = [...about].filter((word) => wanted.has(word) && !name.has(word)).length;
     const bySubject = sharedConcepts(message, skill, wanted);
-    if (byName === 0 && byAbout + bySubject < SHARED_WORDS) continue;
-    const score = byName * 2 + byAbout + bySubject;
+    if (byName + bySubject.named === 0 && byAbout + bySubject.all < SHARED_WORDS) continue;
+    const score = byName * 2 + byAbout + bySubject.all + bySubject.named;
     if (!best || score > best.score || (score === best.score && skill.name < best.skill.name)) best = { skill, score };
   }
   return best?.skill ?? null;

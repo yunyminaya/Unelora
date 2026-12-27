@@ -27,6 +27,14 @@ describe("classifyTurn", () => {
     expect(classifyTurn({ ...plain, text })).toBe("complex");
   });
 
+  it.each(["tráeme el informe", "léeme los mensajes", "pásame el archivo", "ayúdame con esto", "sácame una cita", "dame el informe de ventas"])("takes an order with an attached pronoun as work: %s", (text) => {
+    expect(classifyTurn({ text, attachments: 0, priorTurnUsedTools: false })).toBe("complex");
+  });
+
+  it.each(["¿qué pasa?", "¿qué te pasa?", "le gusta el café", "buenas tardes"])("keeps small talk quick: %s", (text) => {
+    expect(classifyTurn({ text, attachments: 0, priorTurnUsedTools: false })).toBe("simple");
+  });
+
   it("treats attachments as complex", () => {
     expect(classifyTurn({ text: "what is this", attachments: 1, priorTurnUsedTools: false })).toBe("complex");
   });

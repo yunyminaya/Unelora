@@ -14,6 +14,21 @@ describe("repeated work", () => {
     expect(work.note(job("correo a Luis por las facturas que debe"))).toBeNull();
   });
 
+  it.each([
+    ["haz el informe de ventas de enero", "prepara el reporte de ventas de febrero", "dame el informe de ventas de marzo"],
+    ["make the January sales report", "prepare the sales report for February", "send me the March sales report"],
+  ])("sees one job when only the verb and the month change: %s", (first, second, third) => {
+    const work = new RepeatedWork();
+    expect(work.note(job(first))).toBeNull();
+    expect(work.note(job(second))).toBeNull();
+    expect(work.note(job(third))).toHaveLength(3);
+  });
+
+  it("does not join jobs that share only a verb, a month and small words", () => {
+    const work = new RepeatedWork();
+    for (const ask of ["prepara el viaje para enero con Ana", "prepara la nomina para enero con Luis", "prepara el video para enero con Eva"]) expect(work.note(job(ask))).toBeNull();
+  });
+
   it("does not join different jobs, another bot's, short answers or a bare go-ahead", () => {
     const work = new RepeatedWork();
     for (const ask of ["precio del hotel en Miami", "precio del camión usado", "precio de la casa en Tampa", "sí", "dale", "ok"]) expect(work.note(job(ask))).toBeNull();

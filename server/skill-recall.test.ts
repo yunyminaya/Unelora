@@ -30,6 +30,13 @@ describe("skill recall", () => {
     expect(fittingSkill(owned, "¿cuánto pagué de luz?")).toBeNull();
   });
 
+  it("picks a skill by the subject of its name alone, and never by the hour of a remark", () => {
+    const collect = { name: "cobrar-facturas", description: "Cobrar facturas atrasadas a clientes", enabled: true };
+    expect(fittingSkill([collect], "que me paguen lo que me deben")).toBe(collect);
+    expect(fittingSkill([collect], "el cliente llamó tarde")).toBeNull();
+    expect(fittingSkill([collect], "nos vemos esta tarde con el cliente")).toBeNull();
+  });
+
   it("never picks a switched-off skill", () => {
     expect(fittingSkill(skills, "quarterly tax report please")).toBeNull();
   });
