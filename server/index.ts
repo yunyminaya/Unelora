@@ -124,7 +124,8 @@ import { buildRecall, olderInChat, recallRooms, recallThreadIds, withRecalled } 
 import { hostTimeZone, takesTurnClock, turnClockLine, withTurnClock } from "./turn-clock.ts";
 import { createMemoryUpkeep, dreamConversations, upkeepEnabled } from "./memory-upkeep.ts";
 import { createCacheKeepWarm, type KeepWarmStatus, type KeepWarmTarget } from "./cache-keepwarm.ts";
-import { createSkillReview, REVIEW_SOURCE, turnToolSteps } from "./skill-review.ts";
+import { createSkillReview, turnToolSteps } from "./skill-review.ts";
+import { createReviewApply } from "./skill-review-apply.ts";
 import { createSideJobs, helperSelection } from "./side-jobs.ts";
 import { captureChatTurn } from "./capture-turn.ts";
 import type { CaptureTurn, RoomLine } from "./memory-capture.ts";
@@ -5290,27 +5291,14 @@ const skillReview = createSkillReview({
     ...(skill.editable ? { body: readSkillFile(botId, skill.name) } : {}),
   }))),
   currentSha: (botId, name) => listSkills(botId).find((skill) => skill.name === name)?.sha256 ?? skillsHost.sharedSha(botId, name),
-  apply: (botId, threadId, change) => {
-    const bot = store.bot(botId);
-    if (!bot) return { ok: false, error: "unknown bot" };
-    const direct = appliesDirectly(botId, threadId);
-    if (!direct && !change.propose) return { ok: false, error: "this conversation cannot apply skill changes without review" };
-    if (direct && change.action === "update" && skillsHost.editable(botId, change.name)) return skillsHost.applyReviewUpdate(bot, threadId, change, direct);
-    const staged = stageSkillWrite(botId, {
-      action: change.action,
-      targetName: change.action === "update" ? change.name : undefined,
-      files: [{ path: "SKILL.md", content: change.skillMd }],
-      gist: change.gist || undefined,
-      source: learnSource(REVIEW_SOURCE),
-    });
-    if ("error" in staged) return { ok: false, error: staged.error };
-    if (change.propose || !direct) {
-      appendSkillRequestCard({ botId, threadId, staged });
-      return { ok: true };
-    }
-    const applied = applyOwnStagedSkill(bot, threadId, staged, direct);
-    return "error" in applied ? { ok: false, error: applied.error } : { ok: true };
-  },
+  apply: createReviewApply({
+    bot: (botId) => store.bot(botId),
+    direct: appliesDirectly,
+    editable: (botId, name) => skillsHost.editable(botId, name),
+    updateInPlace: (bot, threadId, change, direct) => skillsHost.applyReviewUpdate(bot, threadId, change, direct),
+    save: applyOwnStagedSkill,
+    propose: (botId, threadId, staged) => void appendSkillRequestCard({ botId, threadId, staged }),
+  }),
   statePath: join(DATA_DIR, "skill-review.json"),
   log: (line) => console.log(line),
 });
