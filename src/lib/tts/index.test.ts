@@ -644,6 +644,7 @@ describe("local system voice stream", () => {
   let spoken: FakeUtterance[] = [];
 
   class FakeUtterance {
+    lang = "";
     text: string;
     voice: SpeechSynthesisVoice | null = null;
     rate = 1;
@@ -699,6 +700,25 @@ describe("local system voice stream", () => {
     spoken[0]!.onend?.();
     await second.end();
     expect(speaker.state).toEqual({ status: "idle" });
+  });
+
+  it("reads a whole reply in one voice, and a reply whose first words tell nothing in the voice of the one before", async () => {
+    const say = async (speaker: Speaker, blocks: string[]) => {
+      spoken = [];
+      const stream = speaker.begin({ botId: "bot" });
+      for (const block of blocks) stream.push(block);
+      const ended = stream.end();
+      for (let at = 0; at < blocks.length; at += 1) {
+        await vi.waitFor(() => expect(spoken).toHaveLength(at + 1));
+        spoken[at]!.onend?.();
+      }
+      await ended;
+      return spoken.map((utterance) => utterance.lang);
+    };
+    const speaker = new Speaker();
+    expect(await say(speaker, ["Ya revisé los mensajes.", "This is for you and the team.", "Listo."])).toEqual(["es", "es", "es"]);
+    expect(await say(speaker, ["Your meeting is at three.", "Hola, qué tal está.", "Done."])).toEqual(["en", "en", "en"]);
+    expect(await say(speaker, ["Done.", "Call me."])).toEqual(["en", "en"]);
   });
 
   it("surfaces a failure and resets a live stream", () => {

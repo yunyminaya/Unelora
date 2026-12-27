@@ -60,6 +60,7 @@ export class Speaker {
   private request: AbortController | null = null;
   private localUtterance: SpeechSynthesisUtterance | null = null;
   private settleLocalSpeech: ((finished: boolean) => void) | null = null;
+  private lastLanguage: SpokenLanguage = "es";
   /** Identity is the claim object, not the callback, so an older release cannot clear a newer claim. */
   private externalClaim: { pause: () => void } | null = null;
 
@@ -165,11 +166,14 @@ export class Speaker {
     let chain: Promise<void> = Promise.resolve();
     let closed = false;
     let pushed = false;
+    let replyLanguage: SpokenLanguage | null = null;
     return {
       push: (block) => {
         if (closed || !block || !live()) return;
         pushed = true;
-        chain = chain.then(() => (live() ? this.speakWithLocalSystem(block, opts, live) : undefined));
+        // Each language has its own voice, so the first block settles it: a reply never changes speaker halfway.
+        const language = replyLanguage ??= this.lastLanguage = spokenLanguage(block, this.lastLanguage);
+        chain = chain.then(() => (live() ? this.speakWithLocalSystem(block, language, opts, live) : undefined));
       },
       end: async () => {
         closed = true;
@@ -315,6 +319,7 @@ export class Speaker {
 
   private speakWithLocalSystem(
     text: string,
+    language: SpokenLanguage,
     opts: SpeakOptions,
     live: () => boolean,
   ): Promise<void> {
@@ -328,7 +333,6 @@ export class Speaker {
     const synth = window.speechSynthesis;
     const utterance = new window.SpeechSynthesisUtterance(value);
     utterance.rate = opts.playbackRate ?? 1;
-    const language = spokenLanguage(value);
     const selected = resolveLocalSystemVoice(remoteSystemVoice(opts.botId)) ?? bestLocalVoice(language);
     utterance.lang = selected?.lang ?? language;
     if (selected) utterance.voice = selected;
@@ -442,12 +446,14 @@ export class Speaker {
 
 export const speaker = new Speaker();
 
-/** Spanish or English, by the words that give each away. */
-export function spokenLanguage(text: string): "es" | "en" {
+type SpokenLanguage = "es" | "en";
+
+/** Spanish or English, by the words that give each away; `otherwise` when none does. */
+export function spokenLanguage(text: string, otherwise: SpokenLanguage = "es"): SpokenLanguage {
   const words = text.toLowerCase().match(/[a-záéíóúñü]+/g) ?? [];
   const es = new Set(["el", "la", "los", "las", "de", "que", "y", "en", "un", "una", "es", "por", "para", "con", "no", "sí", "te", "lo", "se", "del", "al", "tu", "mi", "hola", "qué", "cómo", "está", "ayudo"]);
   const en = new Set(["the", "and", "you", "is", "to", "of", "in", "it", "that", "for", "with", "on", "are", "this", "i", "your", "what", "how", "hi", "hello", "can", "will"]);
   let score = /[áéíóúñ¿¡]/.test(text) ? 2 : 0;
   for (const word of words) { if (es.has(word)) score += 1; else if (en.has(word)) score -= 1; }
-  return score >= 0 ? "es" : "en";
+  return score === 0 ? otherwise : score > 0 ? "es" : "en";
 }
