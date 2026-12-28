@@ -8,7 +8,7 @@ import { actionLine } from "./computer.ts";
 
 export const WORKFLOW_FILE = "workflow.json";
 export const WORKFLOW_TAG = "workflow";
-export const WORKFLOW_MAX_STEPS = 40;
+export const WORKFLOW_MAX_STEPS = 200;
 export const WORKFLOW_MAX_BYTES = 256 * 1024;
 export const SUMMARY_MAX = 160;
 
@@ -69,7 +69,7 @@ export const COMPUTER_PLACES = ["yourComputer", "localVm", "cloud"] as const;
 export type ComputerPlace = typeof COMPUTER_PLACES[number];
 export const COMPUTER_ACTION_TOOLS = ["click", "double_click", "right_click", "type_text", "set_value", "press_key", "hotkey", "scroll", "drag", "invoke_menu", "launch_app", "bring_to_front"] as const;
 export type ComputerActionTool = typeof COMPUTER_ACTION_TOOLS[number];
-export const COMPUTER_MAX_ACTIONS = 24;
+export const COMPUTER_MAX_ACTIONS = 200;
 const COMPUTER_PLACE: Record<ComputerPlace, string> = { yourComputer: "on the person's own computer", localVm: "on the Local VM", cloud: "on the cloud computer" };
 
 const coordinate = z.number().finite().min(0).max(32_767);

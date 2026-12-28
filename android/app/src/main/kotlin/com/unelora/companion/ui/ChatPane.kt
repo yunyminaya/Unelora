@@ -47,6 +47,7 @@ import com.unelora.companion.SessionUi
 import com.unelora.companion.core.ChatRef
 import com.unelora.companion.core.Message
 import com.unelora.companion.core.OptionCard
+import com.unelora.companion.core.PhoneOrders
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -136,7 +137,7 @@ private fun MessageRow(message: Message, onChoose: (String) -> Unit) {
     if (card != null) {
         CardRow(message, card, onChoose)
     } else {
-        Bubble(text = message.text.orEmpty(), mine = message.isUser, author = message.from?.name?.takeIf { it.isNotBlank() })
+        Bubble(text = PhoneOrders.withoutOrders(message.text.orEmpty().substringBefore(PhoneOrders.MANNERS)), mine = message.isUser, author = message.from?.name?.takeIf { it.isNotBlank() })
     }
 }
 

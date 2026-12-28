@@ -56,6 +56,7 @@ test("the box's words and timings are fixed", () => {
     permission: "Talking needs Microphone + Speech Recognition access — System Settings → Privacy & Security.",
     dictationOff: "Turn on Dictation in System Settings → Keyboard, then try again.",
     unavailable: "Talking couldn't start. Try again.",
+    preparing: "Getting your microphone ready: a one-time download of about 170 MB. Try again in a few minutes.",
     failed: "Unelora couldn't take that · Open chat",
   });
   assert.ok(Object.isFrozen(TALK_TIMING));

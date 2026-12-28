@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agentToolAnnotations, isReadOnlyAgentTool, READ_ONLY_AGENT_TOOL_NAMES } from "./agent-tool-policy.ts";
+import { agentToolAnnotations, isReadOnlyAgentTool, onlyLooks, READ_ONLY_AGENT_TOOL_NAMES } from "./agent-tool-policy.ts";
 
 describe("built-in agent tool read policy", () => {
   it("includes only the reviewed local reads", () => {
@@ -47,4 +47,14 @@ describe("built-in agent tool read policy", () => {
     expect(isReadOnlyAgentTool(name)).toBe(false);
     expect(agentToolAnnotations(name)).toBeUndefined();
   });
+});
+
+describe("calls that only look", () => {
+  it.each([["agents", "session_search"], ["agents", "skills_list"], ["browser", "agent_browser_read"], ["browser", "agent_browser_screenshot"]])("%s %s", (server, tool) => {
+    expect(onlyLooks({ server, tool })).toBe(true);
+  });
+  it.each([["agents", "shared_computer"], ["agents", "memory_update"], ["browser", "agent_browser_tabs"], ["browser", "agent_browser_click"], ["composio", "session_search"], ["notes", "session_search"], ["browser", "session_search"]])("not %s %s", (server, tool) => {
+    expect(onlyLooks({ server, tool })).toBe(false);
+  });
+  it("not a request that names no tool", () => expect(onlyLooks(null)).toBe(false));
 });

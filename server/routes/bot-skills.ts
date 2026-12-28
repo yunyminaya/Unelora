@@ -12,6 +12,7 @@ import {
   installSkill, listBotSkillsWithOrigin, listSkills, listStagedSkillWrites, parseSkillMd, removeSkill, scanSkillText, setSkillEnabled,
   type SkillListing, type StagedSkillWrite,
 } from "../skills.ts";
+import { earlierSkillVersions, restoreSkillVersion } from "../skill-restore.ts";
 import type { BotRecord, Store } from "../store.ts";
 import { githubAudience } from "./github-sign-in.ts";
 import { withAllBotsOffer } from "./skills-for-all-bots.ts";
@@ -111,6 +112,20 @@ export function createBotSkillsRoutes(deps: BotSkillsRouteDeps): RouteHandler {
       const imported = done.map(({ skill, installed }) => skillImportSummary(installed.name, skill.files, skill.skipped));
       return json(res, 201, { installed: done.map(({ installed }) => installed), imported, errors });
     }
+    m = path.match(/^\/api\/bots\/([\w-]+)\/skills\/([a-z0-9-]+)\/versions$/);
+    if (m && method === "GET") {
+      if (!store.bot(m[1]!)) return json(res, 404, { error: "no such bot" });
+      return json(res, 200, { versions: earlierSkillVersions(m[1]!, m[2]!).map(({ id, savedAt, skillMd }) => ({ id, savedAt, text: skillMd })) });
+    }
+    if (m && method === "POST") {
+      const parsed = z.object({ id: z.string().max(64) }).safeParse(await readBody(req));
+      if (!parsed.success) return json(res, 400, { error: "id must name an earlier version" });
+      if (!store.bot(m[1]!)) return json(res, 404, { error: "no such bot" });
+      const restored = restoreSkillVersion(m[1]!, m[2]!, parsed.data.id);
+      if ("error" in restored) return json(res, 409, { error: restored.error });
+      return json(res, 200, { skill: restored });
+    }
+
     m = path.match(/^\/api\/bots\/([\w-]+)\/skills\/([a-z0-9-]+)$/);
     if (m && method === "GET") {
       const bot = store.bot(m[1]);

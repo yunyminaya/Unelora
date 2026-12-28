@@ -1,9 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { cacheDesktopCapabilities, initialDesktopCapabilities } from "./desktop";
 import {
+  bestLocalVoice,
   listLocalSystemVoices,
   localSystemVoiceActive,
   localSystemVoicesAvailable,
+  noteServerVoice,
   remoteSystemVoice,
   remoteVoiceProvider,
   resolveLocalSystemVoice,
@@ -71,5 +74,42 @@ describe("paired desktop voice preferences", () => {
     });
     expect(localSystemVoicesAvailable()).toBe(false);
     expect(listLocalSystemVoices()).toEqual([]);
+  });
+});
+
+describe("a saved server's page in the app", () => {
+  const onPage = (hears: boolean) => {
+    vi.stubGlobal("window", { ...window, ogb: { platform: "darwin" } });
+    const here = initialDesktopCapabilities();
+    cacheDesktopCapabilities({ ...here, remote: true, dictation: hears ? here.dictation : { available: false, engine: "none", onDevice: false, reasonCode: "remote-server" } });
+  };
+  afterEach(() => noteServerVoice(null));
+
+  it("reads with this computer's voice once the person allowed the microphone", () => {
+    onPage(true);
+    expect(localSystemVoiceActive()).toBe(true);
+    onPage(false);
+    expect(localSystemVoiceActive()).toBe(false);
+  });
+
+  it("keeps the voice service the server has set up", () => {
+    onPage(true);
+    noteServerVoice({ provider: "fish", configured: true });
+    expect(localSystemVoiceActive()).toBe(false);
+    noteServerVoice({ provider: "system", configured: true });
+    expect(localSystemVoiceActive()).toBe(true);
+  });
+
+  it("picks the fullest installed voice of the language spoken", () => {
+    onPage(true);
+    const installed = [
+      { voiceURI: "a", name: "Eddy", lang: "es-MX", default: true },
+      { voiceURI: "b", name: "Jorge (mejorada)", lang: "es-ES" },
+      { voiceURI: "c", name: "Marisol (superior)", lang: "es-ES" },
+      { voiceURI: "d", name: "Samantha", lang: "en-US" },
+    ] as SpeechSynthesisVoice[];
+    vi.stubGlobal("window", { ...window, speechSynthesis: { getVoices: () => [...installed] } });
+    expect(bestLocalVoice("es")?.voiceURI).toBe("c");
+    expect(bestLocalVoice("en")?.voiceURI).toBe("d");
   });
 });

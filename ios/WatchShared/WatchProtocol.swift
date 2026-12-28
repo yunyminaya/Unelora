@@ -1,6 +1,7 @@
 import Foundation
 
-/// What the iPhone shows the Apple Watch. No address, token or transcript ever crosses.
+/// What the iPhone shows the Apple Watch. No address, token or transcript ever crosses; only the reply to an order spoken
+/// on the watch does, as `WatchSpoken`.
 struct WatchSnapshot: Codable, Equatable {
     struct Agent: Codable, Equatable, Identifiable {
         let id: String
@@ -36,6 +37,12 @@ enum WatchCommand: Codable, Equatable {
     case sendAll(text: String)
     case answer(requestId: String, threadId: String, choice: String)
     case useComputer(id: String)
+}
+
+/// A line for the watch to show and read aloud: what the agent is doing, or its reply.
+struct WatchSpoken: Codable, Equatable {
+    let agent: String
+    let text: String
 }
 
 enum WatchResult: Codable, Equatable {

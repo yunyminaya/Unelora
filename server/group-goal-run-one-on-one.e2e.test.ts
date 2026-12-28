@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { removeTempDir, waitForExit } from "./testing/cleanup.ts";
+import { GROUP_GOAL_MAX_TURNS } from "./group-goal-run.ts";
 import { hostTimeout } from "./testing/host-timeout.ts";
 import { freePortBlock } from "./testing/ports.ts";
 
@@ -81,7 +82,7 @@ beforeAll(async () => {
       }),
       loop: fixture("loop", {
         FAKE_CLAUDE_MODE: "happy",
-        FAKE_CLAUDE_REPLIES: JSON.stringify(Array.from({ length: 14 }, (_, index) =>
+        FAKE_CLAUDE_REPLIES: JSON.stringify(Array.from({ length: GROUP_GOAL_MAX_TURNS + 1 }, (_, index) =>
           `Not there yet.\n${envelope({ status: "continue", next: "Looper", instruction: `Try approach ${index + 1}`, detail: "Still working" })}`)),
       }),
       slow: fixture("slow", {
@@ -147,7 +148,7 @@ describe("one-on-one goal runs (a room of one)", () => {
       status: "completed",
       coordinatorBotId: bot.id,
       turnCount: 2,
-      maxTurns: 13,
+      maxTurns: GROUP_GOAL_MAX_TURNS,
       detail: "All tests pass.",
     });
     await expect.poll(() => busy(bot.id)).toBe(false);
@@ -218,12 +219,17 @@ describe("one-on-one goal runs (a room of one)", () => {
     expect((await messagesIn(bot.threadId)).filter((message) => message.kind === "goal.run")).toHaveLength(1);
   });
 
-  it("stops at the same turn cap as a room goal", async () => {
+  it("stops at the same turn cap as a room goal", { timeout: hostTimeout(120_000) }, async () => {
     const bot = await newBot("Looper", "loop");
     expect((await sendGoal(bot, "Keep trying forever")).status).toBe(202);
-    await expect.poll(() => cardIn(bot.threadId), { timeout: hostTimeout(30_000) })
-      .toMatchObject({ status: "limit-reached", turnCount: 13, maxTurns: 13 });
-    expect(prompts("loop")).toHaveLength(13);
+    const firstCard = async () => (await messagesIn(bot.threadId)).find((message) => message.kind === "goal.run");
+    await expect.poll(firstCard).toBeTruthy();
+    const card = await firstCard();
+    const cardAround = async () =>
+      (await api("GET", `/api/threads/${encodeURIComponent(bot.threadId)}/messages?around=${card.id}&limit=1`)).body.messages[0]?.goalRun;
+    await expect.poll(cardAround, { timeout: hostTimeout(90_000) })
+      .toMatchObject({ status: "limit-reached", turnCount: GROUP_GOAL_MAX_TURNS, maxTurns: GROUP_GOAL_MAX_TURNS });
+    expect(prompts("loop")).toHaveLength(GROUP_GOAL_MAX_TURNS);
   });
 
   it("never treats a failed turn as done: it is retried once, then the goal fails", async () => {

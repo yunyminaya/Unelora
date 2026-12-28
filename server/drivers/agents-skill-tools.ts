@@ -38,9 +38,11 @@ function skillsListing(skills: unknown[], staged: unknown[]): string {
       const row = skill as Json;
       // Unreviewed imports: a hostile description is still prompt content, so only names and status.
       const revision = typeof row.revision === "string" ? `, shared with your team, revision ${row.revision}` : "";
+      const earlier = Array.isArray(row.earlier) ? row.earlier.filter(jsonRecord).map((one) => `${one.id} (${new Date(Number(one.savedAt)).toISOString().slice(0, 16)}Z)`) : [];
+      const versions = earlier.length ? `, earlier versions: ${earlier.join(", ")}` : "";
       const unlisted = row.enabled && row.listed === false ? ", not in your prompt: search to read it" : "";
       const kind = row.allBots === true ? "on all your bots: update/delete changes all" : row.editable === true ? "learned: yours to patch" : "imported: read-only";
-      return `- ${row.name} (${row.enabled ? "enabled" : "disabled"}, ${kind}${revision}${unlisted})`;
+      return `- ${row.name} (${row.enabled ? "enabled" : "disabled"}, ${kind}${revision}${versions}${unlisted})`;
     }).join("\n")
     : "(none)";
   // A pending proposal is unreviewed too.
@@ -49,11 +51,12 @@ function skillsListing(skills: unknown[], staged: unknown[]): string {
 }
 
 function needed(args: Json): string | null {
-  if (args.action !== "create" && args.action !== "update" && args.action !== "patch" && args.action !== "import") {
-    return `skill_manage action must be "create", "update", "patch", "import", "enable", "disable", "delete" or "teammates". It takes ${argumentNames(fullInputSchema("skill_manage"))}.`;
+  if (args.action !== "create" && args.action !== "update" && args.action !== "patch" && args.action !== "restore" && args.action !== "import") {
+    return `skill_manage action must be "create", "update", "patch", "restore", "import", "enable", "disable", "delete" or "teammates". It takes ${argumentNames(fullInputSchema("skill_manage"))}.`;
   }
   const skillName = typeof args.skill_name === "string" ? args.skill_name.trim() : "";
   if ((args.action === "update" || args.action === "patch") && !skillName) return `skill_manage needs skill_name for ${args.action === "patch" ? "a patch" : "an update"}. Copy the exact name from skills_list.`;
+  if (args.action === "restore") return skillName ? null : "skill_manage needs skill_name to restore an earlier version. Copy the exact name from skills_list.";
   if (args.action === "patch") {
     return typeof args.old_string === "string" && args.old_string && typeof args.new_string === "string"
       ? null
@@ -86,10 +89,10 @@ async function stageSkillWrite(args: Json, context: ToolCallContext): Promise<To
       source: typeof args.source === "string" ? args.source.trim() : undefined, ...(args.all_bots === true ? { all_bots: true } : {}),
     }),
   });
-  const changes = args.action === "update" || args.action === "patch";
+  const changes = args.action === "update" || args.action === "patch" || args.action === "restore";
   const nameLabel = typeof r.name === "string" ? r.name : "the skill";
   const warningText = Array.isArray(r.warnings) && r.warnings.length ? `\n\nScan warnings:\n- ${r.warnings.join("\n- ")}` : "";
-  const completed = completedProposalResult(r, changes ? `the ${args.action === "patch" ? "patch" : "update"} to skill “${nameLabel}”` : `the new skill “${nameLabel}”`);
+  const completed = completedProposalResult(r, changes ? `the ${args.action === "patch" ? "patch" : args.action === "restore" ? "restore" : "update"} to skill “${nameLabel}”` : `the new skill “${nameLabel}”`);
   if (completed) return { ...completed, text: completed.text + warningText };
   const status = changes
     ? "The current version remains unchanged until the user reviews and applies the update."

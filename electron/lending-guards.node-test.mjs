@@ -267,9 +267,9 @@ test("every lent screen argument is one the driver itself defines, with the same
   const notYetLent = ["bring_to_front.session", "browser_click.delivery_mode", "browser_pointer.delivery_mode", "browser_type.replace",
     "click.capture_id", "click.post_action_wait", "click.target", "double_click.post_action_wait", "drag.post_action_wait", "drag.target",
     "get_accessibility_tree.session", "get_desktop_state.max_image_dimension", "get_window_state.display_only", "get_window_state.full_output",
-    "get_window_state.include_accessibility_tree", "get_window_state.max_dimension", "get_window_state.max_image_dimension",
+    "get_window_state.max_image_dimension",
     "get_window_state.screenshot_format", "get_window_state.screenshot_quality", "get_window_state.since", "get_window_state.timeout_ms",
-    "get_window_state.tree_format", "get_window_state.verbose", "hotkey.element_token", "hotkey.post_action_wait", "hotkey.target",
+    "get_window_state.verbose", "hotkey.element_token", "hotkey.post_action_wait", "hotkey.target",
     "launch_app.session", "list_apps.session", "list_windows.app", "list_windows.session", "move_cursor.delivery_mode", "move_cursor.target",
     "press_key.post_action_wait", "press_key.target", "right_click.post_action_wait", "scroll.post_action_wait", "scroll.target",
     "set_agent_cursor_motion.effects", "set_agent_cursor_motion.style", "set_agent_cursor_motion.timing", "set_value.post_action_wait",
@@ -279,6 +279,9 @@ test("every lent screen argument is one the driver itself defines, with the same
   assert.deepEqual(dropped.sort(), [...pathsAndCommands, ...notYetLent].sort());
   assert.equal(lentScreenArguments("get_desktop_state", undefined).arguments !== undefined, true);
   assert.match(lentScreenArguments("get_desktop_state", { screenshot_out_file: "/tmp/x" }).error, /not allowed/);
+  assert.deepEqual(lentScreenArguments("get_window_state", { pid: 1, timeout_ms: 5000, since: "x", include_accessibility_tree: false, max_dimension: 1280 }), { arguments: { pid: 1, include_accessibility_tree: false, max_dimension: 1280 } });
+  assert.deepEqual(lentScreenArguments("list_windows", { app: "Safari" }), { arguments: {} });
+  assert.match(lentScreenArguments("click", { pid: 1, timeout_ms: 5000 }).error, /not allowed/);
 });
 
 test("malformed jobs are refused before anything runs, and the connector keeps serving", async t => {

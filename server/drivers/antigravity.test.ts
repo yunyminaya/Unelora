@@ -43,6 +43,7 @@ import {
   STATIC_ANTIGRAVITY_MODELS,
   antigravityPermissionMode,
   normalizeAntigravityTurn,
+  antigravityPermissionRequest,
 } from "./antigravity.ts";
 
 const FAKE_ACP = join(dirname(fileURLToPath(import.meta.url)), "..", "testing", "fake-acp-cli.ts");
@@ -1600,5 +1601,18 @@ describe("Antigravity driver over shared ACP", () => {
       source: "user",
     });
     expect(await recorder.until((event) => event.type === "turn.completed")).toMatchObject({ ok: true });
+  });
+});
+
+describe("Antigravity's MCP permission requests", () => {
+  const ask = (ServerName: unknown, ToolName: unknown, name = "call_mcp_tool") => {
+    const rawInput = { Arguments: { query: "x" }, ServerName, ToolName };
+    return { options: [], toolCall: { toolCallId: "c", name, kind: "execute", title: `MCP Tool ${ToolName}`, rawInput } };
+  };
+  it("names the server and the tool instead of a shell command", () => {
+    expect(antigravityPermissionRequest(ask("agents", "session_search")).toolCall).toMatchObject({ toolCallId: "c", kind: "other", title: "mcp__agents__session_search" });
+  });
+  it("leaves real commands and unreadable names alone", () => {
+    for (const request of [ask("agents", "session_search", "run_command"), ask(undefined, "session_search"), ask("agents", "a b"), {}]) expect(antigravityPermissionRequest(request)).toBe(request);
   });
 });

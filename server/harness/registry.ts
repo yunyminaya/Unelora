@@ -424,6 +424,12 @@ export class ProviderRegistry {
     return this.byId.get(instanceId)?.live ?? null;
   }
 
+  /** This engine's status, checked now; a check that could not finish answers with what was last known. */
+  async checkedSnapshot(instanceId: InstanceId): Promise<ProviderSnapshot | undefined> {
+    const instance = this.get(instanceId);
+    return instance ? this.read(instance) : undefined;
+  }
+
   lastSnapshot(instanceId: InstanceId): ProviderSnapshot | undefined {
     return this.byId.get(instanceId)?.live ? this.lastSnapshots.get(instanceId) : undefined;
   }

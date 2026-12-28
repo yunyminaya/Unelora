@@ -436,6 +436,7 @@ describe("capture calls", () => {
     await first.idle();
     expect(captures).toHaveLength(1);
     expect(JSON.parse(readFileSync(pending, "utf8"))).toEqual({ batches: [
+      { botId: HELPER.id, threadId: "t1", turnIds: ["turn-1"] },
       { botId: LEAD.id, threadId: "t2", turnIds: ["turn-2"] },
       { botId: LEAD.id, threadId: "t3", turnIds: ["turn-3"] },
     ] });
@@ -443,7 +444,6 @@ describe("capture calls", () => {
     answer = () => JSON.stringify([{ from: 1, text: "Fact two", kind: "fact", evidence: "keeps bees on the roof" }, { from: 2, text: "Fact three", kind: "fact", evidence: "keeps bees on the roof" }]);
     const second = loop();
     second.start();
-    expect(existsSync(pending)).toBe(false);
     second.flushThread("t2");
     second.flushThread("t3");
     await second.idle();

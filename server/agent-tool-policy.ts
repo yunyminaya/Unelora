@@ -19,6 +19,18 @@ export const READ_ONLY_AGENT_TOOL_NAMES: ReadonlySet<string> = new Set([
   "board_list",
 ]);
 
+/** What only looks at the bot's own browser as it stands. Tabs is left out: the same tool opens and closes them. */
+const READ_ONLY_BROWSER_TOOL_NAMES: ReadonlySet<string> = new Set([
+  "agent_browser_status", "agent_browser_snapshot", "agent_browser_read", "agent_browser_screenshot",
+]);
+
+/** Whether an MCP call only looks, on one of Unelora's own servers. Their names are reserved (shared/mcp-name.ts), so
+ * no server a person adds can pass for one. */
+export function onlyLooks(call: { server: string; tool: string } | null): boolean {
+  if (call?.server === "agents") return READ_ONLY_AGENT_TOOL_NAMES.has(call.tool);
+  return call?.server === "browser" && READ_ONLY_BROWSER_TOOL_NAMES.has(call.tool);
+}
+
 export const READ_ONLY_ANNOTATIONS = Object.freeze({
   readOnlyHint: true,
   destructiveHint: false,

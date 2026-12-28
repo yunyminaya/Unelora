@@ -21,6 +21,7 @@ import { OrgSkillsCard } from "../bot-settings/OrgSkillsCard";
 import { SavedWorkflowsCard } from "../skill-burger/SavedWorkflowsCard";
 import { isBurgerSource } from "../../../shared/skill-burger/saved";
 import { canUseOnAllBots, onAllBots, SkillReviewDialog, skillSwitchOn, useManagedSkills, useSkillImport, type ManagedSkill } from "../bot-settings/SkillsSection";
+import { useSkillViewer } from "../bot-settings/SkillViewer";
 import { useBotApps, type BotApp } from "../bot-settings/useBotApps";
 import { useChoosesVisibility, VisibilitySection } from "../bot-settings/VisibilitySection";
 import type { useBotSettingsDerived } from "../bot-settings/useBotSettingsDerived";
@@ -240,7 +241,7 @@ function MemoryReviewNotice({ bot }: { bot: Pick<Bot, "id" | "busy"> }) {
 export function SkillsPage({ bot }: PageContext) {
   const { request: api } = useBotEditor();
   const state = useStoreSelector((s) => ({ config: s.config }), sameFields), dispatch = useStoreDispatch();
-  const skills = useManagedSkills(bot);
+  const skills = useManagedSkills(bot), { view, viewer } = useSkillViewer(bot.id, skills);
   const { source, setSource, importing, imported, submit, canPick } = useSkillImport(bot.id, skills, t("botPanel.skills.importFailed"));
   const libraryOn = skillsLibraryEnabled(state.config), skillBurger = useFeature("skillBurger");
   const own = skills.skills.filter((skill) => skill.origin !== "project" && !isBurgerSource(skill.source));
@@ -281,7 +282,7 @@ export function SkillsPage({ bot }: PageContext) {
           <SwitchRow
             key={skill.name}
             data-panel-row={`skill:${skill.name}`}
-            title={onAllBots(skill) ? <>{skill.name}<span data-panel-tag="all-bots" title={t("skills.allBots.tagHint")} className="ml-1.5 rounded bg-ink/[0.06] px-1.5 py-px align-[1px] text-[11px] font-normal text-ink-secondary">{t("skills.allBots.tag")}</span></> : skill.name}
+            title={<><button type="button" data-panel-action={`view-skill:${skill.name}`} aria-label={t("skills.fullSkill", { name: skill.name })} onClick={() => void view(skill)} className="text-left hover:underline">{skill.name}</button>{onAllBots(skill) && <span data-panel-tag="all-bots" title={t("skills.allBots.tagHint")} className="ml-1.5 rounded bg-ink/[0.06] px-1.5 py-px align-[1px] text-[11px] font-normal text-ink-secondary">{t("skills.allBots.tag")}</span>}</>}
             hint={skill.description || skill.source}
             label={t("botSettings.simple.skillToggle", { name: skill.name })}
             color={bot.color}
@@ -330,6 +331,7 @@ export function SkillsPage({ bot }: PageContext) {
         {imported?.map((line) => <NoteRow key={line}>{line}</NoteRow>)}
         <LinkRow data-panel-link="browse-skills" onClick={browse}>{t("botPanel.skills.browse")}</LinkRow>
       </Card>
+      {viewer}
       {skills.reviewing && (
         <SkillReviewDialog
           skill={skills.reviewing.skill}

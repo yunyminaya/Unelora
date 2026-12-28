@@ -112,6 +112,27 @@ describe("a status check that could not finish", () => {
     expect(await read).toEqual(SIGNED_IN);
   });
 
+  it("lets a cloud routine start on the last status, and still refuses it for an engine that is really missing", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    const { registry, opts } = await engine(SIGNED_IN);
+    expect(await registry.checkedSnapshot("opencode")).toEqual(SIGNED_IN);
+    opts.answer = TIMED_OUT;
+    registry.forgetSnapshots();
+    expect(await registry.checkedSnapshot("opencode")).toEqual(SIGNED_IN);
+    opts.answer = NOT_FOUND;
+    registry.forgetSnapshots();
+    expect(await registry.checkedSnapshot("opencode")).toEqual(NOT_FOUND);
+    opts.answer = SIGNED_IN;
+    registry.forgetSnapshots();
+    await registry.checkedSnapshot("opencode");
+    opts.hangSnapshot = true;
+    registry.forgetSnapshots();
+    const cutOff = registry.checkedSnapshot("opencode");
+    await vi.advanceTimersByTimeAsync(SNAPSHOT_DEADLINE_MS);
+    expect(await cutOff).toEqual(SIGNED_IN);
+    expect(await registry.checkedSnapshot("no-such-engine")).toBeUndefined();
+  });
+
   it("is checked again later, backing off; on a calm machine the third that cannot finish is its answer", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
     const { registry, opts, listed, probes } = await engine(SIGNED_IN);

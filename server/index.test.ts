@@ -12437,6 +12437,15 @@ describe("harness HTTP API", () => {
       expect(existsSync(reference)).toBe(false);
 
       expect((await post({ action: "update", skill_name: "expense-rules", skill_md: skillMd("x\n"), references: "nope" })).status).toBe(400);
+
+      // restore brings the replaced version back, its reference file included, and a second one takes it off again.
+      const restore = { action: "restore", skill_name: "expense-rules" };
+      const restored = await post(restore);
+      expect({ status: restored.status, body: await restored.json() }).toMatchObject({ status: 201, body: { state: "applied", action: "update" } });
+      expect(readFileSync(reference, "utf8")).toContain("one more rule");
+      expect((await post(restore)).status).toBe(201);
+      expect(existsSync(reference)).toBe(false);
+      expect((await post({ ...restore, base_revision: "f".repeat(16) })).status).toBe(422);
     } finally {
       await api("POST", `/api/bots/${bot.id}/interrupt`);
       await api("DELETE", `/api/bots/${bot.id}`);

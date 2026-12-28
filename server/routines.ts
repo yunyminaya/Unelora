@@ -69,7 +69,7 @@ export interface Routine extends RoutineTroubleCode {
   modelSelection?: ModelSelection;
   overlap?: "skip" | "queue";
   runOnStartup?: boolean;
-  checks?: RoutineCheck[];
+  checks?: RoutineCheck[]; pages?: string[];
   access?: RoutineAccess;
   deliver?: RoutineDelivery;
   checkedAt?: number;
@@ -196,7 +196,7 @@ export interface RoutineInput {
   modelSelection?: ModelSelection | null;
   overlap?: "skip" | "queue";
   runOnStartup?: boolean;
-  checks?: RoutineCheck[] | null;
+  checks?: RoutineCheck[] | null; pages?: string[] | null;
   access?: RoutineAccess | null;
   deliver?: RoutineDelivery | null;
   resultsThreadId?: string | null; computer?: RoutineComputer | null;
@@ -635,7 +635,7 @@ export class RoutineManager {
       modelSelection: Object.hasOwn(patch, "modelSelection") ? patch.modelSelection : routine.modelSelection,
       overlap: Object.hasOwn(patch, "overlap") ? patch.overlap : routine.overlap,
       runOnStartup: patch.runOnStartup ?? routine.runOnStartup,
-      checks: Object.hasOwn(patch, "checks") ? patch.checks : routine.checks,
+      checks: Object.hasOwn(patch, "checks") ? patch.checks : routine.checks, pages: Object.hasOwn(patch, "pages") ? patch.pages ?? [] : routine.pages,
       access: Object.hasOwn(patch, "access") ? patch.access : routine.access,
       deliver: Object.hasOwn(patch, "deliver") ? patch.deliver : routine.deliver, computer: Object.hasOwn(patch, "computer") ? patch.computer : routine.computer,
     }, now);
@@ -663,7 +663,7 @@ export class RoutineManager {
         updatedAt: Math.max(now, routine.updatedAt + 1),
       });
       if (patch.enabled !== undefined) delete routine.heldFor;
-      for (const key of ["continuity", "sameConversation", "modelSelection", "overlap", "runOnStartup", "access", "deliver", "computer"] as const) if (!clean[key]) delete routine[key];
+      for (const key of ["continuity", "sameConversation", "modelSelection", "overlap", "runOnStartup", "access", "deliver", "computer", "pages"] as const) if (!clean[key]) delete routine[key];
       if (!clean.checks) for (const key of ["checks", "checkedAt", "checkTrouble", "checkTroubleCode", "wakeAt"] as const) delete routine[key];
       if (Object.hasOwn(patch, "timeoutMinutes") && patch.timeoutMinutes == null) {
         delete routine.timeoutMinutes;

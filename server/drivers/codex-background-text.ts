@@ -99,6 +99,7 @@ export interface CodexBackgroundArgsInput {
   modelProvider?: string | null;
   providerArgs: readonly string[];
   cwd: string;
+  images?: readonly string[];
 }
 
 export function codexBackgroundArgs(input: CodexBackgroundArgsInput): string[] {
@@ -118,6 +119,7 @@ export function codexBackgroundArgs(input: CodexBackgroundArgsInput): string[] {
     ...input.providerArgs,
     ...codexToolSurfaceArgs(),
     ...BACKGROUND_FEATURES_OFF.flatMap((feature) => ["-c", `features.${feature}=false`]),
+    ...(input.images ?? []).flatMap((image) => ["--image", image]),
     "-",
   ];
 }
@@ -144,7 +146,7 @@ export async function runCodexOneShot(input: CodexOneShotInput): Promise<string>
   const cwd = mkdtempSync(join(tmpdir(), "omb-codex-background-"));
   try {
     return await new Promise<string>((resolve, reject) => {
-      const argv = codexBackgroundArgs({ model: input.model, modelProvider: input.modelProvider, providerArgs: input.providerArgs, cwd });
+      const argv = codexBackgroundArgs({ model: input.model, modelProvider: input.modelProvider, providerArgs: input.providerArgs, cwd, images: input.options?.images });
       const child = input.spawn(input.cli, argv, { cwd, env: input.env, stdio: ["pipe", "pipe", "pipe"], botWork: true });
       const describe = input.describeError ?? ((message: string) => message.slice(0, 400));
       let settled = false;

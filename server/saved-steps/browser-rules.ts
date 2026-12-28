@@ -5,7 +5,7 @@ import { parseToolCall, type ToolCall } from "../browser/tools.ts";
 import { inRequest, requestKey } from "./key.ts";
 import { namesFinalAction, namesSecret, namesSiteAction } from "./screen-words.ts";
 
-export const MAX_BROWSER_STEPS = 40;
+export const MAX_BROWSER_STEPS = 200;
 
 const target = z.object({ role: z.string().min(1).max(64), name: z.string().min(1).max(1_000) }).strict();
 export const browserStepSchema = z.discriminatedUnion("tool", [

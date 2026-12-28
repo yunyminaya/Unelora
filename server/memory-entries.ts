@@ -6,7 +6,7 @@ const UNTIL_MARK = / · until (\d{4}-\d{2}-\d{2})(?= · |$)/;
 const TRAILING_MARKS = /(?: · (?:updated|confirmed|until|expired|superseded|moved) \d{4}-\d{2}-\d{2})+$/;
 const BULLET = /^\s*(?:[-*•]|\d+[.)])\s+/;
 /** A safety or health fact always loads: neither organize nor the size rule moves one out of MEMORY.md. */
-const ALWAYS_CORE = /\b(?:allerg\w*|anaphyla\w*|intoleran\w*|vegetarian|vegan|halal|kosher|gluten|lactose|diet\w*|diabet\w*|asthma\w*|epilep\w*|pregnan\w*|medicat\w*|medicine|medical|disabilit\w*|wheelchair|blind|deaf|health)\b/i;
+const ALWAYS_CORE = /\b(?:allerg\w*|al[eé]rgi\w*|anaphyla\w*|anafil\w*|anafiláctic\w*|intoleran\w*|vegetarian\w*|vegan\w*|halal|kosher|gluten|cel[ií]ac\w*|lactos[ea]|diet\w*|diab[eé]t\w*|insulin\w*|asthma\w*|asma|asmátic\w*|epil[eé]p\w*|pregnan\w*|embaraz\w*|medicat\w*|medicament\w*|medicin[ea]s?|medical|m[eé]dic[oa]s?|enfermedad\w*|marcapasos|pacemaker|disabilit\w*|discapaci\w*|wheelchair|silla de ruedas|blind|cieg[oa]|deaf|sord[oa]|health|salud)(?![\p{L}\p{N}])/iu;
 
 export function alwaysCore(body: string): boolean {
   return ALWAYS_CORE.test(body);

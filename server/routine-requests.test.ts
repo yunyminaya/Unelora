@@ -8,13 +8,13 @@ import {
   RoutineRequestError,
   RoutineRequestService,
   consequenceLine,
-  routineRequestFingerprint,
   type RoutineProposalInput,
   type RoutineRequestMessage,
   type RoutineRequestOptionCard,
   type RoutineRequestStore,
   type RoutineToolDefinitionInput,
 } from "./routine-requests.ts";
+import { routineRequestFingerprint } from "./routine-request-fingerprint.ts";
 import { RoutineManager, type RoutineInput } from "./routines.ts";
 import { routineRequestCardDataSchema } from "./routine-request-schemas.ts";
 import type { JsonValue } from "./schema.ts";

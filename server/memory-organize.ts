@@ -11,7 +11,7 @@ export interface TopicMove {
   aliases: string[];
 }
 
-const PERSON_RULE = /^(?:always|never|don[’']?t|do not|from now on|every time|whenever)\b/i;
+const PERSON_RULE = /^(?:always|never|don[’']?t|do not|from now on|every time|whenever|siempre|nunca|jamás|no|de ahora en adelante|a partir de ahora|desde ahora|cada vez que)(?![\p{L}\p{N}])|^[\p{L} .]{2,60}? (?:quiere|pidió|pide|prefiere|exige)(?: que)? (?:siempre|nunca|jamás|no) /iu;
 
 export function organizeCandidates(text: string, today: string, core: ReadonlySet<string>): MemoryEntryLine[] {
   return parseMemoryEntries(text)

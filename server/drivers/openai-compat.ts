@@ -45,6 +45,7 @@ const DEFAULT_MODELS: ModelCatalog = {
 const NO_MODELS: ModelCatalog = { default: "", options: [] };
 const OLLAMA_STATUS_MS = 5_000;
 const OLLAMA_FIRST_LIST_MS = 2_000;
+const MODEL_LIST_RETRY_MS = [30_000, 120_000, 600_000, 1_800_000, 3_600_000];
 
 /** Qwen3.6's chat template drops earlier turns' thinking unless asked to keep it, which changes the prompt's start at every
  * new message; a hybrid model then reads it all again. llama.cpp, vLLM and SGLang pass these to the template, and a
@@ -304,6 +305,16 @@ export const OpenAICompatDriver: ProviderDriver<OpenAICompatConfig> = {
       return config.catalog === "openai" ? { reasoning_effort: variant } : openRouter ? { reasoning: { effort: variant } } : {};
     };
 
+    let listUnanswered = false;
+    let listRetry: NodeJS.Timeout | undefined;
+    let disposed = false;
+    /** A busy computer can miss the one request made at start, and a model not listed cannot be chosen or be a backup. */
+    const retryList = (attempt = 0) => {
+      const wait = MODEL_LIST_RETRY_MS[attempt];
+      if (disposed || !listUnanswered || wait === undefined || onThisNetwork(config.url)) return;
+      listRetry = setTimeout(() => { void fetchModels().then(() => retryList(attempt + 1)); }, wait);
+      listRetry.unref();
+    };
     const fetchModels = async () => {
       if (!apiKey) return;
       if (ollamaCandidate && await listOllama()) return;
@@ -340,10 +351,12 @@ export const OpenAICompatDriver: ProviderDriver<OpenAICompatConfig> = {
             // Native LM Studio catalog unavailable; try OpenAI-compatible /models below.
           }
         }
+        listUnanswered = true;
         const response = await fetch(`${config.url}/models`, {
           headers: { authorization: `Bearer ${apiKey}` },
           signal: AbortSignal.timeout(8_000),
         });
+        listUnanswered = response.status >= 500;
         if (!response.ok) return;
         type Row = OpenRouterModelRow & Record<string, unknown> & { name?: unknown; created?: unknown; owned_by?: unknown };
         const json = await response.json() as { data?: Row[] } | Row[];
@@ -407,7 +420,7 @@ export const OpenAICompatDriver: ProviderDriver<OpenAICompatConfig> = {
       config.model ? null : freeTier().then((free) => {
         if (free && catalog === seeded) catalog = freeFallbackCatalog(seeded);
       }),
-      fetchModels(),
+      fetchModels().then(() => retryList()),
     ]) : null;
 
     const origin = onThisNetwork(config.url) ? config.url.replace(/\/v1$/, "") : null;
@@ -489,6 +502,12 @@ export const OpenAICompatDriver: ProviderDriver<OpenAICompatConfig> = {
         }),
       },
     });
+    const dispose = runtime.dispose;
+    runtime.dispose = async () => {
+      disposed = true;
+      clearTimeout(listRetry);
+      await dispose.call(runtime);
+    };
     return openRouter && loading ? withOpenRouterTurns(runtime, loading) : runtime;
   },
 };

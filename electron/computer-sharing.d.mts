@@ -189,6 +189,8 @@ export function createComputerSharing(options: {
   paused(): boolean;
   /** Stops every Cloud, across restarts too, until resume(); pauseError reports a pause that could not be saved. */
   pause(): void;
+  /** The person wants every bot off this screen now: the action under way ends, and each server ends the turns behind it. */
+  stopActing(): Promise<unknown>;
   resume(): Promise<void> | undefined;
   /** Whether every Cloud of the signed-in account's own may run commands here as this user, across restarts too. */
   lendTerminal(on: boolean): Promise<void> | undefined;

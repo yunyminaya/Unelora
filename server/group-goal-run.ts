@@ -4,7 +4,7 @@ import type { GroupGoalPauseReason, GroupGoalRunStatus } from "../shared/group-g
 import type { GroupDefaultResponder } from "./store.ts";
 
 // Odd so the final bounded turn always falls to the coordinator for the completion decision.
-export const GROUP_GOAL_MAX_TURNS = 13;
+export const GROUP_GOAL_MAX_TURNS = 51;
 /** Continue adds another batch of turns up to this hard bound. */
 export const GROUP_GOAL_TURN_CEILING = 4 * GROUP_GOAL_MAX_TURNS;
 /** Continuation turns in a row with no tool call before the run pauses with no-progress. */

@@ -42,7 +42,7 @@ const { configureLiveMedia, liveMedia, resetLiveMedia } = await import("@/lib/li
 const { cacheDesktopCapabilities, initialDesktopCapabilities } = await import("@/lib/desktop");
 
 const { desktopCapabilities } = createRequire(import.meta.url)("../../electron/capabilities.cjs") as {
-  desktopCapabilities(options: { platform: string; remote?: boolean; env?: Record<string, string>; homeDir?: string }): DesktopCapabilities;
+  desktopCapabilities(options: { platform: string; arch?: string; remote?: boolean; env?: Record<string, string>; homeDir?: string }): DesktopCapabilities;
 };
 const PRELOAD = readFileSync(join(process.cwd(), "electron", "preload.cjs"), "utf8");
 const LOCAL_ORIGIN = "http://127.0.0.1:8799";
@@ -55,7 +55,7 @@ let pageMic: "allowed" | "refused" | undefined;
 let liveKey: string;
 let microphone: "allowed" | "refused";
 
-function desktopApp(platform: Platform, page: "this-computer" | "my-cloud"): { bridge: Bridge; desktop: Desktop } {
+function desktopApp(platform: Platform, page: "this-computer" | "my-cloud", arch = "x64"): { bridge: Bridge; desktop: Desktop } {
   let bridge: Bridge | undefined;
   runInNewContext(PRELOAD, {
     process: { platform, argv: [`--omb-local-origin=${LOCAL_ORIGIN}`] },
@@ -68,7 +68,7 @@ function desktopApp(platform: Platform, page: "this-computer" | "my-cloud"): { b
       ipcRenderer: { on() {}, removeListener() {}, send() {}, invoke: async (channel: string, ...args: unknown[]) => answer(channel, args) },
     }),
   });
-  const capabilities = desktopCapabilities({ platform, remote: page === "my-cloud", env: {}, homeDir: "/Users/ada" });
+  const capabilities = desktopCapabilities({ platform, arch, remote: page === "my-cloud", env: {}, homeDir: "/Users/ada" });
   return { bridge: bridge!, desktop: { capabilities, ready: true } };
 }
 async function answer(channel: string, args: unknown[]): Promise<unknown> {
@@ -262,8 +262,8 @@ describe("calling a bot off the Mac", () => {
     await firstLiveCall();
   });
 
-  it("on This computer in the linux app with no Fish Audio key, the call stays Take turns and says what's missing, with one button to the key", () => {
-    open(desktopApp("linux", "this-computer"));
+  it("on a Linux computer that cannot listen by itself, with no Fish Audio key, the call stays Take turns and says what's missing, with one button to the key", () => {
+    open(desktopApp("linux", "this-computer", "arm"));
     chat(THIS_COMPUTER);
     const label = "Add a Fish Audio or ElevenLabs key to take turns on calls";
     expect(callButton()?.getAttribute("aria-label")).toBe(label);
@@ -295,8 +295,8 @@ describe("calling a bot off the Mac", () => {
     expect(callButton()?.getAttribute("aria-label")).toBe("Live call with Ada");
   });
 
-  it("on This computer in the win32 app with no key, Take turns is on and listening stays on this computer", () => {
-    open(desktopApp("win32", "this-computer"));
+  it.each(["win32", "linux"] as const)("on This computer in the %s app with no key, Take turns is on and listening stays on this computer", (platform) => {
+    open(desktopApp(platform, "this-computer"));
     chat(THIS_COMPUTER);
     expect(callButton()?.getAttribute("aria-label")).toBe("Call Ada");
     press(container.querySelector('[aria-label="Call mode"]'));
@@ -366,7 +366,7 @@ describe("calling a bot off the Mac", () => {
     expect(callButton()?.getAttribute("aria-label")).toBe("Call Ada");
   });
 
-  it("shows a room's call button only on this computer's own page, and asks for a Fish Audio key on Linux", () => {
+  it("shows a room's call button only on this computer's own page, and asks for a Fish Audio key only where Linux cannot listen by itself", () => {
     roomHeader(CLOUD);
     expect(callButton()).toBeNull();
     for (const platform of ["darwin", "win32", "linux"] as const) {
@@ -374,12 +374,12 @@ describe("calling a bot off the Mac", () => {
       roomHeader(CLOUD);
       expect(callButton(), `${platform} on My Cloud`).toBeNull();
     }
-    for (const platform of ["win32", "linux"] as const) {
-      open(desktopApp(platform, "this-computer"));
+    for (const [platform, arch] of [["win32", "x64"], ["linux", "x64"], ["linux", "arm"]] as const) {
+      open(desktopApp(platform, "this-computer", arch));
       flushSync(() => root.render(null));
       roomHeader(THIS_COMPUTER);
       expect(callButton()?.getAttribute("aria-label"), `${platform} on This computer`)
-        .toBe(platform === "win32" ? "Call Standup" : "Add a Fish Audio or ElevenLabs key to take turns on calls");
+        .toBe(arch === "x64" ? "Call Standup" : "Add a Fish Audio or ElevenLabs key to take turns on calls");
       flushSync(() => root.render(null));
       roomHeader({ ...THIS_COMPUTER, savedKeys: { fishAudioKey: { configured: true } } } as AppState["config"]);
       expect(callButton()?.getAttribute("aria-label"), `${platform} with a key`).toBe("Call Standup");

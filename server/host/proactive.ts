@@ -174,7 +174,7 @@ export function createProactive(deps: ProactiveDeps) {
   });
   /** One brief, the main agent's: a briefing routine of any other bot finds nothing to do. */
   const routineChecks: RoutineChecks = {
-    check: (routine, context) => (deps.team || (routine.deliver === "brief" && routine.botId !== owner()?.id) ? Promise.resolve({}) : checks.check(routine, context)),
+    check: (routine, context) => deps.team && routine.pages?.length ? checks.check({ ...routine, checks: ["web"] }, context) : (deps.team || (routine.deliver === "brief" && routine.botId !== owner()?.id) ? Promise.resolve({}) : checks.check(routine, context)),
     release: checks.release,
     settled: (run) => {
       checks.settled(run);

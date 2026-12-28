@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { actionLine, actionView, computerLabel, keysLine } from "./computer.ts";
-import { computerActionProblem, type ComputerAction } from "./format.ts";
+import { COMPUTER_MAX_ACTIONS, COMPUTER_PLACES, computerActionProblem, WORKFLOW_MAX_STEPS, workflowStepSchema, type ComputerAction } from "./format.ts";
 
 const APP = { name: "TextEdit" };
 
@@ -34,5 +34,15 @@ describe("a computer step in words", () => {
     expect(computerActionProblem({ tool: "hotkey", app: APP, keys: ["cmd", "s"] }, "yourComputer")).toMatch(/window/);
     expect(computerActionProblem({ tool: "set_value", app: APP, window: { title: "W" }, element: { role: "AXTextField", label: "To", path: [] } }, "localVm")).toMatch(/text/);
     expect(computerActionProblem({ tool: "click", app: APP, window: { title: "W", width: 10, height: 10 }, point: { x: 1, y: 1 } }, "localVm")).toBeNull();
+  });
+});
+
+describe("workflow length", () => {
+  it("holds 200 steps and a computer step of 200 actions", () => {
+    const action: ComputerAction = { tool: "launch_app", app: { name: "Safari" } };
+    const computer = { id: "c", label: "Abrir Safari", kind: "computer", on: COMPUTER_PLACES[0], actions: Array.from({ length: 200 }, () => action) };
+    expect(WORKFLOW_MAX_STEPS).toBeGreaterThanOrEqual(200);
+    expect(COMPUTER_MAX_ACTIONS).toBeGreaterThanOrEqual(200);
+    expect(workflowStepSchema.safeParse(computer).success).toBe(true);
   });
 });

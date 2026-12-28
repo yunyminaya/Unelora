@@ -27,6 +27,14 @@ describe("classifyTurn", () => {
     expect(classifyTurn({ ...plain, text })).toBe("complex");
   });
 
+  it.each(["tráeme el informe", "léeme los mensajes", "pásame el archivo", "ayúdame con esto", "sácame una cita", "dame el informe de ventas"])("takes an order with an attached pronoun as work: %s", (text) => {
+    expect(classifyTurn({ text, attachments: 0, priorTurnUsedTools: false })).toBe("complex");
+  });
+
+  it.each(["¿qué pasa?", "¿qué te pasa?", "le gusta el café", "buenas tardes"])("keeps small talk quick: %s", (text) => {
+    expect(classifyTurn({ text, attachments: 0, priorTurnUsedTools: false })).toBe("simple");
+  });
+
   it("treats attachments as complex", () => {
     expect(classifyTurn({ text: "what is this", attachments: 1, priorTurnUsedTools: false })).toBe("complex");
   });
@@ -290,5 +298,20 @@ describe("Auto model", () => {
     const small: ModelCatalog = { default: "gpt-6-mini", options: [{ id: "gpt-6-mini", label: "Mini", provider: "openai" }] };
     expect(turn("Plan the launch", { model: "gpt-6-mini", catalog: small })).toMatchObject({ tier: "hard", model: "gpt-6-mini" });
     expect(isHardTurn({ text: "hola", attachments: 0, priorTurnUsedTools: false })).toBe(false);
+  });
+});
+
+describe("short Spanish messages", () => {
+  const tier = (text: string, priorTurnUsedTools = false) => classifyTurn({ text, attachments: 0, priorTurnUsedTools });
+
+  it.each(["sí", "si", "dale", "continúa", "sigue", "adelante", "hazlo", "publícalo", "termínalo", "llama a Pedro", "mándale un correo a Ana", "págalo", "cóbrale a Luis", "dile que ya voy", "Recuérdame la cita", "ponlo en la agenda", "súbelo"])(
+    "gives an order the bot's own model: %s", (text) => expect(tier(text)).toBe("complex"));
+
+  it.each(["hola", "buenos días", "¿cómo te llamas?", "¿qué hora es?", "me gusta la comida", "¿quién eres?"])(
+    "leaves small talk to the quick model: %s", (text) => expect(tier(text)).toBe("simple"));
+
+  it("takes thanks after a working turn as small talk", () => {
+    expect(tier("gracias", true)).toBe("simple");
+    expect(tier("¿y el otro?", true)).toBe("complex");
   });
 });

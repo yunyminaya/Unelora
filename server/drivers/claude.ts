@@ -58,7 +58,7 @@ import {
 } from "./local-inject.ts";
 import { appendNative } from "./native.ts";
 import type { KeepWarmContract } from "./claude-keepwarm.ts"; import { claudeForks } from "./claude-warm-summary.ts";
-import { BACKGROUND_CALL_TIMEOUT_MS, backgroundCallArgs, backgroundIsolated, spawnBackgroundCall } from "./claude-background.ts"; import { botBox } from "../bot-box/box.ts"; import { withEndpointFolder } from "./claude-endpoint-folder.ts";
+import { BACKGROUND_CALL_TIMEOUT_MS, backgroundCallArgs, backgroundIsolated, spawnBackgroundCall, finalResultLine, picturePromptLine, withPictureStreams } from "./claude-background.ts"; import { botBox } from "../bot-box/box.ts"; import { withEndpointFolder } from "./claude-endpoint-folder.ts";
 import { permissionLaunchCwd, shellRequest } from "./permission-command.ts"; import { readToolPaths } from "../own-file-reads.ts";
 import { SPAWNED_PROXIES } from "../proxy-paths.ts"; import { OWN_APPS_SERVER } from "../../shared/own-apps.ts";
 import { extractMcpImages, isOwnScreenToolName, ownScreenMounts } from "../mcp-tool-images.ts"; import { claudeToolDraft } from "./tool-progress.ts"; import { redactSecretsInText } from "../../shared/redact.ts"; import { foldTranscriptImages, imageFoldTarget, transcriptImagesOver } from "./claude-transcript-images.ts";
@@ -1772,7 +1772,7 @@ export const ClaudeDriver: ProviderDriver<ClaudeConfig> = {
     };
 
     /** One-shot call, prompt on stdin (approval summaries can hold secrets), no tools or MCP servers. */
-    const generateReview = async (prompt: string, signal?: AbortSignal, onUsage?: TextGenerationOptions["onUsage"], timeoutMs?: number, named?: string, maxOutputTokens?: number): Promise<string> => {
+    const generateReview = async (prompt: string, signal?: AbortSignal, onUsage?: TextGenerationOptions["onUsage"], timeoutMs?: number, named?: string, maxOutputTokens?: number, images: readonly string[] = []): Promise<string> => {
       await ensureCliVersion(environment());
       return new Promise((resolve, reject) => {
         if (config.requireApiKey && !input.environment.ANTHROPIC_API_KEY) {
@@ -1782,7 +1782,7 @@ export const ClaudeDriver: ProviderDriver<ClaudeConfig> = {
         const model = named ?? config.managedModels?.[0] ?? config.endpointModels?.[0] ?? "claude-haiku-5-5";
         const env = { ...environment(config.endpointModels ? undefined : model), ...(maxOutputTokens === undefined ? {} : { CLAUDE_CODE_MAX_OUTPUT_TOKENS: String(maxOutputTokens) }) };
         const args = backgroundCallArgs({ model, outputFormat: onUsage ? "json" : "text", supports: (flag) => cliVersion !== null && claudeCliSupports(cliVersion, flag), isolated: backgroundIsolated(inheritsUserConfig(env), botBox.hardensServerReads()) });
-        const { child, removeCwd } = spawnBackgroundCall(config.cli, args, env);
+        const { child, removeCwd } = spawnBackgroundCall(config.cli, images.length ? withPictureStreams(args) : args, env);
         let stdout = "";
         let stderr = "";
         let settled = false;
@@ -1819,7 +1819,7 @@ export const ClaudeDriver: ProviderDriver<ClaudeConfig> = {
         child.on("error", (error) => finish(error));
         child.on("close", (code) => {
           if (settled) return;
-          if (onUsage) {
+          if (images.length) stdout = finalResultLine(stdout); if (onUsage || images.length) {
             try {
               const result = JSON.parse(stdout);
               if (!result || result.type !== "result") throw new Error("Claude text generation returned no result");
@@ -1829,7 +1829,7 @@ export const ClaudeDriver: ProviderDriver<ClaudeConfig> = {
                 .filter((value): value is number => value !== undefined);
               const models = result.modelUsage && typeof result.modelUsage === "object" && !Array.isArray(result.modelUsage)
                 ? Object.keys(result.modelUsage) : [];
-              onUsage({
+              onUsage?.({
                 model: models.length === 1 ? models[0]! : models.find(candidate => candidate === model || candidate.startsWith(`${model}-`)) ?? model,
                 input: inputs.length ? inputs.reduce((sum, value) => sum + value, 0) : undefined,
                 output: count(result.usage?.output_tokens),
@@ -1850,7 +1850,7 @@ export const ClaudeDriver: ProviderDriver<ClaudeConfig> = {
         if (signal?.aborted) onAbort();
         else {
           signal?.addEventListener("abort", onAbort, { once: true });
-          child.stdin.end(prompt);
+          child.stdin.end(images.length ? picturePromptLine(prompt, images) : prompt);
         }
       });
     };
@@ -1936,7 +1936,7 @@ export const ClaudeDriver: ProviderDriver<ClaudeConfig> = {
           return () => listeners.delete(listener);
         },
       },
-      generateText: (prompt, options) => generateReview(prompt, options?.signal, options?.onUsage, options?.timeoutMs, options?.model, options?.maxOutputTokens),
+      generateText: (prompt, options) => generateReview(prompt, options?.signal, options?.onUsage, options?.timeoutMs, options?.model, options?.maxOutputTokens, options?.images), seesImages: true,
       reviewPermission: generateReview,
       dispose: async () => {
         try {

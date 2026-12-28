@@ -71,6 +71,7 @@ export const USER_ERROR = {
   "serverError.team.ownAppsNeedKey": "Your own apps can't be connected on {team} yet. Ask an admin to add the team's Composio key.",
   "serverError.chat.ownerOrAdmin": "Only the owner or an admin can do that.",
   "serverError.routine.checks": "Choose checks from calendar, mail and runs",
+  "serverError.routine.pages": "Choose up to 3 public web pages to watch, each a full http or https address",
   "serverError.routine.checksRepeat": "Checks need a bot routine that repeats",
   "serverError.routine.access": "Choose read-and-draft access or none",
   "serverError.routine.deliver": "Only a bot routine can deliver to the brief",

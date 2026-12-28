@@ -16,19 +16,13 @@ const readyConnection = (mode = "embedded") => ({
 
 describe("desktop capabilities", () => {
   it("keeps Apple permissions, Settings, and speech actions unreachable on Linux", () => {
-    expect(nativeDesktopActions("linux")).toEqual({
-      appleMediaPermissions: false,
-      applePrivacySettings: false,
-      appleSpeech: false,
-      windowsSpeech: false,
-    });
-    expect(nativeDesktopActions("win32")).toEqual({ ...nativeDesktopActions("linux"), windowsSpeech: true });
-    expect(nativeDesktopActions("darwin")).toEqual({
-      appleMediaPermissions: true,
-      applePrivacySettings: true,
-      appleSpeech: true,
-      windowsSpeech: false,
-    });
+    const at = (platform, env = {}, arch = "x64") => nativeDesktopActions(platform, env, arch);
+    const none = { appleMediaPermissions: false, applePrivacySettings: false, appleSpeech: false, windowsSpeech: false, linuxSpeech: false, talkShortcut: false };
+    expect(at("linux", { XDG_SESSION_TYPE: "x11" })).toEqual({ ...none, linuxSpeech: true, talkShortcut: true });
+    expect(at("linux", { XDG_SESSION_TYPE: "wayland", DISPLAY: ":0" })).toEqual({ ...none, linuxSpeech: true });
+    expect(at("linux", { XDG_SESSION_TYPE: "x11" }, "arm")).toEqual(none);
+    expect(at("win32")).toEqual({ ...none, windowsSpeech: true, talkShortcut: true });
+    expect(at("darwin")).toEqual({ ...none, appleMediaPermissions: true, applePrivacySettings: true, appleSpeech: true, talkShortcut: true });
   });
 
   it("keeps macOS native features behind a ready CUA connection", () => {
@@ -131,7 +125,7 @@ describe("desktop capabilities", () => {
 
   it.each([
     ["win32", { available: true, engine: "windows-speech", onDevice: true }],
-    ["linux", { available: true, engine: "fish-audio", onDevice: false }],
+    ["linux", { available: true, engine: "linux-speech", onDevice: true }],
   ])("listens on %s, but not from a server's page", (platform, dictation) => {
     expect(desktopCapabilities({ platform, env: { DISPLAY: ":0" } }).dictation).toEqual(dictation);
     expect(desktopCapabilities({ platform, remote: true }).dictation).toEqual({

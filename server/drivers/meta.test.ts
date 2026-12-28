@@ -1,6 +1,6 @@
 import { createServer, type Server, type ServerResponse } from "node:http";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ProviderInstance } from "../contracts.ts";
+import { TurnNotStartedError, type ProviderInstance } from "../contracts.ts";
 import { recordEvents } from "../testing/events.ts";
 import { MetaDriver } from "./meta.ts";
 
@@ -148,6 +148,27 @@ describe("Meta provider", () => {
       expect(await recorder.until(event => event.type === "turn.completed")).toMatchObject({ ok: false });
       expect(JSON.stringify(recorder.events)).not.toContain(fixtureKey);
       expect(await instance.snapshot()).toMatchObject({ authenticated: false });
+    } finally { recorder.stop(); }
+  });
+  it("after Meta says a model does not exist, hands the next recoverable turn on that model back unstarted", async () => {
+    reply = (_body, res) => {
+      res.writeHead(404, { "content-type": "application/json" });
+      res.end(JSON.stringify({ error: { message: "The requested model was not found. It may not exist, or this API key may not have access to it." } }));
+    };
+    const instance = await create({ url: base });
+    const recorder = recordEvents(instance.adapter);
+    try {
+      await instance.adapter.sendTurn({ threadId: "gone-1", text: "Hello", model: "muse-spark-1.3-contributor", startupRecovery: true });
+      expect(await recorder.until(event => event.type === "turn.completed")).toMatchObject({ ok: false });
+      const sent = requests.length;
+      await expect(instance.adapter.sendTurn({ threadId: "gone-2", text: "Hello", model: "muse-spark-1.3-contributor", startupRecovery: true }))
+        .rejects.toBeInstanceOf(TurnNotStartedError);
+      expect(requests).toHaveLength(sent);
+      reply = (_body, res) => stream(res, [{ choices: [{ delta: { content: "Hello." }, finish_reason: "stop" }] }]);
+      await instance.adapter.sendTurn({ threadId: "other-model", text: "Hello", model: "muse-spark-1.3", startupRecovery: true });
+      expect(await recorder.until(event => event.type === "turn.completed" && event.threadId === "other-model")).toMatchObject({ ok: true });
+      await instance.adapter.sendTurn({ threadId: "no-backup", text: "Hello", model: "muse-spark-1.3-contributor" });
+      expect(await recorder.until(event => event.type === "turn.completed" && event.threadId === "no-backup")).toMatchObject({ ok: true });
     } finally { recorder.stop(); }
   });
 });

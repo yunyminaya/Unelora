@@ -1,0 +1,24 @@
+{
+  "id": "productora",
+  "name": "Productora",
+  "version": "1.0.0",
+  "description": "Películas, novelas, series y documentales de principio a fin, y llevar los canales donde se publican.",
+  "defaultEnabled": true,
+  "triggerTerms": [
+    "película",
+    "pelicula",
+    "telenovela",
+    "novela",
+    "serie",
+    "capítulo",
+    "documental",
+    "cortometraje",
+    "canal de youtube",
+    "llevar mis redes",
+    "lleva las redes sociales",
+    "make a film",
+    "documentary",
+    "soap opera"
+  ],
+  "requiredCapabilities": []
+}

@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import test from "node:test";
 import { createDesktopPrefs } from "./desktop-prefs.mjs";
-import { createCallPresence, createTalkShortcut, TALK_SHORTCUT_UNAVAILABLE } from "./talk-shortcut.mjs";
+import { createCallPresence, createTalkShortcut as createForPlatform, TALK_SHORTCUT_UNAVAILABLE } from "./talk-shortcut.mjs";
+
+const createTalkShortcut = options => createForPlatform({ platform: "darwin", ...options });
 
 const memoryPrefs = () => {
   let saved = null;
@@ -14,6 +16,7 @@ const fakeShortcuts = (taken = []) => {
     unregister: accelerator => { registered.delete(accelerator); } };
 };
 const KEYS = [{ id: "ctrl-opt-space", label: "⌃⌥Space" }, { id: "ctrl-shift-space", label: "⌃⇧Space" }, { id: "opt-shift-space", label: "⌥⇧Space" }];
+const PC_KEYS = [{ id: "ctrl-opt-space", label: "Ctrl+Alt+Space" }, { id: "ctrl-shift-space", label: "Ctrl+Shift+Space" }, { id: "opt-shift-space", label: "Alt+Shift+Space" }];
 
 test("registers the saved key when on; a press reaches onPress", () => {
   const shortcuts = fakeShortcuts(); let presses = 0;
@@ -93,8 +96,13 @@ test("refresh lets the key go once it is no longer available and takes it again 
   assert.deepEqual([...quiet.registered.keys()], [], "turned off stays off");
 });
 
+for (const platform of ["win32", "linux"]) test(`the keys are named as a ${platform} keyboard prints them`, () => {
+  const talk = createTalkShortcut({ globalShortcut: fakeShortcuts(), prefs: memoryPrefs(), available: () => true, onPress: () => {}, platform });
+  assert.deepEqual(talk.state().keys, PC_KEYS);
+});
+
 test("a shortcut not set up says it is unavailable, in the same shape as a real one", () => {
-  assert.deepEqual(TALK_SHORTCUT_UNAVAILABLE, { available: false, enabled: false, key: "ctrl-opt-space", keys: KEYS, taken: false });
+  assert.deepEqual(TALK_SHORTCUT_UNAVAILABLE, { available: false, enabled: false, key: "ctrl-opt-space", keys: process.platform === "darwin" ? KEYS : PC_KEYS, taken: false });
   const real = createTalkShortcut({ globalShortcut: fakeShortcuts(), prefs: memoryPrefs(), available: () => false, onPress: () => {} }).state();
   assert.deepEqual(Object.keys(TALK_SHORTCUT_UNAVAILABLE).sort(), Object.keys(real).sort());
   assert.ok(Object.isFrozen(TALK_SHORTCUT_UNAVAILABLE));

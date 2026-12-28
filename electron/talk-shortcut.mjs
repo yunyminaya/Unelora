@@ -1,10 +1,11 @@
-import { DEFAULT_TALK_KEY, TALK_KEYS } from "./talk-keys.mjs";
+import { DEFAULT_TALK_KEY, TALK_KEYS, talkKeyLabel } from "./talk-keys.mjs";
 
-const KEY_LIST = Object.entries(TALK_KEYS).map(([id, { label }]) => ({ id, label }));
+const keyList = platform => Object.entries(TALK_KEYS).map(([id, key]) => ({ id, label: talkKeyLabel(key, platform) }));
 
-export const TALK_SHORTCUT_UNAVAILABLE = Object.freeze({ available: false, enabled: false, key: DEFAULT_TALK_KEY, keys: KEY_LIST, taken: false });
+export const TALK_SHORTCUT_UNAVAILABLE = Object.freeze({ available: false, enabled: false, key: DEFAULT_TALK_KEY, keys: keyList(process.platform), taken: false });
 
-export function createTalkShortcut({ globalShortcut, prefs, available, onPress }) {
+export function createTalkShortcut({ globalShortcut, prefs, available, onPress, platform = process.platform }) {
+  const keys = keyList(platform);
   let registered = null, taken = false, offered = false;
   const release = () => {
     if (registered) globalShortcut.unregister(registered);
@@ -20,7 +21,7 @@ export function createTalkShortcut({ globalShortcut, prefs, available, onPress }
     else taken = true;
   };
   apply();
-  const state = () => ({ available: available(), enabled: prefs.talkShortcut(), key: prefs.talkKey(), keys: KEY_LIST, taken });
+  const state = () => ({ available: available(), enabled: prefs.talkShortcut(), key: prefs.talkKey(), keys, taken });
   return {
     state,
     set(change) {

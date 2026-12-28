@@ -308,6 +308,24 @@ was stopped 1.5 s after the steered question, and the fake engine answered the
 question in the next turn. With the steered message's watch removed, the
 question stayed unanswered for 30 s and the test failed.
 
+## Messages sent to an engine that takes none while it works
+
+```sh
+pnpm exec vitest run server/person-first-queued.e2e.test.ts server/host/person-first.test.ts
+```
+
+Most engines take no message into a running turn, so what the person sends waits in the queue. Their turn is paused for
+it: 1.5 s after their last message while the model thinks, when the running step ends, or after 15 s of one step. A reply
+already being written may end first, for up to 30 s. While teammates work for the turn the one-minute rule above holds,
+because stopping the turn would stop them. The e2e test runs once with the fake Copilot and once with the fake Cline: the
+bot thinks for a minute, the person sends two messages in a row, and one turn answers both within half that time. The
+chat shows each message once and one row "Paused its work to answer you first"; the note telling the model to go on with
+its unfinished work never shows in the chat.
+
+### Last exercised
+
+2026-12-28, macOS, isolated fixture from the e2e test, both engines.
+
 ## Several people in one shared chat
 
 ```sh

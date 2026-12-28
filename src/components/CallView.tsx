@@ -14,6 +14,7 @@ import { callKey, currentCall, deferCallCleanup, endCall, newSince, startCall, u
 import { useCallLevel } from "@/lib/call-level";
 import { CALL_MODES, callModeHint, effectiveCallMode, setCallMode, useCallMode, type CallMode } from "@/lib/call-mode";
 import { chineseConsent, NO, YES } from "../../shared/call-consent";
+import { cutInWords, onlyAsksForQuiet, wordsFrom } from "@/lib/call-cut-in";
 import { dismissStartPrompt, hangUpLiveCall, isLiveCallRunning, startLiveCall, useLiveMedia } from "@/lib/live-call-media";
 import { t } from "@/lib/i18n";
 import { speaker } from "@/lib/tts";
@@ -31,6 +32,7 @@ import { callStarted } from "@/lib/product-events";
 import { useDesktopCapabilities } from "./DesktopCapabilities";
 import { callCapabilityHelp, type CallCapabilityHelp } from "@/lib/call-capability";
 import { onCallStartRequest } from "@/lib/call-start-request";
+import { desktopCapabilitiesNow } from "@/lib/desktop";
 import { CALL_ENDPOINT_MS, callSpeechEndFix, callSpeechEndNote, listenKeyId, missingListenKey, speechBridge } from "@/lib/speech";
 import { openKeySettings } from "./keys/key-focus";
 import { VoiceSetupDialog } from "./lazy-screens";
@@ -223,7 +225,12 @@ export function CallTargetButton({
         const saved = await flushBotPatches?.(targetId);
         if (pending.waiting === request) pending.waiting = 0;
         const provider = (saved ? saved.liveOverride?.provider : liveOverride) ?? config?.live?.provider;
-        if (pending.request === request) void startLiveCall({ botId: targetId, threadId: thread, provider });
+        if (pending.request === request) void startLiveCall({ botId: targetId, threadId: thread, provider, otherwise: () => {
+          if (!turnsReady) return false;
+          onStart("turns");
+          startCall(targetId);
+          return true;
+        } });
       };
       pending.waiting = request;
       if (isNewChatThread(liveThreadId)) {
@@ -572,6 +579,12 @@ function Call({ bot }: { bot: Bot }) {
   const phaseRef = useRef<Phase>(initialPhase);
   const alive = useRef(true);
   const sayGeneration = useRef(0);
+  const cutInAt = useRef<number | null>(null);
+  const readAloud = useRef("");
+  useEffect(() => {
+    if (phase !== "speaking") readAloud.current = "";
+    else if (speech.caption && !readAloud.current.endsWith(speech.caption)) readAloud.current += ` ${speech.caption}`;
+  }, [phase, speech.caption]);
 
   /** React state alone is too late: the helper can exit in the same tick as a final transcript or a mute. */
   const move = useCallback((next: Phase) => {
@@ -583,7 +596,15 @@ function Call({ bot }: { bot: Bot }) {
     void bridge?.speechStop();
   }, [bridge]);
 
+  /** While the bot is read aloud: the microphone stays open for the person to cut in where this computer itself
+   * listens. Never on an approval, whose own words read aloud must not be able to answer it. */
+  const hearCutIn = useCallback(() => {
+    if (mutedRef.current || askedApproval.current || bridge !== globalThis.window?.ogb || !desktopCapabilitiesNow().dictation.onDevice) return hush();
+    void bridge?.speechStart({ endpointMs: CALL_ENDPOINT_MS }).catch(() => {});
+  }, [bridge, hush]);
+
   const listen = useCallback(() => {
+    cutInAt.current = null;
     if (!alive.current || currentCall() !== bot.id) return;
     move("listening");
     setHeard("");
@@ -605,11 +626,11 @@ function Call({ bot }: { bot: Bot }) {
       // Move first: stopSpeech() closes asynchronously and must never observe an old "listening" phase and reopen the
       // mic.
       move("speaking");
-      hush();
+      hearCutIn();
       await speaker.speak(text, { botId: bot.id, voiceId: bot.voice, playbackRate: playbackRate.current });
       return alive.current && currentCall() === bot.id && sayGeneration.current === mine;
     },
-    [bot.id, bot.voice, hush, move],
+    [bot.id, bot.voice, hearCutIn, move],
   );
 
   const sayThenListen = useCallback(
@@ -626,11 +647,11 @@ function Call({ bot }: { bot: Bot }) {
       if (!alive.current || currentCall() !== bot.id) return;
       const mine = ++sayGeneration.current;
       move("speaking");
-      hush();
+      hearCutIn();
       await played;
       if (alive.current && currentCall() === bot.id && sayGeneration.current === mine && phaseRef.current === "speaking") listen();
     },
-    [bot.id, hush, listen, move],
+    [bot.id, hearCutIn, listen, move],
   );
 
   useEffect(() => {
@@ -646,16 +667,29 @@ function Call({ bot }: { bot: Bot }) {
   useEffect(() => {
     if (!bridge) return;
     const offTranscript = bridge.onSpeechTranscript((line) => {
-      if (!alive.current || currentCall() !== bot.id || phaseRef.current !== "listening") return;
+      if (!alive.current || currentCall() !== bot.id) return;
+      if (phaseRef.current === "speaking" && typeof line.text === "string" && !askedApproval.current) {
+        const cutIn = cutInWords(line.text, `${readAloud.current} ${speaker.state.status === "speaking" ? speaker.state.caption ?? "" : ""}`);
+        if (cutIn.text) {
+          cutInAt.current = cutIn.from;
+          sayGeneration.current += 1;
+          speaker.stop();
+          move("listening");
+        }
+      }
+      if (phaseRef.current !== "listening") return;
       if (line.error) {
         setNote(t("call.turns.dictationStopped"));
         return;
       }
       if (typeof line.text !== "string") return;
-      setHeard(line.text);
+      const cutFrom = cutInAt.current;
+      const words = cutFrom === null ? line.text : wordsFrom(line.text, cutFrom);
+      setHeard(words);
       if (line.partial !== false) return;
-      const said = line.text.trim();
-      if (!said) return listen();
+      cutInAt.current = null;
+      const said = words.trim();
+      if (!said || (cutFrom !== null && onlyAsksForQuiet(said))) return listen();
 
       const open = askedApproval.current;
       if (open) {
@@ -732,6 +766,7 @@ function Call({ bot }: { bot: Bot }) {
         return;
       }
       if (phaseRef.current === "listening") listen();
+      else if (phaseRef.current === "speaking") hearCutIn();
     });
     if (bot.busy && !approval && !question) move("working");
     else listen();
@@ -741,7 +776,7 @@ function Call({ bot }: { bot: Bot }) {
       void bridge.speechStop();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bot.id, bot.threadId, bridge, dispatch, hush, listen, move, sayThenListen]);
+  }, [bot.id, bot.threadId, bridge, dispatch, hearCutIn, hush, listen, move, sayThenListen]);
 
   useEffect(() => {
     // The card may be resolved elsewhere (the approval UI, another client) while this call is open.
@@ -753,7 +788,7 @@ function Call({ bot }: { bot: Bot }) {
     if (askedQuestion.current && question?.card?.requestId !== askedQuestion.current.requestId) {
       askedQuestion.current = null;
     }
-    if (!approval && !question && bot.busy && phaseRef.current === "listening") {
+    if (!approval && !question && bot.busy && phaseRef.current === "listening" && cutInAt.current === null) {
       move("working");
       hush();
     }
@@ -792,6 +827,7 @@ function Call({ bot }: { bot: Bot }) {
       void sayThenListen(`${bot.name} asks: ${detail}${/[.!?]$/.test(detail) ? "" : "."}${choices}`);
       return;
     }
+    if (cutInAt.current !== null) return;
     const fresh = newSince(messages, spokenIds.current);
     if (!fresh.length) return;
     const reply = [...fresh].reverse().find((m) => m.role === "bot" && m.kind === "text" && m.text?.trim());
@@ -811,7 +847,7 @@ function Call({ bot }: { bot: Bot }) {
   useEffect(() => {
     if (bot.busy) {
       // An open approval keeps the mic live for yes/no; every other busy phase is half-duplex and must close capture.
-      if (phaseRef.current !== "speaking" && !askedApproval.current && !askedQuestion.current) {
+      if (phaseRef.current !== "speaking" && !askedApproval.current && !askedQuestion.current && cutInAt.current === null) {
         move("working");
         hush();
       }

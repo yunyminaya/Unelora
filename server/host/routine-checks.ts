@@ -1,7 +1,8 @@
 import type { ServerText } from "../../shared/server-text.ts";
 // A routine's checks: plain code that reads Calendar and Gmail and other routines' runs on each tick, with no AI. What
 // needs no judgement goes to the brief straight away; what needs judgement goes to one run, and the cursors move only
-// once that run's answer is kept. State is ids and times only, one entry per routine, in routine-checks.json.
+// once that run's answer is kept. State is ids and times, plus the last words of each watched public page, one entry per
+// routine, in routine-checks.json.
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -17,6 +18,7 @@ import {
 } from "./check-plan.ts";
 import { checkedPrompt, watchPrompt, type CheckItems } from "./check-prompts.ts";
 import type { InboxTriage } from "./inbox-triage.ts";
+import { pageChange, PAGE_TEXT_MAX, readWatchedPage, samePage, type PageReader } from "./page-watch.ts";
 
 const MINUTE = 60_000;
 const CHECK_MS = 15 * MINUTE;
@@ -37,6 +39,7 @@ const pendingSchema = z.object({
   /** The threads a draft may answer, each to its own sender: the run's emails, nothing else. */
   replies: z.array(z.object({ threadId: id, to: z.string().max(320) })).max(200),
   drafted: z.array(id).max(200).optional(),
+  pages: z.record(z.string(), z.string().max(PAGE_TEXT_MAX)).optional(),
 });
 const failureSchema = z.object({ since: at, count: z.number().int().min(1), signedOut: z.boolean().optional(), lastAt: at });
 const routineStateSchema = z.object({
@@ -47,6 +50,7 @@ const routineStateSchema = z.object({
   address: z.string().max(320).optional(),
   pending: z.record(id, pendingSchema).optional(),
   failures: z.object({ gmail: failureSchema.optional(), outlook: failureSchema.optional(), googlecalendar: failureSchema.optional() }).optional(),
+  pages: z.record(z.string(), z.object({ text: z.string().max(PAGE_TEXT_MAX).optional(), failure: failureSchema.optional() })).optional(),
 });
 const fileSchema = z.object({ version: z.literal(1), routines: z.record(id, routineStateSchema) });
 type RoutineState = z.infer<typeof routineStateSchema>;
@@ -97,6 +101,7 @@ export interface RoutineChecksDeps {
   inbox?: Pick<InboxTriage, "ready" | "triage">;
   /** Emails a routine's checks had sorted: by a run whose answer was kept, or by the helper models. */
   sorted?(routineId: string, count: number): void;
+  readPage?: PageReader;
 }
 
 const ACTIVE = new Set(["queued", "running", "waiting"]);
@@ -177,6 +182,7 @@ export function createRoutineChecks(deps: RoutineChecksDeps): RoutineChecks & {
     if (pending.mailCursor !== undefined) entry.mailCursor = Math.max(entry.mailCursor ?? 0, pending.mailCursor);
     if (pending.runsCursor !== undefined) entry.runsCursor = Math.max(entry.runsCursor ?? 0, pending.runsCursor);
     entry.judged = keepNewest([...new Set([...(entry.judged ?? []), ...pending.mail])], MAX_JUDGED);
+    for (const [url, text] of Object.entries(pending.pages ?? {})) if (entry.pages?.[url]) entry.pages[url] = { text };
     for (const meeting of pending.prep) {
       const record = entry.meetings?.[meeting];
       if (!record) continue;
@@ -196,13 +202,40 @@ export function createRoutineChecks(deps: RoutineChecksDeps): RoutineChecks & {
     console.warn(`checks: could not read ${appName[app]}: ${error instanceof Error ? error.message : String(error)}`);
     return { app, signedOut, ...(severalAccounts ? { severalAccounts } : {}) };
   }
-  const readsBackOff = (entry: RoutineState, app: ReadApp): boolean => {
-    const failure = entry.failures?.[app];
-    return failure !== undefined && now() < failure.lastAt + Math.min(READ_RETRY_MAX_MS, READ_RETRY_MS * 2 ** (failure.count - 1));
-  };
+  const backsOff = (failure: z.infer<typeof failureSchema> | undefined): boolean =>
+    failure !== undefined && now() < failure.lastAt + Math.min(READ_RETRY_MAX_MS, READ_RETRY_MS * 2 ** (failure.count - 1));
+  const readsBackOff = (entry: RoutineState, app: ReadApp): boolean => backsOff(entry.failures?.[app]);
   const succeeded = (entry: RoutineState, app: ReadApp): void => {
     if (entry.failures?.[app]) delete entry.failures[app];
   };
+
+  const readPage = deps.readPage ?? readWatchedPage;
+
+  /** Reads every watched page: the first read of one only fixes what later reads are compared with. */
+  async function checkPages(urls: readonly string[], entry: RoutineState, manual: boolean): Promise<{ changed: Record<string, string>; trouble: string[]; read: boolean }> {
+    const busy = new Set(Object.values(entry.pending ?? {}).flatMap((one) => Object.keys(one.pages ?? {})));
+    const pages = Object.fromEntries(urls.map((url) => [url, entry.pages?.[url] ?? {}]));
+    entry.pages = pages;
+    const changed: Record<string, string> = {};
+    const trouble: string[] = [];
+    let read = false;
+    await Promise.all(urls.filter((url) => !busy.has(url)).map(async (url) => {
+      const page = pages[url]!;
+      const host = new URL(url).hostname;
+      if (!manual && backsOff(page.failure)) return void trouble.push(`Couldn't read ${host}. I'll try again soon.`);
+      const found = await readPage(url);
+      if (!found.ok || !found.text) {
+        const previous = page.failure;
+        page.failure = { since: previous?.since ?? now(), count: (previous?.count ?? 0) + 1, lastAt: now() };
+        return void trouble.push(found.ok ? `${host} shows no words without a full browser, so it can't be watched this way.` : `Couldn't read ${host}: ${found.error}`);
+      }
+      read = true;
+      delete page.failure;
+      if (page.text === undefined) page.text = found.text;
+      else if (!samePage(page.text, found.text)) changed[url] = found.text;
+    }));
+    return { changed, trouble: trouble.sort(), read };
+  }
 
   async function check(routine: Routine, context: { manual: boolean; hold?: CheckHold }): Promise<RoutineCheckResult> {
     const checks = routine.checks ?? [];
@@ -221,7 +254,7 @@ export function createRoutineChecks(deps: RoutineChecksDeps): RoutineChecks & {
     const read: RoutineCheck[] = [];
     // Mail the helper models left unsorted on an engine that cannot fence: the quiet line must not say it was checked.
     let unjudged = false;
-    const items: CheckItems = { mail: [], prep: [], runs: [] };
+    const items: CheckItems = { mail: [], prep: [], runs: [], pages: [] };
     const pending: Omit<Pending, "at"> = { mail: [], prep: [], replies: [] };
     const held = new Set(Object.values(entry.pending ?? {}).flatMap((one) => [...one.mail, ...one.prep]));
     let wakeAt: number | undefined;
@@ -358,10 +391,21 @@ export function createRoutineChecks(deps: RoutineChecksDeps): RoutineChecks & {
       } else if (!finished.length) entry.runsCursor = at;
     }
 
+    const pageTrouble: string[] = [];
+    if (checks.includes("web") && routine.pages?.length) {
+      const pages = await checkPages(routine.pages, entry, context.manual);
+      pageTrouble.push(...pages.trouble);
+      if (pages.read) read.push("web");
+      if (aiAllowed && Object.keys(pages.changed).length) {
+        items.pages = Object.entries(pages.changed).map(([url, text]) => pageChange(url, entry.pages![url]!.text!, text));
+        pending.pages = pages.changed;
+      }
+    }
+
     if (apps) report.gmail = { connected: apps.gmail === true, ...(entry.address ? { address: entry.address } : {}) };
     if (trouble.length) report.trouble = trouble;
     let run: RoutineCheckResult["run"];
-    const work = brief ? items.mail.length + items.prep.length : items.mail.length + items.prep.length + items.runs.length;
+    const work = brief ? items.mail.length + items.prep.length : items.mail.length + items.prep.length + items.runs.length + items.pages.length;
     if (work > 0) {
       const key = `chk-${randomUUID()}`;
       entry.pending = { ...entry.pending, [key]: { at, ...pending } };
@@ -375,7 +419,7 @@ export function createRoutineChecks(deps: RoutineChecksDeps): RoutineChecks & {
     }
     save();
     if (brief) await deps.report(report);
-    const sentence = troubleSentence(trouble);
+    const sentence = [troubleSentence(trouble), ...pageTrouble].filter(Boolean).join(" ");
     return { ...(run ? { run } : {}), ...(sentence ? { trouble: sentence } : {}), ...(wakeAt !== undefined ? { wakeAt } : {}), ...(read.length && !report.unfenced && !unjudged ? { read } : {}) };
   }
 

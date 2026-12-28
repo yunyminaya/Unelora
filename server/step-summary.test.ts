@@ -111,3 +111,7 @@ describe("toolStep", () => {
     expect(toolStep({ title: "WebSearch" })).toBeUndefined();
   });
 });
+
+it("names the site the quick reader reads", () => {
+  expect(toolStep({ title: "mcp__browser__read_web_page", input: JSON.stringify({ url: "https://es.wikipedia.org/wiki/Miami" }) })).toMatchObject({ activity: "fetch", target: expect.stringContaining("wikipedia") });
+});

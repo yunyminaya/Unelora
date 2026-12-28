@@ -190,6 +190,12 @@ export function isSteeredMessageQueued(botId: string, threadId: string, queueId:
   return entry?.botId === botId && entry.items.some((item) => item.messageId === queueId);
 }
 
+/** Adds words for the model after a queued message; the person's own text stays as they wrote it. */
+export function noteQueuedMessage(threadId: string, queueId: string, note: string): void {
+  const item = queues.get(threadId)?.items.find((candidate) => candidate.messageId === queueId);
+  if (item) item.prompt = `${item.prompt}\n\n${note}`;
+}
+
 /** Entries leave the map before running, so racing settles never fire one queue twice; one coalesced group drains per settle. */
 export function drainSteeredMessages(
   store: SteerStore,

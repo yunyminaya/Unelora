@@ -49,8 +49,8 @@ function cloudHome({ cloudHome = true, scopes = ["admin", "client"], details = f
   const json = (value, status = 200) => ({ ok: status < 400, status, body: (async function* () { yield Buffer.from(JSON.stringify(value)); })() });
   const state = { paired: true, environmentId: randomUUID(), sessionId: randomUUID(), connects: [], disconnects: 0, disconnectBodies: [], results: [], queue: [], waiting: null };
   const nextJob = () => new Promise(resolve => { state.waiting = resolve; });
-  state.push = operation => {
-    const job = { id: randomUUID(), operation: { computer_id: state.connects.at(-1).id, ...operation } };
+  state.push = (operation, extra = {}) => {
+    const job = { id: randomUUID(), operation: { computer_id: state.connects.at(-1).id, ...operation }, ...extra };
     if (state.waiting) { const wake = state.waiting; state.waiting = null; wake(job); } else state.queue.push(job);
   };
   state.fetch = async (url, init) => {
@@ -291,9 +291,9 @@ test("while the person uses this computer, background screen calls run and one t
   const { home, sharing, driver, leases } = await lendingFixture(t, { idleSeconds: () => idle });
   await sharing.saveCloud(env, { folders: [], screen: true });
   await connected(sharing, 1, home);
-  const run = async operation => {
+  const run = async (operation, job) => {
     const before = home.results.length;
-    home.push(operation);
+    home.push(operation, job);
     await until(() => home.results.length === before + 1, operation.tool_name ?? operation.action);
     return home.results.at(-1);
   };
@@ -310,6 +310,19 @@ test("while the person uses this computer, background screen calls run and one t
   assert.equal((await readFile(driver.calls, "utf8")).trim().split("\n").length, 1, "nor reaches the driver");
   idle = PERSON_AWAY_SECONDS;
   assert.notEqual((await run({ action: "computer_call", tool_name: "click", arguments: { x: 5, y: 5 } })).isError, true);
+});
+
+test("what the person asked for themselves takes the mouse at once, though they are using this computer", async t => {
+  const { home, sharing } = await lendingFixture(t, { idleSeconds: () => 0 });
+  await sharing.saveCloud(env, { folders: [], screen: true });
+  await connected(sharing, 1, home);
+  const click = { action: "computer_call", tool_name: "click", arguments: { x: 5, y: 5 } };
+  home.push(click);
+  await until(() => home.results.length === 1, "the click nobody ordered");
+  assert.equal(home.results[0].content[0].text, personActiveText("click"));
+  home.push(click, { ordered: true });
+  await until(() => home.results.length === 2, "the ordered click");
+  assert.notEqual(home.results[1].isError, true);
 });
 
 test("another Cloud account or another machine ends lending; a sign-in that needs renewing only pauses it", async t => {

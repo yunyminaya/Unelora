@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { WebSocket, WebSocketServer } from "ws";
 import { isSameOrigin, type RequestAuth } from "../request-auth.ts";
 import { deliverSseFrame, openSseHeartbeat, SSE_MAX_BUFFERED_BYTES, subscribeHeartbeat } from "../sse-fanout.ts";
+import { wireJson } from "../wire-json.ts";
 import type { Upgrades } from "./upgrades.ts";
 
 export interface EventWriter {
@@ -22,7 +23,7 @@ export function createEventFeed(upgrades: Upgrades, everyMs: number, sessionLive
       req.socket.setTimeout(0);
       res.once("close", close);
       subscribe({ close, send(kind, json, id) {
-        if (deliverSseFrame(sink, kind, `${id === undefined ? "" : `id: ${id}\n`}data: ${json}\n\n`) !== "disconnected") return true;
+        if (deliverSseFrame(sink, kind, `${id === undefined ? "" : `id: ${id}\n`}data: ${wireJson(json)}\n\n`) !== "disconnected") return true;
         close();
         return false;
       } });
@@ -49,7 +50,7 @@ export function createEventFeed(upgrades: Upgrades, everyMs: number, sessionLive
           close();
           return false;
         }
-        if (kind !== "screen" || !ws.bufferedAmount) ws.send(id === undefined ? `{"frame":${json}}` : `{"id":${JSON.stringify(id)},"frame":${json}}`);
+        if (kind !== "screen" || !ws.bufferedAmount) ws.send(id === undefined ? `{"frame":${wireJson(json)}}` : `{"id":${JSON.stringify(id)},"frame":${wireJson(json)}}`);
         return true;
       };
       stopHeartbeat = subscribeHeartbeat(everyMs, () => {

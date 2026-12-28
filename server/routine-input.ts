@@ -3,7 +3,8 @@ import { approvalModeFor, type ApprovalMode } from "../shared/approval-mode.ts";
 import { runsOnce } from "../shared/limit-reset.ts";
 import { cleanAttachments, cleanTimeoutMinutes } from "./routine-attachments.ts";
 import { routineComputer } from "./routine-computer.ts";
-import { loadChecks, loadModelSelection } from "./routine-load.ts";
+import { MAX_ROUTINE_PAGES } from "../shared/routines.ts";
+import { loadChecks, loadModelSelection, routinePage } from "./routine-load.ts";
 import { cleanSchedule } from "./routine-schedules.ts";
 import type { ModelSelection } from "../shared/wire.ts";
 import type { Routine, RoutineInput } from "./routines.ts";
@@ -86,7 +87,13 @@ export function sanitizeInput(input: RoutineInput, after: number): Omit<Routine,
   const schedule = cleanSchedule(input.schedule, after);
   if (modelSelection && schedule.type === "limit_reset") throw new Error("A limit-reset routine continues its conversation on that conversation's model");
   if (sameConversation && schedule.type === "limit_reset") throw new Error("A limit-reset routine already continues its conversation");
-  const asked = Array.isArray(input.checks) && input.checks.length === 0 ? null : input.checks;
+  const watched = input.pages ?? [];
+  const pages = Array.isArray(watched) ? [...new Set(watched.map(routinePage))] : [undefined];
+  if (pages.length > MAX_ROUTINE_PAGES || pages.includes(undefined) || (pages.length && input.deliver === "brief")) throw userErrorThrown("serverError.routine.pages");
+  if (input.checks?.includes("web") && input.pages === undefined) throw userErrorThrown("serverError.routine.pages");
+  const named = Array.isArray(input.checks) ? input.checks.filter((check) => check !== "web") : input.checks;
+  const wanted = pages.length ? [...(named ?? []), "web" as const] : named;
+  const asked = Array.isArray(wanted) && wanted.length === 0 ? null : wanted;
   const checks = asked == null ? undefined : loadChecks(asked);
   if (asked != null && (!checks || checks.length !== new Set(asked).size)) throw userErrorThrown("serverError.routine.checks");
   if (checks && (target !== "bot" || runsOnce(schedule))) throw userErrorThrown("serverError.routine.checksRepeat");
@@ -112,6 +119,7 @@ export function sanitizeInput(input: RoutineInput, after: number): Omit<Routine,
     ...(input.overlap === "queue" ? { overlap: "queue" as const } : {}),
     ...(input.runOnStartup === true && !runsOnce(schedule) ? { runOnStartup: true } : {}),
     ...(checks ? { checks } : {}),
+    ...(pages.length ? { pages: pages as string[] } : {}),
     ...(input.access === "read-and-draft" ? { access: "read-and-draft" as const } : {}),
     ...(input.deliver === "brief" ? { deliver: "brief" as const } : {}),
     ...(computer ? { computer } : {}),

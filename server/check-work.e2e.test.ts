@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { expect, it } from "vitest";
 import { launchVerificationServer, runControlOmb } from "../scripts/control-omb.ts";
 import { request } from "../scripts/mcp-server.ts";
@@ -67,6 +68,15 @@ it("checks a finished answer with the named bot, has the issues fixed, and ends 
     expect(JSON.stringify(checks[0].prompt)).toContain("Improve the dialogue in this scene. The source says she left at dawn.");
     expect(new Set(checks.map((turn) => turn.threadId)).size).toBe(1);
     expect(checks[0].threadId).not.toBe(worker.activeTaskId);
+    // The work record keeps how each of these turns really ended: the check, the fix and the saved skill all finished.
+    const outcomes = () => {
+      const runtime = new DatabaseSync(join(session.info.dataDir, "runtime.db"), { readOnly: true });
+      try { return runtime.prepare("SELECT assignee_bot_id AS bot, status FROM assignments").all() as { bot: string; status: string }[]; }
+      finally { runtime.close(); }
+    };
+    await expect.poll(() => outcomes().filter((row) => row.status === "running"), { timeout: 10_000, interval: 250 }).toEqual([]);
+    expect(outcomes().filter((row) => row.bot === checker.id).map((row) => row.status)).toEqual(["completed", "completed"]);
+    expect(outcomes().filter((row) => row.status !== "completed")).toEqual([]);
 
     await cli("send", "--bot", plain.id, "--task", plain.activeTaskId, "--text", "Improve the dialogue, please.");
     expect((await cli("wait", "--bot", plain.id, "--task", plain.activeTaskId, "--timeout", "30")).status).toBe("settled");

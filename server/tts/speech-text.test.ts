@@ -256,6 +256,14 @@ describe("narrateTool", () => {
     expect(narrateTool("screenshot")).toBe("looking at the screen");
   });
 
+  it("speaks the conversation's language, English where it has no words", () => {
+    expect(narrateTool("Bash", "es")).toBe("ejecutando un comando");
+    expect(narrateTool("mcp__agents__shared_computer", "es-US")).toBe("usando la computadora");
+    expect(narrateTool("mcp__browser__browser_click", "es")).toBe("usando el navegador");
+    expect(narrateTool("deploy_thing", "es")).toBe("usando deploy_thing");
+    expect(narrateTool("Bash", "ja")).toBe("running a command");
+  });
+
   it("sees through an MCP tool prefix", () => {
     expect(narrateTool("mcp__computer__click")).toBe("using the computer");
     expect(narrateTool("mcp__agents__ask_bot")).toBe("asking a teammate");

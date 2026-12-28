@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Unelora</string>
+    <string name="phone_control_name">Unelora: manejar con la voz</string>
+    <string name="phone_control_description">Toca el botón de accesibilidad y habla: Unelora abre apps, toca, escribe, se desplaza y lee la pantalla por ti. Solo mira la pantalla cuando se lo pides. No lee contraseñas, y pregunta antes de enviar, pagar o borrar.</string>
 </resources>

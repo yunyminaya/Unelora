@@ -21,7 +21,7 @@ of Linux desktop on your own server instead of this machine, see [byo-vps.md](by
 The local preview does **not** give the bot control of this computer by itself. On Xorg, local control requires both
 the global **Enable local control** choice and assigning a bot to **This computer**; every action still enters the
 approval flow. On Wayland, local control is disabled and legacy opt-ins are cleared automatically. Automatic Wayland
-helper installation, native on-device dictation, and ARM64 remain unavailable and fail closed; follow their
+helper installation, and ARM64 remain unavailable and fail closed; follow their
 progress in [issue #29](https://github.com/yunyminaya/Unelora/issues/29) and the safety hold in
 [issue #345](https://github.com/yunyminaya/Unelora/issues/345). Bundled
 CUA supply-chain work is tracked in [issue #113](https://github.com/yunyminaya/Unelora/issues/113). Xorg is tracked in
@@ -422,3 +422,10 @@ sudo ufw allow 8810/tcp
 
 The app never changes the firewall itself. If pairing still fails, check that the phone is not on a guest network
 or one with client isolation, which stops devices on the same Wi-Fi from reaching each other.
+
+## Talking
+
+On x64 and ARM64 the app turns speech into text on the computer itself, with Whisper and no key. The first time
+someone talks it downloads the engine and model once (about 170 MB, pinned by SHA-256) into the app's data folder.
+It records with `parec` (PulseAudio or PipeWire) or `arecord` (ALSA). In an Xorg session a global shortcut
+(Ctrl+Alt+Space unless changed in Settings) talks to Unelora from any app; a pause ends it.

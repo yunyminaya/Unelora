@@ -29,7 +29,7 @@ describe("phone senses", () => {
     const reading = { at: "2026-12-07T17:55:00Z", heart: { bpm: 72, at: "2026-12-07T17:54:00Z" }, stepsToday: 4_210, motion: "walking" };
     expect(await put(handler, reading)).toMatchObject({ status: 200 });
     expect(senses.prompt()).toContain("\"bpm\":72");
-    expect(senses.prompt()).toContain("\"ageMinutes\":5");
+    expect(senses.prompt()).not.toContain("ageMinutes");
     expect(createPhoneSenses({ dataDir, now: () => now }).prompt()).toContain("4210");
     now = NOW + 7 * 60 * 60_000;
     expect(senses.prompt()).toBe("");

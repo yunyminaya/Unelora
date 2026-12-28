@@ -1,3 +1,5 @@
+import { desktopCapabilitiesNow } from "./desktop";
+
 export type RemoteVoiceProvider = "host" | "system";
 
 type Preferences = {
@@ -33,11 +35,23 @@ function write(next: Preferences): void {
   }
 }
 
+let serverSpeaks = false;
+
+/** Whether the connected server has a voice service of its own set up; with none, this computer reads its replies. */
+export function noteServerVoice(tts: { provider?: string; configured?: boolean } | null | undefined): void {
+  serverSpeaks = tts?.configured === true && tts.provider !== "system";
+}
+
+/** A saved server's page in the Mac or Windows app, whose person allowed it the microphone. */
+function onServerPage(): boolean {
+  const { remote, dictation } = desktopCapabilitiesNow();
+  return remote === true && dictation.available && dictation.onDevice && !serverSpeaks;
+}
+
 export function localSystemVoicesAvailable(): boolean {
   return (
     typeof window !== "undefined" &&
-    window.ogb?.remoteClient?.active === true &&
-    window.ogb?.platform === "darwin" &&
+    ((window.ogb?.remoteClient?.active === true && window.ogb.platform === "darwin") || onServerPage()) &&
     typeof window.speechSynthesis !== "undefined" &&
     typeof window.SpeechSynthesisUtterance !== "undefined"
   );
@@ -85,6 +99,20 @@ export function listLocalSystemVoices(): LocalSystemVoice[] {
     label: voice.name,
     description: voice.lang || undefined,
   }));
+}
+
+// macOS 27 names these voices in its own language.
+const QUALITY = [/premium|superior/i, /enhanced|mejorada/i];
+const quality = (voice: SpeechSynthesisVoice) => {
+  const at = QUALITY.findIndex((name) => name.test(voice.name));
+  return at < 0 ? QUALITY.length : at;
+};
+
+/** The best installed voice for a language: the person's own system voice when it speaks it, unless a fuller one is installed. */
+export function bestLocalVoice(language: "es" | "en"): SpeechSynthesisVoice | null {
+  if (!localSystemVoicesAvailable()) return null;
+  const speaks = window.speechSynthesis.getVoices().filter((voice) => voice.localService !== false && voice.lang.toLowerCase().startsWith(language));
+  return speaks.sort((a, b) => quality(a) - quality(b) || Number(b.default) - Number(a.default))[0] ?? null;
 }
 
 export function resolveLocalSystemVoice(voiceId: string): SpeechSynthesisVoice | null {

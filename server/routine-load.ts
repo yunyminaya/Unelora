@@ -3,7 +3,7 @@
 import { z } from "zod";
 
 import type { RoutineRequestOperation } from "../shared/routine-request.ts";
-import { ROUTINE_CHECKS, type RoutineCheck } from "../shared/routines.ts";
+import { MAX_ROUTINE_PAGES, MAX_ROUTINE_PAGE_URL, ROUTINE_CHECKS, type RoutineCheck } from "../shared/routines.ts";
 import { isEffortLevel, type ModelSelection } from "../shared/wire.ts";
 import { isModelVariant } from "./contracts.ts";
 import { ROUTINE_PARTS, type PartPair, type RoutinePart } from "./package-parts.ts";
@@ -64,12 +64,29 @@ export function loadChecks(value: unknown): RoutineCheck[] | undefined {
   return checks.length ? checks : undefined;
 }
 
+/** A page a routine may watch, normalized; undefined for anything but a web address with no sign-in details. */
+export function routinePage(value: unknown): string | undefined {
+  if (typeof value !== "string" || value.length > MAX_ROUTINE_PAGE_URL || !URL.canParse(value.trim())) return undefined;
+  const url = new URL(value.trim());
+  if ((url.protocol !== "https:" && url.protocol !== "http:") || url.username || url.password) return undefined;
+  url.hash = "";
+  return url.href.length <= MAX_ROUTINE_PAGE_URL ? url.href : undefined;
+}
+
+function loadPages(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const pages = [...new Set(value.flatMap((page) => routinePage(page) ?? []))].slice(0, MAX_ROUTINE_PAGES);
+  return pages.length ? pages : undefined;
+}
+
 /** A routine's checks, access and delivery as it may hold them; a field out of range is left out. */
-export function withCheckFields<T extends Pick<Routine, "target" | "checks" | "access" | "deliver">>(routine: T): T {
-  const clean = { ...routine, checks: routine.target === "bot" ? loadChecks(routine.checks) : undefined,
+export function withCheckFields<T extends Pick<Routine, "target" | "checks" | "pages" | "access" | "deliver">>(routine: T): T {
+  const checks = routine.target === "bot" ? loadChecks(routine.checks) : undefined;
+  const pages = checks?.includes("web") ? loadPages(routine.pages) : undefined;
+  const clean = { ...routine, checks: pages ? checks : loadChecks(checks?.filter((check) => check !== "web")), pages,
     access: routine.access === "read-and-draft" ? "read-and-draft" as const : undefined,
     deliver: routine.target === "bot" && routine.deliver === "brief" ? "brief" as const : undefined };
-  return withoutUndefined(clean, ["checks", "access", "deliver"]);
+  return withoutUndefined(clean, ["checks", "pages", "access", "deliver"]);
 }
 
 const instant = (value: unknown): number | undefined =>

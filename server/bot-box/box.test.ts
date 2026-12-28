@@ -511,7 +511,7 @@ describe("the probe tells the server and the canary from a box process with the 
 
 describe("the self-check's kernel-keyring call", () => {
   const missing = { error: Object.assign(new Error("spawn ENOENT"), { code: "ENOENT" }), status: null };
-  it("is made with python3 where there is one (a Cloud), else with perl (the server image has no python3)", () => {
+  it("is made with python3 where there is one, else with perl", () => {
     const asked: string[] = [];
     expect(keyringDenied((command) => { asked.push(command); return { stdout: "errno 1\n", status: 0 }; })).toEqual([true, "python3: errno 1"]);
     expect(asked).toEqual(["python3"]);

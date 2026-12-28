@@ -219,6 +219,16 @@ describe.skipIf(platform === "win32")("native speech file transport", () => {
   });
 });
 
+describe("Windows speech helper keys", () => {
+  it("tells the helper which keys end an ask from the talk shortcut", async () => {
+    Object.defineProperty(process, "platform", { value: "win32" });
+    await start({ transcript() {}, end() {}, replaced() {} }, { finishOnRelease: ["control", "option", "hyper"] });
+    const session = fixture.launches.at(-1);
+    expect(session.args.slice(-2)).toEqual(["-FinishOnRelease", "control,option"]);
+    expect(session.scriptText).toContain("GetAsyncKeyState");
+  });
+});
+
 describe("Windows speech helper", () => {
   beforeEach(() => {
     Object.defineProperty(process, "platform", { value: "win32" });
@@ -255,7 +265,7 @@ describe("Windows speech helper", () => {
   it("asks the helper to end a call's turn after the quiet the call chose", async () => {
     await start({ transcript: () => {}, end: () => {}, replaced: () => {} }, { endpointMs: 900, finishOnRelease: ["control"] });
     const session = fixture.launches.at(-1);
-    expect(session.args.slice(-2)).toEqual(["-EndpointMs", "900"]);
+    expect(session.args.slice(-4)).toEqual(["-EndpointMs", "900", "-FinishOnRelease", "control"]);
     expect(session.args).not.toContain("--finish-on-release");
   });
 

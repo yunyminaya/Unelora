@@ -9,6 +9,7 @@
 // server is asked what was missed rather than being asked for everything.
 import Combine
 import Foundation
+import Network
 import OSLog
 import SwiftUI
 import CompanionCore
@@ -38,6 +39,16 @@ struct PreparedPhoneCredential: Equatable, Sendable {
     fileprivate let botID: String
     fileprivate let messageID: String
     fileprivate let envelope: PhoneSecretEnvelope
+}
+
+private extension NetworkPath {
+    init(_ path: NWPath) {
+        if path.status != .satisfied { self = .none }
+        else if path.usesInterfaceType(.wifi) { self = .wifi }
+        else if path.usesInterfaceType(.cellular) { self = .cellular }
+        else if path.usesInterfaceType(.wiredEthernet) { self = .wired }
+        else { self = .other }
+    }
 }
 
 @MainActor
@@ -197,6 +208,7 @@ final class Session: ObservableObject {
     // MARK: - Pairing
 
     init() {
+        watchNetwork()
         Self.removeStaleFilePreviews()
         _ = NotificationCoordinator.shared
         NotificationCoordinator.shared.responseHandler = { [weak self] target in
@@ -970,6 +982,23 @@ final class Session: ObservableObject {
 
     private func resetCredentialEntry() {
         credentialEntryResetGeneration &+= 1
+    }
+
+    private let networkMonitor = NWPathMonitor()
+    private var networkShift = NetworkShift()
+
+    private func watchNetwork() {
+        networkMonitor.pathUpdateHandler = { [weak self] path in
+            let current = NetworkPath(path)
+            Task { @MainActor [weak self] in self?.networkChanged(to: current) }
+        }
+        networkMonitor.start(queue: DispatchQueue(label: "com.unelora.network"))
+    }
+
+    private func networkChanged(to path: NetworkPath) {
+        // While lingering in the background, reopening would drop the time iOS granted.
+        guard networkShift.shouldRedial(on: path), lingerTask == .invalid, status != .unauthorized else { return }
+        restartStream()
     }
 
     private var lingerTask: UIBackgroundTaskIdentifier = .invalid

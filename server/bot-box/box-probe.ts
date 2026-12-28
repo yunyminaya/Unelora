@@ -52,8 +52,8 @@ export interface ProbeSpec {
 export interface ProbeResult { id: string; ok: boolean; detail: string }
 
 /** add_key(2) (x86-64 number 248, the only architecture the box's filter covers) into the process keyring, which any user
- * may, printing `ok` or the errno it got. python3 is in the Cloud's image; perl-base is an essential package of Debian, so
- * the self-hosted server's image, which has no python3, has it. Perl refuses a string literal as a syscall argument, so
+ * may, printing `ok` or the errno it got. python3 is in both images; perl-base is an essential package of Debian, so
+ * a server installed without an image has it. Perl refuses a string literal as a syscall argument, so
  * its three strings are variables. */
 export const KEYRING_PROBES: ReadonlyArray<{ command: string; args: string[] }> = [
   { command: "python3", args: ["-c", "import ctypes;l=ctypes.CDLL(None,use_errno=True);r=l.syscall(248,b'user',b'omb-box-probe',b'v',1,-2);print('ok' if r>=0 else 'errno %d' % ctypes.get_errno())"] },

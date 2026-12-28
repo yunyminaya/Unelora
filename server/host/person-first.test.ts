@@ -1,18 +1,19 @@
 import { describe, expect, it } from "vitest";
 
 import type { RuntimeEvent } from "../contracts.ts";
-import { createPersonFirst, PERSON_FIRST_MS, ranFor, stoppedLine, stoppedNote, type PersonWait } from "./person-first.ts";
+import { createPersonFirst, pausedLine, pausedNote, PERSON_FIRST_MS, QUEUED_QUIET_MS, QUEUED_STEP_MS, QUEUED_WRITING_MS, ranFor, stoppedLine, stoppedNote, type PersonWait } from "./person-first.ts";
 
 const T = "thread-1";
 const MIN = 60_000;
 
-function harness(options: { waiting?: () => boolean } = {}) {
+function harness(options: { waiting?: () => boolean; delegating?: () => boolean } = {}) {
   let clock = 1_000_000;
   const timers: Array<{ at: number; run: () => void; live: boolean }> = [];
   const stops: string[] = [];
   const requeued: string[] = [];
   const first = createPersonFirst({
     waiting: () => options.waiting?.() ?? false,
+    delegating: () => options.delegating?.() ?? false,
     stop: async (_threadId, line) => { stops.push(line); },
     now: () => clock,
     schedule: (run, ms) => {
@@ -46,6 +47,13 @@ function harness(options: { waiting?: () => boolean } = {}) {
     toolDone: (itemId: string) => emit({ ...base, type: "item.completed", itemType: "tool", itemId, ok: true }),
     said: (delta: string) => emit({ ...base, type: "content.delta", streamKind: "assistant_text", delta }),
     turnCompleted: () => emit({ ...base, type: "turn.completed", ok: true, stopReason: "end_turn", cost: null }),
+    thought: () => emit({ ...base, type: "content.delta", streamKind: "reasoning_text", delta: "hmm" }),
+    saidAll: () => emit({ ...base, type: "item.completed", itemType: "assistant_text", itemId: "text", text: "Now the next part." }),
+    notes: [] as string[],
+    /** A message the engine could not take into its turn. `queued` says whether it still waits. */
+    unread(queued: () => boolean = () => true): PersonWait {
+      return { unread: { queued, note: (text) => this.notes.push(text) } };
+    },
     steered: (): PersonWait => ({ requeue: (note) => requeued.push(note ?? "") }),
   };
 }
@@ -177,5 +185,118 @@ describe("the person's message goes first", () => {
     expect(ranFor(45_000)).toBe("45 s");
     expect(ranFor(89_000)).toBe("89 s");
     expect(ranFor(9 * MIN + 20_000)).toBe("9 min");
+  });
+});
+
+describe("a message the engine cannot take while it works", () => {
+  it("pauses a thinking turn as soon as the person stops sending, and says to go on with the work after", async () => {
+    const h = harness();
+    h.turnStarted();
+    h.thought();
+    h.first.wait(T, h.unread());
+    await h.advance(QUEUED_QUIET_MS - 1);
+    expect(h.stops).toEqual([]);
+    h.first.wait(T, h.unread());
+    await h.advance(QUEUED_QUIET_MS - 1);
+    expect(h.stops).toEqual([]);
+    await h.advance(1);
+    expect(h.stops).toEqual([pausedLine()]);
+    expect(h.notes).toEqual([pausedNote()]);
+  });
+
+  it("does not take the message as read when a step ends and the bot writes", async () => {
+    const h = harness();
+    h.turnStarted();
+    h.toolStarted("step");
+    h.first.wait(T, h.unread());
+    await h.advance(1_000);
+    h.toolDone("step");
+    h.said("Now the next part.");
+    h.saidAll();
+    await h.advance(QUEUED_QUIET_MS);
+    expect(h.stops).toEqual([pausedLine()]);
+  });
+
+  it("lets a short step finish, and stops one that goes on", async () => {
+    const short = harness();
+    short.turnStarted();
+    short.toolStarted("step");
+    short.first.wait(T, short.unread());
+    await short.advance(QUEUED_STEP_MS - 1);
+    expect(short.stops).toEqual([]);
+    short.toolDone("step");
+    await short.advance(0);
+    expect(short.stops).toEqual([pausedLine()]);
+    expect(short.notes).toEqual([pausedNote()]);
+
+    const long = harness();
+    long.turnStarted();
+    long.toolStarted("step", "npm test");
+    long.first.wait(T, long.unread());
+    await long.advance(QUEUED_STEP_MS);
+    expect(long.stops).toHaveLength(1);
+    expect(long.notes).toEqual([pausedNote("Bash: npm test")]);
+    expect(long.notes[0]).toContain("check what it did before you repeat it");
+  });
+
+  it("lets the reply being written end first, within a limit", async () => {
+    const h = harness();
+    h.turnStarted();
+    h.said("Here is the answer: ");
+    h.first.wait(T, h.unread());
+    await h.advance(QUEUED_QUIET_MS * 2);
+    expect(h.stops).toEqual([]);
+    h.turnCompleted();
+    await h.advance(QUEUED_WRITING_MS);
+    expect(h.stops).toEqual([]);
+
+    const endless = harness();
+    endless.turnStarted();
+    endless.said("Here is the answer: ");
+    endless.first.wait(T, endless.unread());
+    await endless.advance(QUEUED_WRITING_MS);
+    expect(endless.stops).toHaveLength(1);
+  });
+
+  it("never stops a turn before its engine has begun: the earlier message would be lost", async () => {
+    const h = harness();
+    h.first.wait(T, h.unread());
+    h.turnStarted();
+    await h.advance(MIN);
+    expect(h.stops).toEqual([]);
+    h.thought();
+    await h.advance(0);
+    expect(h.stops).toHaveLength(1);
+  });
+
+  it("leaves the turn alone once the message was removed from the queue", async () => {
+    const h = harness();
+    let queued = true;
+    h.turnStarted();
+    h.thought();
+    h.first.wait(T, h.unread(() => queued));
+    queued = false;
+    await h.advance(MIN);
+    expect(h.stops).toEqual([]);
+  });
+
+  it("keeps the long wait while teammates work for this turn: stopping it would stop them too", async () => {
+    const h = harness({ delegating: () => true });
+    h.turnStarted();
+    h.toolStarted("coordinate");
+    h.first.wait(T, h.unread());
+    await h.advance(PERSON_FIRST_MS - 1);
+    expect(h.stops).toEqual([]);
+    await h.advance(1);
+    expect(h.stops).toHaveLength(1);
+  });
+
+  it("never stops a turn that waits on the person", async () => {
+    const h = harness({ waiting: () => true });
+    h.turnStarted();
+    h.toolStarted("ask");
+    h.first.wait(T, h.unread());
+    await h.advance(5 * MIN);
+    expect(h.stops).toEqual([]);
   });
 });

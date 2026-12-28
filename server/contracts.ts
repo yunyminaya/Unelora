@@ -624,6 +624,8 @@ export interface TextGenerationOptions {
   finalTextOnly?: boolean;
   /** For a bot's own engine whose driver picks a small model of its own. */
   fallback?: SmallModelFallback;
+  /** Picture files shown with the prompt; read only by an instance whose `seesImages` is true. */
+  images?: readonly string[];
 }
 
 export interface SmallModelFallback {
@@ -670,6 +672,8 @@ export interface ProviderInstance {
   generateText?(prompt: string, options?: TextGenerationOptions): Promise<string>;
   /** One-shot text for background steps only, on engines whose turns are whole agent processes; never for titles or compaction. */
   generateMemoryText?(prompt: string, options?: TextGenerationOptions): Promise<string>;
+  /** generateMemoryText reads `options.images`. */
+  seesImages?: boolean;
   /** Isolated, tool-free permission review; separate from generateText so no security capability is inferred from a generic helper. */
   reviewPermission?(prompt: string, signal?: AbortSignal): Promise<string>;
   dispose(): Promise<void>;

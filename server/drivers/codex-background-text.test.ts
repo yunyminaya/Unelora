@@ -172,6 +172,11 @@ describe("codexBackgroundProviderArgs", () => {
 });
 
 describe("codexBackgroundArgs", () => {
+  it("attaches each picture with --image before the prompt", () => {
+    const argv = codexBackgroundArgs({ model: "gpt-6-luna", providerArgs: [], cwd: "/tmp/empty", images: ["/tmp/a.jpg", "/tmp/b.jpg"] });
+    expect(argv.slice(-5)).toEqual(["--image", "/tmp/a.jpg", "--image", "/tmp/b.jpg", "-"]);
+    expect(codexBackgroundArgs({ model: "gpt-6-luna", providerArgs: [], cwd: "/tmp/empty" })).not.toContain("--image");
+  });
   it("runs exec with no tools, no saved session, no user config and the prompt on stdin", () => {
     const argv = codexBackgroundArgs({ model: "gpt-6-luna", modelProvider: "openai", providerArgs: [], cwd: "/tmp/empty" });
     expect(argv[0]).toBe("exec");

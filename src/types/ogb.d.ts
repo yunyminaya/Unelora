@@ -32,6 +32,8 @@ const __APP_VERSION__: string;
     | { name: string; lendable: false; why: "team" | "cloud" | "not-owner" | "shared" | "old" | "off" | "unreachable" | "settings" };
 
   type DesktopCapabilities = {
+    /** The page comes from a server other than this computer's own. */
+    remote?: boolean;
     host: {
       platform: "darwin" | "linux" | "win32" | "other";
       /** The user's home folder, for showing paths as ~/… */
@@ -51,7 +53,7 @@ const __APP_VERSION__: string;
     };
     dictation: {
       available: boolean;
-      engine: "apple-speech" | "windows-speech" | "fish-audio" | "none";
+      engine: "apple-speech" | "windows-speech" | "linux-speech" | "fish-audio" | "none";
       onDevice: boolean;
       reasonCode?: string;
     };

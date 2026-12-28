@@ -1,6 +1,6 @@
 // Audio comes from the harness, which holds the voice keys: the renderer never sees them or calls a voice provider.
 
-import { localSystemVoiceActive, remoteSystemVoice, resolveLocalSystemVoice } from "@/lib/local-voice";
+import { bestLocalVoice, localSystemVoiceActive, remoteSystemVoice, resolveLocalSystemVoice } from "@/lib/local-voice";
 import { recordBlockTiming, recordPrepared, recordSpeakEnter } from "../voice-latency-probe";
 import { t, tFromServer } from "@/lib/i18n";
 import { serverErrorText } from "@/lib/server-error";
@@ -60,6 +60,7 @@ export class Speaker {
   private request: AbortController | null = null;
   private localUtterance: SpeechSynthesisUtterance | null = null;
   private settleLocalSpeech: ((finished: boolean) => void) | null = null;
+  private lastLanguage: SpokenLanguage = "es";
   /** Identity is the claim object, not the callback, so an older release cannot clear a newer claim. */
   private externalClaim: { pause: () => void } | null = null;
 
@@ -165,11 +166,14 @@ export class Speaker {
     let chain: Promise<void> = Promise.resolve();
     let closed = false;
     let pushed = false;
+    let replyLanguage: SpokenLanguage | null = null;
     return {
       push: (block) => {
         if (closed || !block || !live()) return;
         pushed = true;
-        chain = chain.then(() => (live() ? this.speakNaturally(block, opts, live, controller.signal) : undefined));
+        // Each language has its own voice, so the first block settles it: a reply never changes speaker halfway.
+        const language = replyLanguage ??= this.lastLanguage = spokenLanguage(block, this.lastLanguage);
+        chain = chain.then(() => (live() ? this.speakWithLocalSystem(block, language, opts, live) : undefined));
       },
       end: async () => {
         closed = true;
@@ -315,6 +319,7 @@ export class Speaker {
 
   private speakWithLocalSystem(
     text: string,
+    language: SpokenLanguage,
     opts: SpeakOptions,
     live: () => boolean,
   ): Promise<void> {
@@ -328,7 +333,8 @@ export class Speaker {
     const synth = window.speechSynthesis;
     const utterance = new window.SpeechSynthesisUtterance(value);
     utterance.rate = opts.playbackRate ?? 1;
-    const selected = resolveLocalSystemVoice(remoteSystemVoice(opts.botId));
+    const selected = resolveLocalSystemVoice(remoteSystemVoice(opts.botId)) ?? bestLocalVoice(language);
+    utterance.lang = selected?.lang ?? language;
     if (selected) utterance.voice = selected;
     this.localUtterance = utterance;
 
@@ -367,27 +373,6 @@ export class Speaker {
         finish(false, t("voice.error.macStart"));
       }
     });
-  }
-
-  /** The free natural voice of the computer Unelora runs on, sentence by sentence with the next one fetched while this one plays; this device's own voice reads whatever it cannot. */
-  private async speakNaturally(block: string, opts: SpeakOptions, live: () => boolean, signal: AbortSignal): Promise<void> {
-    const sentences = naturalSentences(block);
-    const fetchOne = (text: string) => serverFetch("/api/voice/speak", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ text, language: naturalLanguage(text) }),
-      signal,
-    }).then((res) => (res.ok ? res.blob() : null), () => null);
-    let next = sentences.length ? fetchOne(sentences[0]!) : null;
-    for (let index = 0; index < sentences.length; index += 1) {
-      if (!live()) return;
-      const blob = await next;
-      next = index + 1 < sentences.length ? fetchOne(sentences[index + 1]!) : null;
-      if (!blob || !live()) return this.speakWithLocalSystem(sentences.slice(index).join(" "), opts, live);
-      this.set({ status: "speaking", botId: opts.botId, messageId: opts.messageId, caption: sentences[index] });
-      if (!(await this.play(blob, live, undefined, undefined, opts.playbackRate ?? 1))) return;
-    }
-    if (live()) this.set(IDLE);
   }
 
   private async prepare(text: string, voiceId: string | undefined, signal: AbortSignal): Promise<string[]> {
@@ -461,26 +446,14 @@ export class Speaker {
 
 export const speaker = new Speaker();
 
-/** Sentences of at most about 200 characters: the natural voice starts sooner on short pieces and takes at most 1,200. */
-export function naturalSentences(text: string): string[] {
-  const parts = text.replace(/\s+/g, " ").match(/[^.!?¡¿…\n]+[.!?…]*|[¡¿][^.!?]*[.!?]*/g) ?? [];
-  const out: string[] = [];
-  for (const raw of parts) {
-    const part = raw.trim();
-    if (!part) continue;
-    const last = out[out.length - 1];
-    if (last && last.length + part.length < 60) out[out.length - 1] = `${last} ${part}`;
-    else for (let i = 0; i < part.length; i += 1_000) out.push(part.slice(i, i + 1_000));
-  }
-  return out;
-}
+type SpokenLanguage = "es" | "en";
 
-/** Spanish or English, by the words that give each away. */
-export function naturalLanguage(text: string): "es" | "en" {
+/** Spanish or English, by the words that give each away; `otherwise` when none does. */
+export function spokenLanguage(text: string, otherwise: SpokenLanguage = "es"): SpokenLanguage {
   const words = text.toLowerCase().match(/[a-záéíóúñü]+/g) ?? [];
   const es = new Set(["el", "la", "los", "las", "de", "que", "y", "en", "un", "una", "es", "por", "para", "con", "no", "sí", "te", "lo", "se", "del", "al", "tu", "mi", "hola", "qué", "cómo", "está", "ayudo"]);
   const en = new Set(["the", "and", "you", "is", "to", "of", "in", "it", "that", "for", "with", "on", "are", "this", "i", "your", "what", "how", "hi", "hello", "can", "will"]);
   let score = /[áéíóúñ¿¡]/.test(text) ? 2 : 0;
   for (const word of words) { if (es.has(word)) score += 1; else if (en.has(word)) score -= 1; }
-  return score >= 0 ? "es" : "en";
+  return score === 0 ? otherwise : score > 0 ? "es" : "en";
 }

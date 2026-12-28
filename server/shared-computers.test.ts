@@ -49,6 +49,27 @@ describe("shared computer authority and lifecycle", () => {
     expect(broker.list("p_lender").map(entry => entry.id)).toEqual([computer.id]);
     broker.close();
   });
+  it("an app a bot launches for the person is also put in front of them", async () => {
+    const broker = new SharedComputers(id => id === "owner");
+    const computer = { ...registration({ computer: true }), quickCommands: true as const }; broker.register(computer, alice, secret);
+    const launch = { computer_id: computer.id, action: "computer_call" as const, tool_name: "launch_app", arguments: { bundle_id: "net.metaquotes.mt5" } };
+    const launched = { content: [{ type: "text", text: "Launched MetaTrader 5 Tastyfx (pid 98708) in background." }] };
+    const show = async (answer: unknown) => {
+      const showing = broker.showLaunched(launch, launched, alice.person, () => true);
+      const job = (await broker.poll(computer.id, alice.session, secret))!;
+      expect(job.operation).toMatchObject({ action: "quick_command", arguments: { kind: "open", app: "MetaTrader 5 Tastyfx" } });
+      broker.complete(computer.id, alice.session, secret, job.id, answer);
+      return showing;
+    };
+    expect(await show({ content: [{ type: "text", text: "Done: I opened it." }] }))
+      .toEqual({ content: [launched.content[0], { type: "text", text: "MetaTrader 5 Tastyfx is now in front of the person." }] });
+    expect(await show({ isError: true, content: [{ type: "text", text: "no" }] })).toBe(launched);
+    const failed = { isError: true, content: launched.content };
+    expect(await broker.showLaunched(launch, failed, alice.person, () => true)).toBe(failed);
+    expect(await broker.showLaunched({ ...launch, tool_name: "list_apps" }, launched, alice.person, () => true)).toBe(launched);
+    expect(await broker.showLaunched(launch, launched, bob.person, () => true)).toBe(launched);
+    broker.close();
+  });
   it("requires both the owning paired session and the connector secret", async () => {
     const broker = new SharedComputers(id => id === "owner");
     const computer = registration(); broker.register(computer, alice, secret);
@@ -76,13 +97,12 @@ describe("shared computer authority and lifecycle", () => {
     broker.close();
     rmSync(dir, { recursive: true, force: true });
   });
-  it("delivers a job once, refuses concurrent work, and never replays after disconnect", async () => {
+  it("delivers a job once, and never replays after disconnect", async () => {
     const broker = new SharedComputers(() => true);
     const computer = registration(); broker.register(computer, alice, secret);
     const operation = { computer_id: computer.id, action: "computer_tools" as const };
     const lent = registration({ computer: true }); lent.id = computer.id; broker.register(lent, alice, secret);
     const result = broker.request(operation, alice.person, () => true);
-    await expect(broker.request(operation, alice.person, () => true)).rejects.toThrow(/busy/);
     const job = await broker.poll(computer.id, "owner", secret);
     expect(job?.operation).toEqual(operation);
     expect(broker.liveJob(computer.id, "owner", secret, job!.id)).toBe(true);
@@ -95,6 +115,27 @@ describe("shared computer authority and lifecycle", () => {
     broker.disconnect(computer.id, "owner", secret); await rejection;
     expect(broker.list(alice.person)).toEqual([]);
     await expect(broker.request(operation, alice.person, () => true)).rejects.toThrow(/offline/);
+    broker.close();
+  });
+  it("carries out side-by-side screen calls one at a time, in the order they came", async () => {
+    vi.useFakeTimers();
+    const broker = new SharedComputers(() => true);
+    const computer = registration({ computer: true }); broker.register(computer, alice, secret);
+    const names = ["click", "type_text", "press_key"];
+    const answers = [];
+    for (const tool_name of names) {
+      answers.push(broker.request({ computer_id: computer.id, action: "computer_call", tool_name }, alice.person, () => true));
+      await vi.advanceTimersByTimeAsync(90);
+    }
+    const done: unknown[] = [];
+    for (let turn = 0; turn < names.length; turn++) {
+      const job = (await broker.poll(computer.id, alice.session, secret))!;
+      done.push(job.operation.tool_name);
+      broker.complete(computer.id, alice.session, secret, job.id, { ok: turn });
+      await vi.advanceTimersByTimeAsync(260);
+    }
+    expect(done).toEqual(names);
+    await expect(Promise.all(answers)).resolves.toEqual([{ ok: 0 }, { ok: 1 }, { ok: 2 }]);
     broker.close();
   });
   it("tells the computer which bot an action is for: its name and colour only", async () => {
@@ -228,6 +269,31 @@ describe("shared computer authority and lifecycle", () => {
     const poll = broker.poll(computer.id, "owner", secret);
     await vi.advanceTimersByTimeAsync(20_000);
     await expect(poll).resolves.toBeNull(); await stopped;
+    broker.close();
+  });
+  it("the person's stop ends only the live turns that acted on their screen, and only from their own computer", async () => {
+    const broker = new SharedComputers(id => id === "owner");
+    const computer = registration({ computer: true, folders: [{ id: randomUUID(), name: "Docs", write: false }] });
+    broker.register(computer, alice, secret);
+    const stopped: string[] = [];
+    const live = new Set(["screen", "over", "files"]);
+    const act = async (threadId: string, operation: Parameters<SharedComputers["request"]>[0]) => {
+      const answer = broker.request(operation, alice.person, () => live.has(threadId), null, { threadId, stop: () => stopped.push(threadId) });
+      const job = await broker.poll(computer.id, alice.session, secret);
+      broker.liveJob(computer.id, alice.session, secret, job!.id);
+      broker.complete(computer.id, alice.session, secret, job!.id, { ok: true });
+      await answer;
+    };
+    const click = { computer_id: computer.id, action: "computer_call" as const, tool_name: "click" };
+    await act("over", click);
+    await act("screen", click);
+    await act("screen", click);
+    await act("files", { computer_id: computer.id, action: "list_files", folder_id: computer.folders[0]!.id });
+    live.delete("over");
+    expect(() => broker.stopActing(computer.id, alice.session, other)).toThrow();
+    broker.stopActing(computer.id, alice.session, secret);
+    broker.stopActing(computer.id, alice.session, secret);
+    expect(stopped).toEqual(["screen"]);
     broker.close();
   });
   it("expires offline registrations and rejects revoked sessions", async () => {
@@ -630,7 +696,11 @@ describe("MCP servers a lent computer runs for this server", () => {
     const blocked = broker.request({ computer_id: computer.id, action: "mcp_tools", server: address }, alice.person, () => true);
     const late = broker.request({ computer_id: computer.id, action: "mcp_tools", server: address }, alice.person, () => true);
     const stuck = expect(late).rejects.toThrow(/busy/);
-    await vi.advanceTimersByTimeAsync(31_000);
+    const running = (await broker.poll(computer.id, alice.session, secret))!;
+    for (let waited = 0; waited < 51_000; waited += 17_000) {
+      broker.liveJob(computer.id, alice.session, secret, running.id);
+      await vi.advanceTimersByTimeAsync(17_000);
+    }
     await stuck;
     const closed = expect(blocked).rejects.toThrow(/Workspace stopped/);
     broker.close();
@@ -675,5 +745,46 @@ describe("the computer the person types on", () => {
     expect(broker.known(alice.person, "second").map(computer => [computer.id, computer.typing === true])).toEqual([[second.id, true]]);
     broker.close();
     rmSync(dir, { recursive: true, force: true });
+  });
+});
+
+describe("screen_pilot", () => {
+  it("is refused where the screen is not lent, and on a desktop too old to run it", () => {
+    const operation = { computer_id: randomUUID(), action: "screen_pilot" as const, arguments: { task: "abre Notas" } };
+    expect(sharedComputerOperation.safeParse(operation).success).toBe(true);
+    expect(sharedComputerScopeRefusal(registration(), operation)).toMatch(/not lent/);
+    expect(sharedComputerScopeRefusal(registration({ computer: true }), operation)).toMatch(/Update Unelora/);
+    expect(sharedComputerScopeRefusal({ ...registration({ computer: true }), screenPilot: true as const }, operation)).toBeNull();
+  });
+
+  it("gives the job a plan ticket for its own bot that no bot can set, and closes it when the job ends", async () => {
+    const broker = new SharedComputers(id => id === "owner");
+    const opened: string[] = [], closed: string[] = [];
+    broker.pilotPlans = { open: (botId: string) => { opened.push(botId); return "ticket-1"; }, close: (ticket: string) => { closed.push(ticket); } };
+    const computer = { ...registration({ computer: true }), screenPilot: true as const }; broker.register(computer, alice, secret);
+    const answer = broker.request({ computer_id: computer.id, action: "screen_pilot", arguments: { task: "abre Notas", plan_ticket: "forged" } }, alice.person, () => true, { id: "bot-7", name: "Nela", color: "#000" });
+    const job = (await broker.poll(computer.id, alice.session, secret))!;
+    expect(job.operation.arguments).toEqual({ task: "abre Notas", plan_ticket: "ticket-1" });
+    expect(opened).toEqual(["bot-7"]);
+    expect(broker.planTicket(computer.id, alice.session, secret, job.id)).toBe("ticket-1");
+    broker.complete(computer.id, alice.session, secret, job.id, { content: [{ type: "text", text: "Listo" }] });
+    await answer;
+    expect(closed).toEqual(["ticket-1"]);
+    broker.close();
+  });
+});
+
+describe("screen_pilot voice", () => {
+  it("knows the conversation of a live job, and forgets it when the job ends", async () => {
+    const broker = new SharedComputers(id => id === "owner");
+    broker.pilotPlans = { open: () => "ticket-1", close: () => {} };
+    const computer = { ...registration({ computer: true }), screenPilot: true as const }; broker.register(computer, alice, secret);
+    const answer = broker.request({ computer_id: computer.id, action: "screen_pilot", arguments: { task: "abre Notas" } }, alice.person, () => true, { id: "bot-7", name: "Nela", color: "#000" }, { threadId: "thread-9", stop: () => {} });
+    const job = (await broker.poll(computer.id, alice.session, secret))!;
+    expect(broker.jobThread(computer.id, alice.session, secret, job.id)).toBe("thread-9");
+    broker.complete(computer.id, alice.session, secret, job.id, { content: [{ type: "text", text: "Listo" }] });
+    await answer;
+    expect(broker.jobThread(computer.id, alice.session, secret, job.id)).toBeNull();
+    broker.close();
   });
 });

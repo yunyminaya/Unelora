@@ -21,6 +21,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { z } from "zod";
 
 import { writeFileAtomic } from "./atomic.ts";
+import { forgetSkillVersions, keepReplacedSkill } from "./skill-history.ts";
 import { DATA_DIR } from "./config.ts";
 import { redactSecretsInText } from "./redact.ts";
 import {
@@ -176,7 +177,7 @@ function nativeLinkDirectory(root: string, relative: string, create: boolean): s
 }
 
 /** Approval and enablement state stays outside the bot's working directory. */
-function skillStateDir(botId: string): string {
+export function skillStateDir(botId: string): string {
   return join(DATA_DIR, "skill-state", botId);
 }
 
@@ -652,6 +653,7 @@ export function removeSkill(botId: string, name: string): { removed: true } | { 
     rmSync(target, { recursive: true, force: true });
   }
   removeReviewedRevisionsNamed(botId, name);
+  forgetSkillVersions(skillStateDir(botId), name);
   return { removed: true };
 }
 
@@ -790,7 +792,7 @@ export function readSkillReferences(botId: string, name: string): Array<{ path: 
   }
 }
 
-function installedLearnedSkillMatches(
+export function installedLearnedSkillMatches(
   botId: string,
   name: string,
   entry: SkillManifestEntry,
@@ -949,6 +951,7 @@ function updatePreparedSkill(
     ) {
       return { error: "the installed skill changed after this update was proposed — review a fresh update" };
     }
+    const replaced = { skillMd: readSkillFile(botId, name), references: readSkillReferences(botId, name), source: latest.source };
     const { referencesSha256: _previousReferences, ...unchanged } = latest;
     const entry: SkillManifestEntry = {
       ...unchanged,
@@ -968,6 +971,7 @@ function updatePreparedSkill(
     writeManifest(botId, latestManifest);
     syncSkillLinks(botId);
     retireReviewedSkillStorage(botId, name, latest);
+    keepReplacedSkill(skillStateDir(botId), name, replaced);
     return skillListing(botId, name, entry);
   } catch (error) {
     syncSkillLinks(botId);
@@ -1212,43 +1216,6 @@ export function applySkillWriteWithReceipt(
     return { result: installed, settlementPending: true,
       message: "Skill change applied. Recording its receipt or cleaning up staging could not finish; do not apply it again." };
   }
-}
-
-export function undoSkillWrite(
-  botId: string,
-  write: {
-    stagedId: string;
-    name: string;
-    action: StagedSkillAction;
-    previous?: { skillMd: string; source: string; references?: Array<{ path: string; content: string }> };
-  },
-): { undone: true } | { stale: true } | { error: string } {
-  const entry = readManifest(botId)[write.name];
-  if (!entry || entry.appliedStageId !== write.stagedId || !installedLearnedSkillMatches(botId, write.name, entry)) {
-    return { stale: true };
-  }
-  if (write.action === "create") {
-    const removed = removeSkill(botId, write.name);
-    return "error" in removed ? removed : { undone: true };
-  }
-  if (!write.previous) return { error: "This change can't be undone here." };
-  const staged = stageSkillWrite(botId, {
-    action: "update",
-    targetName: write.name,
-    files: [{ path: "SKILL.md", content: write.previous.skillMd }, ...(write.previous.references ?? [])],
-    source: write.previous.source,
-    keepReferences: false,
-  });
-  if ("error" in staged) return staged;
-  const applied = applyStagedSkillWrite(botId, staged.id, {
-    expectedSha256: staged.sha256,
-    expectedReferencesSha256: staged.referencesSha256 ?? null,
-  });
-  if ("error" in applied) {
-    rejectStagedSkillWrite(botId, staged.id);
-    return applied;
-  }
-  return { undone: true };
 }
 
 export function enabledSkillFile(botId: string, name: string, assignedLibrary?: readonly string[]): string | null {

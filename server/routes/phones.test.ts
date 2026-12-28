@@ -11,7 +11,7 @@ import { PhoneJobs } from "../phones/jobs.ts";
 import { PhoneRegistry } from "../phones/registry.ts";
 import type { RequestAuth } from "../request-auth.ts";
 import { removeTempDir } from "../testing/cleanup.ts";
-import { createPhoneRoutes } from "./phones.ts";
+import { createPhoneRoutes, type PhoneRouteDeps } from "./phones.ts";
 import { dispatchRoutes } from "./table.ts";
 
 const servers: Server[] = [];
@@ -33,14 +33,14 @@ const registration = {
 };
 const fromPhone = (device = "d1") => ({ "x-unelora-companion": "1", "x-unelora-companion-device": device });
 
-async function setup(options: { auth?: RequestAuth; owner?: () => string | null; live?: () => boolean; afterBody?: () => void } = {}) {
+async function setup(options: { auth?: RequestAuth; owner?: () => string | null; live?: () => boolean; afterBody?: () => void; plan?: PhoneRouteDeps["plan"] } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "phones-routes-"));
   dirs.push(dir);
   const registry = new PhoneRegistry(join(dir, "phones.json"));
   const jobs = new PhoneJobs();
   const auth = options.auth ?? ADMIN;
   const routes = [createPhoneRoutes({
-    registry, jobs, owner: options.owner ?? (() => "owner"), isAdmin: (a) => a.scopes.includes("admin"), live: options.live ?? (() => true),
+    registry, jobs, owner: options.owner ?? (() => "owner"), isAdmin: (a) => a.scopes.includes("admin"), live: options.live ?? (() => true), plan: options.plan,
   })];
   const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? "/", "http://localhost");
@@ -64,7 +64,7 @@ async function setup(options: { auth?: RequestAuth; owner?: () => string | null;
     });
     return { status: response.status, body: (await response.json()) as any };
   };
-  return { registry, jobs, call, dir };
+  return { registry, jobs, call, dir, base };
 }
 
 describe("phone routes", () => {
@@ -218,5 +218,29 @@ describe("phone routes", () => {
     // A verified phone key, so the refusal comes from there being no owner, not from a missing key.
     const { call } = await setup({ auth: companion("d1"), owner: () => null });
     expect((await call("PUT", "/api/phones/self", registration, fromPhone("d1"))).status).toBe(403);
+  });
+});
+
+async function rawPlan(base: string, body: object) {
+  const response = await fetch(`${base}/api/phones/self/plan`, { method: "POST", headers: { "content-type": "application/json", ...fromPhone("d1") }, body: JSON.stringify(body) });
+  return { status: response.status, text: await response.text() };
+}
+
+describe("POST /api/phones/self/plan", () => {
+  it("a registered phone gets its agent's orders for what is on its screen, one per line", async () => {
+    const asked: unknown[] = [];
+    const { call, base } = await setup({ auth: companion("d1"), plan: async function* (owner, botId, turn) { asked.push([owner, botId, turn.task, turn.platform]); yield "click #2\n"; yield "done\n"; } });
+    expect((await call("PUT", "/api/phones/self", registration, fromPhone("d1"))).status).toBe(200);
+    const out = await rawPlan(base, { botId: "bot-1", task: "abre WhatsApp", image: "/9j/", elements: [], history: [], platform: "android" });
+    expect(out).toEqual({ status: 200, text: "click #2\ndone\n" });
+    expect(asked).toEqual([["owner", "bot-1", "abre WhatsApp", "android"]]);
+  });
+
+  it("a phone that never registered, or a server without plans, plans nothing", async () => {
+    const plain = await setup({ auth: companion("d1"), plan: async function* () { yield "done\n"; } });
+    expect((await rawPlan(plain.base, { botId: "bot-1", task: "x", image: "/9j/" })).status).toBe(404);
+    const none = await setup({ auth: companion("d1") });
+    await none.call("PUT", "/api/phones/self", registration, fromPhone("d1"));
+    expect((await rawPlan(none.base, { botId: "bot-1", task: "x", image: "/9j/" })).status).toBe(404);
   });
 });

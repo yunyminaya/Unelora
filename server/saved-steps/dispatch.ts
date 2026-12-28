@@ -23,11 +23,14 @@ export interface ReplayRequest {
 export interface GuidedReplay {
   run(turn: ReplayTurn, signal: AbortSignal): Promise<{ kind: "handover"; note: string } | { kind: "stopped" }>;
 }
+/** A request the server carries out by itself and answers with no AI. A rejection hands it to the AI. */
+export interface QuickReplay { run(signal: AbortSignal): Promise<string> }
 export interface DispatchDeps {
+  quick?(request: ReplayRequest | null, input: SendTurnInput): QuickReplay | undefined;
   /** The browser steps saved for this request, when this turn may run them. Called for every turn. */
   guided?(request: ReplayRequest | null, input: SendTurnInput): GuidedReplay | undefined;
   recipes: Pick<RecipeStore, "find" | "forget">;
-  enabled(): boolean;
+  enabled(what?: "quick"): boolean;
   publish(event: RuntimeEvent): void;
   engines: EngineSlots;
   stopped(threadId: string): boolean;
@@ -87,9 +90,10 @@ export class SavedStepsDispatch {
       if (!this.deps.taint(input.threadId)) this.unmarked.add(input.threadId);
       return start(input);
     }
+    const quick = this.deps.enabled("quick") ? this.deps.quick?.(request, input) : undefined;
     const computer = input.integrations?.localComputer;
     const recipe = request && computer ? this.recipeFor(request, input) : undefined;
-    const replay = computer && recipe ? (run: Run, approval: Approval) => this.replay(run, recipe, computer, input, start, approval)
+    const replay = quick ? (run: Run) => this.answerQuickly(run, quick, input, start) : computer && recipe ? (run: Run, approval: Approval) => this.replay(run, recipe, computer, input, start, approval)
       : guided ? (run: Run) => this.guide(run, guided, input, start) : undefined;
     if (!request || !replay || !this.deps.taint(input.threadId)) return start(input);
     const { threadId } = input;
@@ -197,6 +201,21 @@ export class SavedStepsDispatch {
       onEvent: (listener) => adapter.onEvent(listener),
     };
     return Object.create(run.engine, { adapter: { value: standIn } }) as ProviderInstance;
+  }
+
+  private async answerQuickly(run: Run, quick: QuickReplay, input: SendTurnInput, start: Start): Promise<void> {
+    this.emit(run, { type: "turn.started" });
+    let said: string;
+    try {
+      said = await quick.run(run.controller.signal);
+    } catch (error) {
+      return this.handOver(run, `[Unelora tried to do this by itself and could not: ${errorText(error).slice(0, 200)}]`, input, start);
+    }
+    if (run.controller.signal.aborted) return this.end(run, STOPPED);
+    this.markContextChanged(run);
+    this.reply(run, said);
+    this.emit(run, { type: "turn.completed", ok: true, stopReason: "end_turn" });
+    this.forgetRun(run);
   }
 
   private async guide(run: Run, guided: GuidedReplay, input: SendTurnInput, start: Start): Promise<void> {

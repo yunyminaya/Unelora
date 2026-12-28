@@ -69,10 +69,10 @@ describe("buildRecipe", () => {
     ["url-not-in-request", () => build(withCall(action("launch_app", { name: "Safari", urls: ["https://example.com"] })))],
     ["no-steps", () => build(observationsOnly())],
     ["no-steps", () => build(textEditJournal({ calls: [] }))],
-    ["too-many-steps", () => build(clicks(41))],
+    ["too-many-steps", () => build(clicks(201))],
   ])("refuses: %s", (reason, run) => expect(run()).toEqual({ ok: false, reason }));
 
-  it("saves exactly 40 steps", () => expect(build(clicks(40)).ok).toBe(true));
+  it("saves exactly 200 steps", () => expect(build(clicks(200)).ok).toBe(true));
 
   it("accepts a launch_app whose URLs are in the request", () => {
     const out = build(textEditJournal({ calls: [action("launch_app", { name: "Safari", urls: ["https://example.com"] })] }), "Open https://example.com in Safari");

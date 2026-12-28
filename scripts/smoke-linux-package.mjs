@@ -295,7 +295,7 @@ try {
   if (!capabilities.screenPreview.available || capabilities.screenPreview.interaction !== expectedPreview) {
     throw new Error(`${wayland ? "Wayland" : "X11"} screen preview capability was not available`);
   }
-  if (!capabilities.dictation.available || capabilities.dictation.engine !== "fish-audio") throw new Error("dictation must listen through Fish Audio on Linux");
+  if (!capabilities.dictation.available || capabilities.dictation.engine !== "linux-speech") throw new Error("dictation must listen on this computer on Linux");
   if (sessionBlocked) {
     if (
       initialCapabilities.localComputer.available ||

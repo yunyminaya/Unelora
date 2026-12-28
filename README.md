@@ -291,8 +291,9 @@ pnpm package:linux    # Linux x64: .deb + .rpm + AppImage + verified CUA runtime
 | Composio and Boat/cloud computers | Supported | Supported | Beta | Beta |
 | Explicit preview-only local screen capture | Supported | Unavailable | Beta | Beta |
 | Bot control of this computer | Supported | Supported | Beta, explicit opt-in | Disabled: Wayland safety gate (Omarchy with Cua's Hyprland plugin: experimental) |
-| Native on-device dictation | Supported | Unavailable | Planned | Planned |
-| Dictation and Take turns calls through Fish Audio (needs a Fish Audio key) | Not used, on-device instead | Supported | Supported | Supported |
+| Native on-device dictation | Supported | Supported | Beta | Beta |
+| Talk shortcut from any app | Supported | Supported | Beta | Unavailable |
+| Dictation and Take turns calls through Fish Audio (optional, with a Fish Audio key) | Not used, on-device instead | Supported | Supported | Supported |
 
 On Windows, choose **This computer** to let a bot control the local desktop. The packaged app includes its own
 CUA driver and SDK; a separate Cua installation is not required. Local bot control is available even though the

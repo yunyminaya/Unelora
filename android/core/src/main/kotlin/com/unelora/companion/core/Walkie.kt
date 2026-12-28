@@ -17,6 +17,14 @@ object Walkie {
         return parts.takeIf { it.isNotEmpty() }?.joinToString("\n\n")
     }
 
+    /** Quiet between two lines about the work, so it never becomes chatter. */
+    const val PROGRESS_GAP_MS = 8_000L
+
+    /** What the bot is doing right now, worth saying while the person waits, unless it is what they just heard. */
+    fun progress(transcript: List<Message>, baseline: Set<String>, lastSaid: String?): String? =
+        transcript.lastOrNull { !it.isUser && it.id !in baseline && it.kind == "activity" }
+            ?.tool?.spoken?.trim()?.takeIf { it.isNotEmpty() && it != lastSaid }
+
     private fun spoken(message: Message): String? = when (message.kind) {
         "options" -> message.card?.let { card ->
             val head = listOf(card.title, card.subtitle).filter { it.isNotBlank() }.joinToString(". ")

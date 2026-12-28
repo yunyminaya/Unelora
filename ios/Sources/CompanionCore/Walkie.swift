@@ -9,21 +9,49 @@
 import Foundation
 
 public enum Walkie {
+    /// Quiet between two lines about the work, so it never becomes chatter.
+    public static let progressGap: TimeInterval = 8
+
+    private struct Phrases {
+        let credential, codeOmitted, link, rest: String
+        static let english = Phrases(
+            credential: "It needs a credential from you. Open the chat to enter it.",
+            codeOmitted: "Code omitted.", link: "a link", rest: "The rest is in the chat."
+        )
+        static let spanish = Phrases(
+            credential: "Necesita una credencial tuya. Abre el chat para escribirla.",
+            codeOmitted: "Código omitido.", link: "un enlace", rest: "El resto está en el chat."
+        )
+        static func of(_ language: String?) -> Phrases { language?.hasPrefix("es") == true ? spanish : english }
+    }
+
     /// What to say back after a turn, or nil while there is nothing yet.
     ///
     /// `baseline` is every message id the thread already had when you spoke;
     /// anything the bot added since is the reply. Your own words and tool
     /// activity are never read out.
-    public static func settledReply(transcript: [Message], baseline: Set<String>, busy: Bool) -> String? {
+    public static func settledReply(
+        transcript: [Message], baseline: Set<String>, busy: Bool, language: String? = Locale.preferredLanguages.first
+    ) -> String? {
+        let phrases = Phrases.of(language)
         let fresh = transcript.filter { $0.role == .bot && !baseline.contains($0.id) }
         if busy {
-            return fresh.last(where: { $0.kind == .options }).flatMap(spoken(_:))
+            return fresh.last(where: { $0.kind == .options }).flatMap { spoken($0, phrases) }
         }
-        let parts = fresh.compactMap(spoken(_:))
+        let parts = fresh.compactMap { spoken($0, phrases) }
         return parts.isEmpty ? nil : parts.joined(separator: "\n\n")
     }
 
-    private static func spoken(_ message: Message) -> String? {
+    /// What the bot is doing right now, worth saying while you wait: its newest
+    /// step that has words, unless those are the ones you just heard.
+    public static func progress(transcript: [Message], baseline: Set<String>, lastSaid: String?) -> String? {
+        let step = transcript.last { $0.role == .bot && !baseline.contains($0.id) && $0.kind == .activity }
+        guard let words = step?.tool?.spoken?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !words.isEmpty, words != lastSaid else { return nil }
+        return words
+    }
+
+    private static func spoken(_ message: Message, _ phrases: Phrases) -> String? {
         switch message.kind {
         case .text, .unknown:
             let text = message.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -35,7 +63,7 @@ public enum Walkie {
             let line = card.spokenLine
             return line.isEmpty ? nil : line
         case .secret:
-            return "It needs a credential from you. Open the chat to enter it."
+            return phrases.credential
         case .routineRun:
             // The same line the roster shows: which routine, how it ended,
             // and the first thing it said. The full report is on screen.
@@ -49,17 +77,18 @@ public enum Walkie {
     /// Markdown as it should sound: no symbols read aloud, links by their
     /// words, code blocks skipped, and a long answer cut at a sentence with a
     /// pointer to the chat rather than a minute of speech.
-    public static func speakable(_ markdown: String, limit: Int = 600) -> String {
-        var text = replace(#"(?s)```.*?```"#, in: markdown, with: "\nCode omitted.\n")
+    public static func speakable(_ markdown: String, limit: Int = 600, language: String? = Locale.preferredLanguages.first) -> String {
+        let phrases = Phrases.of(language)
+        var text = replace(#"(?s)```.*?```"#, in: markdown, with: "\n\(phrases.codeOmitted)\n")
         text = replace(#"!?\[([^\]]*)\]\([^)]*\)"#, in: text, with: "$1")
-        text = replace(#"https?://\S+"#, in: text, with: "a link")
+        text = replace(#"https?://\S+"#, in: text, with: phrases.link)
 
-        let spoken = Markdown.blocks(text).compactMap(utterance)
+        let spoken = Markdown.blocks(text).compactMap { utterance($0, phrases) }
         let joined = replace(#"\s+"#, in: spoken.joined(separator: " "), with: " ")
-        return truncated(joined, limit: limit)
+        return truncated(joined, limit: limit, rest: phrases.rest)
     }
 
-    private static func utterance(_ block: MarkdownBlock) -> String? {
+    private static func utterance(_ block: MarkdownBlock, _ phrases: Phrases) -> String? {
         switch block {
         case let .table(table):
             let lines = ([table.headers] + table.rows).compactMap { row -> String? in
@@ -75,7 +104,7 @@ public enum Walkie {
         case let .task(_, _, _, text):
             return sentence(piped(plain(text)))
         case .code:
-            return "Code omitted."
+            return phrases.codeOmitted
         case .rule:
             return nil
         }
@@ -161,7 +190,7 @@ public enum Walkie {
         return lines
     }
 
-    private static func truncated(_ text: String, limit: Int) -> String {
+    private static func truncated(_ text: String, limit: Int, rest: String) -> String {
         guard text.count > limit else { return text }
         let head = String(text.prefix(limit))
         let sentenceEnd = head.lastIndex { ".!?".contains($0) }
@@ -173,7 +202,7 @@ public enum Walkie {
         } else {
             cut = head + "…"
         }
-        return cut + " The rest is in the chat."
+        return cut + " " + rest
     }
 
     private static func replace(_ pattern: String, in text: String, with template: String) -> String {

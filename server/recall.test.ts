@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { citationAttachment, serializeCitation } from "../src/lib/citations.ts";
 
 import { DATA_DIR } from "./config.ts";
-import { closeMessageDb, recallMatchTerm, recallTerms } from "./message-db.ts";
-import { buildRecall, enoughMatches, memoryPassages, RECALL_CLOSE, RECALL_OPEN, recallQuery, renderRecall, topicPassages } from "./recall.ts";
+import { closeMessageDb, insertMessage, recallMatchTerm, recallTerms } from "./message-db.ts";
+import { buildRecall, enoughMatches, memoryPassages, olderInChat, RECALL_CLOSE, RECALL_OPEN, recallQuery, renderRecall, topicPassages } from "./recall.ts";
 import { appendMemoryLog, searchMemoryFiles, writeMemoryFile, writeMemoryTopic, WORKSPACES_DIR } from "./workspace.ts";
 
 const BOT = "bot-recall-test";
@@ -242,5 +242,57 @@ describe("recall across memory layers (a Team Cloud)", () => {
     // Without memoryIds a bot reads its own folder only, as before.
     expect(recall([], "any plant or drinks?")).toContain("Fernando");
     expect(recall([], "any plant or drinks?")).not.toContain("oolong");
+  });
+});
+
+describe("what was said in Spanish", () => {
+  const say = (threadId: string, at: number, text: string) => insertMessage(threadId, { id: `${threadId}-${at}`, at, role: "user", kind: "text", text });
+  const ask = (message: string, path: { at: number; kind: string }[] = [], threadIds: string[] = []) =>
+    buildRecall({ botId: BOT, message, threadIds, sameChat: olderInChat("main", path), label: () => "an earlier chat", author: () => "Yuny" })?.text ?? "";
+
+  beforeEach(() => {
+    closeMessageDb();
+    rmSync(DATA_DIR, { recursive: true, force: true });
+  });
+
+  it("looks for the words that mean something", () => {
+    expect(recallTerms("¿Qué te dije de la cita con el dentista?")).toEqual(["dije", "cita", "dentista"]);
+    expect(recallQuery("¿y qué es eso?")).toBeNull();
+    expect(recallTerms("my son's birthday")).toEqual(["son's", "birthday"]);
+  });
+
+  it("finds a topic named without the accents it is asked with", () => {
+    writeMemoryTopic(BOT, "mama.md", "---\ntitle: Mama\n---\n- Cumple el 4 de mayo\n");
+    expect(ask("háblame de mamá")).toContain("4 de mayo");
+  });
+
+  it("brings back what was said long ago in this same chat, and not what the engine still has", () => {
+    say("main", 1, "El dentista es el doctor Salas en Hialeah");
+    for (let at = 2; at <= 40; at += 1) say("main", at, at === 39 ? "mañana llamo al dentista" : `mensaje número ${at}`);
+    const path = Array.from({ length: 40 }, (_, index) => ({ at: index + 1, kind: "text" }));
+    const recalled = ask("¿cómo se llamaba mi dentista?", path);
+    expect(recalled).toContain("earlier in this chat");
+    expect(recalled).toContain("doctor Salas");
+    expect(recalled).not.toContain("mañana llamo");
+    expect(ask("¿cómo se llamaba mi dentista?", path.slice(0, 20))).toBe("");
+  });
+});
+
+describe("recall by meaning", () => {
+  const ask = (message: string) => buildRecall({ botId: BOT, message, threadIds: [], label: () => "", author: () => "" })?.text ?? "";
+
+  it("finds a note that says it in other words, in either language", () => {
+    writeMemoryTopic(BOT, "apuntes.md", "- Luis tiene dos facturas vencidas desde marzo.\n- El perro se llama Toby.\n");
+    expect(ask("¿quién me debe y va tarde?")).toContain("facturas vencidas");
+    expect(ask("who has overdue debt?")).toContain("facturas vencidas");
+    expect(ask("¿a qué hora sale el vuelo?")).toBe("");
+  });
+
+  it("keeps the exact words' answer when there is one", () => {
+    writeMemoryTopic(BOT, "apuntes.md", "- La deuda de Ana es 40.\n");
+    writeMemoryTopic(BOT, "otros.md", "- Luis tiene facturas vencidas.\n");
+    const text = ask("la deuda de Ana");
+    expect(text).toContain("deuda de Ana");
+    expect(text).not.toContain("Luis");
   });
 });
