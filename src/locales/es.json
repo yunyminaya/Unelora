@@ -10853,6 +10853,7 @@
   "chat.notice.outOfProcesses": "No hay espacio para iniciar otro programa ({code}), así que esta tarea no se pudo ejecutar. No se envió nada a la IA. Vuelve a comenzar sola cuando haya espacio.",
   "chat.notice.cloudBusyStart": "Esta Cloud está demasiado ocupada ahora mismo para iniciar la IA, así que esta tarea no se ejecutó. Espera un minuto y vuelve a enviarla, detén una tarea pesada que esté en marcha o pasa a un plan mayor para tener más espacio.",
   "chat.notice.cloudOutOfCpu": "Tu Cloud se quedó sin CPU para esta tarea, así que la IA no pudo iniciarse y no se ejecutó nada. Espera un minuto y vuelve a enviarla, detén una tarea pesada que esté en marcha o pasa a un plan mayor para tener más CPU.",
+  "server.personFirst.paused": "Pausó su trabajo para responderte primero",
   "server.personFirst.stoppedSeconds": "Se detuvo un paso que llevaba {seconds} s en ejecución, para responderte primero",
   "server.personFirst.stoppedMinutes": "Se detuvo un paso que llevaba {minutes} min en ejecución, para responderte primero",
   "server.runOwner.onlyAskerStops": "Solo {name} o un administrador puede detener esto.",

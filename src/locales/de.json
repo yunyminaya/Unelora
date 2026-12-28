@@ -3209,6 +3209,7 @@
   "server.routines.cron.nthWeekend.fourth": "Monatlich am vierten {weekday} um {time}",
   "server.routines.cron.nthWeekend.fifth": "Monatlich am fünften {weekday} um {time}",
   "server.routines.cron.nthWeekend.last": "Monatlich am letzten {weekday} um {time}",
+  "server.personFirst.paused": "Hat die Arbeit unterbrochen, um dir zuerst zu antworten",
   "server.personFirst.stoppedSeconds": "Ein Schritt, der seit {seconds} s lief, wurde gestoppt, um dir zuerst zu antworten",
   "server.personFirst.stoppedMinutes": "Ein Schritt, der seit {minutes} min lief, wurde gestoppt, um dir zuerst zu antworten",
   "server.runOwner.onlyAskerStops": "Nur {name} oder ein Admin kann das stoppen.",
